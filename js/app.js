@@ -22,7 +22,7 @@ import { linhaDaSemana } from "./semana.js";
 import { criaConversa } from "./chat.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
+import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -5851,7 +5851,7 @@ function paneDesafios(host) {
   const eu = atual?.membros.find((x) => x.eu), form = `
     <label class="f">Seu apelido<input class="in" id="dsApelido" maxlength="24" placeholder="ex.: Falcão" value="${esc(eu?.apelido || S.prefs.apelidoDesafio || "")}"></label>
     <label class="f">Veículo<input class="in" id="dsCarro" maxlength="30" value="${esc(eu?.carro || nomeCarro)}"></label>
-    <label class="f">Categoria<select class="in" id="dsCat">${CATEGORIAS_DESAFIO[veiculo].map((k) => `<option${k === (eu?.categoria || motDados().perfil?.categoria) ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+    <label class="f">Categoria<select class="in" id="dsCat">${CATEGORIAS_DO_GRUPO[veiculo].map((k) => `<option${k === (eu?.categoria || motDados().perfil?.categoria) ? " selected" : ""}>${k}</option>`).join("")}</select></label>
     <label class="check sm"><input type="checkbox" id="dsRankAuto"${S.prefs.rankingAuto === false ? "" : " checked"}> Aparecer também no ranking geral<small class="hint"> Todos veem apelido, veículo, categoria e resultado.</small></label>`;
   const novo = `<section class="ds-bloco"><h3 class="mot-h" style="margin-top:0">Você no desafio</h3>${form}
       <details class="ds-op"${codigoGuardado ? " open" : ""}><summary>Entrar com um código</summary><label class="f">Código do desafio<input class="in ds-cod" id="dsCodigo" maxlength="8" autocapitalize="characters" value="${esc(codigoGuardado)}" placeholder="ex.: A1B2C3D4"></label>
@@ -5860,7 +5860,7 @@ function paneDesafios(host) {
       <div class="ds-chips" role="group" aria-label="Duração">${[[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${k === dsDias}">${n}</button>`).join("")}</div>
       <h3 class="mot-h">Regras do desafio</h3>
       <p class="mot-ver">Quem vence?</p><div class="ds-chips" role="group" aria-label="Quem vence">${VENCE_DESAFIO.map(([k, n]) => `<button type="button" data-vence="${k}" aria-pressed="${k === dsRegras.vence}">${n}</button>`).join("")}</div>
-      ${veiculo === "carro" ? `<p class="mot-ver">Quem pode entrar?</p><div class="ds-chips" role="group" aria-label="Categorias do desafio">${CATEGORIAS_DESAFIO.carro.map((k) => `<button type="button" data-ds-cat="${k}" aria-pressed="${(dsRegras.categorias || CATEGORIAS_DESAFIO.carro).includes(k)}">${k}</button>`).join("")}</div>` : ""}
+      ${veiculo === "carro" ? `<p class="mot-ver">Quais apps contam neste desafio?</p><div class="ds-chips" role="group" aria-label="Apps que contam">${APPS_DO_DESAFIO.map(([k, n]) => `<button type="button" data-ds-app="${k}" aria-pressed="${appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro).includes(k)}">${n}</button>`).join("")}</div><p class="mot-ver" id="dsAppsFrase"></p>` : ""}
       <label class="check"><input type="checkbox" id="dsRegraGastos"${dsRegras.gastos ? " checked" : ""}> Descontar combustível, pedágio e outros gastos lançados</label>
       <label class="check"><input type="checkbox" id="dsRegraCarro"${dsRegras.carro ? " checked" : ""}> Descontar o custo do carro por km</label>
       <p class="mot-ver">Depois de criado, as regras não mudam. Quem entrar vê e aceita antes.</p>
@@ -5973,14 +5973,16 @@ function paneDesafios(host) {
     try { dsPrevia = { ...(await S.store.desafioVer(codigo)), dados: { ...dados(), codigo } }; paneDesafios(host); }
     catch (e) { $("dsMsg").textContent = erroDoDesafio(e); }
   };
-  $("dsCriar").onclick = () => age(() => { const nome = $("dsNome").value.trim(); if (!nome) throw new Error("falta_nome"); dsRegras = { ...dsRegras, gastos: $("dsRegraGastos").checked, carro: $("dsRegraCarro").checked, ...(veiculo === "carro" ? { categorias: dsRegras.categorias || CATEGORIAS_DESAFIO.carro } : {}) }; if (!categoriaPodeEntrar(dsRegras, dados().categoria)) throw new Error("categoria_fora"); return S.store.desafioCriar({ ...dados(), nome, dias: dsDias, regras: dsRegras }); });
-  host.querySelectorAll("[data-ds-cat]").forEach((b) => (b.onclick = () => {
-    const lista = new Set(dsRegras.categorias || CATEGORIAS_DESAFIO.carro), k = b.dataset.dsCat;
-    if (lista.has(k) && lista.size === 1) return;   // pelo menos uma categoria
-    if (lista.has(k)) lista.delete(k); else lista.add(k);
-    dsRegras = { ...dsRegras, categorias: CATEGORIAS_DESAFIO.carro.filter((x) => lista.has(x)) };
-    host.querySelectorAll("[data-ds-cat]").forEach((x) => x.setAttribute("aria-pressed", lista.has(x.dataset.dsCat)));
+  $("dsCriar").onclick = () => age(() => { const nome = $("dsNome").value.trim(); if (!nome) throw new Error("falta_nome"); dsRegras = { ...dsRegras, gastos: $("dsRegraGastos").checked, carro: $("dsRegraCarro").checked, ...(veiculo === "carro" ? { categorias: dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro } : {}) }; if (!categoriaPodeEntrar(dsRegras, dados().categoria)) throw new Error("categoria_fora"); return S.store.desafioCriar({ ...dados(), nome, dias: dsDias, regras: dsRegras }); });
+  const fraseApps = () => { const el = $("dsAppsFrase"); if (el) { const n = appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro); el.textContent = n.length === APPS_DO_DESAFIO.length ? "Todos os apps contam." : `Contam só: ${APPS_DO_DESAFIO.filter(([k]) => n.includes(k)).map(([, nome]) => nome).join(", ").replace(/, ([^,]*)$/, " e $1")}.`; } };
+  host.querySelectorAll("[data-ds-app]").forEach((b) => (b.onclick = () => {
+    const ativos = new Set(appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro)), k = b.dataset.dsApp;
+    if (ativos.has(k) && ativos.size === 1) return;   // pelo menos um app
+    if (ativos.has(k)) ativos.delete(k); else ativos.add(k);
+    dsRegras = { ...dsRegras, categorias: categoriasDosApps([...ativos]) };
+    host.querySelectorAll("[data-ds-app]").forEach((x) => x.setAttribute("aria-pressed", ativos.has(x.dataset.dsApp))); fraseApps();
   }));
+  fraseApps();
   host.querySelectorAll("[data-vence]").forEach((b) => (b.onclick = () => { dsRegras = { ...dsRegras, vence: b.dataset.vence }; host.querySelectorAll("[data-vence]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
   host.querySelectorAll("[data-dias]").forEach((b) => (b.onclick = () => { dsDias = Number(b.dataset.dias); host.querySelectorAll("[data-dias]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
 }
@@ -6430,6 +6432,7 @@ function paneMot() {
           ${tile('id="motMais"', "pontos", "Mais", tSemKm ? ` aria-label="Mais: faltou o km de ${rotSemKm}"` : "")}
         </div>
         <button type="button" id="motParar" class="encerrar mot-encerrar">Encerrar jornada</button>
+        <button type="button" id="motDescarta" class="link link-toque mot-descarta">Descartar esta jornada</button>
       </div></div>`;
     motEntrou = false; ligaAbasMot(host);
     host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
@@ -6467,6 +6470,7 @@ function paneMot() {
     if ($("motEsqEncerra")) $("motEsqEncerra").onclick = () => { const id = encerraJornada(); if (id) motEntra("edit-" + id); };
     if ($("motEsqSegue")) $("motEsqSegue").onclick = () => { if (esq.tipo === "pausada") alternaPausa(); else $("motEsqSegue").closest(".mot-esquecida").remove(); };
     armDelete($("motParar"), () => encerraJornada(), "Toque de novo para encerrar");
+    armDelete($("motDescarta"), () => descartaJornadaAtiva(), "Toque de novo: a jornada some");
     $("motVivo").onclick = (e) => { if (e.target.closest("[data-mot-lembra]")) motEntra("ganho"); };   // o quadro se refaz a cada segundo: o toque é pego aqui
     // Ganho direto na tela, sem abrir outra: com ele o app já diz se está valendo a pena.
     if ($("motGanhoRap")) {
@@ -6554,6 +6558,26 @@ function encerraJornada() {
   toastAcao(`Jornada encerrada: ${horasCurtas(fim - a.ini - pausado)} trabalhadas. Lance os ganhos quando quiser, em Ganhos.`, "Lançar agora", () => motEntra("edit-" + turno.id), 12000);
   return turno.id;
 }
+/** Descarta a jornada que está rodando (começou sem querer, ou não vale registrar): nada é guardado, e dá para desfazer. */
+function descartaJornadaAtiva() {
+  const mm = motDados(), a = mm.ativo; if (!a) return;
+  gravaMot({ ...mm, ativo: null }); motSub = null; motFechando = false; render(); scrollTo(0, 0);
+  toastDesfazer("Jornada descartada. Nada foi guardado.", () => { const m2 = motDados(); if (m2.ativo) return toast("Já existe uma jornada rodando."); gravaMot({ ...m2, ativo: a }); render(); toast("A jornada voltou e o relógio continua."); });
+}
+/** Descarta uma jornada já encerrada. O ganho que ela lançou no extrato sai junto; Desfazer devolve os dois. */
+async function descartaTurno(id) {
+  const mm = motDados(), t = mm.turnos.find((x) => x.id === id); if (!t) return;
+  const l = t.rid ? lancPorId(t.rid) : null, dia = isoLocal(t.ini);
+  if (l && !(await grava(() => S.store.deleteLancamento(l.id)))) return;
+  if (l) S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== l.id);
+  gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== id) }); enviaPlacar([dia]);
+  motSai(); render();
+  toastDesfazer(l ? "Jornada descartada. O ganho dela saiu do extrato." : "Jornada descartada.", async () => {
+    let rid = null;
+    if (l) { let criados = []; if (!(await grava(async () => { const { id: _x, ...resto } = l; criados = await S.store.addLancamentos([resto]); }))) return; criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) })); rid = criados[0]?.id || null; }
+    const m2 = motDados(); gravaMot({ ...m2, turnos: [...m2.turnos, { ...t, rid: l ? rid : t.rid }].sort((x, y) => x.ini - y.ini) }); enviaPlacar([dia]); render(); toast("A jornada voltou.");
+  });
+}
 function fecharTurno() {
   const mm = motDados();
   if (mm.ativo?.pausaIni) { mm.ativo.pausado += Date.now() - mm.ativo.pausaIni; mm.ativo.pausaIni = null; gravaMot(mm); }   // encerrar durante a pausa: a pausa termina agora
@@ -6577,8 +6601,9 @@ function paneMotSub(host) {
       <label class="f">Começou às<input class="in" type="time" id="meDe" value="${hm(t.ini)}"></label>
       <label class="f">Terminou às<input class="in" type="time" id="meAte" value="${hm(t.fim)}"></label>
       <p class="auth-msg err wide" id="meMsg"></p>
-      <div class="actions wide"><button class="btn primary" type="submit">Salvar alterações</button><button class="btn" type="button" id="meVolta">Cancelar</button></div></form></div>`;
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar alterações</button><button class="btn" type="button" id="meVolta">Cancelar</button><button class="btn perigo" type="button" id="meDescarta">${ico("lixo")}Descartar jornada</button></div></form></div>`;
     $("motVolta").onclick = motSai; $("meVolta").onclick = motSai;
+    armDelete($("meDescarta"), () => descartaTurno(t.id), "Toque de novo para descartar");
     const soma = () => { const v = round2([...host.querySelectorAll("[data-app]")].reduce((a, i) => a + (nm(i.value) > 0 ? nm(i.value) : 0), 0)); $("meTot").innerHTML = `Total do dia: <b>${brl(v)}</b>`; };
     host.querySelectorAll("[data-app]").forEach((i) => i.addEventListener("input", soma)); soma(); ligaKm();
     $("meForm").addEventListener("submit", async (e) => {

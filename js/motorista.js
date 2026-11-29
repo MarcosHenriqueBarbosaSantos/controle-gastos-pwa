@@ -15,6 +15,12 @@ export const CATEGORIAS_POR_VEICULO = { carro: ["UberX", "Comfort", "Black", "99
 export const CATEGORIAS_DESAFIO = { carro: ["UberX", "Comfort", "Black"], moto: CATEGORIAS_POR_VEICULO.moto };
 /** Quem pode entrar: sem lista nas regras, todas as categorias. */
 export const categoriaPodeEntrar = (regras, categoria) => !regras?.categorias?.length || regras.categorias.includes(categoria);
+/** Os apps que o criador do desafio liga ou desliga (carro). Cada app vale pelas categorias dele. */
+export const APPS_DO_DESAFIO = [["uber", "Uber"], ["99", "99"], ["indrive", "inDrive"], ["particular", "Particular"]];
+export const CATEGORIAS_DO_GRUPO = { carro: ["UberX", "Comfort", "Black", "99Pop", "99Comfort", "inDrive", "Particular"], moto: CATEGORIAS_DESAFIO.moto };
+export const categoriasDosApps = (apps) => APPS_DO_DESAFIO.filter(([k]) => (apps || []).includes(k)).flatMap(([k]) => CATEGORIAS_POR_APP[k]);
+/** Quais apps do desafio estão inteiros dentro da lista de categorias. */
+export const appsDasCategorias = (cats) => APPS_DO_DESAFIO.filter(([k]) => CATEGORIAS_POR_APP[k].every((c) => (cats || []).includes(c))).map(([k]) => k);
 const CATEGORIAS_POR_APP = { uber: ["UberX", "Comfort", "Black"], 99: ["99Pop", "99Comfort"], indrive: ["inDrive"], particular: ["Particular"], ubermoto: ["Uber Moto"], "99moto": ["99Moto"], ifood: ["iFood"], "99food": ["99Food"], rappi: ["Rappi"] };
 /** As categorias em que a pessoa pode rodar, pelos apps que ela escolheu. */
 export function categoriasDoPerfil(perfil) { return perfil?.veiculo ? appsDoPerfil(perfil).flatMap(([k]) => CATEGORIAS_POR_APP[k] || []) : []; }
@@ -293,12 +299,17 @@ export function resumoDoTeste(turnos, de, ate, veic) {
 export const CRITERIOS_DESAFIO = [["hora", "Por hora"], ["km", "Por km"], ["sobra", "O que sobrou"], ["total", "Faturamento"], ["dia", "Melhor dia"]];
 /** Como se decide quem vence. Geral soma os pontos de por hora, por km e o que sobrou: rodar mais horas, sozinho, não ganha. */
 export const VENCE_DESAFIO = [["km", "Lucro por km"], ["geral", "Pontuação geral"], ["hora", "Por hora"], ["sobra", "O que sobrou"], ["total", "Faturamento"]];
+/** "Uber, 99 e Particular": o app inteiro vira o nome dele; categoria solta (só UberX, por exemplo) aparece com o nome da categoria. */
+function quemPodeEntrar(cats) {
+  const inteiros = appsDasCategorias(cats), usadas = new Set(inteiros.flatMap((k) => CATEGORIAS_POR_APP[k]));
+  return [...inteiros.map((k) => APPS_DO_DESAFIO.find(([x]) => x === k)[1]), ...cats.filter((c) => !usadas.has(c))].join(", ");
+}
 /** As regras em palavras, iguais para quem cria, para quem é convidado e dentro do desafio. */
 export function regrasEmTexto(regras = {}) {
   const vence = VENCE_DESAFIO.find(([k]) => k === regras.vence)?.[1] || "Lucro por km";
   return [
     `Quem vence: ${vence}${regras.vence === "geral" ? " (soma os pontos de por hora, por km e o que sobrou)" : ""}.`,
-    regras.categorias?.length ? `Quem pode entrar: ${regras.categorias.join(", ").replace(/, ([^,]*)$/, " e $1")}.` : "Quem pode entrar: todas as categorias.",
+    regras.categorias?.length ? `Contam só corridas de: ${quemPodeEntrar(regras.categorias).replace(/, ([^,]*)$/, " e $1")}.` : "Contam as corridas de todos os apps e categorias.",
     regras.gastos ? "Entra na conta: combustível, pedágio e os outros gastos lançados." : "Não entra na conta: combustível, pedágio e outros gastos.",
     regras.carro ? "Entra na conta: custo do carro por km (manutenção, seguro e desgaste)." : "Não entra na conta: custo do carro.",
     "Faturamento é sempre o valor bruto. Por hora, por km, o que sobrou e melhor dia seguem as regras acima.",

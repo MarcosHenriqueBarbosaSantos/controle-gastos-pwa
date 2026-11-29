@@ -41,7 +41,7 @@ test("desafio: só entram e só contam as categorias permitidas", () => {
   assert.equal(categoriaPodeEntrar({}, "UberX"), true);
   const [m] = totaisDoDesafio([{ apelido: "A", dias: [{ dia: "2026-11-02", categoria: "Black", ganho: 100, km: 10, ms: 3600000 }, { dia: "2026-11-02", categoria: "UberX", ganho: 50, km: 10, ms: 3600000 }] }], r);
   assert.equal(m.ganho, 100);
-  assert.ok(regrasEmTexto(r).some((x) => x.includes("Quem pode entrar: Black")));
+  assert.ok(regrasEmTexto(r).some((x) => x.includes("Contam só corridas de: Black")));
 });
 
 import { reservasDoMotorista } from "../js/motorista.js";
@@ -135,4 +135,25 @@ test("compra com parceiro passa pelo hotlink dele", () => {
   assert.equal(linkDeCompra(base, ""), base); assert.equal(linkDeCompra(base, undefined), base);
   assert.equal(linkDeCompra(base, "x/../evil"), base);
   assert.equal(parceiroValido("<script>"), false);
+});
+
+import { APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias } from "../js/motorista.js";
+test("desafio: o criador escolhe os apps que contam (Uber, 99, inDrive, Particular)", () => {
+  assert.deepEqual(APPS_DO_DESAFIO.map(([k]) => k), ["uber", "99", "indrive", "particular"]);
+  assert.deepEqual(categoriasDosApps(["uber", "99"]), ["UberX", "Comfort", "Black", "99Pop", "99Comfort"]);
+  assert.deepEqual(categoriasDosApps(["particular"]), ["Particular"]);
+  assert.deepEqual(appsDasCategorias(categoriasDosApps(["99", "indrive"])), ["99", "indrive"]);
+  assert.deepEqual(appsDasCategorias(CATEGORIAS_DO_GRUPO.carro), ["uber", "99", "indrive", "particular"]);
+  const r = { categorias: categoriasDosApps(["uber", "99"]) };
+  assert.equal(categoriaPodeEntrar(r, "99Pop"), true);
+  assert.equal(categoriaPodeEntrar(r, "inDrive"), false);
+  assert.equal(categoriaPodeEntrar(r, "Particular"), false);
+  assert.ok(regrasEmTexto(r).some((t) => t === "Contam só corridas de: Uber e 99."), regrasEmTexto(r)[1]);
+  assert.ok(regrasEmTexto({ categorias: ["UberX"] })[1].includes("UberX"));
+  assert.ok(regrasEmTexto({})[1].includes("todos os apps"));
+});
+test("desafio: o ranking de quem fez só 99 e Particular ignora as linhas de Uber", () => {
+  const regras = { categorias: categoriasDosApps(["99", "particular"]), vence: "total" };
+  const m = [{ apelido: "A", eu: true, dias: [{ dia: "d1", categoria: "UberX", ganho: 300, km: 100, ms: 3600000 * 5 }, { dia: "d2", categoria: "99Pop", ganho: 100, km: 40, ms: 3600000 * 2 }] }];
+  assert.equal(totaisDoDesafio(m, regras)[0].ganho, 100);
 });

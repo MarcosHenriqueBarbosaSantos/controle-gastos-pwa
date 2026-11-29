@@ -2859,3 +2859,5 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .ds-conv .btn.primary,.ds-conv .btn{background:#25d366;border-color:#25d366;color:#062b14}
 .ds2 .ds-hero :is(.mot-frase,.ds-nome,.ds-pos b,b,strong,p,span){color:#fff!important;-webkit-text-fill-color:#fff;background:none}
 .ds2 .ds-hero.lider :is(.mot-frase,.ds-nome,.ds-pos b,b,strong,p,span){color:#1f1300!important;-webkit-text-fill-color:#1f1300}
+.mot-descarta{display:block;margin:6px auto 0;color:var(--muted)}
+.mot-descarta.arm{color:var(--bad);font-weight:600}
