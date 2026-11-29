@@ -20,6 +20,7 @@ import { ganhoContraGasto } from "./ganhogasto.js";
 import { ligaCapturaDeErros } from "./erros.js";
 import { linhaDaSemana } from "./semana.js";
 import { criaConversa } from "./chat.js";
+import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
 import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
@@ -49,6 +50,7 @@ const ICO = {
   grafico: "M4 20h16M7 16v-5M12 16V6M17 16v-8",
   camera: "M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   imagem: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 17l5-5 4 4 3-3 5 5M15.5 9.5h.01",
+  balao: "M4 5h16v11H9l-5 4z",
   clipe: "M21.4 11.1l-9.2 9.2a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 4.9 4.9l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5",
   ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4",
   subir: "M12 16V4M7 9l5-5 5 5M4 20h16",
@@ -798,7 +800,7 @@ function render() {
   const onde = S.view === "inicio" ? "inicio" : S.view === "analise" ? "m" : motUsa && S.view === "listas" && S.tab === "mot" ? "mot" : naMais || sub ? "menu" : S.tab;
   document.querySelectorAll("#bnav button").forEach((b) => b.dataset.nav === onde ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("btnMaisM").toggleAttribute("aria-current", onde === "menu");
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "chat" ? "Conversa" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = S.tab === "f" || S.tab === "r";
   $("listaVoltar").hidden = !sub;
   renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
@@ -3782,6 +3784,7 @@ const GRUPOS_FERR = [
   { titulo: "No dia a dia", itens: [
     { id: "planos", k: "plano sonho ferias casa carro viagem reserva emergencia independencia liberdade guardar", ico: "sol", t: "Meus planos", s: "Férias, casa, carro: quanto guardar por mês" },
     { id: "motorista", k: "uber 99 indrive motorista aplicativo corrida turno rodar renda extra", ico: "carro", t: "Modo motorista", s: "Inicie o turno, veja o lucro do dia e quanto rodar para fechar o mês" },
+    { id: "salas", k: "comunidade salas conversa chat radio audio amigos motoristas tietê congonhas guarulhos", ico: "balao", t: "Comunidade", s: "Salas por ponto de demanda e com amigos, com texto e áudio curto" },
     { id: "recibo", k: "recibo nota comprovante cliente particular corrida empresa whatsapp", ico: "clipe", t: "Recibo de corrida", s: "Para a corrida particular: o recibo com a conta, pronto para o WhatsApp" },
     { id: "prints", k: "print captura tela ganhos uber 99 indrive varios dias lancar semana tablet", ico: "imagem", t: "Lançar por prints", s: "Os prints da tela de ganhos de cada app viram os ganhos de cada dia" },
     { id: "anual", k: "imposto de renda ir mei contador declaracao resumo ano anual relatorio carne leao", ico: "baixar", t: "Resumo do ano (IR e MEI)", s: "Ganhos por app e gastos do carro no ano, em PDF para o contador" },
@@ -3917,7 +3920,7 @@ const DESTINOS = [
 function vaiPara(k) {
   if (HUBS[k]) return hubTela(k);
   if (k === "novidades") return novidadesTela();
-  const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
+  const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "r", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
 /* ---------- Busca geral: uma lupa que acha tanto telas e ferramentas quanto lançamentos ---------- */
@@ -5649,7 +5652,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
     ` : `${catHtml}
     ${pnHtml}
     <button class="mot-circ inicio" type="button" id="motIniciar"><span class="mc-play" aria-hidden="true"></span><b>Iniciar</b><span>jornada</span></button>
-    `}${compacto ? `${htmlContasMot(semContas)}</div></section>` : `<div class="mot-dia-links"><button class="mot-dia-2" type="button" data-mot-sub="dia">Lançar outro dia</button><button class="mot-dia-2" type="button" id="motVerMais">Ver meus ganhos</button><button class="mot-dia-2" type="button" data-mot-sub="recibo">Recibo para cliente</button><button class="mot-dia-2" type="button" data-mot-sub="prints">Lançar por prints</button><button class="mot-dia-2" type="button" data-mot-sub="anual">Resumo do ano (IR)</button></div></div></section>`}`;
+    `}${compacto ? `${htmlContasMot(semContas)}</div></section>` : `<div class="mot-dia-links"><button class="mot-dia-2" type="button" data-mot-sub="dia">Lançar outro dia</button><button class="mot-dia-2" type="button" id="motVerMais">Ver meus ganhos</button><button class="mot-dia-2" type="button" data-mot-sub="recibo">Recibo para cliente</button><button class="mot-dia-2" type="button" data-mot-sub="prints">Lançar por prints</button><button class="mot-dia-2" type="button" data-mot-sub="anual">Resumo do ano (IR)</button><button class="mot-dia-2" type="button" data-mot-sub="salas">Comunidade</button></div></div></section>`}`;
 }
 const htmlTresMot = (tit, hora, km, viagem, pe = "") => `<section class="mot-tres" aria-label="${tit}"><h3>${tit}</h3><div>${[["Por hora", hora], ["Por km", km], ["Por viagem", viagem]].map(([r, v]) => `<p><small>${r}</small><b class="ocultavel">${v === null ? "—" : brl(v)}</b></p>`).join("")}</div>${pe ? `<small class="ocultavel">${pe}</small>` : ""}</section>`;
 /** Quanto está rendendo: hoje, ou os últimos 7 dias enquanto hoje não tem jornada. */
@@ -5819,6 +5822,9 @@ const resumoAnual = criaResumoAnual({ $, esc, brl, toast: (t) => toast(t), hoje,
   dados: () => ({ st: S.data, turnos: motDados().turnos }), meus: () => { const m = S.prefs.recibo || {}; return { nome: m.nome, doc: m.doc, carro: m.carro, placa: m.placa }; } });
 /* Conversa do desafio: mora em js/chat.js. Aqui só entregamos o que ela usa do app. */
 const conversa = criaConversa({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition, voltar: () => { motSub = "desafios"; render(); } });
+/* Comunidade: salas de conversa com texto e áudio curto. Mora em js/salas.js. */
+const salas = criaSalas({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition,
+  apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai() });
 function paneDesafios(host) {
   if (dsVista === "ranking") return paneRanking(host);
   if (dsLista === null) {
@@ -6361,6 +6367,7 @@ function paneMot() {
   if (motSub === "perfil" || (!motSub && !motDados().perfil && !motDados().ativo)) return panePerfilMot(host);
   if (motSub === "desafios") return paneDesafios(host);
   if (motSub === "chat") return conversa.tela(host);
+  if (motSub === "salas") return salas.tela(host);
   if (motSub === "recibo") return recibo.tela(host);
   if (motSub === "anual") return resumoAnual.tela(host);
   if (motSub === "prints") { const a = printsChegados; printsChegados = null; return lancarPrints.tela(host, a); }
@@ -6491,6 +6498,7 @@ function paneMot() {
     ${htmlAbasMot("agora", true)}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
+    <button type="button" class="ds-chat-abre" data-mot-sub="salas"><span class="ds-chat-ic" aria-hidden="true">${ico("balao")}</span><span class="tx"><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos. Fale por texto ou áudio.</span></span><span class="ir" aria-hidden="true">›</span></button>
     ${cartaoFech}
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
@@ -6532,6 +6540,7 @@ function paneMot() {
 /** Entra numa subtela da jornada (ganho, gastos, ajustes ou fechamento): ganha uma entrada no histórico para o Voltar do celular. */
 function motEntra(sub) {
   if (sub === "desafios") dsLista = null;
+  if (sub === "salas") salas.abre();
   if (sub === "fechar") motFechando = true; else motSub = sub;
   try { history.pushState({ sub: true, motsub: true }, ""); } catch { /* sem histórico: o Voltar da tela resolve */ }
   render(); scrollTo(0, 0); $("listas").scrollTop = 0;

@@ -138,6 +138,17 @@ export function createSupabaseStore(client) {
     async chatMsgs(id, depois = 0) { return ok(await client.rpc("desafio_msgs", { d: id, depois })) || []; },
     async chatEnviar(id, texto) { return ok(await client.rpc("desafio_msg_enviar", { d: id, t: texto })); },
     async chatApagar(msgId) { ok(await client.rpc("desafio_msg_apagar", { m: msgId })); },   // só o criador do desafio (supabase/desafios-grande.sql)
+    // Comunidade: salas de conversa com texto e áudio curto (supabase/salas.sql).
+    async salasLista() { return ok(await client.rpc("salas_lista")) || []; },
+    async salaEntrar(id, apelido) { return ok(await client.rpc("sala_entrar", { s: id, a: apelido })); },
+    async salaCriar(nome, apelido) { return ok(await client.rpc("sala_criar", { n: nome, a: apelido })); },
+    async salaEntrarCodigo(codigo, apelido) { return ok(await client.rpc("sala_entrar_codigo", { cod: codigo, a: apelido })); },
+    async salaSair(id) { ok(await client.rpc("sala_sair", { s: id })); },
+    async salaMsgs(id, depois = 0) { return ok(await client.rpc("sala_msgs", { s: id, depois })) || []; },
+    async salaMsgEnviar(id, texto) { return ok(await client.rpc("sala_msg_enviar", { s: id, t: texto })); },
+    async salaAudioEnviar(id, audio, dur) { return ok(await client.rpc("sala_audio_enviar", { s: id, a: audio, dur })); },
+    async salaAudio(msgId) { return ok(await client.rpc("sala_audio", { m: msgId })); },
+    async salaMsgApagar(msgId) { ok(await client.rpc("sala_msg_apagar", { m: msgId })); },
     async rankingGeral(criterio, categoria = "", periodo = "semana") { return ok(await client.rpc("ranking_geral", { crit: criterio, cat: categoria, periodo })); },
     async rankingEntrar({ apelido, carro, categoria }) { ok(await client.rpc("ranking_entrar", { a: apelido, c: carro, k: categoria })); },
     async rankingSair() { ok(await client.rpc("ranking_sair")); },
@@ -313,6 +324,52 @@ export function createLocalStore(key, seedFn) {
       l.push(m); persist(); return structuredClone(m);
     },
     async chatApagar(msgId) { for (const l of Object.values(db.chats || {})) { const i = l.findIndex((m) => m.id === msgId); if (i >= 0) l.splice(i, 1); } persist(); },
+    // Comunidade na demonstração: salas de exemplo com algumas mensagens; o que a pessoa manda fica só neste aparelho (áudios, só nesta abertura).
+    ...(() => {
+      const NOMES = [["Papo geral", "cidade"], ["Uber SP", "cidade"], ["99 SP", "cidade"], ["inDrive SP", "cidade"], ["Moto SP", "cidade"], ["Bike elétrica SP", "cidade"], ["Terminal Tietê", "local"], ["Terminal Barra Funda", "local"], ["Terminal Pinheiros", "local"], ["Congonhas", "local"], ["Guarulhos", "local"], ["Cajamar (polo 24h)", "local"]];
+      const audios = new Map();
+      const semente = () => {
+        if (db.salas) return db.salas;
+        const t = Date.now();
+        db.salas = NOMES.map(([nome, tipo], i) => ({ id: `s${i + 1}`, nome, tipo, ordem: i + 1, codigo: "", dono: false, entrei: false, pessoas: 3 + i, msgs: [] }));
+        const fala = (nome, apelido, texto, min) => { const s = db.salas.find((x) => x.nome === nome); s.msgs.push({ id: total(), apelido, tipo: "texto", texto, duracao: null, criado: new Date(t - min * 60000).toISOString(), eu: false, pode_apagar: false }); };
+        fala("Terminal Tietê", "Falcão", "Dinâmico no Tietê agora, chegou ônibus de BH.", 12); fala("Terminal Tietê", "Rota 7", "Espaço Uber no G2, a fila tá andando.", 7);
+        fala("Congonhas", "Noturno", "Fila virtual com 40 carros, vale esperar só no pico da manhã.", 30); fala("Uber SP", "Paulista", "Bom dia, galera! Centro tá tocando bastante.", 55);
+        persist(); return db.salas;
+      };
+      const acha = (id) => semente().find((s) => s.id === id);
+      const eu = () => db.salaApelido || "Você";
+      const total = () => (db.salaSeq = (db.salaSeq || 100) + 1);
+      return {
+        async salasLista() { return structuredClone(semente().map(({ msgs, ...s }) => ({ ...s, ultima: msgs.at(-1)?.criado || null }))); },
+        async salaEntrar(id, apelido) { const s = acha(id); if (!s) throw new Error("sala_nao_existe"); s.entrei = true; db.salaApelido = apelido; persist(); return { id: s.id, nome: s.nome, tipo: s.tipo }; },
+        async salaCriar(nome, apelido) {
+          const l = semente(); if (l.filter((s) => s.tipo === "privada").length >= 5) throw new Error("salas_demais");
+          const s = { id: `p${Date.now()}`, nome, tipo: "privada", ordem: 100, codigo: Math.random().toString(36).slice(2, 8).toUpperCase(), dono: true, entrei: true, pessoas: 1, msgs: [] };
+          l.push(s); db.salaApelido = apelido; persist(); return { id: s.id, nome: s.nome, tipo: s.tipo, codigo: s.codigo };
+        },
+        async salaEntrarCodigo(codigo, apelido) {
+          const c = String(codigo || "").toUpperCase(), s = semente().find((x) => x.tipo === "privada" && x.codigo === c);
+          if (s) { s.entrei = true; db.salaApelido = apelido; persist(); return { id: s.id, nome: s.nome, tipo: s.tipo, codigo: s.codigo }; }
+          if (c === "DEMO01") { const n = { id: `p${Date.now()}`, nome: "Galera da demonstração", tipo: "privada", ordem: 100, codigo: "DEMO01", dono: false, entrei: true, pessoas: 3, msgs: [{ id: total(), apelido: "Falcão", tipo: "texto", texto: "Bem-vindo à sala! Aqui só entra quem tem o código.", duracao: null, criado: new Date().toISOString(), eu: false, pode_apagar: false }] }; semente().push(n); db.salaApelido = apelido; persist(); return { id: n.id, nome: n.nome, tipo: n.tipo, codigo: n.codigo }; }
+          throw new Error("codigo_invalido");
+        },
+        async salaSair(id) { const l = semente(), i = l.findIndex((s) => s.id === id); if (i < 0) return; if (l[i].tipo === "privada") l.splice(i, 1); else l[i].entrei = false; persist(); },
+        async salaMsgs(id, depois = 0) { const s = acha(id); if (!s) throw new Error("sala_nao_existe"); return structuredClone(s.msgs.filter((m) => m.id > depois)); },
+        async salaMsgEnviar(id, texto) {
+          const s = acha(id); if (!s) throw new Error("sala_nao_existe");
+          const m = { id: total(), apelido: eu(), tipo: "texto", texto: String(texto).trim().slice(0, 280), duracao: null, criado: new Date().toISOString(), eu: true, pode_apagar: true };
+          s.msgs.push(m); persist(); return structuredClone(m);
+        },
+        async salaAudioEnviar(id, audio, dur) {
+          const s = acha(id); if (!s) throw new Error("sala_nao_existe");
+          const m = { id: total(), apelido: eu(), tipo: "audio", texto: "", duracao: dur, criado: new Date().toISOString(), eu: true, pode_apagar: true };
+          audios.set(`${id}:${m.id}`, audio); s.msgs.push(m); persist(); return structuredClone(m);
+        },
+        async salaAudio(msgId) { for (const [k, v] of audios) if (k.endsWith(`:${msgId}`)) return v; throw new Error("audio_sumiu"); },
+        async salaMsgApagar(msgId) { for (const s of semente()) { const i = s.msgs.findIndex((m) => m.id === msgId); if (i >= 0) { s.msgs.splice(i, 1); break; } } persist(); },
+      };
+    })(),
     // Ranking na demonstração: nomes de exemplo.
     async rankingGeral(criterio, categoria = "", periodo = "semana") {
       const escala = { dia: 0.16, semana: 1, mes: 4.1 }[periodo] ?? 1;

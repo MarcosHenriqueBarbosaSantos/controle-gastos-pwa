@@ -245,6 +245,20 @@ await teste("Motorista: conversa do desafio envia mensagem", "#motorista", async
   confere((await pg.locator(".chat-m").count()) === antes + 1, "a mensagem não apareceu na conversa");
 });
 
+await teste("Motorista: Comunidade abre sala, manda texto e cria sala privada com código", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await clica('[data-mot-sub="salas"]'); await w(900);
+  confere((await pg.locator(".sala-linha").count()) === 12, "a lista da Comunidade não mostrou as 12 salas");
+  await pg.locator("#slApelido").fill("Teste"); await pg.locator("#slApelido").dispatchEvent("change");
+  await pg.locator('[data-sala="s7"]').evaluate((e) => e.click()); await w(900);
+  const antes = await pg.locator(".chat-m").count();
+  await pg.locator("#slTxt").fill("oi"); await clica("#slForm .chat-env"); await w(600);
+  confere((await pg.locator(".chat-m").count()) === antes + 1, "a mensagem não apareceu na sala");
+  await clica("#slVolta"); await w(700);
+  await pg.locator("#slNome").fill("Amigos"); await clica("#slCria button"); await w(900);
+  confere(/^[A-Z0-9]{6}$/.test((await pg.locator(".sala-convite b").innerText()).trim()), "a sala privada não mostrou o código de 6 letras");
+});
+
 await teste("Motorista no tema claro: jornada pausada com texto legível", "#motorista", async ({ pg, w, clica }) => {
   await pg.evaluate(() => { localStorage.setItem("cg-tema", "claro"); document.documentElement.dataset.tema = "claro"; });
   await clica('#bnav [data-nav="mot"]'); await w(800);
