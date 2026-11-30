@@ -2896,3 +2896,9 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .chip-av:disabled{opacity:.5}
 .lp-sem{margin:10px 0;padding:10px 12px;border-radius:12px;font-size:14px;background:var(--warn-soft);color:var(--ink)}
 .lp-sem.ok{background:var(--good-soft)}
+.lp-semana{border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0;background:var(--surface)}
+.lp-sem-topo{display:flex;gap:12px;align-items:center}
+.lp-sem-topo b{display:block;font-size:16px}.lp-sem-topo span{color:var(--muted);font-size:14px}
+.lp-sem-st{margin:8px 0;padding:8px 10px;border-radius:10px;font-size:13px;background:var(--warn-soft)}
+.lp-sem-st.ok{background:var(--good-soft)}
+.lp-sem-dias>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}

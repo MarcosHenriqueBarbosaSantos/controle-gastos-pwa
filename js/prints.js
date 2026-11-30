@@ -289,12 +289,7 @@ export function criaLancarPrints(app) {
     const total = r2(dias.reduce((s, d) => s + Object.values(d.apps).reduce((a, b) => a + b, 0), 0));
     const HS = [4, 6, 8, 10, 12];
     const semanas = [...new Map(leituras.filter((l) => l.semana).map((l) => [l.semana.id, l.semana])).values()];
-    const resumoSemanas = semanas.map((w) => {
-      const soma = r2(leituras.filter((l) => l.semana?.id === w.id && l.usar).reduce((t, l) => t + (Number(l.valor) || 0), 0)), falta = r2(w.total - soma);
-      return `<p class="lp-sem ${Math.abs(falta) <= 0.05 ? "ok" : "falta"}"><b>Print da semana ${ddmmP(w.de)} a ${ddmmP(w.ate)}</b>: total ${brl(w.total)}. ${Math.abs(falta) <= 0.05 ? "Os dias somam o total certinho." : `Os dias somam ${brl(soma)}${falta > 0 ? `: faltam ${brl(falta)}` : `: passam ${brl(-falta)}`}. Confira os valores de cada dia.`}</p>`;
-    }).join("");
-    lista.innerHTML = `${resumoSemanas}<h3 class="lp-h">Confira cada leitura</h3>
-      <ul class="lp-itens">${leituras.map((l, i) => { const ja = l.app && l.data ? app.jaTem(l.data, l.app) : 0;
+    const itemHtml = (l, i) => { const ja = l.app && l.data ? app.jaTem(l.data, l.app) : 0;
         return `<li class="lp-item${l.usar ? "" : " off"}">
         <img src="${l.miniatura}" alt="" width="60">
         <div class="lp-campos">
@@ -303,10 +298,20 @@ export function criaLancarPrints(app) {
           <div class="lp-linha tres"><label>Ganho (R$)${l.confianca === "alta" ? "" : ` <small class="lp-conf">confira</small>`}<input class="in" inputmode="decimal" data-lp-valor="${i}" value="${l.valor > 0 ? l.valor.toFixed(2).replace(".", ",") : ""}"></label><label>Km<input class="in" inputmode="decimal" data-lp-km="${i}" value="${l.km ? String(l.km).replace(".", ",") : ""}"></label><label>Viagens<input class="in" inputmode="numeric" data-lp-viag="${i}" value="${l.viagens || ""}"></label></div>
           ${l.usar && l.valor > 0 && !l.app ? `<p class="lp-ja">Sem app escolhido: este não entra. Se ganhou nesse app, escolha qual é.</p>` : ""}
           ${ja > 0 && l.usar ? `<p class="lp-ja">Já tem ${brl(ja)} desse app nesse dia. Este não será lançado de novo.</p>` : ""}
-        </div></li>`; }).join("")}</ul>
-      ${dias.length ? `<h3 class="lp-h">Horas trabalhadas (opcional)</h3><p class="hint">Sabe as horas? Toque nelas. Se não souber, pode lançar assim mesmo.</p><ul class="lp-dias">${dias.map((d) => `<li><div class="lp-dia-tit"><b>${rotDiaP(d.dia)}</b><span>${Object.entries(d.apps).map(([k, v]) => `${nomeApp(k)} ${brl(v)}`).join(" + ")}</span></div>
+        </div></li>`; };
+    const soltos = leituras.map((l, i) => [l, i]).filter(([l]) => !l.semana);
+    const cartaoDaSemana = (w) => {
+      const linhas = leituras.map((l, i) => [l, i]).filter(([l]) => l.semana?.id === w.id), l0 = linhas[0][0], soma = r2(linhas.filter(([l]) => l.usar).reduce((t, [l]) => t + (Number(l.valor) || 0), 0)), falta = r2(w.total - soma), bate = Math.abs(falta) <= 0.05;
+      return `<div class="lp-semana"><div class="lp-sem-topo"><img src="${l0.miniatura}" alt="" width="60"><div><b>Semana ${ddmmP(w.de)} a ${ddmmP(w.ate)}</b><span>Total ${brl(w.total)}</span></div></div>
+        <label class="lp-sem-app">App<select class="in" data-lp-app="${linhas[0][1]}">${opcoes(l0.app)}</select></label>
+        <p class="lp-sem-st ${bate ? "ok" : "falta"}">${bate ? "Os dias somam o total certinho." : `Os dias somam ${brl(soma)}${falta > 0 ? `: faltam ${brl(falta)}` : `: passam ${brl(-falta)}`}. Abra os dias e confira.`}</p>
+        <details class="lp-sem-dias"${bate ? "" : " open"}><summary>Ver e corrigir os dias</summary><ul class="lp-itens">${linhas.map(([l, i]) => itemHtml(l, i)).join("")}</ul></details></div>`;
+    };
+    lista.innerHTML = `<h3 class="lp-h">Confira o que foi lido</h3>
+      ${semanas.map(cartaoDaSemana).join("")}${soltos.length ? `<ul class="lp-itens">${soltos.map(([l, i]) => itemHtml(l, i)).join("")}</ul>` : ""}
+      ${dias.length ? `${semanas.length ? `<details class="lp-horas-det"><summary>Horas trabalhadas por dia (opcional)</summary>` : `<h3 class="lp-h">Horas trabalhadas (opcional)</h3>`}<p class="hint">Sabe as horas? Toque nelas. Se não souber, pode lançar assim mesmo.</p><ul class="lp-dias">${dias.map((d) => `<li><div class="lp-dia-tit"><b>${rotDiaP(d.dia)}</b><span>${Object.entries(d.apps).map(([k, v]) => `${nomeApp(k)} ${brl(v)}`).join(" + ")}</span></div>
         <div class="md-horas" role="group" aria-label="Horas em ${rotDiaP(d.dia)}">${HS.map((h) => `<button type="button" class="chip" data-lp-h="${d.dia}|${h}" aria-pressed="${horas[d.dia] === `${h}:00`}">${h}h</button>`).join("")}</div>
-        <input class="in lp-hin" data-lp-hin="${d.dia}" inputmode="text" maxlength="5" placeholder="ou digite, ex.: 7:30" value="${esc(horas[d.dia] && !HS.some((h) => horas[d.dia] === `${h}:00`) ? horas[d.dia] : "")}"></li>`).join("")}</ul>` : ""}
+        <input class="in lp-hin" data-lp-hin="${d.dia}" inputmode="text" maxlength="5" placeholder="ou digite, ex.: 7:30" value="${esc(horas[d.dia] && !HS.some((h) => horas[d.dia] === `${h}:00`) ? horas[d.dia] : "")}"></li>`).join("")}</ul>${semanas.length ? "</details>" : ""}` : ""}
       ${repetidos.length ? `<p class="hint">${repetidos.length === 1 ? "1 leitura já estava lançada e ficou de fora." : `${repetidos.length} leituras já estavam lançadas e ficaram de fora.`}</p>` : ""}
       <p class="auth-msg err" id="lpMsg" role="alert"></p>
       <button class="btn primary lp-lanca" type="button" id="lpLanca"${dias.length ? "" : " disabled"}>${dias.length ? `Lançar ${dias.length === 1 ? "1 dia" : `${dias.length} dias`}: ${brl(total)}` : "Nada para lançar"}</button>`;
