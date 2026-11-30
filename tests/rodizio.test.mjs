@@ -30,3 +30,10 @@ test("aviso do dia: hoje, amanhã ou nada", () => {
   assert.equal(avisoDeRodizio("9", "2026-12-04").quando, "hoje");
   assert.equal(avisoDeRodizio("1", "2026-12-04"), null);   // sexta: amanhã é sábado
 });
+
+import { AVISOS_RAPIDOS } from "../js/salas.js";
+test("comunidade: avisos rápidos cabem numa mensagem de sala (até 280 letras) e não repetem", () => {
+  assert.deepEqual(AVISOS_RAPIDOS.slice(0, 3), ["Rodízio aqui", "Corrida boa aqui", "Evitar aqui"]);
+  assert.ok(AVISOS_RAPIDOS.every((t) => t.length >= 1 && t.length <= 280));
+  assert.equal(new Set(AVISOS_RAPIDOS).size, AVISOS_RAPIDOS.length);
+});

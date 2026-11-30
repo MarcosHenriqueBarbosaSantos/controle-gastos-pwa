@@ -2891,3 +2891,6 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .mot-rodizio.hoje,.mot-rodizio.amanha{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;font-size:14px;color:var(--ink);background:var(--warn-soft)}
 .mot-rodizio.hoje{background:var(--bad-soft)}
 .mot-rodizio .link{white-space:nowrap}
+.sala-rapidos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip-av{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.chip-av:disabled{opacity:.5}

@@ -5,6 +5,8 @@
    O que a tela usa do app chega pelo objeto `app` (veja criaSalas). */
 import { juntaMsgs } from "./chat.js";
 
+/** Avisos de um toque, para quem está dirigindo: viram uma mensagem de texto comum da sala. */
+export const AVISOS_RAPIDOS = ["Rodízio aqui", "Corrida boa aqui", "Evitar aqui", "Blitz aqui", "Trânsito parado"];
 export const MAX_AUDIO_S = 20;
 export const MAX_AUDIO_CHARS = 400000;
 
@@ -210,6 +212,7 @@ export function criaSalas(app) {
     </details>
     <ul class="chat-lista" id="slLista" aria-live="polite"><li class="chat-vazio">Carregando a sala…</li></ul>
     <p class="auth-msg err" id="slMsg" role="alert">${esc(erro)}</p>
+    <div class="sala-rapidos" role="group" aria-label="Avisos rápidos">${AVISOS_RAPIDOS.map((t) => `<button type="button" class="chip-av" data-aviso="${esc(t)}">${esc(t)}</button>`).join("")}</div>
     <button type="button" class="sala-falar" id="slFalar" aria-label="Segure para falar. Solte para enviar o áudio.">Segure para falar</button>
     <form class="chat-form sala-form" id="slForm" autocomplete="off">
       <input class="in" id="slTxt" maxlength="280" placeholder="Ou escreva aqui" aria-label="Mensagem">
@@ -232,6 +235,12 @@ export function criaSalas(app) {
       catch (er) { $("slMsg").textContent = erroDaSala(er); }
       bt.disabled = false;
     });
+    host.querySelectorAll("[data-aviso]").forEach((b) => (b.onclick = async () => {
+      const t = b.dataset.aviso; host.querySelectorAll("[data-aviso]").forEach((x) => (x.disabled = true));
+      try { const m = await app.store().salaMsgEnviar(s.id, t); msgs = juntaMsgs(msgs.filter((x) => x.id !== m.id), [m]); $("slMsg").textContent = ""; desenha(true); uso("chat_mensagem"); toast(`Avisado: ${t}.`); }
+      catch (er) { $("slMsg").textContent = erroDaSala(er); }
+      host.querySelectorAll("[data-aviso]").forEach((x) => (x.disabled = false));
+    }));
     if ($("slMic")) $("slMic").onclick = () => {
       try {
         const r = new app.Reconhecedor(); r.lang = "pt-BR"; r.interimResults = false; r.maxAlternatives = 1;
