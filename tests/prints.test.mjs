@@ -100,3 +100,17 @@ test("tela do dia não é confundida com semana", () => {
   const l = tela([["11 de nov. de 2026", 150, 110, 18], ["R$129,03", 120, 150, 54], ["Ganhos líquidos", 170, 220, 16]]);
   assert.equal(leituraDaSemana(l, { apps: APPS, hoje: "2026-11-15", alturaTela: 1000 }), null);
 });
+
+test("print da semana lido pelo leitor de verdade: faixa sem espaços e mês do fim cortado, valores quebrados", () => {
+  // Uber (coluna da esquerda do tablet): "23denov.-30deno." e os dias da semana em uma linha só
+  const uber = tela([["08:42 seg.,30denov.", 10, 18, 20], ["23denov.-30deno.", 80, 189, 30], ["R$ 1.404,86", 120, 311, 90], ["R$ 371,36", 10, 427, 24], ["Seg Ter Qua Qui Sex Sab Dom", 40, 733, 26], ["Estatisticas", 20, 831, 40]]);
+  const u = leituraDaSemana(uber, { apps: APPS, hoje: "2026-11-30", alturaTela: 1440 });
+  assert.ok(u, "o Uber foi reconhecido como semana"); assert.equal(u.total, 1404.86); assert.equal(u.de, "2026-11-23"); assert.equal(u.ate, "2026-11-29");
+  // 99: a vírgula some em "90923" e um dia ilegível é o que falta para fechar o total
+  const itens = [["23 de nov-29 de nov", 120, 405, 30], ["Semanais", 200, 303, 30], ["R$1.982,39", 120, 536, 80]];
+  const vals = { seg: "142,82", ter: "246,42", qua: "390,92", qui: "260,20", sex: "90923", sáb: "0,00", dom: "32,80" };
+  Object.entries(vals).forEach(([d, v], i) => { if (d !== "qui") itens.push([v, 60 + i * 110, 900, 22]); itens.push([d, 60 + i * 110, 1008, 24]); });
+  const r = leituraDaSemana(tela(itens), { apps: APPS, hoje: "2026-11-30", alturaTela: 1440 });
+  assert.deepEqual(r.dias.map((d) => d.valor), [142.82, 246.42, 390.92, 260.2, 909.23, 0, 32.8]);
+  assert.equal(r.somaConfere, true);
+});

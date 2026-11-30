@@ -108,7 +108,8 @@ export function leituraDoPrintDeGanhos(linhas, { apps = [], hoje, alturaTela = 0
  */
 export function leituraDaSemana(linhas, { apps = [], hoje, alturaTela = 0 } = {}) {
   const topo = alturaTela > 0 ? alturaTela * 0.045 : -1, util = linhas.filter((l) => l.y1 > topo);
-  const reMes = MESES_P.join("|"), reFaixa = new RegExp(`(?<![\\d/])(\\d{1,2})\\s*(?:de\\s+)?(${reMes})[a-z]*\\.?\\s*[-–—]\\s*(\\d{1,2})\\s*(?:de\\s+)?(${reMes})[a-z]*\\.?`);
+  // "23 de nov - 29 de nov", mas o leitor também entrega "23denov.-30deno." (sem espaços, com o mês do fim cortado)
+  const reMes = MESES_P.join("|"), reFaixa = new RegExp(`(?<![\\d/])(\\d{1,2})\\s*(?:de\\s*)?(${reMes})[a-z]*\\.?\\s*[-–—]\\s*(\\d{1,2})\\s*(?:de\\s*(${reMes})?|(${reMes}))`);
   const f = util.map((l) => sem(l.t).match(reFaixa)).find(Boolean);
   if (!f) return null;
   const DIAS_L = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"], ehDia = (t) => DIAS_L.includes(sem(t).replace(/[^a-z]/g, ""));
@@ -117,7 +118,7 @@ export function leituraDaSemana(linhas, { apps = [], hoje, alturaTela = 0 } = {}
   const texto = sem(util.map((l) => l.t).join(" "));
   if (!(/semanais|semana/.test(texto) || rotulos.length >= 5)) return null;
   const anoHoje = Number(hoje.slice(0, 4)), mesHoje = Number(hoje.slice(5, 7));
-  const dA = Number(f[3]), mA = MESES_P.indexOf(f[4]) + 1, dD = Number(f[1]), mD = MESES_P.indexOf(f[2]) + 1;
+  const dA = Number(f[3]), dD = Number(f[1]), mD = MESES_P.indexOf(f[2]) + 1, mA = f[4] || f[5] ? MESES_P.indexOf(f[4] || f[5]) + 1 : dA < dD ? (mD % 12) + 1 : mD;   // sem o mês do fim: o mesmo, ou o seguinte se o dia voltou ao começo
   const anoA = mA > mesHoje ? anoHoje - 1 : anoHoje, anoD = mD > mA ? anoA - 1 : anoA;
   const dt = (a, m, d) => new Date(a, m - 1, d, 12);
   const inicio = dt(anoD, mD, dD), fimD = dt(anoA, mA, dA);
@@ -136,14 +137,17 @@ export function leituraDaSemana(linhas, { apps = [], hoje, alturaTela = 0 } = {}
     const cx = (p) => (p.x0 + p.x1) / 2, cols = linhaRot.map((p) => ({ dow: sem(p.t).replace(/[^a-z]/g, ""), x: cx(p) })).sort((a, b) => a.x - b.x);
     const passo = cols.length > 1 ? (cols[cols.length - 1].x - cols[0].x) / (cols.length - 1) : 100;
     const comReais = new Set(util.filter((l) => /R\s?\$/.test(l.t)).flatMap((l) => l.palavras || []));   // "R$ 371,36" é o rótulo do eixo, não o valor de um dia
-    const frag = palavras.filter((p) => !comReais.has(p) && /^[\d.,]+$/.test(p.t) && (p.y0 + p.y1) / 2 < base - 10 && (p.y0 + p.y1) / 2 > yTotal);
+    const frag = palavras.filter((p) => !comReais.has(p) && /^[\d.,?]*\d[\d.,?]*$/.test(p.t) && (p.y0 + p.y1) / 2 < base - 10 && (p.y0 + p.y1) / 2 > yTotal);
     const por = new Map();
     for (const p of frag) { const c = cols.reduce((m, k) => (Math.abs(k.x - cx(p)) < Math.abs(m.x - cx(p)) ? k : m), cols[0]); if (Math.abs(c.x - cx(p)) <= passo * 0.55) por.set(c.dow, [...(por.get(c.dow) || []), p]); }
     for (const d of dias) {
-      const ps = (por.get(d.dow) || []).sort((a, b) => (a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2 || a.x0 - b.x0), t = ps.map((p) => p.t).join("").replace(/\.(?=\d{3},)/g, "");
+      const ps = (por.get(d.dow) || []).sort((a, b) => (a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2 || a.x0 - b.x0), t = ps.map((p) => p.t.replace(/[^\d,]/g, "")).join("").replace(/^,+|,+$/g, (m) => (m.length && ps.length ? m : ""));
       if (/^\d{1,5},\d{2}$/.test(t)) d.valor = valorBr(t);
+      else if (/^\d{4,7}$/.test(t)) d.valor = valorBr(`${t.slice(0, -2)},${t.slice(-2)}`);   // a vírgula não foi lida: "90923" é 909,23
     }
   }
+  const faltando = dias.filter((d) => d.valor === null);
+  if (faltando.length === 1 && dias.length >= 5) { const resto = r2(total - dias.reduce((a, d) => a + (d.valor || 0), 0)); if (resto >= 0) faltando[0].valor = resto; }   // um só dia ilegível: é o que falta para fechar o total
   const lidos = dias.filter((d) => d.valor !== null), soma = r2(lidos.reduce((a, d) => a + d.valor, 0));
   return { app: appDoTexto(texto, apps), total: r2(total), de: dias[0]?.data || iso(inicio), ate: dias[dias.length - 1]?.data || iso(fimD), dias: dias.map(({ data, valor }) => ({ data, valor })),
     somaConfere: lidos.length === dias.length && Math.abs(soma - total) <= 0.05 };
