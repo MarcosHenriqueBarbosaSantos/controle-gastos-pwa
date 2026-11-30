@@ -648,6 +648,7 @@ async function startApp(store, quem) {
     else if (S.casal?.situacao === "convidado") conviteDeCasal();
     else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); perguntaTrabalho(() => tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250))); }
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
+    else if (store.kind !== "local" && !S.prefs.trabalho && !S.prefs.trabalhoPerguntado && !S.prefs.motorista?.usa && !S.prefs.motoristaOculto) { S.prefs.trabalhoPerguntado = true; salvaPrefs(); perguntaTrabalho(() => conviteAvisos()); }   // conta antiga que nunca respondeu: pergunta uma vez
     else conviteAvisos();
   } catch (e) { console.error(e); showBanner("Não foi possível carregar seus dados. Confira a internet e recarregue a página."); }
 }
