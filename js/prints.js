@@ -228,7 +228,9 @@ export async function lerPrintsDeGanhos(arquivos, { apps = [], hoje, aoProgredir
           const mini = document.createElement("canvas"), e = 120 / Math.max(c.width, c.height); mini.width = Math.round(c.width * e); mini.height = Math.round(c.height * e);
           mini.getContext("2d").drawImage(c, 0, 0, mini.width, mini.height);
           const foto = mini.toDataURL("image/jpeg", 0.6), grupo = `${i}-${p}`;
-          for (const d of semana.dias) saida.push({ app: semana.app, valor: d.valor || 0, data: d.data, km: 0, viagens: 0, confianca: semana.somaConfere ? "alta" : "baixa", semana: { id: grupo, total: semana.total, de: semana.de, ate: semana.ate, confere: semana.somaConfere }, arquivo: i, parte: p, partes: partes.length, miniatura: foto });
+          const nenhum = semana.dias.every((d) => d.valor === null) && semana.total > 0;   // não leu nenhum dia: print de semana é para lançar a semana, vale o total (no último dia)
+          const dias = nenhum ? [{ data: semana.dias[semana.dias.length - 1].data, valor: semana.total }] : semana.dias;
+          for (const d of dias) saida.push({ app: semana.app, valor: d.valor || 0, data: d.data, km: 0, viagens: 0, confianca: semana.somaConfere || nenhum ? "alta" : "baixa", semana: { id: grupo, total: semana.total, de: semana.de, ate: semana.ate, confere: semana.somaConfere }, arquivo: i, parte: p, partes: partes.length, miniatura: foto });
           continue;
         }
         const l = leituraDoPrintDeGanhos(linhas, { apps, hoje, alturaTela: H }) || { app: appDoTexto(data?.text || "", apps), valor: 0, data: null, km: 0, viagens: 0, confianca: "baixa" };
