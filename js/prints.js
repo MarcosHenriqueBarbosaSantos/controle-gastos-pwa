@@ -100,6 +100,56 @@ export function leituraDoPrintDeGanhos(linhas, { apps = [], hoje, alturaTela = 0
 }
 
 /**
+ * Print da tela SEMANAL de ganhos (Uber, 99...): uma faixa de datas ("23 de nov - 29 de nov") e o gráfico com os dias da semana.
+ * Devolve { app, total, de, ate, dias: [{ data, valor|null }], somaConfere } ou null se o print não é de semana.
+ * Os valores de cada dia saem do gráfico quando o app os escreve em cima das barras (no 99, por exemplo): cada número é
+ * colado à coluna do seu dia (os números grandes quebram em duas linhas, "909," e "23"). Sem valores no gráfico (Uber), os dias vêm vazios,
+ * e a pessoa completa olhando a barra, com o total da semana na tela para conferir.
+ */
+export function leituraDaSemana(linhas, { apps = [], hoje, alturaTela = 0 } = {}) {
+  const topo = alturaTela > 0 ? alturaTela * 0.045 : -1, util = linhas.filter((l) => l.y1 > topo);
+  const reMes = MESES_P.join("|"), reFaixa = new RegExp(`(?<![\\d/])(\\d{1,2})\\s*(?:de\\s+)?(${reMes})[a-z]*\\.?\\s*[-–—]\\s*(\\d{1,2})\\s*(?:de\\s+)?(${reMes})[a-z]*\\.?`);
+  const f = util.map((l) => sem(l.t).match(reFaixa)).find(Boolean);
+  if (!f) return null;
+  const DIAS_L = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"], ehDia = (t) => DIAS_L.includes(sem(t).replace(/[^a-z]/g, ""));
+  const palavras = util.flatMap((l) => l.palavras || []);
+  const rotulos = palavras.filter((p) => ehDia(p.t) && sem(p.t).replace(/[^a-z]/g, "").length === 3);
+  const texto = sem(util.map((l) => l.t).join(" "));
+  if (!(/semanais|semana/.test(texto) || rotulos.length >= 5)) return null;
+  const anoHoje = Number(hoje.slice(0, 4)), mesHoje = Number(hoje.slice(5, 7));
+  const dA = Number(f[3]), mA = MESES_P.indexOf(f[4]) + 1, dD = Number(f[1]), mD = MESES_P.indexOf(f[2]) + 1;
+  const anoA = mA > mesHoje ? anoHoje - 1 : anoHoje, anoD = mD > mA ? anoA - 1 : anoA;
+  const dt = (a, m, d) => new Date(a, m - 1, d, 12);
+  const inicio = dt(anoD, mD, dD), fimD = dt(anoA, mA, dA);
+  if (!(inicio <= fimD) || (fimD - inicio) / 864e5 > 8) return null;
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // o total: o maior valor em reais da tela
+  let total = null, hTotal = 0, yTotal = -1;
+  util.forEach((l) => { for (const m of l.t.matchAll(/R\s?\$\s*([\d.]{1,9},\d{2})/g)) { const v = valorBr(m[1]); if (v > 0 && v < 100000 && (l.h > hTotal * 1.05 || (l.h >= hTotal * 0.95 && v > total))) { total = v; hTotal = l.h; yTotal = l.y1; } } });
+  if (!(total > 0)) return null;
+  // os 7 dias, na ordem do calendário (o app pode mostrar um oitavo, o dia de hoje de outra semana)
+  const datas = []; for (let d = new Date(inicio); datas.length < 7 && d <= fimD; d = new Date(d.getTime() + 864e5)) datas.push(new Date(d));
+  const dias = datas.map((d) => ({ data: iso(d), dow: DIAS_L[d.getDay()], valor: null })).filter((d) => d.data <= hoje);
+  // valores sobre as barras: cada fragmento numérico vai para a coluna do dia mais próxima
+  if (rotulos.length >= 4) {
+    const base = rotulos.reduce((m, p) => Math.max(m, (p.y0 + p.y1) / 2), 0), linhaRot = rotulos.filter((p) => Math.abs((p.y0 + p.y1) / 2 - base) < 25);
+    const cx = (p) => (p.x0 + p.x1) / 2, cols = linhaRot.map((p) => ({ dow: sem(p.t).replace(/[^a-z]/g, ""), x: cx(p) })).sort((a, b) => a.x - b.x);
+    const passo = cols.length > 1 ? (cols[cols.length - 1].x - cols[0].x) / (cols.length - 1) : 100;
+    const comReais = new Set(util.filter((l) => /R\s?\$/.test(l.t)).flatMap((l) => l.palavras || []));   // "R$ 371,36" é o rótulo do eixo, não o valor de um dia
+    const frag = palavras.filter((p) => !comReais.has(p) && /^[\d.,]+$/.test(p.t) && (p.y0 + p.y1) / 2 < base - 10 && (p.y0 + p.y1) / 2 > yTotal);
+    const por = new Map();
+    for (const p of frag) { const c = cols.reduce((m, k) => (Math.abs(k.x - cx(p)) < Math.abs(m.x - cx(p)) ? k : m), cols[0]); if (Math.abs(c.x - cx(p)) <= passo * 0.55) por.set(c.dow, [...(por.get(c.dow) || []), p]); }
+    for (const d of dias) {
+      const ps = (por.get(d.dow) || []).sort((a, b) => (a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2 || a.x0 - b.x0), t = ps.map((p) => p.t).join("").replace(/\.(?=\d{3},)/g, "");
+      if (/^\d{1,5},\d{2}$/.test(t)) d.valor = valorBr(t);
+    }
+  }
+  const lidos = dias.filter((d) => d.valor !== null), soma = r2(lidos.reduce((a, d) => a + d.valor, 0));
+  return { app: appDoTexto(texto, apps), total: r2(total), de: dias[0]?.data || iso(inicio), ate: dias[dias.length - 1]?.data || iso(fimD), dias: dias.map(({ data, valor }) => ({ data, valor })),
+    somaConfere: lidos.length === dias.length && Math.abs(soma - total) <= 0.05 };
+}
+
+/**
  * Tablet com apps lado a lado: onde ficam as divisórias. lum: tons de cinza (W*H). Devolve os pedaços [{x0, x1}] da esquerda para a direita.
  * Divisória = faixa estreita de colunas quase lisas de cima a baixo, entre 15% e 85% da largura. Print de celular (em pé) fica inteiro.
  */
@@ -169,6 +219,14 @@ export async function lerPrintsDeGanhos(arquivos, { apps = [], hoje, aoProgredir
         const { x0, x1 } = partes[p], c = document.createElement("canvas"); c.width = x1 - x0; c.height = H;
         c.getContext("2d").drawImage(tela, x0, 0, x1 - x0, H, 0, 0, x1 - x0, H);
         const { data } = await worker.recognize(c), linhas = linhasDasPalavras(palavrasDoResultado(data));
+        const semana = leituraDaSemana(linhas, { apps, hoje, alturaTela: H });
+        if (semana) {   // print da semana: vira uma leitura por dia, para conferir e lançar como qualquer outro
+          const mini = document.createElement("canvas"), e = 120 / Math.max(c.width, c.height); mini.width = Math.round(c.width * e); mini.height = Math.round(c.height * e);
+          mini.getContext("2d").drawImage(c, 0, 0, mini.width, mini.height);
+          const foto = mini.toDataURL("image/jpeg", 0.6), grupo = `${i}-${p}`;
+          for (const d of semana.dias) saida.push({ app: semana.app, valor: d.valor || 0, data: d.data, km: 0, viagens: 0, confianca: semana.somaConfere ? "alta" : "baixa", semana: { id: grupo, total: semana.total, de: semana.de, ate: semana.ate, confere: semana.somaConfere }, arquivo: i, parte: p, partes: partes.length, miniatura: foto });
+          continue;
+        }
         const l = leituraDoPrintDeGanhos(linhas, { apps, hoje, alturaTela: H }) || { app: appDoTexto(data?.text || "", apps), valor: 0, data: null, km: 0, viagens: 0, confianca: "baixa" };
         const mini = document.createElement("canvas"), e = 120 / Math.max(c.width, c.height); mini.width = Math.round(c.width * e); mini.height = Math.round(c.height * e);
         mini.getContext("2d").drawImage(c, 0, 0, mini.width, mini.height);
@@ -181,6 +239,7 @@ export async function lerPrintsDeGanhos(arquivos, { apps = [], hoje, aoProgredir
 
 /* ---------- a tela "Lançar por prints" ---------- */
 const DS_P = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const ddmmP = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const rotDiaP = (iso) => `${DS_P[new Date(iso + "T12:00:00").getDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 /**
  * app: { $, esc, brl, nm, toast, hoje, apps() -> [[k, nome]], lado(partes, parte) / guardaLado(partes, parte, app),
@@ -229,7 +288,12 @@ export function criaLancarPrints(app) {
     const { dias, repetidos } = lancamentosDosPrints(leituras, app.jaTem);
     const total = r2(dias.reduce((s, d) => s + Object.values(d.apps).reduce((a, b) => a + b, 0), 0));
     const HS = [4, 6, 8, 10, 12];
-    lista.innerHTML = `<h3 class="lp-h">Confira cada leitura</h3>
+    const semanas = [...new Map(leituras.filter((l) => l.semana).map((l) => [l.semana.id, l.semana])).values()];
+    const resumoSemanas = semanas.map((w) => {
+      const soma = r2(leituras.filter((l) => l.semana?.id === w.id && l.usar).reduce((t, l) => t + (Number(l.valor) || 0), 0)), falta = r2(w.total - soma);
+      return `<p class="lp-sem ${Math.abs(falta) <= 0.05 ? "ok" : "falta"}"><b>Print da semana ${ddmmP(w.de)} a ${ddmmP(w.ate)}</b>: total ${brl(w.total)}. ${Math.abs(falta) <= 0.05 ? "Os dias somam o total certinho." : `Os dias somam ${brl(soma)}${falta > 0 ? `: faltam ${brl(falta)}` : `: passam ${brl(-falta)}`}. Confira os valores de cada dia.`}</p>`;
+    }).join("");
+    lista.innerHTML = `${resumoSemanas}<h3 class="lp-h">Confira cada leitura</h3>
       <ul class="lp-itens">${leituras.map((l, i) => { const ja = l.app && l.data ? app.jaTem(l.data, l.app) : 0;
         return `<li class="lp-item${l.usar ? "" : " off"}">
         <img src="${l.miniatura}" alt="" width="60">
@@ -248,7 +312,7 @@ export function criaLancarPrints(app) {
       <button class="btn primary lp-lanca" type="button" id="lpLanca"${dias.length ? "" : " disabled"}>${dias.length ? `Lançar ${dias.length === 1 ? "1 dia" : `${dias.length} dias`}: ${brl(total)}` : "Nada para lançar"}</button>`;
     const pega = (i) => leituras[Number(i)];
     lista.querySelectorAll("[data-lp-usar]").forEach((x) => (x.onchange = () => { pega(x.dataset.lpUsar).usar = x.checked; desenha(); }));
-    lista.querySelectorAll("[data-lp-app]").forEach((x) => (x.onchange = () => { const l = pega(x.dataset.lpApp); l.app = x.value || null; if (l.app) app.guardaLado(l.partes, l.parte, l.app); desenha(); }));
+    lista.querySelectorAll("[data-lp-app]").forEach((x) => (x.onchange = () => { const l = pega(x.dataset.lpApp); l.app = x.value || null; if (l.semana) leituras.filter((o) => o.semana?.id === l.semana.id).forEach((o) => (o.app = l.app)); if (l.app) app.guardaLado(l.partes, l.parte, l.app); desenha(); }));
     lista.querySelectorAll("[data-lp-data]").forEach((x) => (x.onchange = () => { const l = pega(x.dataset.lpData); l.data = x.value; l.dataLida = true; desenha(); }));
     lista.querySelectorAll("[data-lp-valor]").forEach((x) => (x.onchange = () => { const l = pega(x.dataset.lpValor); l.valor = nm(x.value); l.confianca = "alta"; l.usar = l.valor > 0; desenha(); }));
     lista.querySelectorAll("[data-lp-km]").forEach((x) => (x.onchange = () => { pega(x.dataset.lpKm).km = nm(x.value); desenha(); }));

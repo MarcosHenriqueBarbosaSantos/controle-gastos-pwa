@@ -72,3 +72,31 @@ test("leitura sem app (app em que não ganhou nada) fica de fora e não impede a
   ]);
   assert.deepEqual(r.dias.map((d) => [d.dia, d.apps]), [["2026-11-11", { uber: 61.18 }]]);
 });
+
+import { leituraDaSemana } from "../js/prints.js";
+// Tela semanal do 99 (23 a 29/11/2026): valores sobre as barras, os grandes quebrados em duas linhas ("909," e "23").
+const semana99 = () => {
+  const dias = [["seg", "142,8", "2"], ["ter", "246,4", "2"], ["qua", "390,", "92"], ["qui", "260,2", "0"], ["sex", "909,", "23"], ["sáb", "0,00", null], ["dom", "32,80", null]];
+  const itens = [["Seus ganhos", 40, 120, 30], ["Semanais", 200, 300, 30], ["23 de nov-29 de nov", 120, 400, 30], ["R$1.982,39", 120, 520, 80], ["Ganhos pagos no app", 300, 700, 22]];
+  dias.forEach(([d, a, b], i) => { const x = 60 + i * 110; if (a) itens.push([a, x, b ? 900 - i * 10 : 960, 22]); if (b) itens.push([b, x + 10, 930 - i * 10, 22]); itens.push([d, x, 1020, 24]); });
+  return tela(itens);
+};
+test("print da semana: reconhece a semana e lê o valor de cada dia, e a soma confere com o total", () => {
+  const r = leituraDaSemana(semana99(), { apps: APPS, hoje: "2026-11-30", alturaTela: 1400 });
+  assert.ok(r, "foi reconhecido como semana");
+  assert.equal(r.total, 1982.39); assert.equal(r.de, "2026-11-23"); assert.equal(r.ate, "2026-11-29");
+  assert.deepEqual(r.dias.map((d) => d.valor), [142.82, 246.42, 390.92, 260.2, 909.23, 0, 32.8]);
+  assert.deepEqual(r.dias.map((d) => d.data), ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
+  assert.equal(r.somaConfere, true);
+});
+test("print da semana sem valores nas barras (Uber): dias vazios e o total da semana para conferir", () => {
+  const itens = [["Ganhos", 40, 120, 30], ["23 de nov. - 30 de nov.", 120, 200, 28], ["R$ 1.404,86", 120, 300, 80], ["R$ 371,36", 20, 440, 22]];
+  ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].forEach((d, i) => itens.push([d, 40 + i * 70, 700, 20]));
+  const r = leituraDaSemana(tela(itens), { apps: APPS, hoje: "2026-11-30", alturaTela: 1400 });
+  assert.ok(r); assert.equal(r.total, 1404.86); assert.equal(r.de, "2026-11-23"); assert.equal(r.dias.length, 7);
+  assert.ok(r.dias.every((d) => d.valor === null)); assert.equal(r.somaConfere, false);
+});
+test("tela do dia não é confundida com semana", () => {
+  const l = tela([["11 de nov. de 2026", 150, 110, 18], ["R$129,03", 120, 150, 54], ["Ganhos líquidos", 170, 220, 16]]);
+  assert.equal(leituraDaSemana(l, { apps: APPS, hoje: "2026-11-15", alturaTela: 1000 }), null);
+});

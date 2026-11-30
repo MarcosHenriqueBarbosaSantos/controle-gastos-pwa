@@ -2894,3 +2894,5 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .sala-rapidos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip-av{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
 .chip-av:disabled{opacity:.5}
+.lp-sem{margin:10px 0;padding:10px 12px;border-radius:12px;font-size:14px;background:var(--warn-soft);color:var(--ink)}
+.lp-sem.ok{background:var(--good-soft)}
