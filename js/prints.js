@@ -116,18 +116,20 @@ export function leituraDaSemana(linhas, { apps = [], hoje, alturaTela = 0 } = {}
   const palavras = util.flatMap((l) => l.palavras || []);
   const rotulos = palavras.filter((p) => ehDia(p.t) && sem(p.t).replace(/[^a-z]/g, "").length === 3);
   const texto = sem(util.map((l) => l.t).join(" "));
-  if (!(/semanais|semana/.test(texto) || rotulos.length >= 5)) return null;
+  const pareceSemana = /semanais|semana/.test(texto) || rotulos.length >= 5;
   const anoHoje = Number(hoje.slice(0, 4)), mesHoje = Number(hoje.slice(5, 7));
   const dA = Number(f[3]), dD = Number(f[1]), mD = MESES_P.indexOf(f[2]) + 1, mA = f[4] || f[5] ? MESES_P.indexOf(f[4] || f[5]) + 1 : dA < dD ? (mD % 12) + 1 : mD;   // sem o mês do fim: o mesmo, ou o seguinte se o dia voltou ao começo
   const anoA = mA > mesHoje ? anoHoje - 1 : anoHoje, anoD = mD > mA ? anoA - 1 : anoA;
   const dt = (a, m, d) => new Date(a, m - 1, d, 12);
   const inicio = dt(anoD, mD, dD), fimD = dt(anoA, mA, dA);
-  if (!(inicio <= fimD) || (fimD - inicio) / 864e5 > 8) return null;
+  const span = (fimD - inicio) / 864e5, mensal = span >= 26 && span <= 31;   // "1 de nov - 30 de nov": print do mês, sem valores por dia
+  if (!(inicio <= fimD) || (!mensal && (span > 8 || !pareceSemana))) return null;
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   // o total: o maior valor em reais da tela
   let total = null, hTotal = 0, yTotal = -1;
   util.forEach((l) => { for (const m of l.t.matchAll(/R\s?\$\s*([\d.]{1,9},\d{2})/g)) { const v = valorBr(m[1]); if (v > 0 && v < 100000 && (l.h > hTotal * 1.05 || (l.h >= hTotal * 0.95 && v > total))) { total = v; hTotal = l.h; yTotal = l.y1; } } });
   if (!(total > 0)) return null;
+  if (mensal) { const ate = iso(fimD) <= hoje ? iso(fimD) : hoje; return { app: appDoTexto(texto, apps), mes: true, total: r2(total), de: iso(inicio), ate, dias: [{ data: ate, valor: r2(total) }], somaConfere: true }; }
   // os 7 dias, na ordem do calendário (o app pode mostrar um oitavo, o dia de hoje de outra semana)
   const datas = []; for (let d = new Date(inicio); datas.length < 7 && d <= fimD; d = new Date(d.getTime() + 864e5)) datas.push(new Date(d));
   const dias = datas.map((d) => ({ data: iso(d), dow: DIAS_L[d.getDay()], valor: null })).filter((d) => d.data <= hoje);
@@ -228,9 +230,9 @@ export async function lerPrintsDeGanhos(arquivos, { apps = [], hoje, aoProgredir
           const mini = document.createElement("canvas"), e = 120 / Math.max(c.width, c.height); mini.width = Math.round(c.width * e); mini.height = Math.round(c.height * e);
           mini.getContext("2d").drawImage(c, 0, 0, mini.width, mini.height);
           const foto = mini.toDataURL("image/jpeg", 0.6), grupo = `${i}-${p}`;
-          const nenhum = semana.dias.every((d) => d.valor === null) && semana.total > 0;   // não leu nenhum dia: print de semana é para lançar a semana, vale o total (no último dia)
+          const nenhum = !semana.mes && semana.dias.every((d) => d.valor === null) && semana.total > 0;   // não leu nenhum dia: print de semana é para lançar a semana, vale o total (no último dia)
           const dias = nenhum ? [{ data: semana.dias[semana.dias.length - 1].data, valor: semana.total }] : semana.dias;
-          for (const d of dias) saida.push({ app: semana.app, valor: d.valor || 0, data: d.data, km: 0, viagens: 0, confianca: semana.somaConfere || nenhum ? "alta" : "baixa", semana: { id: grupo, total: semana.total, de: semana.de, ate: semana.ate, confere: semana.somaConfere }, arquivo: i, parte: p, partes: partes.length, miniatura: foto });
+          for (const d of dias) saida.push({ app: semana.app, valor: d.valor || 0, data: d.data, km: 0, viagens: 0, confianca: semana.somaConfere || nenhum ? "alta" : "baixa", semana: { id: grupo, mes: !!semana.mes, total: semana.total, de: semana.de, ate: semana.ate, confere: semana.somaConfere }, arquivo: i, parte: p, partes: partes.length, miniatura: foto });
           continue;
         }
         const l = leituraDoPrintDeGanhos(linhas, { apps, hoje, alturaTela: H }) || { app: appDoTexto(data?.text || "", apps), valor: 0, data: null, km: 0, viagens: 0, confianca: "baixa" };
@@ -308,10 +310,10 @@ export function criaLancarPrints(app) {
     const soltos = leituras.map((l, i) => [l, i]).filter(([l]) => !l.semana);
     const cartaoDaSemana = (w) => {
       const linhas = leituras.map((l, i) => [l, i]).filter(([l]) => l.semana?.id === w.id), l0 = linhas[0][0], soma = r2(linhas.filter(([l]) => l.usar).reduce((t, [l]) => t + (Number(l.valor) || 0), 0)), falta = r2(w.total - soma), bate = Math.abs(falta) <= 0.05;
-      return `<div class="lp-semana"><div class="lp-sem-topo"><img src="${l0.miniatura}" alt="" width="60"><div><b>Semana ${ddmmP(w.de)} a ${ddmmP(w.ate)}</b><span>Total ${brl(w.total)}</span></div></div>
+      return `<div class="lp-semana"><div class="lp-sem-topo"><img src="${l0.miniatura}" alt="" width="60"><div><b>${w.mes ? "Mês" : "Semana"} ${ddmmP(w.de)} a ${ddmmP(w.ate)}</b><span>Total ${brl(w.total)}</span></div></div>
         <label class="lp-sem-app">App<select class="in" data-lp-app="${linhas[0][1]}">${opcoes(l0.app)}</select></label>
         <p class="lp-sem-st ${bate ? "ok" : "falta"}">${bate ? "Os dias somam o total certinho." : `Os dias somam ${brl(soma)}${falta > 0 ? `: faltam ${brl(falta)}` : `: passam ${brl(-falta)}`}. Abra os dias e confira.`}</p>
-        <details class="lp-sem-dias"${bate ? "" : " open"}><summary>Ver e corrigir os dias</summary><ul class="lp-itens">${linhas.map(([l, i]) => itemHtml(l, i)).join("")}</ul></details></div>`;
+        <details class="lp-sem-dias"${bate ? "" : " open"}><summary>${w.mes ? "Ver o lançamento" : "Ver e corrigir os dias"}</summary><ul class="lp-itens">${linhas.map(([l, i]) => itemHtml(l, i)).join("")}</ul></details></div>`;
     };
     lista.innerHTML = `<h3 class="lp-h">Confira o que foi lido</h3>
       ${semanas.map(cartaoDaSemana).join("")}${soltos.length ? `<ul class="lp-itens">${soltos.map(([l, i]) => itemHtml(l, i)).join("")}</ul>` : ""}

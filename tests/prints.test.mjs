@@ -114,3 +114,8 @@ test("print da semana lido pelo leitor de verdade: faixa sem espaços e mês do 
   assert.deepEqual(r.dias.map((d) => d.valor), [142.82, 246.42, 390.92, 260.2, 909.23, 0, 32.8]);
   assert.equal(r.somaConfere, true);
 });
+
+test("print do mês vira um lançamento só com o total", () => {
+  const r = leituraDaSemana(tela([["Mensais", 200, 303, 30], ["1 de nov - 30 de nov", 120, 405, 30], ["R$ 5.210,40", 120, 536, 80]]), { apps: APPS, hoje: "2026-11-30", alturaTela: 1440 });
+  assert.ok(r && r.mes); assert.equal(r.total, 5210.4); assert.equal(r.dias.length, 1); assert.equal(r.dias[0].valor, 5210.4); assert.equal(r.dias[0].data, "2026-11-30");
+});
