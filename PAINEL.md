@@ -35,7 +35,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
   - v257 (15/11, publicada): Resumo do ano do motorista (IR, MEI, contador) em js/anual.js, com PDF, planilha e WhatsApp; fotos do site refeitas no claro (script `node scripts/fotos-site.mjs`); site sem a promessa de importar extrato do cartão (está desligado no app desde a v159).
   - SQL de 15/11 aplicados pelo Claude: pago-por, desafio-chat, erros e otimizacao.
   - v256: tema claro de banco como padrão no app e no site (escuro em Ajustes); Jornada e Desafio claros; atalhos em quadradinhos; Extrato agrupado por dia com setinha; Recibo para cliente (corrida particular, no modelo do recibo que você já mandava) com envio pelo WhatsApp, em js/recibo.js.
-  - v268 (27/11, pronta, falta publicar e rodar o SQL): Comunidade (js/salas.js, supabase/salas.sql). Salas da cidade, de ponto de demanda e privadas por código, com texto e áudio curto (segurar para falar, até 20 s, áudios somem em 3 dias). Entrada na Jornada e em Mais. Testes: tests/salas.test.mjs, tests/sql/salas-teste.sql e uma verificação nova em `npm run telas`.
+  - v269 (30/11, no ar; falta rodar supabase/salas.sql): Comunidade (js/salas.js, supabase/salas.sql). Salas da cidade, de ponto de demanda e privadas por código, com texto e áudio curto (segurar para falar, até 20 s, áudios somem em 3 dias). Entrada na Jornada e em Mais. Testes: tests/salas.test.mjs, tests/sql/salas-teste.sql e uma verificação nova em `npm run telas`.
 - **Próxima rodada do Claude:** refazer as fotos de telas do site no visual claro; Mercado como tela própria, com ideias de outros apps de lista; foto do painel no fim do dia; continuar dividindo o app.js.
 
 ## 2. O que só você pode fazer (em ordem)
