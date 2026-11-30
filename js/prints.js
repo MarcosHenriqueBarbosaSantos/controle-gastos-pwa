@@ -236,6 +236,7 @@ export async function lerPrintsDeGanhos(arquivos, { apps = [], hoje, aoProgredir
           continue;
         }
         const l = leituraDoPrintDeGanhos(linhas, { apps, hoje, alturaTela: H }) || { app: appDoTexto(data?.text || "", apps), valor: 0, data: null, km: 0, viagens: 0, confianca: "baixa" };
+        if (partes.length > 1 && !(l.valor > 0)) continue;   // tablet com 3 apps: a parte sem ganho (mapa, Waze) não vira item vazio
         const mini = document.createElement("canvas"), e = 120 / Math.max(c.width, c.height); mini.width = Math.round(c.width * e); mini.height = Math.round(c.height * e);
         mini.getContext("2d").drawImage(c, 0, 0, mini.width, mini.height);
         saida.push({ ...l, arquivo: i, parte: p, partes: partes.length, miniatura: mini.toDataURL("image/jpeg", 0.6) });
