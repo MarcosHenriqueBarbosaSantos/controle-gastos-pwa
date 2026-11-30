@@ -721,3 +721,29 @@ export function jornadaEsquecida(a, agora = Date.now()) {
   if (!a.pausaIni && agora - a.ini >= HORAS_ABERTA_ESQUECIDA * h) return { tipo: "aberta", horas: Math.floor((agora - a.ini) / h) };
   return null;
 }
+
+
+/* ---------- Rodízio de São Paulo pela placa ---------- */
+/** Dia da semana (0 = domingo) → finais de placa que não circulam. Segunda 1 e 2, terça 3 e 4, quarta 5 e 6, quinta 7 e 8, sexta 9 e 0. */
+export const RODIZIO_SP = { 1: [1, 2], 2: [3, 4], 3: [5, 6], 4: [7, 8], 5: [9, 0] };
+export const HORARIO_RODIZIO = "das 7h às 10h e das 17h às 20h";
+const finalValido = (f) => (/^[0-9]$/.test(String(f ?? "").trim()) ? Number(String(f).trim()) : null);
+const diaDaSemanaISO = (iso) => new Date(`${iso}T12:00:00`).getDay();
+/** O carro está no rodízio nesse dia? (Não considera feriado nem a suspensão de fim de ano.) */
+export function rodizioNoDia(final, iso) {
+  const f = finalValido(final); if (f === null || !/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return false;
+  return (RODIZIO_SP[diaDaSemanaISO(iso)] || []).includes(f);
+}
+/** Dentro de um dos dois horários do rodízio, agora? */
+export function rodizioAgora(final, agora = new Date()) {
+  if (!rodizioNoDia(final, isoLocal(agora.getTime()))) return false;
+  const h = agora.getHours() + agora.getMinutes() / 60; return (h >= 7 && h < 10) || (h >= 17 && h < 20);
+}
+/** A frase do dia: hoje é rodízio, amanhã é rodízio (rode mais hoje) ou nada. */
+export function avisoDeRodizio(final, hojeISO) {
+  if (finalValido(final) === null) return null;
+  if (rodizioNoDia(final, hojeISO)) return { quando: "hoje", texto: `Hoje é rodízio do seu carro: não rode ${HORARIO_RODIZIO}.` };
+  const amanha = isoLocal(new Date(`${hojeISO}T12:00:00`).getTime() + 864e5);
+  if (rodizioNoDia(final, amanha)) return { quando: "amanha", texto: `Amanhã é rodízio do seu carro (${HORARIO_RODIZIO}). Se não for rodar, aproveite para rodar mais hoje.` };
+  return null;
+}

@@ -23,7 +23,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
+import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -646,7 +646,7 @@ async function startApp(store, quem) {
     if (S.recuperando) pedirNovaSenha();
     else if (S.compartilhado || S.atalho || temConviteGuardado() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = temConviteGuardado() ? "desafios" : veioDoSiteMotorista() ? "motorista" : ""; try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
     else if (S.casal?.situacao === "convidado") conviteDeCasal();
-    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250)); }
+    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); perguntaTrabalho(() => tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250))); }
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
     else conviteAvisos();
   } catch (e) { console.error(e); showBanner("Não foi possível carregar seus dados. Confira a internet e recarregue a página."); }
@@ -1362,7 +1362,7 @@ function htmlMotoristaIni() {
   const m = S.prefs.motorista;
   if (m?.ativo?.ini) return "";   // jornada rolando: a faixa no topo já leva para ela
   if (!m?.usa) {
-    if (S.prefs.motoristaOculto) return "";
+    if (S.prefs.motoristaOculto || naoEMotorista()) return "";
     return `<section class="mot-ini convite" aria-label="Modo motorista"><button type="button" class="mot-ini-bt" data-mot-ini="abrir">${ico("carro")}<span class="tx"><b>Trabalha com aplicativo?</b><span>Uber, 99, iFood: o modo motorista mostra ganho, km, gasolina e o lucro de verdade.</span></span></button><button type="button" class="copiado-x" data-mot-ini="dispensar" aria-label="Não mostrar mais">✕</button></section>`;
   }
   return "";   // quem usa o modo motorista tem a aba Jornada
@@ -3834,7 +3834,10 @@ const GRUPOS_MAIS = [
   { titulo: "Meu mês", ids: ["analise", "conferir", "msg"] },
   { titulo: "Ferramentas", ids: ["calc", "share", "baixar"], fechado: true },
 ];
-const TODAS_FERR = () => [...GRUPOS_FERR.flatMap((g) => g.itens), ...Object.entries(HUBS).map(([id, h]) => ({ id, ...h }))];
+/** Quem disse que não é motorista não vê o modo motorista nem a Comunidade (muda em Ajustes, em "Seu trabalho"). */
+const naoEMotorista = () => S.prefs?.trabalho === "nao";
+const FERR_DE_MOTORISTA = new Set(["motorista", "salas"]);
+const TODAS_FERR = () => [...GRUPOS_FERR.flatMap((g) => g.itens), ...Object.entries(HUBS).map(([id, h]) => ({ id, ...h }))].filter((x) => !(naoEMotorista() && FERR_DE_MOTORISTA.has(x.id)));
 function hubTela(id) {
   const h = HUBS[id]; if (!h) return;
   const todas = [...TODAS_FERR(), ...DESTINOS], icoDe = { btnAjuda: "ajuda", novidades: "presente", btnSugerir: "editar" }, linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}"><span class="ic-box">${ico(x.ico || icoDe[x.id] || "lupa")}</span><span class="tx"><b>${esc(x.t)}</b><span>${x.s}</span></span>${ico("chev")}</button>`;
@@ -4333,9 +4336,10 @@ $("btnSugerir").onclick = () => sugerir();
    As contas ficam em js/extras.js (testadas); aqui só estão as telas. */
 const opFerr = (id, icone, t, s) => `<button class="mais-item" type="button" id="${id}"><span class="ic-box">${ico(icone)}</span><span class="tx"><b>${t}</b><span>${s}</span></span>${ico("chev")}</button>`;
 function ferramentas() {
-  openDlg(`<h3>Ferramentas</h3>${GRUPOS_FERR.map((g) => `<h4 class="ferr-h">${g.titulo}</h4><div class="caixa-mais">${g.itens.map((i) => opFerr("fr_" + i.id, i.ico, i.t, i.s)).join("")}</div>`).join("")}
+  const visiveis = (g) => g.itens.filter((i) => !(naoEMotorista() && FERR_DE_MOTORISTA.has(i.id)));
+  openDlg(`<h3>Ferramentas</h3>${GRUPOS_FERR.map((g) => `<h4 class="ferr-h">${g.titulo}</h4><div class="caixa-mais">${visiveis(g).map((i) => opFerr("fr_" + i.id, i.ico, i.t, i.s)).join("")}</div>`).join("")}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
-  GRUPOS_FERR.forEach((g) => g.itens.forEach((i) => ($("fr_" + i.id).onclick = () => vaiPara(i.id))));
+  GRUPOS_FERR.forEach((g) => visiveis(g).forEach((i) => ($("fr_" + i.id).onclick = () => vaiPara(i.id))));
 }
 $("btnFerramentas").onclick = ferramentas;
 
@@ -5630,6 +5634,28 @@ function htmlPerguntaDia(m) {
   const rot = d === isoLocal(Date.now() - 864e5) ? "Ontem" : `${DIAS_SEMANA[diaDaSemana(d)][0].toUpperCase()}${DIAS_SEMANA[diaDaSemana(d)].slice(1)}, ${ddmm(d)}`;
   return `<div class="mot-pergunta" role="group" aria-label="Dia sem jornada"><b>${rot} não tem jornada. Você rodou?</b><div><button type="button" class="btn sm primary" id="mpRodei" data-dia="${d}">Rodei: lançar o dia</button><button type="button" class="btn sm" id="mpFolga" data-dia="${d}">Não, folguei</button></div></div>`;
 }
+/** O aviso do rodízio de São Paulo pela placa: hoje, amanhã (rode mais hoje) ou só o lembrete de cadastrar. */
+function htmlRodizio() {
+  if (naoEMotorista() || S.prefs.rodizio?.ativo === false) return "";
+  const final = S.prefs.rodizio?.final;
+  if (!/^[0-9]$/.test(String(final ?? ""))) return `<p class="mot-rodizio"><button class="link" type="button" id="motRodizio">Avisar do rodízio de São Paulo (final da placa)</button></p>`;
+  const av = avisoDeRodizio(final, hoje());
+  return av ? `<div class="mot-rodizio ${av.quando}" role="status"><span>${av.texto}</span><button class="link" type="button" id="motRodizio">Placa final ${esc(final)}</button></div>` : `<p class="mot-rodizio calmo">Rodízio: placa final ${esc(final)}, hoje e amanhã livres. <button class="link" type="button" id="motRodizio">Mudar</button></p>`;
+}
+/** Cadastro do final da placa (só o número: nada da placa inteira fica no app). */
+function rodizioTela() {
+  const atual = S.prefs.rodizio?.ativo === false ? "nao" : String(S.prefs.rodizio?.final ?? "");
+  openDlg(`<h3>Rodízio de São Paulo</h3><p class="hint" style="margin:0 0 12px">Informe só o último número da placa. O app avisa na tela da jornada quando o seu carro está no rodízio hoje e quando estará amanhã, para você rodar mais antes. Vale das 7h às 10h e das 17h às 20h, de segunda a sexta. Feriados e suspensões do rodízio não entram na conta.</p>
+    <label class="f">Final da placa<select class="in" id="rdFinal"><option value="">Escolha</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<option value="${n}"${atual === String(n) ? " selected" : ""}>${n}</option>`).join("")}<option value="nao"${atual === "nao" ? " selected" : ""}>Não rodo em São Paulo (sem aviso)</option></select></label>
+    <div class="actions"><button class="btn primary" type="button" id="rdSalva">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>`);
+  $("rdSalva").onclick = () => {
+    const v = $("rdFinal").value; if (v === "") return toast("Escolha o final da placa.");
+    S.prefs.rodizio = v === "nao" ? { ativo: false } : { final: v, ativo: true }; salvaPrefs(); $("dlg").close(); render();
+    toast(v === "nao" ? "Sem aviso de rodízio." : `Rodízio salvo: placa final ${v}.`);
+  };
+}
+document.addEventListener("click", (e) => { if (e.target.closest?.("#motRodizio")) rodizioTela(); });
+if (S.store?.kind === "local" || sessionStorage.getItem("cg-modo") === "demo") window.__perguntaTrabalho = () => perguntaTrabalho();   // só na demonstração: permite testar a pergunta de início
 /** A tela Jornada parada: uma frase, a regra por km e o botão de começar. */
 function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa = false, compacto = false, semIniciar = false }) {
   const pct = Math.min(100, Math.round((doDia.ganho / (meta.brutoDia || 1)) * 100));
@@ -5640,7 +5666,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
   const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Antes de sair, zere o hodômetro parcial (o &quot;trip&quot;) do carro. No fim do dia, ele mostra quantos km você rodou.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
   const precisaPergunta = (cats_.length >= 2 && !catFixa) || !pn;   // primeira jornada: categoria e km do painel são perguntados ao tocar em Iniciar
   if (comemora) { S.metaBatida = hj; vibra(40); }
-  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small><button type="button" class="mot-dia-pill" data-mot-sub="desafios">Desafios</button></div>${ativa ? "" : htmlPerguntaDia(m)}${compacto ? `<p class="mot-meta-linha ocultavel">${semContas ? "Cadastre as contas do mês para ter a meta de hoje." : meta.coberto ? "As contas do mês estão cobertas: hoje é sobra." : `Meta de hoje <b>${brl(meta.brutoDia)}</b>`}${regra ? ` · corridas de <b>${brl(regra.boa)}/km</b> ou mais` : ""}</p>` : `<h2 class="ocultavel">${f.titulo}</h2>`}
+  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small><button type="button" class="mot-dia-pill" data-mot-sub="desafios">Desafios</button></div>${htmlRodizio()}${ativa ? "" : htmlPerguntaDia(m)}${compacto ? `<p class="mot-meta-linha ocultavel">${semContas ? "Cadastre as contas do mês para ter a meta de hoje." : meta.coberto ? "As contas do mês estão cobertas: hoje é sobra." : `Meta de hoje <b>${brl(meta.brutoDia)}</b>`}${regra ? ` · corridas de <b>${brl(regra.boa)}/km</b> ou mais` : ""}</p>` : `<h2 class="ocultavel">${f.titulo}</h2>`}
     ${compacto || (!acima && !doDia.ganho) ? "" : `<p class="ocultavel">${acima ? `Acima do seu ritmo normal, de ${brl(ritmo.ganhoMedioDia)} por dia. Faça o que der: o app mostra o caminho.` : f.sub}</p>`}
     ${compacto ? "" : !m.turnos.length ? `<p class="mot-dia-como"><b>Como funciona:</b> inicie a jornada, lance o que gastou e veja quanto sobrou.</p>` : ""}
     ${regra && !compacto ? `<p class="mot-dia-regra">Busque corridas de <b>${brl(regra.boa)} por km</b> ou mais.</p><p class="mot-dia-minimo">Seu mínimo: ${brl(regra.minimo)} por km${regra.custoKm > 0 ? ` (custo ${brl(regra.custoKm)} + ${brl(1)} de lucro)` : ""}.</p>` : ""}
@@ -6525,6 +6551,7 @@ function paneMot() {
     if (digitado && pn && digitado < pn.odo && !confirm(`O painel estava em ${odoTxt(pn.odo)} km. Usar ${odoTxt(digitado)} km mesmo assim?`)) return $("motOdoIni").focus();
     if (digitado) { const mm = motDados(); gravaMot({ ...mm, painel: { ...(mm.painel || {}), odo: digitado, em: Date.now() } }); }
     motEntrou = true; iniciarJornada(digitado || pn?.odo || null); render(); scrollTo(0, 0);
+    if (S.prefs.rodizio?.ativo !== false && rodizioAgora(S.prefs.rodizio?.final)) toast("Atenção: agora é horário de rodízio do seu carro.");
   };
   if ($("motPainelMuda")) $("motPainelMuda").onclick = () => { $("motOdoWrap").hidden = false; $("motPainelMuda").hidden = true; $("motOdoIni").focus(); };
   if ($("motOleo")) $("motOleo").onclick = () => trocaDeOleo();
@@ -7330,6 +7357,24 @@ const TOUR_DEMO = [
   ["calc", "Veja o que vem pela frente", "Mais abaixo, em Próximos vencimentos, ficam as contas e as faturas com a data. Em Planejar estão os limites e as metas, e em Mais, as ferramentas e a busca."],
   ["cofre", "Gostou? Use com os seus dados", "Crie a sua conta e comece com o mês em branco: o app guia os primeiros passos. Se preferir, continue explorando a demonstração.", ["Criar minha conta", () => contaAPartirDaDemo()]],
 ];
+/** A primeira pergunta do app: quem não é motorista não precisa ver nada de motorista. */
+function perguntaTrabalho(depois) {
+  let fim = false;
+  const segue = () => { if (fim) return; fim = true; $("dlg").removeEventListener("close", segue); depois?.(); };
+  openDlg(`<h3>Você trabalha com app de transporte?</h3><p class="hint" style="margin:0 0 12px">Uber, 99 ou inDrive. Se for o seu caso, o app mostra o lucro da jornada, o rodízio e os desafios. Se não for, esse assunto fica escondido. Você muda quando quiser em Ajustes.</p>
+    <div class="menu-lista" style="display:grid;gap:8px">
+      <button class="btn primary" type="button" data-trab="motorista">Sou motorista de aplicativo</button>
+      <button class="btn" type="button" data-trab="extra">Faço só como renda extra</button>
+      <button class="btn" type="button" data-trab="nao">Não sou motorista</button></div>`);
+  $("dlg").addEventListener("close", segue);
+  $("dlgBody").querySelectorAll("[data-trab]").forEach((b) => (b.onclick = () => { escolheTrabalho(b.dataset.trab); $("dlg").close(); }));
+}
+/** Guarda o que a pessoa respondeu. Motorista e renda extra ligam o modo motorista; "não" esconde tudo dele. */
+function escolheTrabalho(k) {
+  S.prefs.trabalho = k;
+  if (k === "nao") { salvaPrefs(); } else gravaMot(motDados());
+  render();
+}
 function tourInicial(depois, passos = TOUR) {
   S.prefs.tourVisto = true; salvaPrefs();
   const TOUR = passos;
@@ -8770,6 +8815,7 @@ function ajustes() {
     <form class="aj-add" data-add="${tipo}" autocomplete="off"><input class="in" maxlength="30" placeholder="${tipo === "Reserva" ? "Novo destino" : "Nova categoria"}" aria-label="Adicionar em ${titulo.toLowerCase()}">${tipo === "Despesa" ? `<select class="in" data-pai aria-label="Dentro de qual categoria (opcional)"><option value="">Categoria própria</option>${cats(tipo).filter((c) => !c.includes(SEP)).map((c) => `<option>${esc(c)}</option>`).join("")}</select>` : ""}<button class="btn" type="submit">Adicionar</button></form></div>`;
   openDlg(`<h3>Ajustes</h3>
     ${secAj("cats", "Categorias", `${cats("Despesa").length} de gasto, ${cats("Receita").length} de entrada e ${cats("Reserva").length} para guardar`, bloco("Despesa", "Categorias de gasto") + bloco("Receita", "Categorias de entrada") + bloco("Reserva", "Onde você guarda dinheiro") + `<p class="hint" style="margin:-4px 0 0">Toque no nome para mudar. Remover uma categoria não apaga os lançamentos que já usam ela.</p>`)}
+    ${secAj("trabalho", "Seu trabalho", { motorista: "Motorista de aplicativo", extra: "Motorista, renda extra", nao: "Não sou motorista" }[S.prefs.trabalho] || (S.prefs.motorista?.usa ? "Motorista de aplicativo" : "Não informado"), `<label class="f">Você trabalha com app de transporte?<select class="in" id="ajTrab"><option value=""${S.prefs.trabalho ? "" : " selected"}>Não informado</option><option value="motorista"${S.prefs.trabalho === "motorista" ? " selected" : ""}>Sou motorista de aplicativo</option><option value="extra"${S.prefs.trabalho === "extra" ? " selected" : ""}>Faço só como renda extra</option><option value="nao"${S.prefs.trabalho === "nao" ? " selected" : ""}>Não sou motorista</option></select></label><p class="hint">Quem não é motorista não vê o modo motorista nem a Comunidade.</p>${S.prefs.trabalho === "nao" ? "" : `<button class="link" type="button" id="motRodizio">Rodízio de São Paulo: final da placa</button>`}`)}
     ${secAj("aparencia", "Aparência", `Tema ${document.documentElement.dataset.tema === "claro" ? "claro" : "escuro"}, letra ${{ grande: "grande", maior: "maior" }[document.documentElement.dataset.letra] || "normal"}${document.documentElement.dataset.contraste === "alto" ? ", contraste alto" : ""}`, `<div class="aj-sec" style="margin:0">
       <label class="f">Tema<select class="in" id="ajTema"><option value="escuro">Escuro</option><option value="claro"${document.documentElement.dataset.tema === "claro" ? " selected" : ""}>Claro</option></select></label>
       <label class="f">Tamanho da letra<select class="in" id="ajLetra"><option value="">Normal</option><option value="grande"${document.documentElement.dataset.letra === "grande" ? " selected" : ""}>Grande</option><option value="maior"${document.documentElement.dataset.letra === "maior" ? " selected" : ""}>Maior</option></select></label>
@@ -8860,6 +8906,7 @@ function ajustes() {
     try { await ligaTrava($("whoName").textContent); toast("Pronto: o app vai pedir a digital ou o rosto ao abrir."); }
     catch { e.target.checked = false; $("ajTravaMsg").textContent = "Não deu para ligar agora. Confira se o celular tem digital ou rosto cadastrados e tente de novo."; }
   };
+  $("ajTrab").onchange = (e) => { if (e.target.value) { escolheTrabalho(e.target.value); toast("Salvo."); } else { delete S.prefs.trabalho; salvaPrefs(); render(); } };
   $("ajTema").onchange = (e) => {
     const claro = e.target.value === "claro";
     if (claro) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema;
