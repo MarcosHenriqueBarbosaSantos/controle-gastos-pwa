@@ -765,3 +765,38 @@ export function faixasDaCorrida(auto, pessoal = {}) {
   return { ...auto, minimo, boa: r2(boa), minimoHora: hora, pessoal: !!(ruim || boaP || hora), sugestao: { minimo: auto.minimo, boa: auto.boa }, aviso };
 }
 const brlP = (v) => `R$ ${Number(v).toFixed(2).replace(".", ",")}`;
+
+/**
+ * As peças que o motorista acompanha pelo km do painel, com o intervalo de troca mais comum em carro de passeio.
+ * São referências: cada motorista ajusta o intervalo do próprio carro (manual do fabricante).
+ */
+export const PECAS_DO_CARRO = [
+  { id: "oleo", nome: "Óleo do motor", cada: 10000 },
+  { id: "filtroAr", nome: "Filtro de ar", cada: 15000 },
+  { id: "pastilhas", nome: "Pastilhas de freio", cada: 30000 },
+  { id: "alinhamento", nome: "Alinhamento e rodízio", cada: 10000 },
+  { id: "pneus", nome: "Pneus", cada: 50000 },
+  { id: "velas", nome: "Velas e bobinas", cada: 40000 },
+  { id: "amortecedores", nome: "Amortecedores", cada: 60000 },
+  { id: "correia", nome: "Correia dentada", cada: 60000 },
+];
+/**
+ * A saúde do carro pelo km do painel: para cada peça anotada, quanto já rodou desde a troca, quanto falta e a parte
+ * da vida útil que ainda sobra (de 100% logo após a troca a 0% no km da próxima). "perto" com 10% ou menos (ou 1.000 km),
+ * "passou" quando já passou. O óleo usa o que já estava anotado na troca de óleo (oleoKm / oleoCada).
+ * Geral = a média do que sobra nas peças anotadas (null sem nenhuma).
+ * @returns {{itens:{id:string,nome:string,cada:number,km:number|null,falta:number|null,resta:number|null,nivel:"ok"|"perto"|"passou"|"sem"}[], geral:number|null, atencao:number}}
+ */
+export function saudeDoCarro(odo, painel = {}) {
+  odo = Number(odo) || 0;
+  const anot = painel?.pecas || {};
+  const itens = PECAS_DO_CARRO.map((p) => {
+    const a = p.id === "oleo" ? { km: painel?.oleoKm, cada: painel?.oleoCada } : anot[p.id] || {};
+    const km = Number(a.km) || 0, cada = Number(a.cada) || p.cada;
+    if (!(km > 0) || !(odo > 0)) return { id: p.id, nome: p.nome, cada, km: km || null, falta: null, resta: null, nivel: "sem" };
+    const falta = km + cada - odo, resta = Math.max(0, Math.min(1, falta / cada));
+    return { id: p.id, nome: p.nome, cada, km, falta, resta: r2(resta), nivel: falta <= 0 ? "passou" : falta <= Math.max(1000, cada * 0.1) ? "perto" : "ok" };
+  });
+  const com = itens.filter((x) => x.resta !== null);
+  return { itens, geral: com.length ? Math.round((com.reduce((t, x) => t + x.resta, 0) / com.length) * 100) : null, atencao: itens.filter((x) => x.nivel === "perto" || x.nivel === "passou").length };
+}

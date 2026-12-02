@@ -2941,3 +2941,16 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .ag-dias .chip{min-width:44px;min-height:40px}
 .ag-dias .chip[aria-pressed=true]{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
 .ag-alarme{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+
+/* v284: saúde do carro */
+.sc-odo{justify-self:start;margin-top:8px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:13px;cursor:pointer}
+.sc-lista{display:grid;gap:8px}
+.sc-peca{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;width:100%;padding:12px 14px;border:1px solid var(--line,#dfe6f1);border-radius:14px;background:var(--surface,#fff);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.sc-nome{font-weight:700;font-size:15px}
+.sc-info{font-size:13px;color:var(--ink-2,#5a6b85);text-align:right}
+.sc-barra{grid-column:1/-1;height:10px;border-radius:5px;background:var(--surface-2,#e6ecf5);overflow:hidden}
+.sc-barra i{display:block;height:100%;border-radius:5px;background:#1b7f3b}
+.sc-peca.atencao .sc-barra i{background:#e0a100}.sc-peca.atencao .sc-info{color:#8a5a00;font-weight:600}
+.sc-peca.ruim{border-color:#c62828}.sc-peca.ruim .sc-barra i{background:#c62828;width:100%!important}.sc-peca.ruim .sc-info{color:#c62828;font-weight:700}
+.sc-peca.sem .sc-barra{display:none}
+.sc-mais summary{cursor:pointer;padding:10px 2px;font-weight:600;color:#1f5fbf}
