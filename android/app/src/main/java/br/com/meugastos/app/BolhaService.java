@@ -57,6 +57,13 @@ public class BolhaService extends Service {
     private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
     private String marca = "#bolha";   // #oferta: o app responde se a corrida vale; #bolha: lê os ganhos
     private long ini = 0, pausado = 0, pausaIni = 0;
+    // Leitura dos ganhos durante a jornada: a cada minuto a bolinha olha o topo da tela; se o total de hoje de um app subiu, oferece "Salvar".
+    private static final String[] APPS_LIDOS = {"Uber", "99", "inDrive"};
+    private final java.util.Map<String, Double> salvos = new java.util.HashMap<>(), oferecidos = new java.util.HashMap<>();
+    private TextView aviso;
+    private boolean olhando = false;
+    private com.google.mlkit.vision.text.TextRecognizer leitorTexto;
+    private final Runnable olhar = new Runnable() { @Override public void run() { olhaGanhos(); h.postDelayed(this, 60000); } };
     private View menu;
     private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
 
@@ -77,6 +84,8 @@ public class BolhaService extends Service {
         }
         if (bolha == null) mostraBolha();
         h.removeCallbacks(relogio); h.post(relogio);
+        carregaSalvos();
+        h.removeCallbacks(olhar); if (ini > 0) h.postDelayed(olhar, 20000);
         return START_NOT_STICKY;
     }
 
@@ -214,9 +223,99 @@ public class BolhaService extends Service {
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + textoDosGanhos())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
     }
+
+    /* ---------- ganhos lidos sozinhos durante a jornada ---------- */
+    private android.content.SharedPreferences prefs() { return getSharedPreferences("bolha", MODE_PRIVATE); }
+    private void carregaSalvos() {
+        salvos.clear();
+        android.content.SharedPreferences p = prefs();
+        if (ini <= 0 || p.getLong("ini", 0) != ini) { p.edit().clear().putLong("ini", ini).apply(); return; }
+        for (String a : APPS_LIDOS) { float v = p.getFloat(a, 0); if (v > 0) salvos.put(a, (double) v); }
+    }
+    /** "&ini=…&ganhos=Uber:223.48;99:27.04": o que foi salvo nesta jornada, para o app pôr na jornada certa. */
+    private String textoDosGanhos() {
+        if (ini <= 0 || salvos.isEmpty()) return "";
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) { if (b.length() > 0) b.append(";"); b.append(e.getKey()).append(":").append(String.format(java.util.Locale.ROOT, "%.2f", e.getValue())); }
+        return "&ini=" + ini + "&ganhos=" + Uri.encode(b.toString());
+    }
+    private void olhaGanhos() {
+        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || aviso != null) return;
+        Image img = null;
+        try { acompanhaGiro(); img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
+        if (img == null) return;
+        Bitmap topo;
+        try {
+            Image.Plane p = img.getPlanes()[0];
+            int passo = p.getPixelStride(), linha = p.getRowStride(), w = img.getWidth(), hh = img.getHeight();
+            Bitmap larga = Bitmap.createBitmap(linha / passo, hh, Bitmap.Config.ARGB_8888);
+            larga.copyPixelsFromBuffer(p.getBuffer());
+            topo = Bitmap.createBitmap(larga, 0, 0, w, Math.max(1, (int) (hh * 0.4)));   // o total do dia fica no topo da tela do Uber e do 99
+            larga.recycle();
+        } catch (Exception e) { return; } finally { img.close(); }
+        final String appCor = corDoApp(topo);
+        olhando = true;
+        if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+        final Bitmap alvo = topo;
+        leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
+            .addOnSuccessListener(t -> { olhando = false; achaGanho(t, appCor); alvo.recycle(); })
+            .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
+    }
+    /** O 99 é amarelo; o resto fica com o Uber (a pessoa troca tocando no nome). */
+    private String corDoApp(Bitmap b) {
+        int amarelo = 0, total = 0;
+        for (int y = 0; y < b.getHeight(); y += 12) for (int x = 0; x < b.getWidth(); x += 12) {
+            int c = b.getPixel(x, y), r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255; total++;
+            if (r > 200 && g > 170 && bl < 110) amarelo++;
+        }
+        return total > 0 && amarelo * 100 / total >= 8 ? "99" : "Uber";
+    }
+    private void achaGanho(com.google.mlkit.vision.text.Text t, String appCor) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("R\\$\\s?(\\d{1,3}(?:\\.\\d{3})*,\\d{2})").matcher(t.getText());
+        if (!m.find()) return;
+        double v; try { v = Double.parseDouble(m.group(1).replace(".", "").replace(",", ".")); } catch (Exception e) { return; }
+        String app = t.getText().toLowerCase(java.util.Locale.ROOT).contains("indrive") ? "inDrive" : appCor;
+        double ja = salvos.containsKey(app) ? salvos.get(app) : 0, oferecido = oferecidos.containsKey(app) ? oferecidos.get(app) : 0;
+        if (v <= 0 || v > 20000 || v <= ja + 0.5 || Math.abs(v - oferecido) < 0.01) return;
+        oferecidos.put(app, v);
+        mostraAviso(app, v);
+    }
+    /** O aviso pequeno ao lado da bolinha: "Uber R$ 223,48 · Salvar". Tocar no nome troca o app; some sozinho em 25 segundos. */
+    private void mostraAviso(String app, double v) {
+        escondeAviso();
+        final String[] atual = {app};
+        TextView t = new TextView(this);
+        int pd = (int) (12 * getResources().getDisplayMetrics().density);
+        t.setPadding(pd, pd, pd, pd); t.setTextSize(15); t.setTextColor(Color.WHITE);
+        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
+        fundo.setColor(Color.parseColor("#0b2545")); fundo.setCornerRadius(16 * getResources().getDisplayMetrics().density); fundo.setStroke(3, Color.parseColor("#6dffa0"));
+        t.setBackground(fundo);
+        Runnable escreve = () -> t.setText(atual[0] + "  R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", v) + "   ✓ Salvar");
+        escreve.run();
+        t.setOnTouchListener((vv, e) -> {
+            if (e.getAction() != MotionEvent.ACTION_UP) return true;
+            if (e.getX() < vv.getWidth() * 0.3f) {   // tocou no nome do app: troca
+                int i = java.util.Arrays.asList(APPS_LIDOS).indexOf(atual[0]); atual[0] = APPS_LIDOS[(i + 1) % APPS_LIDOS.length]; escreve.run(); return true;
+            }
+            salvos.put(atual[0], v); prefs().edit().putLong("ini", ini).putFloat(atual[0], (float) v).apply();
+            t.setText("✓ Salvo: " + atual[0] + " R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", v));
+            h.postDelayed(this::escondeAviso, 1800);
+            return true;
+        });
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams ap = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        ap.gravity = Gravity.TOP | Gravity.START;
+        boolean aDireita = lp.x > medidas().widthPixels / 2;
+        ap.x = aDireita ? Math.max(0, lp.x - (int) (250 * getResources().getDisplayMetrics().density)) : lp.x + bolha.getWidth() + 8;
+        ap.y = lp.y + 4;
+        aviso = t;
+        wm().addView(t, ap);
+        h.postDelayed(this::escondeAviso, 25000);
+    }
+    private void escondeAviso() { if (aviso != null) { try { wm().removeView(aviso); } catch (Exception ignorado) { } aviso = null; } }
 
     private void tiraPrint() {
         if (leitor == null) return;
@@ -293,7 +392,8 @@ public class BolhaService extends Service {
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         ligado = false;
-        fechaMenu();
+        fechaMenu(); escondeAviso();
+        if (leitorTexto != null) leitorTexto.close();
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
         if (tela != null) tela.release();
         if (leitor != null) leitor.close();

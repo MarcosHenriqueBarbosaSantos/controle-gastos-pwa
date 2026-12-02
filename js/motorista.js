@@ -800,3 +800,22 @@ export function saudeDoCarro(odo, painel = {}) {
   const com = itens.filter((x) => x.resta !== null);
   return { itens, geral: com.length ? Math.round((com.reduce((t, x) => t + x.resta, 0) / com.length) * 100) : null, atencao: itens.filter((x) => x.nivel === "perto" || x.nivel === "passou").length };
 }
+
+/**
+ * Os ganhos que a bolinha leu na tela dos apps ("Uber:223.48;99:27.04" = o total de HOJE que cada app mostra)
+ * viram o ganho desta jornada por app: tira o que já foi lançado hoje em jornadas anteriores daquele app.
+ * Nunca negativo; app fora da lista vai para "outros". As chaves são as de APPS (uber, 99, indrive…).
+ * @returns {{apps:Object<string,number>, total:number}|null}
+ */
+export function ganhosDaBolha(texto, jaHoje = {}, apps = APPS) {
+  const out = {};
+  String(texto || "").split(";").forEach((par) => {
+    const [a, v] = par.split(":"), valor = Number(v);
+    if (!a || !(valor > 0) || valor > 20000) return;
+    const q = a.trim().toLowerCase(), nome = (apps.find(([k, n]) => k === q || n.toLowerCase() === q) || ["outros"])[0];   // a chave do app (uber, 99…)
+    const daJornada = r2(valor - (Number(jaHoje[nome]) || 0));
+    if (daJornada > 0) out[nome] = r2((out[nome] || 0) + daJornada);
+  });
+  const total = r2(Object.values(out).reduce((t, v) => t + v, 0));
+  return total > 0 ? { apps: out, total } : null;
+}
