@@ -2902,3 +2902,29 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .lp-sem-st{margin:8px 0;padding:8px 10px;border-radius:10px;font-size:13px;background:var(--warn-soft)}
 .lp-sem-st.ok{background:var(--good-soft)}
 .lp-sem-dias>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* v280: abas do modo motorista (Hoje, Ganhos, Gastos, Contas, Carro) */
+.mot-abas.cinco{grid-template-columns:repeat(5,1fr);gap:2px;padding:3px;position:sticky;top:0;z-index:5}
+.mot-abas.cinco button{font-size:13px;min-height:42px;padding:0 2px;position:relative}
+.mot-aba-alerta{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:#c62828;color:#fff;font-size:10px;line-height:16px;font-weight:700}
+.mot-aba-pane{display:grid;gap:10px;margin:8px 0 90px}
+.mot-aba-topo{display:grid;gap:2px;padding:16px;border-radius:16px;background:#0b2545;color:#fff}
+.mot-aba-topo small{opacity:.8;font-size:13px}
+.mot-aba-topo b{font-size:30px;letter-spacing:-.02em}
+.mot-aba-topo span{font-size:13px;opacity:.9}
+.mot-aba-topo.ruim{background:#8e1b1b}
+.mot-barras{list-style:none;margin:0;padding:12px 14px;display:grid;gap:10px;border-radius:14px;background:var(--surface,#fff)}
+.mot-barras li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:14px}
+.mot-barras .v{font-weight:700}
+.mot-barras .b{grid-column:1/-1;height:8px;border-radius:4px;background:var(--surface-2,#e6ecf5);overflow:hidden}
+.mot-barras .b i{display:block;height:100%;border-radius:4px;background:#1f5fbf}
+.mot-aba-linha{display:flex;align-items:center;gap:10px;width:100%;padding:14px;border:1px solid var(--line,#dfe6f1);border-radius:14px;background:var(--surface,#fff);color:inherit;text-align:left;cursor:pointer}
+.mot-aba-linha>span{flex:1;display:grid;gap:2px}
+.mot-aba-linha small{color:var(--ink-2,#5a6b85);font-size:13px}
+.mot-aba-linha.passou{border-color:#c62828}
+.mot-aba-linha.perto{border-color:#e0a100}
+.mot-contas-h{margin:6px 2px 0;font-size:14px;display:flex;justify-content:space-between}
+.mot-contas-h.atrasada{color:#c62828}
+.mot-contas-h.logo{color:#a86b00}
+.mot-contas li.atrasada{border-left:4px solid #c62828}
+.mot-contas li.logo{border-left:4px solid #e0a100}

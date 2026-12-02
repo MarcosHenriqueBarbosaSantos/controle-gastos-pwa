@@ -6369,8 +6369,55 @@ function iniciarJornada(odoIni = null) {
   vibra(30);
 }
 /** Com a jornada rodando, duas telas na mesma aba: a de andamento (para dirigir) e o resumo (para entender a meta, o carro e as contas). */
+/** As abas do modo motorista: Hoje (a jornada), Ganhos (resumo e meta), Gastos, Contas e Carro. */
+const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["gastos", "Gastos"], ["contas", "Contas"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="mot-abas" role="group" aria-label="Telas da jornada"><button type="button" data-mot-aba="agora" aria-pressed="${ativa === "agora"}">${parada ? "Começar" : "Em andamento"}</button><button type="button" data-mot-aba="resumo" aria-pressed="${ativa === "resumo"}">Resumo e meta</button></div>`;
+  const atrasadas = contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length;
+  return `<div class="mot-abas cinco" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}${k === "contas" && atrasadas ? `<span class="mot-aba-alerta" aria-label="${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}">${atrasadas}</span>` : ""}</button>`).join("")}</div>`;
+}
+/** Gastos do mês (o que saiu, por categoria), Contas (o que deve e o que vence) e Carro (painel, óleo, custo do km, reserva). */
+function paneAbaMot(host, aba) {
+  const hj = hoje(), mes = mKey(hj), m = motDados(), d = painelDoMotorista();
+  let corpo = "";
+  if (aba === "gastos") {
+    const des = S.data.lancamentos.filter((x) => x.tipo === "Despesa" && mKey(x.data) === mes);
+    const por = new Map(); des.forEach((x) => por.set(x.categoria || "Outros", round2((por.get(x.categoria || "Outros") || 0) + Number(x.valor))));
+    const cats = [...por].sort((a, b) => b[1] - a[1]), total = round2(cats.reduce((t, [, v]) => t + v, 0)), maior = cats[0]?.[1] || 1;
+    const comb = round2(m.turnos.filter((t) => t.fim && mKey(isoLocal(t.ini)) === mes).reduce((t, x) => t + (Number(x.comb) || 0), 0));
+    const custoKm = custoTotalPorKm(d.veicD);
+    corpo = `<section class="mot-aba-pane">
+      <div class="mot-aba-topo"><small>Saiu em ${nomeMes(mes)}</small><b class="ocultavel">${brl(total)}</b>${comb > 0 ? `<span class="ocultavel">${brl(comb)} foi combustível e pedágio das jornadas</span>` : ""}</div>
+      ${cats.length ? `<ul class="mot-barras">${cats.slice(0, 8).map(([c, v]) => `<li><span class="n">${esc(c)}</span><span class="v ocultavel">${brl(v)}</span><span class="b" aria-hidden="true"><i style="width:${Math.max(3, Math.round((v / maior) * 100))}%"></i></span></li>`).join("")}</ul>` : `<p class="hint">Nenhum gasto lançado neste mês ainda.</p>`}
+      <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Quanto custa cada km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km, com combustível, manutenção e o resto` : "Preencha o seu carro para saber"}</small></span>${ico("chev")}</button>
+      <div class="actions"><button class="btn primary" type="button" id="mabLanca">Lançar um gasto</button><button class="btn" type="button" id="mabExtrato">Ver no extrato</button></div></section>`;
+  } else if (aba === "contas") {
+    const at = contasEmAtraso(S.data, hj, S.prefs.saldoDesde), chave = (x) => `${x.tipo}|${x.id || x.cartao_id}|${x.data}`, ja = new Set(at.itens.map(chave));
+    const prox = proximosVencimentos(S.data, hj, 30).filter((x) => x.dias >= 0 && x.valor > 0 && !ja.has(chave(x)));
+    const tot = (l) => round2(l.reduce((t, x) => t + Number(x.valor), 0)), logo = prox.filter((x) => x.dias <= 7), depois = prox.filter((x) => x.dias > 7);
+    const item = (x, i, tom) => `<li class="${tom}"><span><b>${esc(x.titulo)}</b><small>${tom === "atrasada" ? `venceu ${ddmm(x.data)}` : quandoVence(x.dias)}</small></span><b class="ocultavel">${brl(x.valor)}</b><button class="btn sm" type="button" data-mab-pg="${i}">Já paguei</button></li>`;
+    const lista = [...at.itens, ...logo, ...depois];
+    let i = 0; const bloco = (tit, l, tom) => (l.length ? `<h4 class="mot-contas-h ${tom}">${tit} <span class="ocultavel">${brl(tot(l))}</span></h4><ul class="itens atras-lista mot-contas">${l.map((x) => item(x, i++, tom)).join("")}</ul>` : "");
+    corpo = `<section class="mot-aba-pane">
+      <div class="mot-aba-topo ${at.itens.length ? "ruim" : ""}"><small>${at.itens.length ? "Você está devendo" : "Para pagar nos próximos 30 dias"}</small><b class="ocultavel">${brl(at.itens.length ? tot(at.itens) : tot(prox))}</b><span>${at.itens.length ? `${at.itens.length} conta${at.itens.length > 1 ? "s" : ""} atrasada${at.itens.length > 1 ? "s" : ""}. Pague primeiro estas.` : !prox.length ? "Nada a pagar nos próximos 30 dias." : d.meta.coberto ? "O que entrou já cobre o mês." : `Para pagar tudo em dia, sua meta de hoje é ${brl(d.meta.brutoDia)}.`}</span></div>
+      ${bloco("Atrasadas", at.itens, "atrasada")}${bloco("Vence nesta semana", logo, "logo")}${bloco("Depois", depois, "depois")}
+      <div class="actions"><button class="btn primary" type="button" id="mabNova">${d.semContas ? "Cadastrar minhas contas" : "Cadastrar outra conta"}</button><button class="btn" type="button" id="mabCal">Ver no calendário</button></div></section>`;
+    host.__contas = lista;
+  } else {
+    const pn = painelAtual(m.painel, m.turnos), oleo = avisoOleo(pn?.odo, m.painel), custoKm = custoTotalPorKm(d.veicD), c = custoDoVeiculo(d.veicD);
+    corpo = `<section class="mot-aba-pane">
+      <div class="mot-aba-topo"><small>Painel do carro</small><b>${pn ? `${odoTxt(pn.odo)} km` : "—"}</b><span>${pn ? "Atualiza quando você anota o km ao começar a jornada." : "Anote o km do painel ao começar a jornada."}</span></div>
+      <button type="button" class="mot-aba-linha ${oleo?.nivel || ""}" id="mabOleo"><span><b>Troca de óleo</b><small>${!oleo ? "Toque para o app avisar a próxima" : oleo.nivel === "passou" ? `Passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque para anotar.` : `Faltam ${odoTxt(oleo.falta)} km`}</small></span>${ico("chev")}</button>
+      <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Custo por km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}</small></span>${ico("chev")}</button>
+      <button type="button" class="mot-aba-linha" id="mabReserva"><span><b>Reserva do carro</b><small>Dinheiro separado para manutenção, IPVA e seguro</small></span>${ico("chev")}</button>
+      <button type="button" class="mot-aba-linha" id="mabVeic"><span><b>Meu carro ou moto</b><small>Consumo, km por mês, parcela, seguro e manutenção</small></span>${ico("chev")}</button></section>`;
+  }
+  host.innerHTML = `<div id="motRoot" class="mot-comecar">${htmlAbasMot(aba, !m.ativo)}${corpo}</div>`;
+  ligaAbasMot(host);
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+  on("mabCusto", () => custoKmTela()); on("mabLanca", () => abrirLancar()); on("mabExtrato", () => abrirSub("l"));
+  on("mabNova", () => guiaPasso("contas")); on("mabCal", () => calendario(mKey(hj)));
+  on("mabOleo", () => trocaDeOleo()); on("mabReserva", () => motEntra("reservas")); on("mabVeic", () => meuVeiculo());
+  host.querySelectorAll("[data-mab-pg]").forEach((b) => (b.onclick = async () => { b.disabled = true; await pagarConta(host.__contas[Number(b.dataset.mabPg)]); render(); }));
 }
 function ligaAbasMot(host) {
   host.querySelectorAll("[data-mot-aba]").forEach((b) => (b.onclick = () => { if (motAba === b.dataset.motAba) return; motAba = b.dataset.motAba; render(); scrollTo(0, 0); }));
@@ -6406,6 +6453,7 @@ function paneMot() {
   if (motSub === "dia") return paneLancarDia(host);
   if (motSub === "ganhos") return paneGanhos(host);
   if (motSub) return paneMotSub(host);
+  if (["gastos", "contas", "carro"].includes(motAba)) return paneAbaMot(host, motAba);
   const { m, hj, veicD, doDia, meta, ritmo, alc, liqRef, refNormal, regra, semContas } = painelDoMotorista(), tracos = (v, f) => (v === null ? "—" : f(v));
   // O quadro do turno em andamento: refeito a cada segundo, sem mexer nos campos de digitar.
   const vivo = () => {
