@@ -747,3 +747,21 @@ export function avisoDeRodizio(final, hojeISO) {
   if (rodizioNoDia(final, amanha)) return { quando: "amanha", texto: `Amanhã é rodízio do seu carro (${HORARIO_RODIZIO}). Se não for rodar, aproveite para rodar mais hoje.` };
   return null;
 }
+
+/**
+ * As faixas de corrida que o próprio motorista escolhe: "ruim abaixo de" (o mínimo por km), "boa a partir de" e,
+ * se quiser, um mínimo por hora. O que ele não preencher fica com a sugestão do app (`auto`, de regraDeAceite).
+ * O aviso compara o mínimo escolhido com o custo do carro por km: abaixo do custo, cada km rodado dá prejuízo.
+ * @returns {{minimo:number, boa:number, custoKm:number, base:string, minimoHora:number, pessoal:boolean, sugestao:{minimo:number, boa:number}, aviso:null|{nivel:"prejuizo"|"apertado", texto:string}}}
+ */
+export function faixasDaCorrida(auto, pessoal = {}) {
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? r2(x) : 0; };
+  const ruim = n(pessoal?.ruim), boaP = n(pessoal?.boa), hora = n(pessoal?.hora), custoKm = Number(auto?.custoKm) || 0;
+  const minimo = ruim || auto.minimo;
+  let boa = boaP || auto.boa; if (boa <= minimo) boa = r2(minimo + 0.2);
+  let aviso = null;
+  if (custoKm > 0 && ruim > 0 && ruim < custoKm) aviso = { nivel: "prejuizo", texto: `Seu mínimo (${brlP(ruim)} por km) está abaixo do que o carro custa (${brlP(custoKm)} por km). Nessas corridas você paga para rodar.` };
+  else if (custoKm > 0 && ruim > 0 && ruim < r2(custoKm + 0.3)) aviso = { nivel: "apertado", texto: `Seu mínimo sobra só ${brlP(r2(ruim - custoKm))} por km depois do custo do carro (${brlP(custoKm)}). Vale subir um pouco.` };
+  return { ...auto, minimo, boa: r2(boa), minimoHora: hora, pessoal: !!(ruim || boaP || hora), sugestao: { minimo: auto.minimo, boa: auto.boa }, aviso };
+}
+const brlP = (v) => `R$ ${Number(v).toFixed(2).replace(".", ",")}`;

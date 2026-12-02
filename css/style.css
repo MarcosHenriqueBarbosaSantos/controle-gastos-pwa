@@ -2928,3 +2928,12 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .mot-contas-h.logo{color:#a86b00}
 .mot-contas li.atrasada{border-left:4px solid #c62828}
 .mot-contas li.logo{border-left:4px solid #e0a100}
+
+/* v282: minhas faixas de corrida */
+.fx-sug{display:grid;gap:4px;padding:12px;border-radius:12px;background:var(--surface-2,#e9f0fb);font-size:14px}
+.fx-campo{display:grid;gap:4px;margin-top:10px;font-size:14px}
+.fx-campo input{font-size:18px;padding:10px 12px}
+.fx-ruim{color:#c62828}.fx-boa{color:#1b7f3b}
+.fx-meio{font-size:14px;margin:10px 0 0}
+.fx-aviso{padding:10px 12px;border-radius:10px;font-size:14px;margin:8px 0 0;background:#fff4d6;color:#6b4b00}
+.fx-aviso.prejuizo{background:#fde3e3;color:#8e1b1b}
