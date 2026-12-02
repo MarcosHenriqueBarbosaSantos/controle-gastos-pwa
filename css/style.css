@@ -2937,3 +2937,7 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .fx-meio{font-size:14px;margin:10px 0 0}
 .fx-aviso{padding:10px 12px;border-radius:10px;font-size:14px;margin:8px 0 0;background:#fff4d6;color:#6b4b00}
 .fx-aviso.prejuizo{background:#fde3e3;color:#8e1b1b}
+.ag-dias{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ag-dias .chip{min-width:44px;min-height:40px}
+.ag-dias .chip[aria-pressed=true]{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+.ag-alarme{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}

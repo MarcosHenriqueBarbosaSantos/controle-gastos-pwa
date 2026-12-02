@@ -54,6 +54,7 @@ public class BolhaService extends Service {
     private ImageReader leitor;
     private int largura, altura, densidade;
     static boolean ligado = false;
+    private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
     private long ini = 0, pausado = 0, pausaIni = 0;
     private View menu;
     private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
@@ -186,6 +187,7 @@ public class BolhaService extends Service {
         fundo.setColor(Color.WHITE); fundo.setCornerRadius(18 * getResources().getDisplayMetrics().density); fundo.setStroke(2, Color.parseColor("#1f5fbf"));
         l.setBackground(fundo);
         l.addView(opcao("Ler ganhos desta tela", this::tiraPrint));
+        l.addView(opcao("Guardar foto da tela", () -> { guardar = true; tiraPrint(); }));
         if (ini > 0) {
             l.addView(opcao(pausaIni > 0 ? "Continuar jornada" : "Pausar jornada", () -> abreSite("pausar")));
             l.addView(opcao("Encerrar jornada", () -> abreSite("encerrar")));
@@ -246,12 +248,30 @@ public class BolhaService extends Service {
             if (antigos != null) for (File f : antigos) f.delete();
             File f = new File(pasta, "print-" + System.currentTimeMillis() + ".png");
             try (FileOutputStream o = new FileOutputStream(f)) { bmp.compress(Bitmap.CompressFormat.PNG, 100, o); }
-            entrega(FileProvider.getUriForFile(this, getPackageName() + ".arquivos", f));
+            if (guardar) { guardar = false; naGaleria(bmp); }
+            else entrega(FileProvider.getUriForFile(this, getPackageName() + ".arquivos", f));
         } catch (Exception e) {
             Toast.makeText(this, "Não consegui guardar o print. Tente de novo.", Toast.LENGTH_SHORT).show();
         } finally {
             img.close();
             h.postDelayed(() -> { if (bolha != null) bolha.setVisibility(View.VISIBLE); }, 600);
+        }
+    }
+
+    /** Guarda o print em Imagens/Meus Gastos, para postar ou mandar depois. */
+    private void naGaleria(Bitmap bmp) {
+        try {
+            String nome = "corrida-" + new java.text.SimpleDateFormat("yyyy-MM-dd-HHmmss", java.util.Locale.ROOT).format(new java.util.Date()) + ".png";
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, nome);
+            v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+            if (Build.VERSION.SDK_INT >= 29) v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Meus Gastos");
+            Uri u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) throw new Exception("sem lugar");
+            try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) { bmp.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            Toast.makeText(this, "Foto guardada em Imagens › Meus Gastos", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Não consegui guardar a foto.", Toast.LENGTH_SHORT).show();
         }
     }
 

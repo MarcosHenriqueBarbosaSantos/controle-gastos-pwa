@@ -30,6 +30,23 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        if ("agenda".equals(o)) {   // horários de trabalho: guarda, marca o aviso e, se pedido, põe o despertador do celular
+            String hora = u.getQueryParameter("hora"), dias = u.getQueryParameter("dias");
+            Agenda.salva(this, dias, hora);
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            if ("1".equals(u.getQueryParameter("alarme")) && hora != null && hora.matches("\\d{2}:\\d{2}") && dias != null && !dias.isEmpty()) {
+                int min = Integer.parseInt(hora.substring(0, 2)) * 60 + Integer.parseInt(hora.substring(3, 5)) - 15; if (min < 0) min += 24 * 60;
+                java.util.ArrayList<Integer> d = new java.util.ArrayList<>();
+                for (String x : dias.split(",")) { try { int n = Integer.parseInt(x.trim()); d.add(n == 7 ? java.util.Calendar.SUNDAY : n + 1); } catch (Exception ignorado) { } }
+                Intent al = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(android.provider.AlarmClock.EXTRA_HOUR, min / 60).putExtra(android.provider.AlarmClock.EXTRA_MINUTES, min % 60)
+                        .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "Hora de rodar (Meus Gastos)").putExtra(android.provider.AlarmClock.EXTRA_DAYS, d)
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false);
+                try { startActivity(al); } catch (Exception e) { Toast.makeText(this, "Não achei o app de despertador. O aviso do Meus Gastos continua.", Toast.LENGTH_LONG).show(); }
+            } else Toast.makeText(this, hora == null || hora.isEmpty() ? "Aviso desligado" : "Aviso marcado", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         // "estado" (ou so=atualiza): só avisa o botão que já está ligado do relógio da jornada; nunca pede permissão
         if (BolhaService.ligado || "estado".equals(o) || "atualiza".equals(u == null ? null : u.getQueryParameter("so"))) {
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));

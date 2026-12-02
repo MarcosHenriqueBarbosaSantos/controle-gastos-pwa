@@ -812,7 +812,7 @@ function render() {
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -6577,13 +6577,14 @@ function paneMot() {
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const cartaoGanhos = `<button class="gan-card" type="button" id="motGanhos"><span class="t"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b><small>Ver o detalhe</small></span><span class="gan-mini" aria-hidden="true">${semana.map((b) => `<i class="${b.iso === hj ? "hoje" : ""}" style="height:${b.ganho > 0 ? Math.max(8, Math.round((b.ganho / maxSem) * 100)) : 4}%"></i>`).join("")}</span>${ico("chev")}</button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? "Faltaram" : "Sobraram"} ${brl0(Math.abs(fech.sobra))}. Ver o fechamento</b></button>` : "";
+  const ag = S.prefs.agendaTrabalho, cartaoAgenda = ehAppAndroid() ? `<button type="button" class="mot-aba-linha" data-agenda-trab><span><b>Meus horários de trabalho</b><small>${ag?.hora && ag.dias?.length ? `${diasEmTexto(ag.dias)}, às ${ag.hora}. O app avisa na hora de rodar.` : "O app avisa (e pode pôr o despertador) na hora de começar a rodar"}</small></span>${ico("chev")}</button>` : "";
   const cartaoBolha = ehAppAndroid() ? `<button type="button" class="ds-chat-abre mot-bolha" data-liga-bolha><span class="ds-chat-ic" aria-hidden="true">R$</span><span class="tx"><b>Botão flutuante: lançar com um toque</b><span>Liga um botão por cima do Uber e do 99. Na tela de ganhos, toque nele e o app lê e lança.</span></span><span class="ir" aria-hidden="true">›</span></button>` : "";
   const tileC = (attr, ic, rot) => `<button type="button" class="mot-tile" ${attr}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
     ${htmlAbasMot("agora", true)}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
-    ${cartaoBolha}
+    ${cartaoBolha}${cartaoAgenda}
     <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
     <button type="button" class="ds-chat-abre" data-mot-sub="salas"><span class="ds-chat-ic" aria-hidden="true">${ico("balao")}</span><span class="tx"><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos. Fale por texto ou áudio.</span></span><span class="ir" aria-hidden="true">›</span></button>
     ${cartaoFech}
@@ -10004,6 +10005,35 @@ function bolhaAvisa(liga) {
   const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0) });
   if (!liga) q.set("so", "atualiza");
   location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
+}
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-agenda-trab]")) agendaTela(); });
+const DIAS_CURTOS = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+/** [1,2,3,4,5] → "seg a sex"; [1,3,5] → "seg, qua e sex"; todos → "todo dia". */
+function diasEmTexto(d) {
+  const l = [...new Set(d)].sort((a, b) => a - b);
+  if (l.length === 7) return "Todo dia";
+  const seguidos = l.length >= 3 && l.every((x, i) => i === 0 || x === l[i - 1] + 1);
+  if (seguidos) return `${DIAS_CURTOS[l[0]]} a ${DIAS_CURTOS[l[l.length - 1]]}`;
+  const n = l.map((x) => DIAS_CURTOS[x]); return n.length > 1 ? `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}` : n[0] || "";
+}
+/** Os dias e a hora em que a pessoa começa a rodar. No app Android: aviso "Hora de rodar" com o botão Começar jornada e, se quiser, o despertador do celular. */
+function agendaTela() {
+  const ag = S.prefs.agendaTrabalho || { dias: [1, 2, 3, 4, 5], hora: "07:00", alarme: false }, sel = new Set(ag.dias || []);
+  openDlg(`<h3>Meus horários de trabalho</h3>
+    <p class="hint">Na hora marcada, o app avisa com o botão <b>Começar jornada</b>: um toque e o relógio já está contando.</p>
+    <div class="ag-dias" role="group" aria-label="Dias que você roda">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" class="chip" data-ag-dia="${d}" aria-pressed="${sel.has(d)}">${DIAS_CURTOS[d]}</button>`).join("")}</div>
+    <label class="fx-campo"><span>Começo a rodar às</span><input type="time" id="agHora" value="${esc(ag.hora || "07:00")}"></label>
+    <label class="ag-alarme"><input type="checkbox" id="agAlarme" ${ag.alarme ? "checked" : ""}> Pôr também o despertador do celular (15 minutos antes)</label>
+    <div class="actions"><button class="btn primary" type="button" id="agSalva">Salvar</button>${ag.hora && S.prefs.agendaTrabalho ? `<button class="btn" type="button" id="agTira">Não avisar mais</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
+  document.querySelectorAll("[data-ag-dia]").forEach((b) => (b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+  const manda = (a) => { location.href = `intent://agenda?${new URLSearchParams(a ? { dias: a.dias.join(","), hora: a.hora, alarme: a.alarme ? "1" : "0" } : { hora: "" })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; };
+  $("agSalva").onclick = () => {
+    const dias = [...document.querySelectorAll("[data-ag-dia][aria-pressed=true]")].map((b) => Number(b.dataset.agDia)), hora = $("agHora").value;
+    if (!dias.length || !/^\d{2}:\d{2}$/.test(hora)) { toast("Escolha pelo menos um dia e a hora."); return; }
+    S.prefs.agendaTrabalho = { dias, hora, alarme: $("agAlarme").checked }; salvaPrefs(); $("dlg").close(); render();
+    manda(S.prefs.agendaTrabalho); toast(`Pronto: ${diasEmTexto(dias)}, às ${hora}.`);
+  };
+  if ($("agTira")) $("agTira").onclick = () => { delete S.prefs.agendaTrabalho; salvaPrefs(); $("dlg").close(); render(); manda(null); toast("O app não vai mais avisar."); };
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?ini=${a?.ini || 0}&pausado=${Math.round(a?.pausado || 0)}&pausaIni=${a?.pausaIni || 0}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
 
