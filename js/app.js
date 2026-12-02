@@ -326,6 +326,7 @@ async function boot() {
   try { localStorage.removeItem("cg-modo"); } catch { /* nada */ }   // versões antigas guardavam a demonstração para sempre
   // Chegou por um atalho do ícone (segurar o ícone do app) ou por "Compartilhar" de outro aplicativo: o app abre e já vai direto ao ponto.
   const chegada = new URLSearchParams(location.search);
+  if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
   if (!configured()) {
@@ -822,6 +823,7 @@ async function aoChegar() {
     await c.delete("./__compartilhado/arquivo"); await c.delete("./__compartilhado/texto");
   } catch { /* sem o que ler: abre o formulário */ }
   const imagens = arquivo && /^image\//.test(arquivo.type) ? [arquivo, ...extras.filter((f) => /^image\//.test(f.type))] : [];
+  if (/^#bolha\b/.test(texto)) { texto = ""; if (imagens.length) { printsChegados = imagens; motoristaTela(); motEntra("prints"); return; } }   // print do botão flutuante (app Android): direto para os ganhos
   if (imagens.length && S.prefs.motorista?.usa) {
     const ganhos = () => { $("dlg").close(); printsChegados = imagens; motoristaTela(); motEntra("prints"); };
     if (imagens.length > 1) return ganhos();
@@ -6523,11 +6525,13 @@ function paneMot() {
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const cartaoGanhos = `<button class="gan-card" type="button" id="motGanhos"><span class="t"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b><small>Ver o detalhe</small></span><span class="gan-mini" aria-hidden="true">${semana.map((b) => `<i class="${b.iso === hj ? "hoje" : ""}" style="height:${b.ganho > 0 ? Math.max(8, Math.round((b.ganho / maxSem) * 100)) : 4}%"></i>`).join("")}</span>${ico("chev")}</button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? "Faltaram" : "Sobraram"} ${brl0(Math.abs(fech.sobra))}. Ver o fechamento</b></button>` : "";
+  const cartaoBolha = ehAppAndroid() ? `<button type="button" class="ds-chat-abre mot-bolha" data-liga-bolha><span class="ds-chat-ic" aria-hidden="true">R$</span><span class="tx"><b>Botão flutuante: lançar com um toque</b><span>Liga um botão por cima do Uber e do 99. Na tela de ganhos, toque nele e o app lê e lança.</span></span><span class="ir" aria-hidden="true">›</span></button>` : "";
   const tileC = (attr, ic, rot) => `<button type="button" class="mot-tile" ${attr}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
     ${htmlAbasMot("agora", true)}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
+    ${cartaoBolha}
     <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
     <button type="button" class="ds-chat-abre" data-mot-sub="salas"><span class="ds-chat-ic" aria-hidden="true">${ico("balao")}</span><span class="tx"><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos. Fale por texto ou áudio.</span></span><span class="ir" aria-hidden="true">›</span></button>
     ${cartaoFech}
@@ -9938,3 +9942,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 }
 
 addEventListener("load", boot);
+
+/* ---------- app Android (Play Store): o site dentro do app, com o botão flutuante ---------- */
+function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") === "1"; } catch { return false; } }
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) location.href = "intent://bolha#Intent;scheme=meusgastos;package=br.com.meugastos.app;end"; });

@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "279", itens: ["Começo do app Android: quem usa o Meus Gastos instalado pelo app Android vê na Jornada o \"Botão flutuante\". Ele fica por cima do Uber e do 99; na tela de ganhos, um toque tira o print e o app já abre lendo e mostrando o que lançar."] },
   { versao: "278", itens: ["Print de tablet com vários apps lado a lado: a parte que não tem ganho (mapa, Waze) não aparece mais como item vazio \"Qual app?\"."] },
   { versao: "277", itens: ["Print do mês: se o print for da tela mensal (ex.: 1 de nov a 30 de nov), o app lê o total do mês e lança como um ganho só, no último dia do período. Print do dia continua lançando o dia, e o da semana lança a semana."] },
   { versao: "276", itens: ["Print da semana = lançar a semana: se o app não conseguir ler os dias da barra, ele não deixa tudo zerado. Lança o total da semana (o valor grande do print) como um ganho só, no último dia da semana, e você ainda pode abrir e dividir pelos dias se quiser."] },

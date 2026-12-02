@@ -1,0 +1,32 @@
+plugins { id "com.android.application" }
+
+// App Android do Meus Gastos: abre o site (meugastos.com.br) em tela cheia, como app (Trusted Web Activity),
+// e tem o botão flutuante que tira o print da tela do Uber/99 e manda para o app lançar.
+android {
+    namespace "br.com.meugastos.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "br.com.meugastos.app"
+        minSdk 24
+        targetSdk 35
+        versionCode Integer.parseInt(System.getenv("VERSAO_ANDROID") ?: "1")
+        versionName "1.0." + (System.getenv("VERSAO_ANDROID") ?: "1")
+    }
+    signingConfigs {
+        // Chave só de TESTE (o APK para instalar à mão). A versão da Play Store é assinada com a chave da loja.
+        teste { storeFile file("../teste.keystore"); storePassword "meusgastos-teste"; keyAlias "teste"; keyPassword "meusgastos-teste" }
+        if (System.getenv("LOJA_KEYSTORE")) {
+            loja { storeFile file(System.getenv("LOJA_KEYSTORE")); storePassword System.getenv("LOJA_SENHA"); keyAlias System.getenv("LOJA_ALIAS"); keyPassword System.getenv("LOJA_SENHA") }
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.teste }
+        release { minifyEnabled false; signingConfig System.getenv("LOJA_KEYSTORE") ? signingConfigs.loja : signingConfigs.teste }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+    implementation "androidx.core:core:1.13.1"
+}

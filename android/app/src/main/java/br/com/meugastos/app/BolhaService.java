@@ -1,0 +1,218 @@
+package br.com.meugastos.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import com.google.androidbrowserhelper.trusted.LauncherActivity;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+
+/**
+ * O botão flutuante. Fica por cima dos outros apps; um toque tira o print da tela (sem o próprio botão)
+ * e entrega ao Meus Gastos como um print compartilhado, que o app lê e mostra para conferir e lançar.
+ * Segurar o botão por 1 segundo desliga.
+ */
+public class BolhaService extends Service {
+    private static final String CANAL = "bolha";
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private WindowManager wm;
+    private TextView bolha;
+    private WindowManager.LayoutParams lp;
+    private MediaProjection projecao;
+    private VirtualDisplay tela;
+    private ImageReader leitor;
+    private int largura, altura, densidade;
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override
+    public int onStartCommand(Intent i, int flags, int id) {
+        avisoFixo();
+        if (projecao == null && i != null && i.hasExtra("dados")) {
+            MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            Intent dados = i.getParcelableExtra("dados");
+            projecao = m.getMediaProjection(i.getIntExtra("codigo", 0), dados);
+            if (projecao == null) { stopSelf(); return START_NOT_STICKY; }
+            projecao.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { stopSelf(); } }, h);
+            preparaTela();
+        }
+        if (bolha == null) mostraBolha();
+        return START_NOT_STICKY;
+    }
+
+    private void avisoFixo() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Botão flutuante", NotificationManager.IMPORTANCE_LOW));
+        PendingIntent desliga = PendingIntent.getActivity(this, 1, new Intent(this, BolhaActivity.class).setData(Uri.parse("meusgastos://desligar")), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
+        Notification n = b.setSmallIcon(android.R.drawable.ic_menu_camera)
+                .setContentTitle("Botão do Meus Gastos ligado")
+                .setContentText("Toque no botão azul na tela de ganhos para lançar")
+                .setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, "Desligar", desliga).build())
+                .build();
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        else startForeground(1, n);
+    }
+
+    private DisplayMetrics medidas() {
+        DisplayMetrics dm = new DisplayMetrics();
+        wm().getDefaultDisplay().getRealMetrics(dm);
+        return dm;
+    }
+
+    private WindowManager wm() { if (wm == null) wm = (WindowManager) getSystemService(WINDOW_SERVICE); return wm; }
+
+    private void preparaTela() {
+        DisplayMetrics dm = medidas();
+        largura = dm.widthPixels; altura = dm.heightPixels; densidade = dm.densityDpi;
+        leitor = ImageReader.newInstance(largura, altura, PixelFormat.RGBA_8888, 2);
+        tela = projecao.createVirtualDisplay("meus-gastos-print", largura, altura, densidade,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, leitor.getSurface(), null, h);
+    }
+
+    /** Tablet ou celular deitado: a tela muda de tamanho; o print acompanha. */
+    private void acompanhaGiro() {
+        DisplayMetrics dm = medidas();
+        if (dm.widthPixels == largura && dm.heightPixels == altura) return;
+        largura = dm.widthPixels; altura = dm.heightPixels;
+        ImageReader velho = leitor;
+        leitor = ImageReader.newInstance(largura, altura, PixelFormat.RGBA_8888, 2);
+        tela.resize(largura, altura, densidade);
+        tela.setSurface(leitor.getSurface());
+        velho.close();
+    }
+
+    private void mostraBolha() {
+        bolha = new TextView(this);
+        bolha.setText("R$");
+        bolha.setTextColor(Color.WHITE);
+        bolha.setTextSize(18);
+        bolha.setGravity(Gravity.CENTER);
+        bolha.setBackgroundResource(R.drawable.bolha);
+        bolha.setContentDescription("Lançar ganhos desta tela no Meus Gastos");
+        int lado = (int) (58 * getResources().getDisplayMetrics().density);
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        lp = new WindowManager.LayoutParams(lado, lado, tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = 24; lp.y = (int) (medidas().heightPixels * 0.35);
+        bolha.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; int px, py; long t0; boolean moveu;
+            final Runnable segurou = () -> { moveu = true; Toast.makeText(BolhaService.this, "Botão desligado", Toast.LENGTH_SHORT).show(); stopSelf(); };
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false; t0 = System.currentTimeMillis();
+                        h.postDelayed(segurou, 1200); return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if (Math.abs(e.getRawX() - x0) > 12 || Math.abs(e.getRawY() - y0) > 12) {
+                            if (!moveu) h.removeCallbacks(segurou);
+                            moveu = true;
+                            lp.x = px + (int) (e.getRawX() - x0); lp.y = py + (int) (e.getRawY() - y0);
+                            if (bolha != null) wm().updateViewLayout(bolha, lp);
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        h.removeCallbacks(segurou);
+                        if (!moveu) tiraPrint();
+                        return true;
+                }
+                return false;
+            }
+        });
+        wm().addView(bolha, lp);
+    }
+
+    private void tiraPrint() {
+        if (leitor == null) return;
+        acompanhaGiro();
+        bolha.setVisibility(View.INVISIBLE);
+        // limpa o que ficou guardado, espera a tela redesenhar sem o botão e pega a imagem
+        Image velha = leitor.acquireLatestImage(); if (velha != null) velha.close();
+        h.postDelayed(() -> pega(0), 350);
+    }
+
+    private void pega(int tentativa) {
+        Image img = null;
+        try { img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
+        if (img == null) {
+            if (tentativa < 5) { h.postDelayed(() -> pega(tentativa + 1), 200); return; }
+            bolha.setVisibility(View.VISIBLE);
+            Toast.makeText(this, "Não consegui tirar o print. Tente de novo.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Image.Plane p = img.getPlanes()[0];
+            ByteBuffer buf = p.getBuffer();
+            int passo = p.getPixelStride(), linha = p.getRowStride(), w = img.getWidth(), hh = img.getHeight();
+            Bitmap larga = Bitmap.createBitmap(linha / passo, hh, Bitmap.Config.ARGB_8888);
+            larga.copyPixelsFromBuffer(buf);
+            Bitmap bmp = Bitmap.createBitmap(larga, 0, 0, w, hh);
+            File pasta = new File(getCacheDir(), "prints");
+            pasta.mkdirs();
+            File[] antigos = pasta.listFiles();
+            if (antigos != null) for (File f : antigos) f.delete();
+            File f = new File(pasta, "print-" + System.currentTimeMillis() + ".png");
+            try (FileOutputStream o = new FileOutputStream(f)) { bmp.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            entrega(FileProvider.getUriForFile(this, getPackageName() + ".arquivos", f));
+        } catch (Exception e) {
+            Toast.makeText(this, "Não consegui guardar o print. Tente de novo.", Toast.LENGTH_SHORT).show();
+        } finally {
+            img.close();
+            h.postDelayed(() -> { if (bolha != null) bolha.setVisibility(View.VISIBLE); }, 600);
+        }
+    }
+
+    /** Abre o Meus Gastos com o print, como se a pessoa tivesse compartilhado. "#bolha" avisa o app que é print de ganhos. */
+    private void entrega(Uri u) {
+        Intent i = new Intent(this, LauncherActivity.class)
+                .setAction(Intent.ACTION_SEND)
+                .setType("image/png")
+                .putExtra(Intent.EXTRA_STREAM, u)
+                .putExtra(Intent.EXTRA_TEXT, "#bolha")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(ClipData.newRawUri("print", u));
+        startActivity(i);
+    }
+
+    @Override
+    public void onDestroy() {
+        h.removeCallbacksAndMessages(null);
+        if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
+        if (tela != null) tela.release();
+        if (leitor != null) leitor.close();
+        if (projecao != null) projecao.stop();
+        super.onDestroy();
+    }
+}

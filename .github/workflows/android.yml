@@ -1,0 +1,28 @@
+name: App Android
+# Gera o app Android (APK para instalar à mão) a cada mudança em android/ e publica em
+# https://github.com/MarcosHenriqueBarbosaSantos/controle-gastos-pwa/releases/tag/android-teste
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Montar o APK
+        env: { VERSAO_ANDROID: "${{ github.run_number }}" }
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Publicar para baixar no celular
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk MeusGastos.apk
+          gh release delete android-teste --yes --cleanup-tag || true
+          gh release create android-teste MeusGastos.apk --prerelease --title "Meus Gastos para Android (teste)" --notes "Versão de teste ${{ github.run_number }}. Baixe no celular e instale."
