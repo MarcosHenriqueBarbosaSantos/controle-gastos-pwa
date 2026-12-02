@@ -9,6 +9,7 @@ import { leEtiquetaDePreco } from "./etiqueta.js";
 import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comPrazo } from "./store.js";
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
+import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { criaLancarPrints } from "./prints.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
 import { saldosDoCasal } from "./casalvisao.js";
@@ -823,6 +824,7 @@ async function aoChegar() {
     await c.delete("./__compartilhado/arquivo"); await c.delete("./__compartilhado/texto");
   } catch { /* sem o que ler: abre o formulário */ }
   const imagens = arquivo && /^image\//.test(arquivo.type) ? [arquivo, ...extras.filter((f) => /^image\//.test(f.type))] : [];
+  if (/^#oferta\b/.test(texto) && imagens.length) { motoristaTela(); ofertaDoPrint(imagens[0]); return; }   // a bolinha leu a oferta: a resposta na hora
   if (/^#bolha\b/.test(texto)) { texto = ""; if (imagens.length) { printsChegados = imagens; motoristaTela(); motEntra("prints"); return; } }   // print do botão flutuante (app Android): direto para os ganhos
   if (imagens.length && S.prefs.motorista?.usa) {
     const ganhos = () => { $("dlg").close(); printsChegados = imagens; motoristaTela(); motEntra("prints"); };
@@ -10174,3 +10176,25 @@ function fechaTelaDoCarro() {
 }
 addEventListener("popstate", () => { if (document.getElementById("telaCarro")) { fechaTelaDoCarro(); render(); } });
 document.addEventListener("click", (e) => { if (e.target.closest?.("#motTelaCarro")) telaDoCarro(); });
+
+/* ---------- Oferta lida da tela (bolinha › Essa corrida vale?) ---------- */
+/** Lê o print da oferta e responde como o "Essa corrida vale?": cor da faixa, por km, por hora, por minuto, e o destino no Maps. */
+async function ofertaDoPrint(arquivo) {
+  openDlg(`<h3>Essa corrida vale?</h3><p class="hint" role="status">Lendo a oferta...</p>`);
+  let o = null;
+  try { o = leituraDaOferta(await textoDoPrint(arquivo, { carregaLeitor, preparaImagem }), APPS); } catch { /* sem leitor */ }
+  if (!$("dlg").open) return;
+  if (!o) { $("dlgBody").innerHTML = `<h3>Não consegui ler a oferta</h3><p class="hint">Tire o print com a oferta inteira na tela (valor, minutos e km). Ou digite os números.</p><div class="actions"><button class="btn primary" type="button" id="ofDigita">Digitar os números</button><button class="btn" type="button" data-close>Fechar</button></div>`; $("ofDigita").onclick = () => { $("dlg").close(); corridaValeTela(); }; return; }
+  const { regra } = painelDoMotorista(), r = corridaVale({ valor: o.valor, km: o.km, min: o.min }, regra, regra.minimoHora || 0);
+  const nome = { boa: "Corrida boa", vale: "Vale", limite: "No limite", nao: "Não vale" }[r.veredito], porMin = o.min > 0 ? round2(o.valor / o.min) : null;
+  $("dlgBody").innerHTML = `<div class="of-res cv-${r.veredito}"><small>${esc(o.app || "Oferta")} · ${brl(o.valor)}</small><b>${nome}</b></div>
+    <div class="of-nums"><p><b>${brl(r.porKm)}</b><small>por km</small></p><p><b>${r.porHora === null ? "—" : brl(r.porHora)}</b><small>por hora</small></p><p><b>${porMin === null ? "—" : brl(porMin)}</b><small>por minuto</small></p></div>
+    <p class="hint">${o.buscaKm > 0 ? `Busca ${odoTxt(o.buscaKm) || o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} Ruim abaixo de ${brl(regra.minimo)} e boa a partir de ${brl(regra.boa)} por km.</p>
+    ${o.destino ? `<a class="of-destino" href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener"><span><b>Ver o destino no Maps</b><small>${esc(o.destino)}</small></span>${ico("chev")}</a>` : ""}
+    <p class="hint">Confira os números com a oferta: a leitura do print pode errar.</p>
+    <div class="actions"><button class="btn primary" type="button" data-of="aceitei">Aceitei</button><button class="btn" type="button" data-of="recusei">Recusei</button><button class="btn" type="button" data-close>Fechar</button></div>`;
+  $("dlgBody").querySelectorAll("[data-of]").forEach((b) => (b.onclick = () => {
+    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v: r.veredito, app: o.app || "" }].slice(-MAX_OFERTAS);
+    salvaPrefs(); $("dlg").close(); toast(b.dataset.of === "aceitei" ? "Anotado: corrida aceita." : "Anotado: corrida recusada.");
+  }));
+}

@@ -55,6 +55,7 @@ public class BolhaService extends Service {
     private int largura, altura, densidade;
     static boolean ligado = false;
     private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
+    private String marca = "#bolha";   // #oferta: o app responde se a corrida vale; #bolha: lê os ganhos
     private long ini = 0, pausado = 0, pausaIni = 0;
     private View menu;
     private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
@@ -186,7 +187,8 @@ public class BolhaService extends Service {
         android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
         fundo.setColor(Color.WHITE); fundo.setCornerRadius(18 * getResources().getDisplayMetrics().density); fundo.setStroke(2, Color.parseColor("#1f5fbf"));
         l.setBackground(fundo);
-        l.addView(opcao("Ler ganhos desta tela", this::tiraPrint));
+        l.addView(opcao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
+        l.addView(opcao("Ler ganhos desta tela", () -> { marca = "#bolha"; tiraPrint(); }));
         l.addView(opcao("Guardar foto da tela", () -> { guardar = true; tiraPrint(); }));
         if (ini > 0) {
             l.addView(opcao(pausaIni > 0 ? "Continuar jornada" : "Pausar jornada", () -> abreSite("pausar")));
@@ -281,7 +283,7 @@ public class BolhaService extends Service {
                 .setAction(Intent.ACTION_SEND)
                 .setType("image/png")
                 .putExtra(Intent.EXTRA_STREAM, u)
-                .putExtra(Intent.EXTRA_TEXT, "#bolha")
+                .putExtra(Intent.EXTRA_TEXT, marca)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         i.setClipData(ClipData.newRawUri("print", u));
         startActivity(i);
