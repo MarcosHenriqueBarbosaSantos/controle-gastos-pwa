@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "281", itens: ["App Android: ao começar a jornada, o botão flutuante liga sozinho e mostra o tempo rodando. Tocando nele abre um menu: Ler ganhos desta tela, Pausar ou Continuar, Encerrar jornada e Abrir o Meus Gastos."] },
   { versao: "280", itens: ["Jornada em 5 abas: Hoje (a jornada), Ganhos (resumo e meta), Gastos (o que saiu no mês, por categoria, e o custo do km), Contas (o que você está devendo, o que vence nesta semana e depois, com o Já paguei) e Carro (painel, troca de óleo, custo por km e reserva do carro). Conta atrasada aparece com um número vermelho na aba Contas."] },
   { versao: "279", itens: ["Começo do app Android: quem usa o Meus Gastos instalado pelo app Android vê na Jornada o \"Botão flutuante\". Ele fica por cima do Uber e do 99; na tela de ganhos, um toque tira o print e o app já abre lendo e mostrando o que lançar."] },
   { versao: "278", itens: ["Print de tablet com vários apps lado a lado: a parte que não tem ganho (mapa, Waze) não aparece mais como item vazio \"Qual app?\"."] },

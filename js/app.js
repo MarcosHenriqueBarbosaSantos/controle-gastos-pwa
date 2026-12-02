@@ -812,7 +812,7 @@ function render() {
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -6364,6 +6364,7 @@ function perguntaAntesDeIniciar() {
 }
 function iniciarJornada(odoIni = null) {
   uso("jornada_iniciada"); motAba = "agora";
+  setTimeout(() => bolhaAvisa(true), 600);   // no app Android, começar a jornada liga o botão flutuante com o relógio
   const ini = Date.now();
   gravaMot({ ...motDados(), ativo: { ini, odoIni, categoria: categoriaAtual(), parcial: 0, antes: S.data.lancamentos.filter((x) => x.data >= isoLocal(ini)).map((x) => x.id), pausado: 0, pausaIni: null } });
   vibra(30);
@@ -6549,6 +6550,7 @@ function paneMot() {
       const mm = motDados(), t = Date.now(), parou = !mm.ativo.pausaIni;
       if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t;
       gravaMot(mm); vibra(parou ? [40, 60, 40] : 30); render(); toast(parou ? "Jornada pausada. O relógio parou." : "Jornada continuando. O relógio voltou a contar.");
+      bolhaAvisa(false);
     };
     $("motCirc").onclick = alternaPausa; if ($("motContinuar")) $("motContinuar").onclick = alternaPausa;
     if ($("motEsqEncerra")) $("motEsqEncerra").onclick = () => { const id = encerraJornada(); if (id) motEntra("edit-" + id); };
@@ -6643,6 +6645,7 @@ function encerraJornada() {
   if (a.parcial > 0) turno.parcial = a.parcial;   // o que a pessoa anotou durante a jornada aparece como sugestão na hora de lançar
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
+  bolhaAvisa(false);
   motSub = null; motFechando = false; vibra(30); render(); scrollTo(0, 0);
   toastAcao(`Jornada encerrada: ${horasCurtas(fim - a.ini - pausado)} trabalhadas. Lance os ganhos quando quiser, em Ganhos.`, "Lançar agora", () => motEntra("edit-" + turno.id), 12000);
   return turno.id;
@@ -9993,4 +9996,11 @@ addEventListener("load", boot);
 
 /* ---------- app Android (Play Store): o site dentro do app, com o botão flutuante ---------- */
 function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") === "1"; } catch { return false; } }
-document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) location.href = "intent://bolha#Intent;scheme=meusgastos;package=br.com.meugastos.app;end"; });
+/** Avisa o botão flutuante do estado da jornada (início e pausas), para ele mostrar o relógio. liga: se o botão estiver desligado, liga (pede as permissões). */
+function bolhaAvisa(liga) {
+  if (!ehAppAndroid() || S.store?.kind !== "supabase") return;
+  const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0) });
+  if (!liga) q.set("so", "atualiza");
+  location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
+}
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?ini=${a?.ini || 0}&pausado=${Math.round(a?.pausado || 0)}&pausaIni=${a?.pausaIni || 0}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });

@@ -30,6 +30,14 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        // "estado" (ou so=atualiza): só avisa o botão que já está ligado do relógio da jornada; nunca pede permissão
+        if (BolhaService.ligado || "estado".equals(o) || "atualiza".equals(u == null ? null : u.getQueryParameter("so"))) {
+            if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
+            else if (!"estado".equals(o) && !"atualiza".equals(u == null ? null : u.getQueryParameter("so"))) { segue(); return; }
+            if ("bolha".equals(o) && BolhaService.ligado) Toast.makeText(this, "O botão flutuante já está ligado", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         segue();
     }
@@ -56,7 +64,7 @@ public class BolhaActivity extends Activity {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido != PEDE_TELA) return;
         if (resultado == RESULT_OK && dados != null) {
-            Intent s = new Intent(this, BolhaService.class).putExtra("codigo", resultado).putExtra("dados", dados);
+            Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData()).putExtra("codigo", resultado).putExtra("dados", dados);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
             Toast.makeText(this, "Pronto! Abra o Uber ou o 99 na tela de ganhos e toque no botão azul", Toast.LENGTH_LONG).show();
             Intent casa = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -66,4 +74,11 @@ public class BolhaActivity extends Activity {
         }
         finish();
     }
+
+    /** ini, pausado e pausaIni da jornada (em milissegundos), vindos do site. */
+    static Intent comEstado(Intent i, Uri u) {
+        if (u == null || u.getQueryParameter("ini") == null) return i;
+        return i.putExtra("ini", num(u.getQueryParameter("ini"))).putExtra("pausado", num(u.getQueryParameter("pausado"))).putExtra("pausaIni", num(u.getQueryParameter("pausaIni")));
+    }
+    private static long num(String t) { try { return t == null ? 0 : Long.parseLong(t); } catch (Exception e) { return 0; } }
 }

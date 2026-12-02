@@ -53,12 +53,18 @@ public class BolhaService extends Service {
     private VirtualDisplay tela;
     private ImageReader leitor;
     private int largura, altura, densidade;
+    static boolean ligado = false;
+    private long ini = 0, pausado = 0, pausaIni = 0;
+    private View menu;
+    private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
         avisoFixo();
+        ligado = true;
+        if (i != null && i.hasExtra("ini")) { ini = i.getLongExtra("ini", 0); pausado = i.getLongExtra("pausado", 0); pausaIni = i.getLongExtra("pausaIni", 0); }
         if (projecao == null && i != null && i.hasExtra("dados")) {
             MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             Intent dados = i.getParcelableExtra("dados");
@@ -68,6 +74,7 @@ public class BolhaService extends Service {
             preparaTela();
         }
         if (bolha == null) mostraBolha();
+        h.removeCallbacks(relogio); h.post(relogio);
         return START_NOT_STICKY;
     }
 
@@ -145,7 +152,7 @@ public class BolhaService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                         h.removeCallbacks(segurou);
-                        if (!moveu) tiraPrint();
+                        if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); }
                         return true;
                 }
                 return false;
@@ -154,8 +161,62 @@ public class BolhaService extends Service {
         wm().addView(bolha, lp);
     }
 
+    /** O texto da bolinha: o tempo da jornada (sem as pausas), "||" pausada, ou R$ sem jornada. */
+    private void mostraRelogio() {
+        if (bolha == null) return;
+        if (ini <= 0) { bolha.setText("R$"); bolha.setTextSize(18); return; }
+        long agora = System.currentTimeMillis(), ms = agora - ini - pausado - (pausaIni > 0 ? agora - pausaIni : 0);
+        long min = Math.max(0, ms / 60000);
+        bolha.setTextSize(14);
+        bolha.setText(pausaIni > 0 ? "||" : (min / 60) + "h" + String.format(java.util.Locale.ROOT, "%02d", min % 60));
+    }
+
+    private TextView opcao(String t, Runnable r) {
+        TextView v = new TextView(this);
+        int p = (int) (14 * getResources().getDisplayMetrics().density);
+        v.setText(t); v.setTextSize(16); v.setTextColor(Color.parseColor("#0b2545")); v.setPadding(p, p, p * 2, p);
+        v.setOnClickListener(x -> { fechaMenu(); r.run(); });
+        return v;
+    }
+
+    private void abreMenu() {
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this);
+        l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
+        fundo.setColor(Color.WHITE); fundo.setCornerRadius(18 * getResources().getDisplayMetrics().density); fundo.setStroke(2, Color.parseColor("#1f5fbf"));
+        l.setBackground(fundo);
+        l.addView(opcao("Ler ganhos desta tela", this::tiraPrint));
+        if (ini > 0) {
+            l.addView(opcao(pausaIni > 0 ? "Continuar jornada" : "Pausar jornada", () -> abreSite("pausar")));
+            l.addView(opcao("Encerrar jornada", () -> abreSite("encerrar")));
+        }
+        l.addView(opcao("Abrir o Meus Gastos", () -> abreSite("jornada")));
+        l.addView(opcao("Desligar este botão", this::stopSelf));
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+        mp.gravity = Gravity.TOP | Gravity.START;
+        int lado = bolha.getWidth();
+        boolean aDireita = lp.x > medidas().widthPixels / 2;
+        mp.x = aDireita ? Math.max(0, lp.x - (int) (230 * getResources().getDisplayMetrics().density)) : lp.x + lado + 8;
+        mp.y = lp.y;
+        l.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { fechaMenu(); return true; } return false; });
+        menu = l;
+        wm().addView(l, mp);
+    }
+
+    private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } }
+
+    /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
+    private void abreSite(String atalho) {
+        Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+    }
+
     private void tiraPrint() {
         if (leitor == null) return;
+        fechaMenu();
         acompanhaGiro();
         bolha.setVisibility(View.INVISIBLE);
         // limpa o que ficou guardado, espera a tela redesenhar sem o botão e pega a imagem
@@ -209,6 +270,8 @@ public class BolhaService extends Service {
     @Override
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        ligado = false;
+        fechaMenu();
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
         if (tela != null) tela.release();
         if (leitor != null) leitor.close();
