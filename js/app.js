@@ -6516,6 +6516,7 @@ function paneMot() {
       <button type="button" class="mot-circ${pausada ? " pausa" : ""}" id="motCirc"><small>${pausada ? "Pausada há" : "Rodando há"}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b><span>${pausada ? "Toque para continuar" : "Toque para pausar"}</span></button>
       ${pausada ? `<p class="mot-pausa-aviso" role="status"><span>Jornada pausada. O relógio está parado.</span><button type="button" id="motContinuar">Continuar</button></p>` : ""}
       <div id="motVivo" class="mot-vivo-box">${vivo()}</div>
+      <button type="button" class="tc-abre" id="motTelaCarro"><span aria-hidden="true">▣</span> Tela do carro <small>números grandes, tela sempre acesa</small></button>
       <button class="btn primary mot-lanca-ganho" type="button" data-mot-sub="ganho">${a.parcial ? "Atualizar quanto fez até agora" : "Lançar quanto fez até agora"}</button>
       ${faltam.length ? `<button type="button" class="ganho-falta mot-faltam" id="motFaltam"><span class="tx"><b>${faltam.length === 1 ? "1 dia desta semana sem ganho" : `${faltam.length} dias desta semana sem ganho`}</b><span>Rodou e não lançou? Toque e lance um dia de cada vez.</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""}
       <div class="mot-comandos" role="group" aria-label="Controle da jornada">
@@ -6606,6 +6607,7 @@ function paneMot() {
   host.querySelectorAll("[data-mot-acao]").forEach((b) => (b.onclick = () => acaoRapida(b.dataset.motAcao)));
   host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
   ligaAbasMot(host); if ($("motIrComecar")) $("motIrComecar").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
+
   if ($("motVoltaJornada")) $("motVoltaJornada").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
   if ($("motExMeta")) $("motExMeta").onclick = () => metaTela();
   if ($("mpRodei")) $("mpRodei").onclick = () => { diaParaLancar = $("mpRodei").dataset.dia; motEntra("dia"); diaParaLancar = ""; };
@@ -10121,3 +10123,54 @@ function pecaTela(id) {
     salva(pa); toast(`${peca.nome}: o app não acompanha mais.`);
   };
 }
+
+/* ---------- Tela do carro: o painel da jornada para olhar de relance, no suporte ou na multimídia ---------- */
+let telaCarroTimer = null, telaCarroLuz = null;
+/**
+ * Fundo escuro, faturamento do dia gigante, despesas e lucro logo abaixo, e o que importa ao dirigir: tempo, ganho por hora e por km
+ * e quanto falta para a meta. Deitado (tablet, multimídia) vira duas colunas. Mantém a tela acesa enquanto aberta.
+ */
+function telaDoCarro() {
+  if (!motDados().ativo) { toast("Comece a jornada para abrir a tela do carro."); return; }
+  fechaTelaDoCarro();
+  const el = document.createElement("div");
+  el.id = "telaCarro"; el.className = "tc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Tela do carro");
+  document.body.appendChild(el); document.body.classList.add("tc-aberta");
+  const desenha = () => {
+    const m = motDados(), a = m.ativo; if (!a) { fechaTelaDoCarro(); render(); return; }
+    const { doDia, meta, liqRef, regra } = painelDoMotorista();
+    const ganho = round2((doDia.ganho || 0) + (Number(a.parcial) || 0)), gastos = round2((Number(doDia.comb) || 0) + gastosDaJornada(a)), lucro = round2(ganho - gastos);
+    const ms = msAndamento(a), horas = ms / 3600000, pausada = !!a.pausaIni;
+    const porHora = horas >= 0.25 && a.parcial > 0 ? round2(((Number(a.parcial) || 0) - gastosDaJornada(a)) / horas) : null;
+    const km = Number(a.kmAgora) || 0, porKm = km > 0 && a.parcial > 0 ? round2(a.parcial / km) : null;
+    const corKm = porKm === null ? "" : porKm >= regra.boa ? "bom" : porKm >= regra.minimo ? "ok" : "ruim";
+    const pct = meta.brutoDia > 0 ? Math.min(100, Math.round((ganho / meta.brutoDia) * 100)) : null;
+    el.innerHTML = `<div class="tc-topo"><span class="tc-estado ${pausada ? "pausa" : ""}">${pausada ? "Pausada" : "Rodando"}</span><b class="tc-tempo">${relogio(ms)}</b><button type="button" class="tc-x" id="tcFecha" aria-label="Fechar a tela do carro">✕</button></div>
+      <div class="tc-corpo">
+        <div class="tc-principal"><small>Faturamento de hoje</small><b class="tc-fat ocultavel">${brl(ganho)}</b>
+          <div class="tc-par"><p class="tc-desp"><small>Despesas</small><b class="ocultavel">${brl(gastos)}</b></p><p class="tc-luc ${lucro < 0 ? "neg" : ""}"><small>Lucro</small><b class="ocultavel">${brl(lucro)}</b></p></div>
+          ${pct !== null ? `<div class="tc-meta" role="img" aria-label="${pct}% da meta de hoje"><i style="width:${pct}%"></i></div><small class="tc-meta-leg ocultavel">${ganho >= meta.brutoDia ? "Meta de hoje batida" : `Faltam ${brl(round2(meta.brutoDia - ganho))} para a meta de ${brl(meta.brutoDia)}`}</small>` : ""}</div>
+        <div class="tc-numeros">
+          <p><small>Por hora (líquido)</small><b class="ocultavel">${porHora === null ? "—" : brl(porHora)}</b><span>${liqRef > 0 && m.horasDia > 0 ? `precisa de ${brl(round2(liqRef / m.horasDia))}` : ""}</span></p>
+          <p class="${corKm}"><small>Por km</small><b class="ocultavel">${porKm === null ? "—" : brl(porKm)}</b><span>ruim abaixo de ${brl(regra.minimo)}</span></p>
+          <p><small>Km rodados</small><b>${km > 0 ? odoTxt(km) : "—"}</b><span>${km > 0 ? "nesta jornada" : "toque em Atualizar"}</span></p>
+        </div>
+      </div>
+      <div class="tc-acoes"><button type="button" class="tc-bt" id="tcGanho">Atualizar ganho</button><button type="button" class="tc-bt" id="tcPausa">${pausada ? "Continuar" : "Pausar"}</button><button type="button" class="tc-bt fim" id="tcFim">Encerrar</button></div>`;
+    $("tcFecha").onclick = () => { fechaTelaDoCarro(); render(); };
+    $("tcGanho").onclick = () => { fechaTelaDoCarro(); motoristaTela(); motEntra("ganho"); };
+    $("tcPausa").onclick = () => { const mm = motDados(), t = Date.now(); if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); vibra(30); bolhaAvisa(false); desenha(); };
+    $("tcFim").onclick = () => { fechaTelaDoCarro(); motoristaTela(); encerraJornada(); };
+  };
+  desenha();
+  telaCarroTimer = setInterval(() => { const t = document.querySelector("#telaCarro .tc-tempo"), a = motDados().ativo; if (t && a) t.textContent = relogio(msAndamento(a)); }, 1000);
+  try { navigator.wakeLock?.request("screen").then((l) => { telaCarroLuz = l; }).catch(() => {}); } catch { /* sem trava de tela */ }
+  history.pushState({ telaCarro: 1 }, "");
+}
+function fechaTelaDoCarro() {
+  clearInterval(telaCarroTimer); telaCarroTimer = null;
+  try { telaCarroLuz?.release(); } catch { /* nada */ } telaCarroLuz = null;
+  document.getElementById("telaCarro")?.remove(); document.body.classList.remove("tc-aberta");
+}
+addEventListener("popstate", () => { if (document.getElementById("telaCarro")) { fechaTelaDoCarro(); render(); } });
+document.addEventListener("click", (e) => { if (e.target.closest?.("#motTelaCarro")) telaDoCarro(); });
