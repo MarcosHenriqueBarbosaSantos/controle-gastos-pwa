@@ -188,29 +188,44 @@ public class BolhaService extends Service {
         }
     }
 
+    /** A aba no cantinho da tela: um retângulo fino colado na borda (esquerda ou direita), que não atrapalha e é difícil de tocar sem querer. */
+    private boolean naDireita = false;
+    private int larguraAba() { return (int) (20 * getResources().getDisplayMetrics().density); }
+    private void pintaAba() {
+        if (bolha == null) return;
+        float d = getResources().getDisplayMetrics().density, r = 12 * d;
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        int cor = ini <= 0 ? Color.parseColor("#0b2545") : pausaIni > 0 ? Color.parseColor("#5b6b85") : Color.parseColor("#1f5fbf");
+        g.setColor(Color.argb(225, Color.red(cor), Color.green(cor), Color.blue(cor)));
+        g.setCornerRadii(naDireita ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});   // arredondada só do lado de dentro
+        g.setStroke((int) (1.5f * d), Color.argb(170, 95, 212, 255));
+        bolha.setBackground(g);
+    }
     private void mostraBolha() {
         bolha = new TextView(this);
-        bolha.setText("R$");
         bolha.setTextColor(Color.WHITE);
-        bolha.setTextSize(18);
+        bolha.setTextSize(13);
+        bolha.setTypeface(null, android.graphics.Typeface.BOLD);
         bolha.setGravity(Gravity.CENTER);
-        bolha.setBackgroundResource(R.drawable.bolha);
-        bolha.setContentDescription("Lançar ganhos desta tela no Meus Gastos");
-        int lado = (int) (58 * getResources().getDisplayMetrics().density);
+        bolha.setContentDescription("Meus Gastos: tocar para ver as opções");
+        float d = getResources().getDisplayMetrics().density;
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        lp = new WindowManager.LayoutParams(lado, lado, tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp = new WindowManager.LayoutParams(larguraAba(), (int) (64 * d), tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = 24; lp.y = (int) (medidas().heightPixels * 0.35);
+        android.content.SharedPreferences pr = prefs();
+        naDireita = pr.getBoolean("abaDireita", true);
+        lp.x = naDireita ? medidas().widthPixels - larguraAba() : 0; lp.y = pr.getInt("abaY", (int) (medidas().heightPixels * 0.42));
+        pintaAba(); mostraRelogio();
         bolha.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; int px, py; long t0; boolean moveu;
+            float x0, y0; int px, py; boolean moveu;
             final Runnable segurou = () -> { moveu = true; Toast.makeText(BolhaService.this, "Botão desligado", Toast.LENGTH_SHORT).show(); stopSelf(); };
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false; t0 = System.currentTimeMillis();
-                        h.postDelayed(segurou, 1200); return true;
+                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false;
+                        h.postDelayed(segurou, 2500); return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (Math.abs(e.getRawX() - x0) > 12 || Math.abs(e.getRawY() - y0) > 12) {
+                        if (Math.abs(e.getRawX() - x0) > 14 || Math.abs(e.getRawY() - y0) > 14) {
                             if (!moveu) h.removeCallbacks(segurou);
                             moveu = true;
                             lp.x = px + (int) (e.getRawX() - x0); lp.y = py + (int) (e.getRawY() - y0);
@@ -219,7 +234,13 @@ public class BolhaService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                         h.removeCallbacks(segurou);
-                        if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); }
+                        if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); return true; }
+                        // solta: gruda na borda mais perto e guarda o lugar
+                        naDireita = e.getRawX() > medidas().widthPixels / 2f;
+                        lp.x = naDireita ? medidas().widthPixels - larguraAba() : 0;
+                        lp.y = Math.max(0, Math.min(medidas().heightPixels - lp.height, lp.y));
+                        if (bolha != null) { wm().updateViewLayout(bolha, lp); pintaAba(); mostraRelogio(); }
+                        prefs().edit().putBoolean("abaDireita", naDireita).putInt("abaY", lp.y).apply();
                         return true;
                 }
                 return false;
@@ -228,14 +249,17 @@ public class BolhaService extends Service {
         wm().addView(bolha, lp);
     }
 
-    /** O texto da bolinha: o tempo da jornada (sem as pausas), "||" pausada, ou R$ sem jornada. */
+    /** A aba mostra só uma setinha (ou || pausada); o tempo da jornada aparece no topo do menu. */
     private void mostraRelogio() {
         if (bolha == null) return;
-        if (ini <= 0) { bolha.setText("R$"); bolha.setTextSize(18); return; }
-        long agora = System.currentTimeMillis(), ms = agora - ini - pausado - (pausaIni > 0 ? agora - pausaIni : 0);
-        long min = Math.max(0, ms / 60000);
-        bolha.setTextSize(14);
-        bolha.setText(pausaIni > 0 ? "||" : (min / 60) + "h" + String.format(java.util.Locale.ROOT, "%02d", min % 60));
+        pintaAba();
+        bolha.setTextSize(13);
+        bolha.setText(ini > 0 && pausaIni > 0 ? "||" : naDireita ? "‹" : "›");
+    }
+    private String tempoDaJornada() {
+        if (ini <= 0) return "";
+        long agora = System.currentTimeMillis(), ms = agora - ini - pausado - (pausaIni > 0 ? agora - pausaIni : 0), min = Math.max(0, ms / 60000);
+        return (pausaIni > 0 ? "Jornada pausada · " : "Jornada: ") + (min / 60) + "h" + String.format(java.util.Locale.ROOT, "%02d", min % 60);
     }
 
     private TextView opcao(String t, Runnable r) {
@@ -252,6 +276,8 @@ public class BolhaService extends Service {
         android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
         fundo.setColor(Color.WHITE); fundo.setCornerRadius(18 * getResources().getDisplayMetrics().density); fundo.setStroke(2, Color.parseColor("#1f5fbf"));
         l.setBackground(fundo);
+        if (ini > 0) { TextView tt = new TextView(this); tt.setText(tempoDaJornada()); tt.setTextColor(Color.parseColor("#0b2545")); tt.setTextSize(14); tt.setTypeface(null, android.graphics.Typeface.BOLD);
+            float dd = getResources().getDisplayMetrics().density; tt.setPadding((int) (16 * dd), (int) (12 * dd), (int) (16 * dd), (int) (4 * dd)); l.addView(tt); }
         l.addView(opcao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
         l.addView(opcao("Ler ganhos desta tela", () -> { marca = "#bolha"; tiraPrint(); }));
         l.addView(opcao("Guardar foto da tela", () -> { guardar = true; tiraPrint(); }));

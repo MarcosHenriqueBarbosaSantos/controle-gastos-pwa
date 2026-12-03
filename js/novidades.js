@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "299", itens: ["Android: a bolinha virou uma aba fininha colada no cantinho da tela, que não atrapalha a corrida. Toque nela para as opções; arraste para subir, descer ou trocar de lado. O tempo da jornada aparece no topo do menu."] },
   { versao: "298", itens: [
     "Leitor de corridas (Jornada › Hoje): filtros, aparência do cartão, bairros evitados, mensagens prontas e histórico de ofertas, cada um no seu botão.",
     "Aparência do cartão: escolha o modelo (Moldura, Pintado ou Fino) arrastando para o lado, o que aparece (R$/km, R$/hora, R$/min, lucro, destino), o tamanho e a transparência, vendo a prévia na hora.",
