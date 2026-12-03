@@ -63,6 +63,7 @@ public class LeitorService extends AccessibilityService {
         if (e.getPackageName() != null && !e.getPackageName().toString().equals(getPackageName())) ultimoPacote = e.getPackageName().toString();
         if (appDoPacote(e.getPackageName()) == null) return;
         eventos++; ultimoEventoEm = System.currentTimeMillis();
+        try { AccessibilityNodeInfo src = e.getSource(); if (src != null) { fontes.put(appDoPacote(e.getPackageName()), src); } } catch (Exception ignorado) { }
         try { if (e.getText() != null && !e.getText().isEmpty()) { StringBuilder b = new StringBuilder(); for (CharSequence c : e.getText()) if (c != null) b.append(c).append('\n'); if (b.length() > 20) { doEvento = b.toString(); pacoteDoEvento = e.getPackageName(); } } } catch (Exception ignorado) { }
         if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
         // a oferta nova é lida na hora (80 ms, o tempo da tela terminar de desenhar);
@@ -76,23 +77,34 @@ public class LeitorService extends AccessibilityService {
     private String doEvento = ""; private CharSequence pacoteDoEvento = null;
     /** Lê cada janela do Uber, do 99 e do inDrive separada (em tela dividida, cada app tem a sua oferta). */
     private final java.util.Map<String, String> ultimoPorApp = new java.util.HashMap<>();
+    private final java.util.Map<String, AccessibilityNodeInfo> fontes = new java.util.HashMap<>();
+    private int tentativas = 0;
     private void leAgora() {
         ultimaLeitura = System.currentTimeMillis();
         int altura = getResources().getDisplayMetrics().heightPixels;
         java.util.LinkedHashMap<String, StringBuilder[]> porApp = new java.util.LinkedHashMap<>();
+        boolean semRaiz = false;
         try {
             List<AccessibilityWindowInfo> janelas = getWindows();
             StringBuilder jv = new StringBuilder();
             for (AccessibilityWindowInfo w : janelas) {
                 AccessibilityNodeInfo raiz = w.getRoot();
                 jv.append(w.getType()).append(":").append(raiz == null ? "sem-raiz" : raiz.getPackageName()).append(" ");
-                if (raiz == null) continue;
+                if (raiz == null) { if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) semRaiz = true; continue; }
                 String a = appDoPacote(raiz.getPackageName());
                 if (a == null) continue;
                 StringBuilder[] sb = porApp.get(a); if (sb == null) { sb = new StringBuilder[]{new StringBuilder(), new StringBuilder()}; porApp.put(a, sb); }
                 junta(raiz, sb[0], sb[1], altura, 0);
             }
             janelasVistas = jv.toString();
+            // a janela do app de corrida veio sem conteúdo: sobe do pedaço que mudou (o evento) até o topo dela
+            for (java.util.Map.Entry<String, AccessibilityNodeInfo> f : fontes.entrySet()) {
+                if (f.getKey() == null || porApp.containsKey(f.getKey())) continue;
+                AccessibilityNodeInfo n = f.getValue(), p = n; int sobe = 0;
+                try { while (p != null && sobe < 60) { AccessibilityNodeInfo q = p.getParent(); if (q == null) break; p = q; sobe++; } } catch (Exception ignorado) { }
+                if (p != null) { StringBuilder[] sb = {new StringBuilder(), new StringBuilder()}; junta(p, sb[0], sb[1], altura, 0); if (sb[0].length() > 0) porApp.put(f.getKey(), sb); }
+            }
+            fontes.clear();
             if (porApp.isEmpty()) {   // aparelhos que não dão a lista de janelas
                 AccessibilityNodeInfo raiz = getRootInActiveWindow();
                 String a = raiz == null ? null : appDoPacote(raiz.getPackageName());
@@ -104,6 +116,8 @@ public class LeitorService extends AccessibilityService {
             if (a != null) { StringBuilder[] sb = porApp.get(a); if (sb == null) { sb = new StringBuilder[]{new StringBuilder(), new StringBuilder()}; porApp.put(a, sb); } if (sb[0].indexOf("R$") < 0) sb[0].append(doEvento); }
             doEvento = "";
         }
+        // janela ainda sem conteúdo (a oferta acabou de abrir): tenta de novo em 0,15 s, até 3 vezes
+        if (semRaiz && tentativas < 3) { tentativas++; h.postDelayed(le, 150); } else tentativas = 0;
         for (java.util.Map.Entry<String, StringBuilder[]> e : porApp.entrySet()) {
             String app = e.getKey(), texto = e.getValue()[0].toString();
             leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app;
