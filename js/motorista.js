@@ -756,7 +756,7 @@ export function avisoDeRodizio(final, hojeISO) {
  */
 export function faixasDaCorrida(auto, pessoal = {}) {
   const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? r2(x) : 0; };
-  const ruim = n(pessoal?.ruim), boaP = n(pessoal?.boa), hora = n(pessoal?.hora), custoKm = Number(auto?.custoKm) || 0;
+  const ruim = n(pessoal?.km?.ruim ?? pessoal?.ruim), boaP = n(pessoal?.km?.otima ?? pessoal?.boa), hora = n(typeof pessoal?.hora === "object" ? pessoal.hora.ruim : pessoal?.hora), custoKm = Number(auto?.custoKm) || 0;   // aceita o formato novo (km/hora/min) e o antigo
   const minimo = ruim || auto.minimo;
   let boa = boaP || auto.boa; if (boa <= minimo) boa = r2(minimo + 0.2);
   let aviso = null;
@@ -818,4 +818,36 @@ export function ganhosDaBolha(texto, jaHoje = {}, apps = APPS) {
   });
   const total = r2(Object.values(out).reduce((t, v) => t + v, 0));
   return total > 0 ? { apps: out, total } : null;
+}
+
+/** As três medidas da oferta, cada uma com "ruim abaixo de" e "ótima a partir de". Sem escolha do motorista, estas sugestões (por km vem do custo do carro). */
+export const FAIXAS_PADRAO = { hora: { ruim: 35, otima: 50 }, min: { ruim: 0.7, otima: 1 } };
+/**
+ * As faixas do motorista nas três medidas. Aceita o formato antigo ({ruim, boa, hora} = só por km e um mínimo por hora).
+ * km sem escolha: ruim abaixo do mínimo (custo do carro + R$ 1) e ótima a partir da "corrida boa" (auto).
+ */
+export function faixasDasMedidas(auto = {}, pessoal = {}) {
+  const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? r2(x) : 0; };
+  const p = pessoal || {};
+  const par = (v, padrao) => { const ruim = n(v?.ruim) || padrao.ruim; let otima = n(v?.otima) || padrao.otima; if (otima <= ruim) otima = r2(ruim * 1.15); return { ruim, otima }; };
+  return {
+    km: par({ ruim: p.km?.ruim || p.ruim, otima: p.km?.otima || p.boa }, { ruim: auto.minimo || 1, otima: auto.boa || 2 }),
+    hora: par({ ruim: p.hora?.ruim || (typeof p.hora === "number" ? p.hora : 0), otima: p.hora?.otima }, FAIXAS_PADRAO.hora),
+    min: par(p.min, FAIXAS_PADRAO.min),
+  };
+}
+/**
+ * A nota da oferta: cada medida (por km, por hora, por minuto) fica "ruim" (até o valor ruim, inclusive), "mediana" ou "otima" (a partir do ótimo).
+ * A geral: todas ótimas = ótima; todas ruins = ruim; qualquer mistura = mediana (ex.: R$ 1,50/km ruim, mas R$ 60/hora ótima = mediana).
+ * Sem minutos, só o por km conta.
+ */
+export function avaliaOferta({ valor, km, min = 0 }, faixas) {
+  valor = Number(valor); km = Number(km); min = Number(min) || 0;
+  if (!(valor > 0) || !(km > 0)) return null;
+  const cor = (v, f) => (v === null ? null : v <= f.ruim ? "ruim" : v >= f.otima ? "otima" : "mediana");   // "40 por hora ou menos é ruim"
+  const porKm = r2(valor / km), porHora = min > 0 ? r2(valor / (min / 60)) : null, porMin = min > 0 ? r2(valor / min) : null;
+  const cores = { km: cor(porKm, faixas.km), hora: cor(porHora, faixas.hora), min: cor(porMin, faixas.min) };
+  const l = Object.values(cores).filter(Boolean);
+  const geral = l.every((c) => c === "otima") ? "otima" : l.every((c) => c === "ruim") ? "ruim" : "mediana";
+  return { porKm, porHora, porMin, cores, geral };
 }

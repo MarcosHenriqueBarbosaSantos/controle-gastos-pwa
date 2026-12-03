@@ -24,7 +24,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
+import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, faixasDasMedidas, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -6420,7 +6420,7 @@ function paneAbaMot(host, aba) {
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
       ${faltam.length ? `<details class="sc-mais"${anotados.length ? "" : " open"}><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : "Escolha as peças para acompanhar"}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}
       <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Custo por km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}</small></span>${ico("chev")}</button>
-      <button type="button" class="mot-aba-linha ${d.regra.aviso?.nivel === "prejuizo" ? "passou" : d.regra.aviso ? "perto" : ""}" id="mabFaixas"><span><b>Minhas faixas de corrida</b><small>Ruim abaixo de ${brl(d.regra.minimo)} · boa a partir de ${brl(d.regra.boa)} por km${d.regra.pessoal ? "" : " (sugestão do app)"}</small></span>${ico("chev")}</button>
+      <button type="button" class="mot-aba-linha ${d.regra.aviso?.nivel === "prejuizo" ? "passou" : d.regra.aviso ? "perto" : ""}" id="mabFaixas"><span><b>Minhas faixas de corrida</b><small>${(() => { const fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}); return `Ruim até ${brl(fx.km.ruim)}/km, ${brl(fx.hora.ruim)}/h, ${brl(fx.min.ruim)}/min${S.prefs.faixasCorrida ? "" : " (sugestão do app)"}`; })()}</small></span>${ico("chev")}</button>
       <button type="button" class="mot-aba-linha" id="mabReserva"><span><b>Reserva do carro</b><small>Dinheiro separado para manutenção, IPVA e seguro</small></span>${ico("chev")}</button>
       <button type="button" class="mot-aba-linha" id="mabVeic"><span><b>Meu carro ou moto</b><small>Consumo, km por mês, parcela, seguro e manutenção</small></span>${ico("chev")}</button></section>`;
   }
@@ -10050,34 +10050,31 @@ function agendaTela() {
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?ini=${a?.ini || 0}&pausado=${Math.round(a?.pausado || 0)}&pausaIni=${a?.pausaIni || 0}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
 
-/** O motorista escolhe quando uma corrida é ruim e quando é boa (por km) e, se quiser, um mínimo por hora. O app sugere pelo custo do carro e avisa se o mínimo ficar abaixo dele. */
+/**
+ * As faixas do motorista nas três medidas da oferta: por km, por hora e por minuto. Em cada uma: ruim até X, ótima a partir de Y; no meio, mediana.
+ * O cartão da oferta pinta cada número e dá a nota geral. O app sugere por km pelo custo do carro e avisa se o ruim ficar abaixo dele.
+ */
 function faixasTela() {
-  const d = painelDoMotorista(), r = d.regra, sg = r.sugestao, f = S.prefs.faixasCorrida || {};
-  const val = (v) => (Number(v) > 0 ? String(Number(v).toFixed(2)).replace(".", ",") : "");
+  const d = painelDoMotorista(), r = d.regra, sg = faixasDasMedidas(r.sugestao, {}), f = faixasDasMedidas(r.sugestao, S.prefs.faixasCorrida || {}), tem = !!S.prefs.faixasCorrida;
+  const val = (v) => (Number(v) > 0 ? Number(v).toFixed(2).replace(".", ",") : "");
+  const linha = (k, nome, unid) => `<fieldset class="fx-med"><legend>${nome}</legend>
+      <label><span class="fx-ruim">Ruim</span> até<input id="fx-${k}-r" inputmode="decimal" placeholder="${val(sg[k].ruim)}" value="${tem ? val(f[k].ruim) : ""}"><small>${unid}</small></label>
+      <label><span class="fx-boa">Ótima</span> a partir de<input id="fx-${k}-o" inputmode="decimal" placeholder="${val(sg[k].otima)}" value="${tem ? val(f[k].otima) : ""}"><small>${unid}</small></label></fieldset>`;
   openDlg(`<h3>Minhas faixas de corrida</h3>
-    <p class="hint">Você decide o que é corrida ruim e o que é boa. O app usa isso no "Essa corrida vale?", na Jornada e no botão flutuante.</p>
-    <div class="fx-sug"><b>Sugestão do app</b><span>${r.custoKm > 0 ? `Seu carro custa <b>${brl(r.custoKm)} por km</b> (combustível, manutenção e o resto). ` : "Preencha o seu carro para o app saber quanto custa cada km. "}Ruim abaixo de <b>${brl(sg.minimo)}</b>, boa a partir de <b>${brl(sg.boa)}</b> por km.</span></div>
-    <label class="fx-campo"><span>Corrida <b class="fx-ruim">ruim</b> abaixo de (R$ por km)</span><input id="fxRuim" inputmode="decimal" placeholder="${val(sg.minimo)}" value="${val(f.ruim)}"></label>
-    <label class="fx-campo"><span>Corrida <b class="fx-boa">boa</b> a partir de (R$ por km)</span><input id="fxBoa" inputmode="decimal" placeholder="${val(sg.boa)}" value="${val(f.boa)}"></label>
-    <label class="fx-campo"><span>Mínimo por hora (opcional, R$)</span><input id="fxHora" inputmode="decimal" placeholder="sem mínimo" value="${val(f.hora)}"></label>
-    <p class="fx-meio" id="fxMeio"></p>
+    <p class="hint">Você decide o que é ruim e o que é ótimo em cada medida. Entre as duas, a corrida é <b>mediana</b>. Quando a oferta toca, cada número aparece em vermelho, amarelo ou verde. Se uma medida for boa e outra ruim, a nota fica mediana.</p>
+    <div class="fx-sug"><b>Sugestão do app</b><span>${r.custoKm > 0 ? `Seu carro custa <b>${brl(r.custoKm)} por km</b>. ` : "Preencha o seu carro para o app saber quanto custa cada km. "}Os campos vazios usam a sugestão.</span></div>
+    ${linha("km", "Por km rodado", "R$ por km")}${linha("hora", "Por hora", "R$ por hora")}${linha("min", "Por minuto", "R$ por minuto")}
     <p class="fx-aviso" id="fxAviso" role="status" hidden></p>
-    <div class="actions"><button class="btn primary" type="button" id="fxSalva">Salvar</button>${r.pessoal ? `<button class="btn" type="button" id="fxVolta">Usar a sugestão</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
-  const le = () => ({ ruim: parseMoney($("fxRuim").value), boa: parseMoney($("fxBoa").value), hora: parseMoney($("fxHora").value) });
-  const confere = () => {
-    const x = faixasDaCorrida({ ...r, minimo: sg.minimo, boa: sg.boa }, le()), av = $("fxAviso");
-    $("fxMeio").innerHTML = `Entre <b>${brl(x.minimo)}</b> e <b>${brl(x.boa)}</b> por km a corrida <b>vale</b>, mas não é das melhores.`;
-    av.hidden = !x.aviso; av.className = `fx-aviso ${x.aviso?.nivel || ""}`; av.textContent = x.aviso?.texto || "";
-    return x;
-  };
-  ["fxRuim", "fxBoa", "fxHora"].forEach((id) => ($(id).oninput = confere)); confere();
+    <div class="actions"><button class="btn primary" type="button" id="fxSalva">Salvar</button>${tem ? `<button class="btn" type="button" id="fxVolta">Usar a sugestão</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
+  const le = () => { const o = {}; for (const k of ["km", "hora", "min"]) o[k] = { ruim: parseMoney($(`fx-${k}-r`).value), otima: parseMoney($(`fx-${k}-o`).value) }; return o; };
+  const confere = () => { const x = faixasDaCorrida({ ...r, minimo: r.sugestao.minimo, boa: r.sugestao.boa }, le()), av = $("fxAviso"); av.hidden = !x.aviso; av.className = `fx-aviso ${x.aviso?.nivel || ""}`; av.textContent = x.aviso?.texto || ""; };
+  document.querySelectorAll(".fx-med input").forEach((i) => (i.oninput = confere)); confere();
   $("fxSalva").onclick = () => {
     const v = le();
-    if (v.ruim > 0 && v.boa > 0 && v.boa <= v.ruim) { toast("A corrida boa precisa pagar mais por km que a ruim."); return; }
-    S.prefs.faixasCorrida = { ruim: v.ruim > 0 ? v.ruim : 0, boa: v.boa > 0 ? v.boa : 0, hora: v.hora > 0 ? v.hora : 0 }; salvaPrefs();
-    $("dlg").close(); render(); toast("Faixas salvas.");
+    for (const [k, nome] of [["km", "por km"], ["hora", "por hora"], ["min", "por minuto"]]) if (v[k].ruim > 0 && v[k].otima > 0 && v[k].otima <= v[k].ruim) { toast(`A ótima ${nome} precisa ser maior que a ruim.`); return; }
+    S.prefs.faixasCorrida = v; salvaPrefs(); $("dlg").close(); render(); toast("Faixas salvas."); bolhaAvisa(false);
   };
-  if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); $("dlg").close(); render(); toast("Voltou para a sugestão do app."); };
+  if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); $("dlg").close(); render(); toast("Voltou para a sugestão do app."); bolhaAvisa(false); };
 }
 
 /** O km do painel agora, fora da jornada: é por ele que a saúde do carro e a troca de óleo andam. */
@@ -10187,16 +10184,18 @@ async function ofertaDoPrint(arquivo) {
   try { o = leituraDaOferta(await textoDoPrint(arquivo, { carregaLeitor, preparaImagem }), APPS); } catch { /* sem leitor */ }
   if (!$("dlg").open) return;
   if (!o) { $("dlgBody").innerHTML = `<h3>Não consegui ler a oferta</h3><p class="hint">Tire o print com a oferta inteira na tela (valor, minutos e km). Ou digite os números.</p><div class="actions"><button class="btn primary" type="button" id="ofDigita">Digitar os números</button><button class="btn" type="button" data-close>Fechar</button></div>`; $("ofDigita").onclick = () => { $("dlg").close(); corridaValeTela(); }; return; }
-  const { regra } = painelDoMotorista(), r = corridaVale({ valor: o.valor, km: o.km, min: o.min }, regra, regra.minimoHora || 0);
-  const nome = { boa: "Corrida boa", vale: "Vale", limite: "No limite", nao: "Não vale" }[r.veredito], porMin = o.min > 0 ? round2(o.valor / o.min) : null;
-  $("dlgBody").innerHTML = `<div class="of-res cv-${r.veredito}"><small>${esc(o.app || "Oferta")} · ${brl(o.valor)}</small><b>${nome}</b></div>
-    <div class="of-nums"><p><b>${brl(r.porKm)}</b><small>por km</small></p><p><b>${r.porHora === null ? "—" : brl(r.porHora)}</b><small>por hora</small></p><p><b>${porMin === null ? "—" : brl(porMin)}</b><small>por minuto</small></p></div>
-    <p class="hint">${o.buscaKm > 0 ? `Busca ${odoTxt(o.buscaKm) || o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} Ruim abaixo de ${brl(regra.minimo)} e boa a partir de ${brl(regra.boa)} por km.</p>
+  const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}), r = avaliaOferta({ valor: o.valor, km: o.km, min: o.min }, fx);
+  const nome = { otima: "Corrida ótima", mediana: "Corrida mediana", ruim: "Corrida ruim" }[r.geral], v = { otima: "boa", mediana: "limite", ruim: "nao" }[r.geral];
+  const num = (k, valor, rot) => `<p class="of-${r.cores[k] || "sem"}"><b>${valor === null ? "—" : brl(valor)}</b><small>${rot}</small></p>`;
+  $("dlgBody").innerHTML = `<div class="of-res of-g-${r.geral}"><small>${esc(o.app || "Oferta")} · ${brl(o.valor)} · ${o.km} km · ${o.min} min</small><b>${nome}</b></div>
+    <div class="of-nums">${num("km", r.porKm, "por km")}${num("hora", r.porHora, "por hora")}${num("min", r.porMin, "por minuto")}</div>
+    <p class="hint">${o.buscaKm > 0 ? `Busca ${o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} <button type="button" class="link" id="ofFaixas">Minhas faixas</button></p>
     ${o.destino ? `<a class="of-destino" href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener"><span><b>Ver o destino no Maps</b><small>${esc(o.destino)}</small></span>${ico("chev")}</a>` : ""}
     <p class="hint">Confira os números com a oferta: a leitura do print pode errar.</p>
     <div class="actions"><button class="btn primary" type="button" data-of="aceitei">Aceitei</button><button class="btn" type="button" data-of="recusei">Recusei</button><button class="btn" type="button" data-close>Fechar</button></div>`;
+  $("ofFaixas").onclick = () => faixasTela();
   $("dlgBody").querySelectorAll("[data-of]").forEach((b) => (b.onclick = () => {
-    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v: r.veredito, app: o.app || "" }].slice(-MAX_OFERTAS);
+    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v, app: o.app || "", destino: o.destino || "" }].slice(-MAX_OFERTAS);
     salvaPrefs(); $("dlg").close(); toast(b.dataset.of === "aceitei" ? "Anotado: corrida aceita." : "Anotado: corrida recusada.");
   }));
 }
