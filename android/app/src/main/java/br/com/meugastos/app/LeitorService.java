@@ -19,6 +19,9 @@ import java.util.List;
  */
 public class LeitorService extends AccessibilityService {
     static volatile boolean ativo = false;
+    // diagnóstico, mostrado na aba do lado: o que chegou e quando
+    static volatile int eventos = 0, leituras = 0; static volatile long ultimoEventoEm = 0, ultimaLeituraEm = 0;
+    static volatile String ultimoApp = "", ultimoLido = "", ultimoPacote = "";
     private static LeitorService eu;
     /** A foto da tela da oferta (Android 11+), sem transmitir a tela: para a aba Print da gaveta. */
     static void foto(java.util.function.Consumer<android.graphics.Bitmap> pronto) {
@@ -57,7 +60,10 @@ public class LeitorService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e == null || appDoPacote(e.getPackageName()) == null) return;
+        if (e == null) return;
+        if (e.getPackageName() != null && !e.getPackageName().toString().equals(getPackageName())) ultimoPacote = e.getPackageName().toString();
+        if (appDoPacote(e.getPackageName()) == null) return;
+        eventos++; ultimoEventoEm = System.currentTimeMillis();
         if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
         // a oferta nova é lida na hora (80 ms, o tempo da tela terminar de desenhar);
         // mudanças seguidas (o contador da oferta) viram uma leitura a cada 0,25 s
@@ -89,6 +95,7 @@ public class LeitorService extends AccessibilityService {
         } catch (Exception ignorado) { }
         if (app == null) return;
         String texto = tudo.toString();
+        leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app; ultimoLido = texto;
         if (texto.equals(ultimoTexto)) return;
         ultimoTexto = texto;
         BolhaService.textoDaTela(texto, topo.toString(), app);

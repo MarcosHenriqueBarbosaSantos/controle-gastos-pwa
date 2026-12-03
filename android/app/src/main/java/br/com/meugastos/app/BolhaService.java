@@ -58,8 +58,10 @@ public class BolhaService extends Service {
     /** O leitor de acessibilidade só manda texto quando a jornada está rodando e a leitura sozinha está ligada. */
     static boolean querTexto() { BolhaService b = eu; return b != null && b.ini > 0 && b.pausaIni <= 0 && b.leituraSozinha(); }
     /** Texto da tela do Uber, 99 ou inDrive, vindo de LeitorService (sem transmitir a tela). */
+    private static String jaAvisou = "";
     static void textoDaTela(String texto, String topo, String app) {
         BolhaService b = eu; if (b == null) return;
+        if (!jaAvisou.equals(app + b.ini)) { jaAvisou = app + b.ini; b.h.post(() -> Toast.makeText(b, "Lendo o " + app + " ✓", Toast.LENGTH_SHORT).show()); }
         b.h.post(() -> b.trataTexto(texto, topo, app, null));
     }
     private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
@@ -462,6 +464,25 @@ public class BolhaService extends Service {
             if (!u.optString("emb").isEmpty()) uo.addView(linhaDoEndereco("Embarque", Color.parseColor("#6dffa0"), u.optDouble("bm", 0), u.optDouble("bk", 0), u.optString("emb"), 1f));
             if (!u.optString("dest").isEmpty()) uo.addView(linhaDoEndereco("Destino", Color.parseColor("#7dc4ff"), u.optDouble("vm", 0), u.optDouble("vk", 0), u.optString("dest"), 1f));
             l.addView(uo);
+        }
+        // diagnóstico da leitura: para achar na hora por que um cartão não apareceu
+        {
+            long ag = System.currentTimeMillis();
+            String est = !BolhaActivity.leituraLigada(this) ? "desligada em Acessibilidade" : !LeitorService.ativo ? "ligada, mas o Android ainda não iniciou (desligue e ligue a chave)" : !leituraSozinha() ? "a leitura sozinha está desligada no app" :
+                LeitorService.eventos > 0 && LeitorService.leituras == 0 ? "o " + LeitorService.appDoPacote(LeitorService.ultimoPacote) + " apareceu, mas a leitura só roda com a jornada iniciada e sem pausa" :
+                LeitorService.eventos == 0 ? "ligada, esperando o Uber ou o 99 (último app visto: " + (LeitorService.ultimoPacote.isEmpty() ? "nenhum" : LeitorService.ultimoPacote) + ")" :
+                "lendo o " + LeitorService.ultimoApp + " · última leitura há " + Math.max(0, (ag - LeitorService.ultimaLeituraEm) / 1000) + " s · " + LeitorService.leituras + " leituras";
+            TextView dg = texto("Leitura das corridas: " + est, 12, cinza, false); dg.setPadding(0, (int) (14 * d), 0, 0); l.addView(dg);
+            if (!LeitorService.ultimoLido.isEmpty() || !LeitorService.ultimoPacote.isEmpty()) {
+                TextView cp = texto("Copiar o que foi lido (para mandar ao suporte)", 12, Color.parseColor("#5fd4ff"), true); cp.setPadding(0, (int) (4 * d), 0, 0);
+                cp.setOnClickListener(x -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    String lido = "pacote: " + LeitorService.ultimoPacote + "\napp: " + LeitorService.ultimoApp + "\neventos: " + LeitorService.eventos + "\n---\n" + LeitorService.ultimoLido;
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("leitura", lido));
+                    Toast.makeText(this, "Copiado. Cole no WhatsApp ou na conversa com o suporte", Toast.LENGTH_LONG).show();
+                });
+                l.addView(cp);
+            }
         }
         // histórico: Todas | Aceitas
         TextView tit = texto("HISTÓRICO DE CORRIDAS", 12, cinza, true); tit.setPadding(0, (int) (18 * d), 0, (int) (8 * d)); l.addView(tit);
