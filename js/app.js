@@ -10348,7 +10348,7 @@ function faixasTela() {
 
 /* ---------- Leitor de corridas: filtros, aparência do cartão, bairros evitados e mensagens prontas ---------- */
 const MODELOS_CARTAO = [{ k: "moldura", nome: "Moldura", tx: "Fundo escuro com a borda na cor da nota" }, { k: "pintado", nome: "Pintado", tx: "O cartão inteiro na cor da nota" }, { k: "fino", nome: "Fino", tx: "Uma linha só, ocupa pouco a tela" }];
-const INFOS_CARTAO = [["km", "R$/km"], ["hora", "R$/hora"], ["min", "R$/min"], ["lucro", "Lucro"], ["destino", "Destino"]];
+const INFOS_CARTAO = [["km", "R$/km"], ["hora", "R$/hora"], ["min", "R$/min"], ["lucro", "Lucro"]];
 const MSGS_PADRAO = ["Olá! Sua corrida foi aceita. Já estou a caminho para buscá-lo(a). Devido ao trânsito e aos semáforos, posso levar alguns minutos. Agradeço pela compreensão!"];
 function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "moldura", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96 }; }
 function salvaLeitor(msg) { salvaPrefs(); bolhaAvisa(false); if (msg) toast(msg); }
@@ -10375,7 +10375,7 @@ function htmlPreviaCartao(cv, nota = null) {
   const linhaFina = cv.modelo === "fino" ? `${cv.info.includes("km") ? ` · ${n.km[0]}/km` : ""}${cv.info.includes("hora") ? ` · ${n.hora[0]}/h` : ""}` : "";
   return `<div class="pc-palco" aria-label="Prévia do cartão"><div class="pc ${cv.modelo} ${g}" style="--esc:${cv.tam / 100};--alfa:${cv.alfa / 100}">
     <p class="pc-topo">${nome}&nbsp;&nbsp; R$ 18,00 · 8,6 km · 18 min${linhaFina}</p>
-    ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}${cv.info.includes("destino") ? `<p class="pc-dest">Destino: Av. Paulista, Bela Vista</p>` : ""}<div class="pc-bts"><span>Ver embarque</span><span>Ver destino</span><span>✕</span></div>`}</div></div>`;
+    ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}<p class="pc-end emb"><small>EMBARQUE · 4 min · 1,2 km</small><b>Rua Augusta, 1200, São Paulo</b></p><p class="pc-end dest"><small>DESTINO · 14 min · 7,4 km</small><b>Av. Paulista, 900, São Paulo</b></p><div class="pc-bts"><span>Toque no endereço para abrir no Waze</span><span>✕</span></div>`}</div></div>`;
 }
 /** Aparência do cartão: o modelo (arrastando para o lado ou nas setas), as informações, o tamanho e a transparência, com a prévia mudando na hora. */
 function cartaoTela() {

@@ -421,8 +421,8 @@ public class BolhaService extends Service {
                     android.widget.LinearLayout.LayoutParams pi = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (220 * d)); pi.topMargin = (int) (8 * d);
                     linha.addView(iv, pi);
                 }
-                if (!emb.isEmpty()) linha.addView(texto("Embarque: " + emb, 13, cinza2, false));
-                if (!dest.isEmpty()) linha.addView(texto("Destino: " + dest, 13, cinza2, false));
+                if (!emb.isEmpty()) linha.addView(texto("Embarque: " + Oferta.paraWaze(emb), 13, cinza2, false));
+                if (!dest.isEmpty()) linha.addView(texto("Destino: " + Oferta.paraWaze(dest), 13, cinza2, false));
                 android.widget.LinearLayout bm = new android.widget.LinearLayout(this);
                 if (!emb.isEmpty()) bm.addView(botaoMapa("Embarque no Waze", emb), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
                 if (!dest.isEmpty()) bm.addView(botaoMapa("Destino no Waze", dest), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
@@ -645,16 +645,14 @@ public class BolhaService extends Service {
                 p.topMargin = (int) (8 * d * esc); nums.addView(n, p);
             }
             if (!itens.isEmpty()) c.addView(nums);
-            if (info.contains(",destino,") && !o.destino.isEmpty()) {
-                TextView de = new TextView(this); de.setText("Destino: " + o.destino); de.setTextColor(Color.WHITE); de.setTextSize(14 * esc); de.setMaxLines(2);
-                de.setPadding(0, (int) (6 * d), 0, 0); c.addView(de);
-            }
+            // a rua e o número do embarque e do destino, no próprio cartão; tocar abre o Waze já navegando
+            if (!o.embarque.isEmpty()) c.addView(linhaDoEndereco("Embarque", Color.parseColor("#6dffa0"), o.buscaMin, o.buscaKm, o.embarque, esc));
+            if (!o.destino.isEmpty()) c.addView(linhaDoEndereco("Destino", Color.parseColor("#7dc4ff"), o.viagemMin, o.viagemKm, o.destino, esc));
         }
         android.widget.LinearLayout bts = new android.widget.LinearLayout(this);
         bts.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        if (!fino && !o.embarque.isEmpty()) bts.addView(botaoMapa("Embarque no Waze", o.embarque), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
-        if (!fino && !o.destino.isEmpty()) bts.addView(botaoMapa("Destino no Waze", o.destino), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
-        if (fino) bts.addView(new View(this), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
+        if (!fino && (!o.embarque.isEmpty() || !o.destino.isEmpty())) { TextView dica = new TextView(this); dica.setText("Toque no endereço para abrir no Waze"); dica.setTextColor(Color.parseColor("#9fb3d1")); dica.setTextSize(12 * esc); dica.setGravity(Gravity.CENTER_VERTICAL); bts.addView(dica, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f)); }
+        else bts.addView(new View(this), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
         TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
         x.setOnClickListener(v -> escondeCartao());
         bts.addView(x, new android.widget.LinearLayout.LayoutParams((int) (48 * d), (int) ((fino ? 32 : 42) * d)));
@@ -670,18 +668,33 @@ public class BolhaService extends Service {
         h.removeCallbacks(someCartao); h.postDelayed(someCartao, 15000);
     }
     private final Runnable someCartao = this::escondeCartao;
+    /** "EMBARQUE · 6 min · 3,0 km" e, embaixo, "Rua das Violetas, 158, Hortolândia". Toque: Waze. */
+    private View linhaDoEndereco(String rotulo, int cor, double min, double km, String endereco, float esc) {
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this); l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable(); f.setColor(Color.parseColor("#16233b")); f.setCornerRadius(10 * d); l.setBackground(f);
+        l.setPadding((int) (10 * d), (int) (6 * d), (int) (10 * d), (int) (6 * d));
+        String medida = (min > 0 ? (int) min + " min" : "") + (km > 0 ? (min > 0 ? " · " : "") + String.format(java.util.Locale.ROOT, "%.1f", km).replace(".", ",") + " km" : "");
+        TextView t1 = new TextView(this); t1.setText(rotulo.toUpperCase(java.util.Locale.ROOT) + (medida.isEmpty() ? "" : "  ·  " + medida)); t1.setTextColor(cor); t1.setTextSize(11 * esc); t1.setTypeface(null, android.graphics.Typeface.BOLD);
+        TextView t2 = new TextView(this); t2.setText(Oferta.paraWaze(endereco)); t2.setTextColor(Color.WHITE); t2.setTextSize(15 * esc); t2.setTypeface(null, android.graphics.Typeface.BOLD); t2.setMaxLines(2);
+        l.addView(t1); l.addView(t2);
+        l.setOnClickListener(v -> abreNoWaze(endereco));
+        android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); p.topMargin = (int) (6 * d);
+        l.setLayoutParams(p);
+        return l;
+    }
+    private void abreNoWaze(String endereco) {
+        String alvo = Oferta.paraWaze(endereco);
+        Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=" + Uri.encode(alvo) + "&navigate=yes")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        w.setPackage("com.waze");
+        try { startActivity(w); return; } catch (Exception semWaze) { }
+        Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(alvo))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(m); } catch (Exception ignorado) { }
+    }
     private TextView botaoMapa(String rotulo, String endereco) {
         TextView b = new TextView(this);
         b.setText(rotulo); b.setTextColor(Color.parseColor("#7dc4ff")); b.setTextSize(15); b.setGravity(Gravity.CENTER); b.setTypeface(null, android.graphics.Typeface.BOLD);
-        b.setOnClickListener(v -> {
-            // Waze com rua, número e cidade (sem bairro); sem Waze, o mapa do celular
-            String alvo = Oferta.paraWaze(endereco);
-            Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=" + Uri.encode(alvo) + "&navigate=yes")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            w.setPackage("com.waze");
-            try { startActivity(w); return; } catch (Exception semWaze) { }
-            Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(alvo))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try { startActivity(m); } catch (Exception ignorado) { }
-        });
+        b.setOnClickListener(v -> abreNoWaze(endereco));
         return b;
     }
     private void escondeCartao() { h.removeCallbacks(someCartao); if (cartao != null) { try { wm().removeView(cartao); } catch (Exception ignorado) { } cartao = null; } }
