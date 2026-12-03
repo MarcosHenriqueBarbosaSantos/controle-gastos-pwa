@@ -16,23 +16,27 @@ final class Oferta {
     double lat = 0, lng = 0;   // onde o motorista estava quando a oferta tocou
     long t = System.currentTimeMillis();
 
-    private static final Pattern VALOR = Pattern.compile("R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*,\\d{2})");
-    private static final Pattern PAR = Pattern.compile("(\\d{1,3})\\s*(?:min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?![\\d,])");
+    private static final Pattern PAR = Pattern.compile("(\\d{1,3})\\s*(?:min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b", Pattern.CASE_INSENSITIVE);
 
     /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. */
     static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
         String[] linhas = texto.split("\n");
         Oferta o = new Oferta();
-        for (String l : linhas) {
-            Matcher m = VALOR.matcher(l);
-            if (m.find()) {
-                String depois = l.substring(m.end(), Math.min(l.length(), m.end() + 12)).toLowerCase(Locale.ROOT);
-                if (depois.contains("/km") || depois.contains("km aprox") || depois.contains("por km")) continue;
-                o.valor = num(m.group(1)); break;
+        List<double[]> pares = new ArrayList<>();   // {min, km, linha}
+        for (int i = 0; i < linhas.length; i++) { Matcher m = PAR.matcher(linhas[i]); while (m.find()) { double dist = Double.parseDouble(m.group(2).replace(".", "").replace(",", ".")); if (m.group(3).equalsIgnoreCase("m")) dist = Math.round(dist / 100) / 10.0; else dist = Double.parseDouble(m.group(2).replace(",", ".")); pares.add(new double[]{Double.parseDouble(m.group(1)), dist, i}); } }
+        // o preço é o "R$" mais perto ANTES do primeiro par: no mapa, em cima, há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica
+        int ate = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(0)[2];
+        fora:
+        for (int i = ate; i >= 0; i--) {
+            Matcher m = VALOR.matcher(linhas[i]);
+            while (m.find()) {
+                String depois = linhas[i].substring(m.end(), Math.min(linhas[i].length(), m.end() + 14)).toLowerCase(Locale.ROOT).replace(" ", "");
+                String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");
+                if (!m.group(1).isEmpty() || !(val > 0) || depois.startsWith("/km") || depois.startsWith("/h") || depois.contains("porkm") || depois.contains("porhora") || depois.contains("kmaprox") || depois.startsWith("inclu")) continue;
+                o.valor = val; break fora;
             }
         }
-        List<double[]> pares = new ArrayList<>();   // {min, km, linha}
-        for (int i = 0; i < linhas.length; i++) { Matcher m = PAR.matcher(linhas[i]); while (m.find()) pares.add(new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2).replace(",", ".")), i}); }
         if (!(o.valor > 0) || pares.isEmpty() || o.valor > 3000) return null;
         // Uber (2026): primeiro vem o total "31 min · 8,7 km" e depois a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
         if (pares.size() >= 3 && Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 && Math.abs(pares.get(0)[1] - (pares.get(1)[1] + pares.get(2)[1])) <= 0.3) pares.remove(0);

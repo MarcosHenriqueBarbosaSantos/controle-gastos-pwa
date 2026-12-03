@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "305", itens: ["Leitura das corridas mais certeira: o preço é o valor do cartão da oferta (não o R$ 0,00 dos ganhos nem o +R$ da dinâmica no mapa), ignora a estimativa por hora e o adicional incluído, entende a busca em metros (\"3 min (800 m)\") e o preço sem centavos do inDrive."] },
   { versao: "304", itens: ["Android: tocar na aba abre a gaveta lateral, como na Rydex: faturado hoje (por app), corridas aceitas, recusadas e ofertas, a jornada com Iniciar, Pausar e Encerrar, e o Histórico de corridas com Todas e Aceitas. Tocando numa corrida aparece a foto da oferta, o embarque, o destino e Marcar como aceita. O app percebe sozinho quando você aceitou (a tela de a caminho do passageiro)."] },
   { versao: "303", itens: [
     "Por assunto: no Início, Minha casa, Meu carro, Mercado e comida, Saúde e beleza, Lazer e roupas, Estudos e Parcelas. Cada um abre uma tela com o que já saiu no mês, o que falta pagar, as contas fixas, as categorias e os gastos, com Lançar gasto aqui.",
