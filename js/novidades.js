@@ -1,5 +1,11 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "303", itens: [
+    "Por assunto: no Início, Minha casa, Meu carro, Mercado e comida, Saúde e beleza, Lazer e roupas, Estudos e Parcelas. Cada um abre uma tela com o que já saiu no mês, o que falta pagar, as contas fixas, as categorias e os gastos, com Lançar gasto aqui.",
+    "Rolar para escolher o número, como no alarme do celular: na sua meta de hoje e nos filtros das corridas. Prefere digitar? Toque em Digitar.",
+    "Jornada ganhou a aba Mapa, com o trajeto, as ofertas e os melhores horários.",
+    "Android: no painel da aba, os ganhos de cada app (Uber, 99) e o total do dia.",
+  ] },
   { versao: "302", itens: ["Android: tocar na aba do canto abre um painel escuro com o tempo da jornada, os ganhos lidos, as corridas que tocaram (valor, nota, km, tempo, R$/km, destino e os botões Embarque e Destino) e os atalhos em botões grandes."] },
   { versao: "301", itens: ["Leitura da oferta da Uber no formato novo, que mostra o total (\"31 min · 8,7 km\") antes da busca e da viagem: o app não soma mais o total duas vezes."] },
   { versao: "300", itens: ["Android: parada, a aba do canto fica quase transparente e volta ao normal quando você toca. Para tirar da tela, segure e arraste até o X que aparece embaixo, no meio."] },

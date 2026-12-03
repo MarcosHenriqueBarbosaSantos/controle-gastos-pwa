@@ -323,6 +323,7 @@ public class BolhaService extends Service {
         } catch (Exception ignorado) { }
         return l;
     }
+    private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
     /** O painel que abre ao tocar na aba: o tempo da jornada, as corridas que tocaram e os atalhos. */
     private void abreMenu() {
         float d = getResources().getDisplayMetrics().density; DisplayMetrics m = medidas();
@@ -335,7 +336,12 @@ public class BolhaService extends Service {
         tt.addView(texto("Meus Gastos", 12, Color.parseColor("#8fa3bd"), false));
         double somaGanhos = 0; for (double v : salvos.values()) somaGanhos += v;
         tt.addView(texto(ini > 0 ? tempoDaJornada() : "Sem jornada rodando", 16, Color.WHITE, true));
-        if (somaGanhos > 0) tt.addView(texto("Ganhos lidos hoje: " + reais(somaGanhos), 13, Color.parseColor("#6dffa0"), true));
+        if (somaGanhos > 0) {   // cada app separado e a soma dos dois
+            StringBuilder porApp = new StringBuilder();
+            for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) if (e.getValue() > 0) porApp.append(porApp.length() > 0 ? " · " : "").append(nomeDoApp(e.getKey())).append(" ").append(reais(e.getValue()));
+            tt.addView(texto(porApp.toString(), 13, Color.parseColor("#b3c3d9"), false));
+            tt.addView(texto("Total hoje: " + reais(somaGanhos), 15, Color.parseColor("#6dffa0"), true));
+        }
         topo.addView(tt, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView fecha = texto("✕", 20, Color.WHITE, false); fecha.setGravity(Gravity.CENTER); fecha.setOnClickListener(x -> fechaMenu());
         topo.addView(fecha, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d)));

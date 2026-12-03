@@ -3266,3 +3266,41 @@ body.tc-aberta{overflow:hidden}
 .fx-regua input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #0b2545;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:grab}
 .fx-regua input::-moz-range-thumb{pointer-events:auto;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #0b2545;cursor:grab}
 .fx-regua input::-webkit-slider-runnable-track{background:none}
+/* v303: seis abas na Jornada (entrou Mapa) */
+.mot-abas.cinco{grid-template-columns:repeat(6,1fr)}
+.mot-abas.cinco button{font-size:12.5px}
+/* v303: telas por assunto */
+.as-tit{margin:14px 12px 6px;font-weight:700;font-size:15px}
+.as-linha{display:flex;gap:8px;overflow-x:auto;padding:0 12px 6px;scrollbar-width:none}.as-linha::-webkit-scrollbar{display:none}
+.as-linha button{flex:none;display:grid;justify-items:center;gap:6px;width:92px;min-height:84px;padding:10px 6px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer}
+.as-linha svg{width:26px;height:26px;color:#1f5fbf}:root:not([data-tema="claro"]) .as-linha svg{color:#5fd4ff}
+@media (min-width:701px){.as-tit{margin-inline:0}.as-linha{padding-inline:0}}
+.as-topo{display:flex;align-items:center;gap:12px;margin-bottom:8px}.as-topo h3{margin:0}.as-topo small{color:var(--ink-2)}
+.as-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#e6eefb;color:#1f5fbf}.as-ic svg{width:28px;height:28px}
+:root:not([data-tema="claro"]) .as-ic{background:rgba(95,212,255,.14);color:#5fd4ff}
+.as-mes{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;margin:8px 0}.as-mes b{font-size:17px;text-transform:capitalize}
+.as-num{display:grid;gap:2px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}.as-num small{color:var(--ink-2)}.as-num b{font-size:32px;font-family:var(--display)}
+.as-num .sobe{color:#e5484d;font-weight:700}.as-num .desce{color:#30a46c;font-weight:700}
+.as-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.as-bts .btn{min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px}.as-bts svg{width:20px;height:20px}
+.as-sec{display:flex;justify-content:space-between;margin:16px 0 6px;font-weight:700}.as-sec span{font-weight:600;color:var(--ink-2)}
+.as-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.as-lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.as-lista li.toca{cursor:pointer}.as-lista li>span:first-child{display:grid;gap:2px;min-width:0}.as-lista small{font-size:13px;color:var(--ink-2)}
+.as-v{display:grid;justify-items:end;gap:2px}.as-v em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px}
+.as-v em.ap{background:rgba(229,72,77,.15);color:#e5484d}.as-v em.pg{background:rgba(48,164,108,.15);color:#30a46c}
+.as-cats{list-style:none;margin:0;padding:0;display:grid;gap:10px}.as-cats li{display:grid;grid-template-columns:1fr auto;gap:4px}.as-cats i{grid-column:1/-1;height:8px;border-radius:99px;background:#1f5fbf}
+.as-num .falta{color:#f0b429;font-weight:700}
+/* v303: roda para escolher o número */
+.roda-fundo{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,8,18,.55)}
+.roda{width:100%;max-width:460px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--surface,#0e1b32);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+.roda-tit{margin:0 0 8px;text-align:center;font-weight:700}
+.roda-cols{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:220px}
+.roda-col{height:220px;width:120px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.roda-col::-webkit-scrollbar{display:none}
+.roda-col[data-c="c"]{width:80px}
+.roda-pad{height:88px}
+.roda-it{height:44px;display:grid;place-items:center;scroll-snap-align:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.roda-mira{position:absolute;left:8%;right:8%;top:88px;height:44px;border-radius:12px;background:rgba(31,95,191,.18);border:1px solid rgba(95,212,255,.35);pointer-events:none}
+.roda-virg{font-size:26px}
+.roda-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.roda-bts .btn{min-height:52px}
+input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
