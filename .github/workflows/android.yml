@@ -20,9 +20,24 @@ jobs:
       - name: Montar o APK
         env: { VERSAO_ANDROID: "${{ github.run_number }}" }
         run: gradle -p android assembleRelease --no-daemon
+      - name: Guardar o APK completo
+        run: cp android/app/build/outputs/apk/release/app-release.apk MeusGastos.apk
+      # A proteção do Play Protect no Brasil bloqueia, fora da Play Store, apps com serviço de acessibilidade.
+      # Esta segunda versão é igual, sem a leitura por acessibilidade (lê a oferta pelo print da tela): instala sem bloqueio.
+      - name: Montar o APK sem a leitura por acessibilidade
+        env: { VERSAO_ANDROID: "${{ github.run_number }}" }
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "android/app/src/main/AndroidManifest.xml"; s = open(p).read()
+          s = re.sub(r"\s*<!-- Leitura das ofertas sem transmitir a tela.*?</service>", "", s, flags=re.S)
+          assert "LeitorService" not in s
+          open(p, "w").write(s)
+          PY
+          gradle -p android assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk MeusGastos-simples.apk
       - name: Publicar para baixar no celular
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk MeusGastos.apk
           gh release delete android-teste --yes --cleanup-tag || true
-          gh release create android-teste MeusGastos.apk --prerelease --title "Meus Gastos para Android (teste)" --notes "Versão de teste ${{ github.run_number }}. Baixe no celular e instale."
+          gh release create android-teste MeusGastos.apk MeusGastos-simples.apk --prerelease --title "Meus Gastos para Android (teste)" --notes "Versão de teste ${{ github.run_number }}. MeusGastos.apk tem a leitura automática (pode precisar desligar o Play Protect para instalar). MeusGastos-simples.apk instala sem bloqueio e lê a oferta pelo print da tela."

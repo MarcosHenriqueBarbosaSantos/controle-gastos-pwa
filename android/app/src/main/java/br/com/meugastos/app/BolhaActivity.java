@@ -101,7 +101,7 @@ public class BolhaActivity extends Activity {
         // leitura automática ligada em Acessibilidade: liga direto, sem pedir para transmitir a tela
         if (leituraLigada(this)) { liga(null, 0); return; }
         android.content.SharedPreferences p = getSharedPreferences("bolha", MODE_PRIVATE);
-        if (p.getBoolean("naoPerguntarLeitura", false)) { pedePrint(); return; }
+        if (p.getBoolean("naoPerguntarLeitura", false) || !temLeitor()) { pedePrint(); return; }
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Ler as corridas sozinho")
             .setMessage("Ligue uma vez só e o app lê as ofertas do Uber, do 99 e do inDrive sem transmitir a tela, como o GigU.\n\nNa tela que vai abrir: toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte.")
@@ -114,6 +114,10 @@ public class BolhaActivity extends Activity {
             .show();
     }
     private boolean foiAcessibilidade = false;
+    /** A versão "simples" do APK vem sem o serviço de leitura (o Play Protect bloqueia a instalação com ele). */
+    private boolean temLeitor() {
+        try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, LeitorService.class), 0); return true; } catch (Exception e) { return false; }
+    }
     private void pedePrint() {
         MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         startActivityForResult(m.createScreenCaptureIntent(), PEDE_TELA);
