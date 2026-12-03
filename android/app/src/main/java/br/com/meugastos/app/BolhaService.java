@@ -258,6 +258,7 @@ public class BolhaService extends Service {
             boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
             Toast.makeText(this, novo ? "A bolinha volta a ler as ofertas sozinha" : "Leitura sozinha desligada: toque em Essa corrida vale? quando quiser", Toast.LENGTH_LONG).show();
         }));
+        l.addView(opcao("Comunidade dos motoristas", () -> abreSite("comunidade")));
         l.addView(opcao("Abrir o Meus Gastos", () -> abreSite("jornada")));
         l.addView(opcao("Desligar este botão", this::stopSelf));
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;

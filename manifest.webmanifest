@@ -88,6 +88,19 @@
       ]
     },
     {
+      "name": "Comunidade dos motoristas",
+      "short_name": "Comunidade",
+      "description": "Abre direto as salas para falar com outros motoristas",
+      "url": "./?atalho=comunidade",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Lançar por voz",
       "short_name": "Por voz",
       "description": "Abre o app ouvindo: diga o gasto, como “gastei 32 no mercado no débito”",

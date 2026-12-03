@@ -1,5 +1,10 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "295", itens: [
+    "Comunidade a um toque: é o primeiro bloco do Início do motorista, tem botão na tela da jornada rodando, no menu da bolinha (Android) e no atalho do ícone do app.",
+    "Jornada com a nossa cara: no lugar dos círculos, um botão largo para iniciar e um cartão com o relógio e o botão Pausar.",
+    "Rodízio: você informa o final da placa uma vez, em Jornada › Carro. O aviso sai do topo e aparece só quando você inicia a jornada num dia de rodízio.",
+  ] },
   { versao: "294", itens: ["Conta de casal com tela completa: como funciona em 3 passos e, na demonstração, um exemplo de quem anotou cada gasto e do acerto do mês. No Início, o bloco Conta de casal abre direto essa tela."] },
   { versao: "293", itens: ["Comunidade e Desafios ficam juntos: na Jornada, dois cartões lado a lado, e cada um abre a sua tela inteira, com a troca entre os dois no topo."] },
   { versao: "292", itens: [
