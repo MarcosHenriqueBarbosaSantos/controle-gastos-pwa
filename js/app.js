@@ -779,7 +779,8 @@ function render() {
   S.prevCorridas = prevCorridas; S.data.corridasPrevistas = prevCorridas?.valor || 0;
   const [y, mo] = S.mes.split("-").map(Number);
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
-  if (S.view === "contas" && !noCelular()) S.view = "inicio";   // em tela média não há Mais nem Análise: tudo fica à vista
+  if (S.view === "contas" && !noCelular()) S.view = "inicio";
+  if (!(S.view === "listas" && S.tab === "mot" && (motSub === "desafios" || motSub === "salas"))) $("comAbas").hidden = true;   // a troca Comunidade/Desafios só existe nessas duas telas   // em tela média não há Mais nem Análise: tudo fica à vista
   const naMais = S.view === "mais", sub = S.view === "listas" && SUBS.includes(S.tab);
   $("mesTitulo").textContent = naMais ? "Mais" : `${MESES[mo - 1]} ${y}`;
   $("hoje").hidden = naMais || S.mes === mKey(hoje());
@@ -810,7 +811,7 @@ function render() {
   const onde = S.view === "inicio" || S.view === "contas" ? "inicio" : S.view === "analise" ? "m" : motUsa && S.view === "listas" && S.tab === "mot" ? "mot" : naMais || sub ? "menu" : S.tab;
   document.querySelectorAll("#bnav button").forEach((b) => b.dataset.nav === onde ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("btnMaisM").toggleAttribute("aria-current", onde === "menu");
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = S.tab === "f" || S.tab === "r";
   $("listaVoltar").hidden = !sub;
   renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
@@ -5770,7 +5771,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
   const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Antes de sair, zere o hodômetro parcial (o &quot;trip&quot;) do carro. No fim do dia, ele mostra quantos km você rodou.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
   const precisaPergunta = (cats_.length >= 2 && !catFixa) || !pn;   // primeira jornada: categoria e km do painel são perguntados ao tocar em Iniciar
   if (comemora) { S.metaBatida = hj; vibra(40); }
-  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small><button type="button" class="mot-dia-pill" data-mot-sub="desafios">Desafios</button></div>${htmlRodizio()}${ativa ? "" : htmlPerguntaDia(m)}${compacto ? (semContas && !meta.propria ? `<p class="mot-meta-linha">Cadastre as contas do mês para ter a meta de hoje.</p>` : meta.coberto ? `<p class="mot-meta-linha">As contas do mês estão cobertas: hoje é sobra.</p>` : "") : `<h2 class="ocultavel">${f.titulo}</h2>`}
+  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small></div>${htmlRodizio()}${ativa ? "" : htmlPerguntaDia(m)}${compacto ? (semContas && !meta.propria ? `<p class="mot-meta-linha">Cadastre as contas do mês para ter a meta de hoje.</p>` : meta.coberto ? `<p class="mot-meta-linha">As contas do mês estão cobertas: hoje é sobra.</p>` : "") : `<h2 class="ocultavel">${f.titulo}</h2>`}
     ${compacto || (!acima && !doDia.ganho) ? "" : `<p class="ocultavel">${acima ? `Acima do seu ritmo normal, de ${brl(ritmo.ganhoMedioDia)} por dia. Faça o que der: o app mostra o caminho.` : f.sub}</p>`}
     ${compacto ? "" : !m.turnos.length ? `<p class="mot-dia-como"><b>Como funciona:</b> inicie a jornada, lance o que gastou e veja quanto sobrou.</p>` : ""}
     ${regra && !compacto ? `<p class="mot-dia-regra">Busque corridas de <b>${brl(regra.boa)} por km</b> ou mais.</p><p class="mot-dia-minimo">Seu mínimo: ${brl(regra.minimo)} por km${regra.pessoal ? " (você escolheu)" : regra.custoKm > 0 ? ` (custo ${brl(regra.custoKm)} + ${brl(1)} de lucro)` : ""}.</p>` : ""}
@@ -6554,6 +6555,8 @@ function paneMot() {
   if (motFechando && motDados().ativo) return paneFechar(host);
   motFechando = false;
   if (motSub === "perfil" || (!motSub && !motDados().perfil && !motDados().ativo)) return panePerfilMot(host);
+  { const ab = $("comAbas"), naCom = S.tab === "mot" && (motSub === "desafios" || motSub === "salas"); ab.hidden = !naCom;
+    if (naCom) ab.querySelectorAll("[data-com]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.com === motSub); b.onclick = () => { if (motSub !== b.dataset.com) { motSub = b.dataset.com; render(); scrollTo(0, 0); } }; }); }
   if (motSub === "desafios") return paneDesafios(host);
   if (motSub === "chat") return conversa.tela(host);
   if (motSub === "salas") return salas.tela(host);
@@ -6682,8 +6685,7 @@ function paneMot() {
   const comecar = !m.ativo && motAba !== "resumo";
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}`;
-  const extrasGanhos = `<button class="mot-desafios" type="button" data-mot-sub="desafios"><b>Desafios</b><span id="motDsResumo">${esc(resumoGuardadoDosDesafios() || "Compare com os seus amigos")}</span></button>
-    <button class="mot-desafios" type="button" data-mot-sub="reservas"><b>Salário de autônomo</b><span>Carro, férias e 13º: quanto guardar por dia</span></button>`;
+  const extrasGanhos = `<button class="mot-desafios" type="button" data-mot-sub="reservas"><b>Salário de autônomo</b><span>Carro, férias e 13º: quanto guardar por dia</span></button>`;
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const lucroSem = resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD).lucro;
   const cartaoGanhos = `<button class="sem-grande" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
@@ -6699,7 +6701,7 @@ function paneMot() {
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     ${cartaoBolha}${cartaoAgenda}
     <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
-    <button type="button" class="ds-chat-abre" data-mot-sub="salas"><span class="ds-chat-ic" aria-hidden="true">${ico("balao")}</span><span class="tx"><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos. Fale por texto ou áudio.</span></span><span class="ir" aria-hidden="true">›</span></button>
+    <div class="com-par"><button type="button" class="com-c" data-mot-sub="salas"><span class="ic-box">${ico("balao")}</span><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos</span></button><button type="button" class="com-c" data-mot-sub="desafios"><span class="ic-box">${ico("medalha")}</span><b>Desafios</b><span id="motDsResumo">${esc(resumoGuardadoDosDesafios() || "Compare os seus ganhos com os amigos")}</span></button></div>
     ${cartaoFech}
     </div>`;
   } else host.innerHTML = `<div id="motRoot">

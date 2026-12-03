@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "293", itens: ["Comunidade e Desafios ficam juntos: na Jornada, dois cartões lado a lado, e cada um abre a sua tela inteira, com a troca entre os dois no topo."] },
   { versao: "292", itens: [
     "Início do motorista: a meta de hoje fica no topo, em número grande, com a barra do que você já fez e o botão Iniciar jornada logo abaixo. Quem escolhe a meta é você: o app recomenda pelas suas contas e você ajusta em Ajustar a meta.",
     "Início mais limpo: as contas que vencem viraram uma linha só (Contas do mês) e, embaixo, ficam blocos grandes com o que o app faz: Mercado, Conferir gastos, Para onde foi, Cartões, Contas fixas, Guardar dinheiro e, para quem roda, Meus ganhos, Mapa e horários e Meu carro.",
