@@ -589,6 +589,10 @@ public class BolhaService extends Service {
                 boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
                 Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura desligada", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
+            bts.add(acao(Coleta.ligada(this) ? "Ajudar a leitura: ligado" : "Ajudar a leitura: desligado", () -> {
+                boolean novo = !Coleta.ligada(this); prefs().edit().putBoolean("ajudaLeitura", novo).apply();
+                Toast.makeText(this, novo ? "Obrigado! As ofertas lidas vão para o suporte estudar e melhorar a leitura" : "Pronto, as ofertas não são mais enviadas", Toast.LENGTH_LONG).show(); reabrePainel();
+            }));
             bts.add(acao(mostraDiag ? "Esconder diagnóstico" : "Diagnóstico da leitura", () -> { mostraDiag = !mostraDiag; reabrePainel(); }));
         }
         android.widget.LinearLayout.LayoutParams pt0 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (18 * d)); l.addView(new View(this), pt0);
@@ -727,6 +731,7 @@ public class BolhaService extends Service {
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
         if (pausaIni > 0) return;
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
+        if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) Coleta.manda(this, app, foto != null ? "imagem" : "texto", o, texto);   // "Ajudar a melhorar a leitura"
         if (o == null) {
             // parece oferta (tem R$ e min ou km) e a conta não entendeu: guarda para o diagnóstico
             if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
