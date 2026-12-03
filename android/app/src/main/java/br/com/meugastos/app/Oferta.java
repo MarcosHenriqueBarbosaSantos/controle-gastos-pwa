@@ -19,6 +19,9 @@ final class Oferta {
 
     private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?!\\d|,\\d)");
     /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
+    static final Pattern MARCA_DE_OFERTA = Pattern.compile("aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\\.?\\s*de\\s*r\\$|/\\s*km|por deslocamento|inclu[ií]d|exclusivo|verificado|perfil (?:premium|essencial)|ofert|solicita", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern NOSSO_CARTAO = Pattern.compile("(?:[ÓO]tima|Mediana|Ruim)\\s+R\\$|^(?:UBER|99|INDRIVE)\\s*[·.•-]|^\\s*/\\s*(?:hora|min)\\s*$");
+    private static final Pattern EST_DE = Pattern.compile("est\\.?\\s*de", Pattern.CASE_INSENSITIVE);
     private static final Pattern FIM_MIN = Pattern.compile("\\b\\d{1,3}\\s*min(?:utos?)?\\.?\\s*[(·•-]?\\s*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COMECA_KM = Pattern.compile("^[(·•-]?\\s*\\(?\\s*\\d{1,4}(?:[.,]\\d{1,2})?\\s*k?m\\b", Pattern.CASE_INSENSITIVE);
     static final Pattern PAR = Pattern.compile("(?:(\\d{1,2})\\s*h(?:oras?)?\\b(?:\\s*e)?\\s*(?:(\\d{1,3})\\s*min(?:utos?)?)?|(\\d{1,3})\\s*min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b\\)?", Pattern.CASE_INSENSITIVE);
@@ -28,10 +31,12 @@ final class Oferta {
     /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. Mesma regra de leituraDaOferta (js/oferta.js). */
     static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
         List<String> ls = new ArrayList<>();
-        for (String l : texto.split("\n")) { String x = l.replaceAll("\\s+", " ").trim(); if (!x.isEmpty()) ls.add(x); }
+        for (String l : texto.split("\n")) { String x = l.replaceAll("\\s+", " ").trim(); if (!x.isEmpty() && !NOSSO_CARTAO.matcher(x).find()) ls.add(x); }
         // o app às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta (igual a juntaPares de js/oferta.js)
         for (int i = 0; i + 1 < ls.size(); i++) if (FIM_MIN.matcher(ls.get(i)).find() && COMECA_KM.matcher(ls.get(i + 1)).find()) { ls.set(i, ls.get(i) + " " + ls.get(i + 1)); ls.remove(i + 1); }
         String[] linhas = ls.toArray(new String[0]);
+        // só é oferta se tiver algo que só a tela de oferta tem; a viagem em andamento ("Destino de…", ganhos "R$ 35,05") não é
+        if (!MARCA_DE_OFERTA.matcher(String.join("\n", ls)).find()) return null;
         Oferta o = new Oferta();
         List<double[]> pares = new ArrayList<>();   // {min, km, linha}
         List<String> restos = new ArrayList<>();
@@ -45,7 +50,7 @@ final class Oferta {
             }
         }
         // Uber: primeiro vem o total "31 min · 8,7 km"; se o primeiro par é a soma dos dois seguintes, ele sai (também um leitor de outro app por cima)
-        if (pares.size() >= 3 && Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 && Math.abs(pares.get(0)[1] - (pares.get(1)[1] + pares.get(2)[1])) <= 0.3) { pares.remove(0); restos.remove(0); }
+        if (pares.size() >= 3 && (Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 || EST_DE.matcher(linhas[(int) pares.get(0)[2]]).find())) { pares.remove(0); restos.remove(0); }
         // o preço: o "R$" mais perto ANTES da busca (no mapa há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica); se não houver, até a viagem
         int ate = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(0)[2], fim = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(pares.size() - 1)[2];
         List<Integer> ordem = new ArrayList<>();
@@ -59,7 +64,7 @@ final class Oferta {
                 String depois = seguinte.substring(0, Math.min(seguinte.length(), 14)).toLowerCase(Locale.ROOT);
                 String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");
                 boolean palavra = seguinte.matches("(?is)^\\s*\\p{L}{2,}.*");
-                if (!m.group(1).isEmpty() || !(val > 0) || depois.replace(" ", "").startsWith("/km") || depois.replace(" ", "").startsWith("/h") || depois.contains(" por ") || depois.startsWith("por ") || depois.contains("km aprox") || depois.contains("inclu") || palavra) continue;
+                if (!m.group(1).isEmpty() || !(val > 0) || seguinte.trim().startsWith("/") || depois.replace(" ", "").startsWith("/km") || depois.replace(" ", "").startsWith("/h") || depois.contains(" por ") || depois.startsWith("por ") || depois.contains("km aprox") || depois.contains("inclu") || palavra) continue;
                 o.valor = val; break fora;
             }
         }

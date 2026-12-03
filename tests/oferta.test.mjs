@@ -35,7 +35,7 @@ test("99: preço com R$/km e busca em metros", () => {
 test("Uber: estimativa por hora e adicional não são o preço; inDrive sem centavos", () => {
   const u = leituraDaOferta(["UberX", "Est. de R$ 38,00/h", "R$ 19,00", "+R$ 2,50 incluído", "4 min (1,2 km)", "Rua A, 1", "26 min (8,8 km)", "Rua B, 2"], ["uber"]);
   assert.equal(u.valor, 19);
-  const d = leituraDaOferta(["inDrive", "R$ 20", "5 min (2 km)", "Rua A", "15 min (6 km)", "Rua B"], ["indrive"]);
+  const d = leituraDaOferta(["inDrive", "R$ 20", "5 min (2 km)", "Rua A", "15 min (6 km)", "Rua B", "Aceitar"], ["indrive"]);
   assert.equal(d.valor, 20); assert.equal(d.km, 8);
 });
 

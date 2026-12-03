@@ -185,3 +185,12 @@ test("99 Solicitações (Negocia na lista): par quebrado em duas linhas", () => 
   assert.equal(o.km, 11.7);
   assert.equal(o.min, 40);
 });
+
+test("viagem em andamento não é oferta (ganhos R$ 35,05 e 6 min 1,8 km)", () => {
+  assert.equal(leituraDaOferta(["R$ 35,05", "Página inicial", "Pesquisar locais", "60", "LIMITE", "Rua Belchior de Azevedo", "250 m", "Rua Guaipá", "Agenda de viagens", "6 min", "1,8 km", "Destino de Letícia", "Contato", "Registro de viagens"]), null);
+  assert.equal(leituraDaOferta(["240 m", "UBER · Ótima R$ 35,05 - 4,2 km 10 min", "R$ 8,35", "Ikm", "R$ 210,30", "/hora", "R$ 3,51", "/min", "11 min 4.1 km"]), null);
+});
+test("foto lê 17.6 km como 176 km no total: a linha com Est. de sai", () => {
+  const o = leituraDaOferta(["UberX Exclusivo", "R$ 51,01l", "★ 4,88 (324)", "lhe 2 min 176 km •Est. de", "R$2,90/km", "6 min (2.2 km)", "+R$ 10,00 incluído", "Av. Emb. Macedo Soares,", "56 minutos (15.4 km)", "Avenida Júlio Buono, 1876,", "Aceitar"]);
+  assert.equal(o.valor, 51.01); assert.equal(o.km, 17.6); assert.equal(o.min, 62);
+});

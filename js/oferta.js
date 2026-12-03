@@ -22,6 +22,10 @@ export function notaDoPassageiro(ls) {
   for (const l of ls) { if (/R\$|\bkm\b|\bmin\b/i.test(l)) continue; const m = l.match(NOTA); if (m) return (m[1] || m[2]).replace(".", ","); }
   return "";
 }
+/** Palavras que só a tela de oferta tem (Uber, 99, inDrive). */
+export const MARCA_DE_OFERTA = /aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\.?\s*de\s*r\$|\/\s*km|por deslocamento|inclu[ií]d|exclusivo|verificado|perfil (?:premium|essencial)|ofert|solicita/i;
+/** Linhas do nosso cartão, que a foto da tela pega por cima do app. */
+export const NOSSO_CARTAO = /(?:[ÓO]tima|Mediana|Ruim)\s+R\$|^(?:UBER|99|INDRIVE)\s*[·.•-]|^\s*\/\s*(?:hora|min)\s*$/;
 /** O app de corrida às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta. */
 export function juntaPares(ls) {
   const out = [];
@@ -32,7 +36,11 @@ export function juntaPares(ls) {
   return out;
 }
 export function leituraDaOferta(linhas = [], apps = []) {
-  const ls = juntaPares(linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter(Boolean)), tudo = ls.join("\n");
+  // tira as linhas do nosso próprio cartão (a foto da tela pega ele por cima do app): "UBER · Ótima R$ 35,05…", "/hora", "/min"
+  const ls = juntaPares(linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter((l) => l && !NOSSO_CARTAO.test(l))), tudo = ls.join("\n");
+  // só é oferta se tiver algo que só a tela de oferta tem (botão, "Est. de R$/km", "corridas", "incluído"...);
+  // a tela da viagem em andamento ("Destino de Letícia", "6 min 1,8 km" e os ganhos "R$ 35,05") não é oferta
+  if (!MARCA_DE_OFERTA.test(tudo)) return null;
   let valor = 0;
   // pares tempo + distância: "6 min (3,0 km)", "6 min · 3,0 km", "3 min (800 m)"
   // com horas: "1 h e 7 min (49.4 km)" são 67 minutos
@@ -42,7 +50,8 @@ export function leituraDaOferta(linhas = [], apps = []) {
   // o preço é o "R$" mais perto ANTES do primeiro par (o cartão fica embaixo; em cima, no mapa, há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica).
   // Não vale: adicional (+R$), por km, por hora, "incluído" e zero. O inDrive mostra sem centavos ("R$ 20").
   // Uber (2026): a primeira linha é o total "31 min · 8,7 km" e depois vêm a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
-  if (pares.length >= 3 && Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2 && Math.abs(pares[0].km - (pares[1].km + pares[2].km)) <= 0.3) pares.shift();
+  // Também sai quando a linha dele tem "Est. de" (a foto às vezes lê "17.6 km" como "176 km", e a soma não bate).
+  if (pares.length >= 3 && ((Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2 && Math.abs(pares[0].km - (pares[1].km + pares[2].km)) <= 0.3) || /est\.?\s*de/i.test(ls[pares[0].linha]) || Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2)) pares.shift();
   // procura de baixo para cima a partir da busca; se não achar (ex.: um leitor de outro app por cima), procura até a viagem
   const ate = pares.length ? pares[0].linha : ls.length - 1, fim = pares.length ? pares[pares.length - 1].linha : ls.length - 1;
   const ordem = [...Array(ate + 1).keys()].reverse().concat([...Array(Math.max(0, fim - ate)).keys()].map((k) => ate + 1 + k));
@@ -52,7 +61,7 @@ export function leituraDaOferta(linhas = [], apps = []) {
     for (const m of achados) {
       const depois = ls[i].slice(m.index, m.index + m[0].length + 14), v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);
       const seguinte = ls[i].slice(m.index + m[0].length);
-      if (m[1] || !(v > 0) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois) || /^\s*[a-zà-ú]{2,}/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99) não é o preço   // "R$1,59 por embarque distante" (99) não é o preço
+      if (m[1] || !(v > 0) || /^\s*\//.test(seguinte) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois) || /^\s*[a-zà-ú]{2,}/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99) não é o preço   // "R$1,59 por embarque distante" (99) não é o preço
       valor = v; break;
     }
   }

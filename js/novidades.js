@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "319", itens: ["Android: a corrida em andamento não aparece mais como oferta. Só vira cartão a tela que tem cara de oferta (botão Aceitar, Est. de R$/km, corridas, incluído...).", "Quando a leitura do texto acha a oferta, ela vale mais que a da foto (que erra às vezes).", "Testado com as 700 leituras reais que chegaram hoje."] },
   { versao: "318", itens: ["Android: o cartão diz de qual app é a oferta (UBER ou 99).", "Tocaram Uber e 99 juntos: aparecem os dois cartões, um no alto e outro embaixo.", "Lê o 99 Negocia também na lista de Solicitações, mesmo quando o tempo e o km vêm quebrados em duas linhas.", "Ajudar a leitura vem ligado nesta versão de teste (dá para desligar em Mais opções)."] },
   { versao: "317", itens: ["Android: em Mais opções da aba do lado, Ajudar a leitura manda cada oferta lida para o suporte estudar e deixar a leitura mais certa, sem você copiar nada."] },
   { versao: "316", itens: ["Android: quando o Uber ou o 99 escondem o texto da oferta, o app tira uma foto da tela pela acessibilidade (sem transmitir) e lê a oferta pela imagem, janela por janela, em menos de um segundo."] },

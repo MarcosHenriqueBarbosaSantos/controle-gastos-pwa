@@ -683,6 +683,7 @@ public class BolhaService extends Service {
             .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
+    private final java.util.Map<String, Long> textoAchouEm = new java.util.HashMap<>();
     private String cartaoApp = "", cartao2App = "", appDaVez = "";
     private View cartao2;
     private final Runnable someCartao2 = this::escondeCartao2;
@@ -734,6 +735,9 @@ public class BolhaService extends Service {
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
         if (pausaIni > 0) return;
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
+        // a leitura pelo texto é exata; a da foto erra às vezes. Se o texto achou oferta deste app há pouco, a foto não manda
+        if (o != null && foto == null && app != null) textoAchouEm.put(app, System.currentTimeMillis());
+        if (o != null && foto != null && app != null && System.currentTimeMillis() - textoAchouEm.getOrDefault(app, 0L) < 5000) o = null;
         if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) Coleta.manda(this, app, foto != null ? "imagem" : "texto", o, texto);   // "Ajudar a melhorar a leitura"
         if (o == null) {
             // parece oferta (tem R$ e min ou km) e a conta não entendeu: guarda para o diagnóstico
