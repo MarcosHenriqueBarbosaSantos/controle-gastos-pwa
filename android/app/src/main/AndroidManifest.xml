@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,6 +13,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <queries><package android:name="com.waze" /></queries>
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="true" android:supportsRtl="true">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
@@ -64,7 +66,16 @@
             </intent-filter>
         </receiver>
 
-        <service android:name=".BolhaService" android:exported="false" android:foregroundServiceType="mediaProjection|location" />
+        <service android:name=".BolhaService" android:exported="false" android:foregroundServiceType="mediaProjection|location|specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Botão flutuante da jornada do motorista: mostra a conta das ofertas lidas pelo serviço de acessibilidade" />
+        </service>
+
+        <!-- Leitura das ofertas sem transmitir a tela: a pessoa liga uma vez em Acessibilidade -->
+        <service android:name=".LeitorService" android:exported="false" android:label="@string/leitor_nome"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/leitor" />
+        </service>
 
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.arquivos" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos" />

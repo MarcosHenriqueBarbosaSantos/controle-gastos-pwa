@@ -1,0 +1,98 @@
+package br.com.meugastos.app;
+
+import android.accessibilityservice.AccessibilityService;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import java.util.List;
+
+/**
+ * Leitura automática das ofertas, sem transmitir a tela (como GigU e Rydex).
+ * A pessoa liga uma vez em Ajustes > Acessibilidade > Meus Gastos. Daí em diante,
+ * durante a jornada, o texto que o Uber, o 99 e o inDrive mostram chega aqui
+ * e vai para a bolinha (BolhaService), que calcula e mostra o cartão.
+ * Só lê esses três apps; não guarda nada fora do celular.
+ */
+public class LeitorService extends AccessibilityService {
+    static volatile boolean ativo = false;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private long ultimaLeitura = 0; private boolean marcada = false;
+    private String ultimoTexto = "";
+    private final Runnable le = () -> { marcada = false; leAgora(); };
+
+    @Override protected void onServiceConnected() { ativo = true; }
+    @Override public void onInterrupt() { }
+    @Override public boolean onUnbind(android.content.Intent i) { ativo = false; return super.onUnbind(i); }
+    @Override public void onDestroy() { ativo = false; super.onDestroy(); }
+
+    static String appDoPacote(CharSequence p) {
+        String s = p == null ? "" : p.toString();
+        if (s.startsWith("com.app99") || s.startsWith("com.taxis99") || (s.contains("99") && s.contains("driver"))) return "99";
+        if (s.startsWith("sinet.startup")) return "inDrive";
+        if (s.startsWith("com.ubercab")) return "Uber";
+        return null;
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e == null || appDoPacote(e.getPackageName()) == null) return;
+        if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
+        // junta várias mudanças seguidas numa leitura só (no máximo a cada 0,6 s)
+        if (marcada) return;
+        marcada = true;
+        long espera = Math.max(150, 600 - (System.currentTimeMillis() - ultimaLeitura));
+        h.postDelayed(le, espera);
+    }
+
+    private void leAgora() {
+        ultimaLeitura = System.currentTimeMillis();
+        StringBuilder tudo = new StringBuilder(), topo = new StringBuilder();
+        String app = null;
+        int altura = getResources().getDisplayMetrics().heightPixels;
+        try {
+            List<AccessibilityWindowInfo> janelas = getWindows();
+            for (AccessibilityWindowInfo w : janelas) {
+                AccessibilityNodeInfo raiz = w.getRoot();
+                if (raiz == null) continue;
+                String a = appDoPacote(raiz.getPackageName());
+                if (a == null) continue;
+                if (app == null) app = a;
+                junta(raiz, tudo, topo, altura, 0);
+            }
+            if (app == null) {   // aparelhos que não dão a lista de janelas
+                AccessibilityNodeInfo raiz = getRootInActiveWindow();
+                if (raiz != null && (app = appDoPacote(raiz.getPackageName())) != null) junta(raiz, tudo, topo, altura, 0);
+            }
+        } catch (Exception ignorado) { }
+        if (app == null) return;
+        String texto = tudo.toString();
+        if (texto.equals(ultimoTexto)) return;
+        ultimoTexto = texto;
+        BolhaService.textoDaTela(texto, topo.toString(), app);
+    }
+
+    /** Texto de cada pedaço da tela, um por linha, na ordem em que aparece. */
+    private void junta(AccessibilityNodeInfo n, StringBuilder tudo, StringBuilder topo, int altura, int fundo) {
+        if (n == null || fundo > 40) return;
+        if (!n.isVisibleToUser()) return;
+        CharSequence t = n.getText();
+        if (t == null || t.length() == 0) t = n.getContentDescription();
+        if (t != null && t.length() > 0 && t.length() < 300) {
+            String s = t.toString().trim();
+            if (!s.isEmpty()) {
+                tudo.append(s).append('\n');
+                Rect r = new Rect(); n.getBoundsInScreen(r);
+                if (r.top < altura * 0.4) topo.append(s).append('\n');
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo f = null;
+            try { f = n.getChild(i); } catch (Exception ignorado) { }
+            if (f != null) junta(f, tudo, topo, altura, fundo + 1);
+        }
+    }
+}

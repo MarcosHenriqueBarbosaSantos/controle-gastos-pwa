@@ -88,6 +88,7 @@ public class BolhaActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (foiAosAjustes) { foiAosAjustes = false; segue(); }
+        else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else pedePrint(); }
     }
 
     private void segue() {
@@ -97,21 +98,51 @@ public class BolhaActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             return;
         }
+        // leitura automática ligada em Acessibilidade: liga direto, sem pedir para transmitir a tela
+        if (leituraLigada(this)) { liga(null, 0); return; }
+        android.content.SharedPreferences p = getSharedPreferences("bolha", MODE_PRIVATE);
+        if (p.getBoolean("naoPerguntarLeitura", false)) { pedePrint(); return; }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Ler as corridas sozinho")
+            .setMessage("Ligue uma vez só e o app lê as ofertas do Uber, do 99 e do inDrive sem transmitir a tela, como o GigU.\n\nNa tela que vai abrir: toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte.")
+            .setPositiveButton("Ligar agora", (d, w) -> {
+                foiAcessibilidade = true;
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { foiAcessibilidade = false; pedePrint(); }
+            })
+            .setNegativeButton("Usar print da tela", (d, w) -> { p.edit().putBoolean("naoPerguntarLeitura", true).apply(); pedePrint(); })
+            .setOnCancelListener(d -> finish())
+            .show();
+    }
+    private boolean foiAcessibilidade = false;
+    private void pedePrint() {
         MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         startActivityForResult(m.createScreenCaptureIntent(), PEDE_TELA);
+    }
+    /** A leitura por acessibilidade (LeitorService) está ligada nos ajustes do celular? */
+    static boolean leituraLigada(android.content.Context c) {
+        String lig = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (lig == null) return false;
+        String nome = new android.content.ComponentName(c, LeitorService.class).flattenToString(), curto = c.getPackageName() + "/.LeitorService";
+        for (String x : lig.split(":")) if (x.equalsIgnoreCase(nome) || x.equalsIgnoreCase(curto)) return true;
+        return false;
+    }
+    /** Liga a bolinha: com dados = com print; sem dados = só a leitura automática. */
+    private void liga(Intent dados, int resultado) {
+        Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData());
+        if (dados != null) s.putExtra("codigo", resultado).putExtra("dados", dados);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
+        Toast.makeText(this, dados != null ? "Pronto! Abra o Uber ou o 99 na tela de ganhos e toque no botão azul" : "Pronto! A leitura das corridas está ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
+        Intent casa = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(casa);
+        finish();
     }
 
     @Override
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido != PEDE_TELA) return;
-        if (resultado == RESULT_OK && dados != null) {
-            Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData()).putExtra("codigo", resultado).putExtra("dados", dados);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
-            Toast.makeText(this, "Pronto! Abra o Uber ou o 99 na tela de ganhos e toque no botão azul", Toast.LENGTH_LONG).show();
-            Intent casa = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(casa);
-        } else {
+        if (resultado == RESULT_OK && dados != null) { liga(dados, resultado); return; }
+        else {
             Toast.makeText(this, "Sem a permissão de print, o botão não liga", Toast.LENGTH_LONG).show();
         }
         finish();

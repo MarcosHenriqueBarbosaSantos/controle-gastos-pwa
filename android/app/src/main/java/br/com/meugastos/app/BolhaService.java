@@ -54,6 +54,14 @@ public class BolhaService extends Service {
     private ImageReader leitor;
     private int largura, altura, densidade;
     static boolean ligado = false;
+    private static BolhaService eu;
+    /** O leitor de acessibilidade só manda texto quando a jornada está rodando e a leitura sozinha está ligada. */
+    static boolean querTexto() { BolhaService b = eu; return b != null && b.ini > 0 && b.pausaIni <= 0 && b.leituraSozinha(); }
+    /** Texto da tela do Uber, 99 ou inDrive, vindo de LeitorService (sem transmitir a tela). */
+    static void textoDaTela(String texto, String topo, String app) {
+        BolhaService b = eu; if (b == null) return;
+        b.h.post(() -> b.trataTexto(texto, topo, app, null));
+    }
     private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
     private String marca = "#bolha";   // #oferta: o app responde se a corrida vale; #bolha: lê os ganhos
     private long ini = 0, pausado = 0, pausaIni = 0;
@@ -89,7 +97,8 @@ public class BolhaService extends Service {
 
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
-        avisoFixo();
+        eu = this;
+        avisoFixo(projecao != null || (i != null && i.hasExtra("dados")));
         ligado = true;
         if (i != null && i.hasExtra("ini")) { ini = i.getLongExtra("ini", 0); pausado = i.getLongExtra("pausado", 0); pausaIni = i.getLongExtra("pausaIni", 0); }
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
@@ -116,7 +125,7 @@ public class BolhaService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void avisoFixo() {
+    private void avisoFixo(boolean comPrint) {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Botão flutuante", NotificationManager.IMPORTANCE_LOW));
         PendingIntent desliga = PendingIntent.getActivity(this, 1, new Intent(this, BolhaActivity.class).setData(Uri.parse("meusgastos://desligar")), PendingIntent.FLAG_IMMUTABLE);
@@ -127,8 +136,10 @@ public class BolhaService extends Service {
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Desligar", desliga).build())
                 .build();
-        int tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+        // com print: tipo "projeção de tela"; só com a leitura por acessibilidade, não há projeção (Android 14 recusaria)
+        int tipo = comPrint ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
         if (Build.VERSION.SDK_INT >= 29 && temLocal()) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+        if (tipo == 0 && Build.VERSION.SDK_INT >= 34) tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, tipo);
         else startForeground(1, n);
     }
@@ -413,8 +424,8 @@ public class BolhaService extends Service {
                 if (!emb.isEmpty()) linha.addView(texto("Embarque: " + emb, 13, cinza2, false));
                 if (!dest.isEmpty()) linha.addView(texto("Destino: " + dest, 13, cinza2, false));
                 android.widget.LinearLayout bm = new android.widget.LinearLayout(this);
-                if (!emb.isEmpty()) bm.addView(botaoMapa("Embarque", emb), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
-                if (!dest.isEmpty()) bm.addView(botaoMapa("Destino", dest), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
+                if (!emb.isEmpty()) bm.addView(botaoMapa("Embarque no Waze", emb), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
+                if (!dest.isEmpty()) bm.addView(botaoMapa("Destino no Waze", dest), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
                 linha.addView(bm);
                 TextView mk = texto(ac ? "Desmarcar: não aceitei" : "Marcar como aceita", 14, ac ? Color.parseColor("#ff8a80") : Color.parseColor("#6dffa0"), true);
                 mk.setGravity(Gravity.CENTER); mk.setPadding(0, (int) (10 * d), 0, (int) (4 * d));
@@ -506,7 +517,7 @@ public class BolhaService extends Service {
         assinaturaTela = a; return mudou;
     }
     private void vigiaOferta() {
-        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || !leituraSozinha()) return;
+        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || !leituraSozinha() || LeitorService.ativo) return;
         Image img = null;
         try { acompanhaGiro(); img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
         if (img == null) return;
@@ -527,27 +538,29 @@ public class BolhaService extends Service {
         if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
         final Bitmap alvo = peq;
         leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
-            .addOnSuccessListener(t -> {
-                olhando = false;
-                Oferta o = Oferta.le(t.getText(), appCor, fk, fh, fm);
-                if (o == null) {
-                    alvo.recycle();
-                    if (cartao != null && ++semOferta >= 2) escondeCartao();
-                    // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
-                    if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(t.getText())) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); }
-                    return;
-                }
-                semOferta = 0;
-                if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) { alvo.recycle(); return; }
-                ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
-                if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
-                guardaFotoDaOferta(alvo, o.t); alvo.recycle();
-                Oferta.guarda(this, o); mostraCartao(o);
-                if (menu != null) { fechaMenu(); abreMenu(); }   // com o painel aberto, a corrida nova já entra na lista
-            })
+            .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
     private long ultimaOfertaT = 0; private boolean ultimaAceita = false;
+    /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
+    private void trataTexto(String texto, String topo, String app, Bitmap foto) {
+        if (ini <= 0 || pausaIni > 0) return;
+        Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
+        if (o == null) {
+            if (cartao != null && ++semOferta >= 2) escondeCartao();
+            // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
+            if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(texto)) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); }
+            if (topo != null && menu == null) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
+            return;
+        }
+        semOferta = 0;
+        if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
+        ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
+        if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
+        if (foto != null) guardaFotoDaOferta(foto, o.t);
+        Oferta.guarda(this, o); mostraCartao(o);
+        if (menu != null) { fechaMenu(); abreMenu(); }   // com o painel aberto, a corrida nova já entra na lista
+    }
     private static final String[] ACEITA = {"a caminho", "buscar passageiro", "buscando passageiro", "indo buscar", "iniciar viagem", "iniciar corrida", "aguardando passageiro", "você chegou", "voce chegou", "chegou ao local", "cheguei", "deslize para iniciar", "rumo ao embarque", "embarque em"};
     private boolean pareceAceita(String texto) { String b = semAcento(texto); for (String k : ACEITA) if (b.contains(semAcento(k))) return true; return false; }
     /** A foto da oferta (pequena), para ver depois no painel. Guarda só as 60 mais novas. */
@@ -639,8 +652,8 @@ public class BolhaService extends Service {
         }
         android.widget.LinearLayout bts = new android.widget.LinearLayout(this);
         bts.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        if (!fino && !o.embarque.isEmpty()) bts.addView(botaoMapa("Ver embarque", o.embarque), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
-        if (!fino && !o.destino.isEmpty()) bts.addView(botaoMapa("Ver destino", o.destino), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
+        if (!fino && !o.embarque.isEmpty()) bts.addView(botaoMapa("Embarque no Waze", o.embarque), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
+        if (!fino && !o.destino.isEmpty()) bts.addView(botaoMapa("Destino no Waze", o.destino), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
         if (fino) bts.addView(new View(this), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
         TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
         x.setOnClickListener(v -> escondeCartao());
@@ -661,7 +674,12 @@ public class BolhaService extends Service {
         TextView b = new TextView(this);
         b.setText(rotulo); b.setTextColor(Color.parseColor("#7dc4ff")); b.setTextSize(15); b.setGravity(Gravity.CENTER); b.setTypeface(null, android.graphics.Typeface.BOLD);
         b.setOnClickListener(v -> {
-            Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(endereco))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // Waze com rua, número e cidade (sem bairro); sem Waze, o mapa do celular
+            String alvo = Oferta.paraWaze(endereco);
+            Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=" + Uri.encode(alvo) + "&navigate=yes")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            w.setPackage("com.waze");
+            try { startActivity(w); return; } catch (Exception semWaze) { }
+            Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(alvo))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { startActivity(m); } catch (Exception ignorado) { }
         });
         return b;
@@ -683,7 +701,7 @@ public class BolhaService extends Service {
         return "&ganhos=" + Uri.encode(b.toString());
     }
     private void olhaGanhos() {
-        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || aviso != null) return;
+        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || aviso != null || LeitorService.ativo) return;
         Image img = null;
         try { acompanhaGiro(); img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
         if (img == null) return;
@@ -713,11 +731,12 @@ public class BolhaService extends Service {
         }
         return total > 0 && amarelo * 100 / total >= 8 ? "99" : "Uber";
     }
-    private void achaGanho(com.google.mlkit.vision.text.Text t, String appCor) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("R\\$\\s?(\\d{1,3}(?:\\.\\d{3})*,\\d{2})").matcher(t.getText());
+    private void achaGanho(com.google.mlkit.vision.text.Text t, String appCor) { achaGanhoTexto(t.getText(), appCor); }
+    private void achaGanhoTexto(String texto, String appCor) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![+\\d])R\\$\\s?(\\d{1,3}(?:\\.\\d{3})*,\\d{2})").matcher(texto);
         if (!m.find()) return;
         double v; try { v = Double.parseDouble(m.group(1).replace(".", "").replace(",", ".")); } catch (Exception e) { return; }
-        String app = t.getText().toLowerCase(java.util.Locale.ROOT).contains("indrive") ? "inDrive" : appCor;
+        String app = texto.toLowerCase(java.util.Locale.ROOT).contains("indrive") ? "inDrive" : appCor;
         double ja = salvos.containsKey(app) ? salvos.get(app) : 0, oferecido = oferecidos.containsKey(app) ? oferecidos.get(app) : 0;
         if (v <= 0 || v > 20000 || v <= ja + 0.5 || Math.abs(v - oferecido) < 0.01) return;
         oferecidos.put(app, v);
@@ -760,7 +779,10 @@ public class BolhaService extends Service {
     private void escondeAviso() { if (aviso != null) { try { wm().removeView(aviso); } catch (Exception ignorado) { } aviso = null; } }
 
     private void tiraPrint() {
-        if (leitor == null) return;
+        if (leitor == null) {
+            if (LeitorService.ativo) Toast.makeText(this, "A leitura é automática: quando a oferta aparecer, o cartão mostra a conta", Toast.LENGTH_LONG).show();
+            return;
+        }
         fechaMenu();
         acompanhaGiro();
         bolha.setVisibility(View.INVISIBLE);
@@ -832,6 +854,7 @@ public class BolhaService extends Service {
 
     @Override
     public void onDestroy() {
+        if (eu == this) eu = null;
         h.removeCallbacksAndMessages(null);
         ligado = false;
         fechaMenu(); escondeAviso(); escondeCartao(); desligaGps();

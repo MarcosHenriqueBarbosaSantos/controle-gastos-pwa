@@ -17,34 +17,54 @@ final class Oferta {
     long t = System.currentTimeMillis();
 
     private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?![\\d,])");
-    private static final Pattern PAR = Pattern.compile("(\\d{1,3})\\s*(?:min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b", Pattern.CASE_INSENSITIVE);
+    /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
+    static final Pattern PAR = Pattern.compile("(?:(\\d{1,2})\\s*h(?:oras?)?\\b(?:\\s*e)?\\s*(?:(\\d{1,3})\\s*min(?:utos?)?)?|(\\d{1,3})\\s*min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b\\)?", Pattern.CASE_INSENSITIVE);
+    /** Onde o endereço acaba: botões, a nota do passageiro, paradas e avisos do cartão (igual a FIM_DO_ENDERECO de js/oferta.js). */
+    private static final Pattern FIM = Pattern.compile("^(selecionar|aceitar|recusar|confirmar|ver |tenho interesse|iniciar naveg|verificado|reserva\\b|viagem longa|caso voc|\\d+\\s*parada|[★*]|\\d,\\d{2}\\s*[·(]|\\d+\\s*minutos do destino|confirma[çc][ãa]o)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
-    /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. */
+    /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. Mesma regra de leituraDaOferta (js/oferta.js). */
     static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
-        String[] linhas = texto.split("\n");
+        List<String> ls = new ArrayList<>();
+        for (String l : texto.split("\n")) { String x = l.replaceAll("\\s+", " ").trim(); if (!x.isEmpty()) ls.add(x); }
+        String[] linhas = ls.toArray(new String[0]);
         Oferta o = new Oferta();
         List<double[]> pares = new ArrayList<>();   // {min, km, linha}
-        for (int i = 0; i < linhas.length; i++) { Matcher m = PAR.matcher(linhas[i]); while (m.find()) { double dist = Double.parseDouble(m.group(2).replace(".", "").replace(",", ".")); if (m.group(3).equalsIgnoreCase("m")) dist = Math.round(dist / 100) / 10.0; else dist = Double.parseDouble(m.group(2).replace(",", ".")); pares.add(new double[]{Double.parseDouble(m.group(1)), dist, i}); } }
-        // o preço é o "R$" mais perto ANTES do primeiro par: no mapa, em cima, há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica
-        int ate = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(0)[2];
+        List<String> restos = new ArrayList<>();
+        for (int i = 0; i < linhas.length; i++) {
+            Matcher m = PAR.matcher(linhas[i]);
+            while (m.find()) {
+                double h = m.group(1) != null ? Double.parseDouble(m.group(1)) : 0;
+                double mi = m.group(2) != null ? Double.parseDouble(m.group(2)) : m.group(3) != null ? Double.parseDouble(m.group(3)) : 0;
+                double dist = m.group(5).equalsIgnoreCase("m") ? Math.round(num(m.group(4)) / 100) / 10.0 : Double.parseDouble(m.group(4).replace(",", "."));
+                pares.add(new double[]{h * 60 + mi, dist, i}); restos.add(linhas[i].substring(m.end()).trim());
+            }
+        }
+        // Uber: primeiro vem o total "31 min · 8,7 km"; se o primeiro par é a soma dos dois seguintes, ele sai (também um leitor de outro app por cima)
+        if (pares.size() >= 3 && Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 && Math.abs(pares.get(0)[1] - (pares.get(1)[1] + pares.get(2)[1])) <= 0.3) { pares.remove(0); restos.remove(0); }
+        // o preço: o "R$" mais perto ANTES da busca (no mapa há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica); se não houver, até a viagem
+        int ate = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(0)[2], fim = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(pares.size() - 1)[2];
+        List<Integer> ordem = new ArrayList<>();
+        for (int i = ate; i >= 0; i--) ordem.add(i);
+        for (int i = ate + 1; i <= fim; i++) ordem.add(i);
         fora:
-        for (int i = ate; i >= 0; i--) {
+        for (int i : ordem) {
             Matcher m = VALOR.matcher(linhas[i]);
             while (m.find()) {
-                String depois = linhas[i].substring(m.end(), Math.min(linhas[i].length(), m.end() + 14)).toLowerCase(Locale.ROOT).replace(" ", "");
+                String seguinte = linhas[i].substring(m.end());
+                String depois = seguinte.substring(0, Math.min(seguinte.length(), 14)).toLowerCase(Locale.ROOT);
                 String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");
-                if (!m.group(1).isEmpty() || !(val > 0) || depois.startsWith("/km") || depois.startsWith("/h") || depois.contains("porkm") || depois.contains("porhora") || depois.contains("kmaprox") || depois.startsWith("inclu")) continue;
+                boolean palavra = seguinte.matches("(?is)^\\s*\\p{L}{2,}.*");
+                if (!m.group(1).isEmpty() || !(val > 0) || depois.replace(" ", "").startsWith("/km") || depois.replace(" ", "").startsWith("/h") || depois.contains(" por ") || depois.startsWith("por ") || depois.contains("km aprox") || depois.contains("inclu") || palavra) continue;
                 o.valor = val; break fora;
             }
         }
-        if (!(o.valor > 0) || pares.isEmpty() || o.valor > 3000) return null;
-        // Uber (2026): primeiro vem o total "31 min · 8,7 km" e depois a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
-        if (pares.size() >= 3 && Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 && Math.abs(pares.get(0)[1] - (pares.get(1)[1] + pares.get(2)[1])) <= 0.3) pares.remove(0);
-        double[] busca = pares.size() >= 2 ? pares.get(0) : new double[]{0, 0, -1}, viagem = pares.size() >= 2 ? pares.get(1) : pares.get(0);
+        if (!(o.valor > 0) || pares.isEmpty() || o.valor > 5000) return null;
+        boolean dois = pares.size() >= 2;
+        double[] busca = dois ? pares.get(0) : new double[]{0, 0, -1}, viagem = dois ? pares.get(1) : pares.get(0);
         o.buscaMin = busca[0]; o.buscaKm = busca[1]; o.viagemMin = viagem[0]; o.viagemKm = viagem[1];
         o.km = Math.round((o.buscaKm + o.viagemKm) * 10) / 10.0; o.min = o.buscaMin + o.viagemMin;
         if (!(o.km > 0)) return null;
-        o.embarque = endereco(linhas, (int) busca[2]); o.destino = endereco(linhas, (int) viagem[2]);
+        o.embarque = dois ? endereco(linhas, (int) busca[2], restos.get(0)) : ""; o.destino = endereco(linhas, (int) viagem[2], restos.get(dois ? 1 : 0));
         String low = texto.toLowerCase(Locale.ROOT);
         o.app = low.contains("indrive") ? "inDrive" : low.contains("uber") ? "Uber" : appCor;
         o.porKm = r2(o.valor / o.km);
@@ -56,16 +76,35 @@ final class Oferta {
         return o;
     }
 
+    private static final Pattern RUA = Pattern.compile("(?:^|,\\s*|\\s)((?:R\\.|Rua|Av\\.?|Avenida|Al\\.|Alameda|Estr\\.|Estrada|Rod\\.|Rodovia|P[çc]a\\.?|Pra[çc]a|Travessa|Tv\\.|Largo|Viela|Via|Pq\\.)\\s[^,]+?)\\s*(?:,\\s*(\\d{1,5}[A-Za-z]?)\\b)?(?=,|$)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Endereço para o Waze: só a rua, o número e a cidade ("Rua das Violetas, 158, Hortolândia"), sem bairro. Igual a enderecoParaWaze (js/oferta.js). */
+    static String paraWaze(String end) {
+        if (end == null) return "";
+        String t = end.replaceAll("\\s+", " ").replaceAll("\\s*,\\s*(,\\s*)+", ", ").trim();
+        Matcher m = RUA.matcher(t);
+        if (!m.find()) return t;
+        String rua = m.group(1).trim(), num = m.group(2);
+        if (num == null) { Matcher n = Pattern.compile("^\\s*,?\\s*(\\d{1,5})\\b").matcher(t.substring(m.end())); if (n.find()) num = n.group(1); }
+        String[] partes = t.split(",");
+        String cidade = partes[partes.length - 1].replaceAll("\\d.*", "").replaceAll("^\\s*-\\s*", "").trim();
+        StringBuilder b = new StringBuilder(rua);
+        if (num != null) b.append(", ").append(num);
+        if (cidade.length() >= 3 && !rua.toLowerCase(Locale.ROOT).contains(cidade.toLowerCase(Locale.ROOT))) b.append(", ").append(cidade);
+        return b.toString();
+    }
+
     /** "assinatura" para não mostrar a mesma oferta duas vezes. */
     String assinatura() { return valor + "|" + km + "|" + min; }
 
-    private static String endereco(String[] linhas, int depoisDe) {
+    /** As linhas depois do par (até 3), parando em botão, nota, parada ou aviso. O resto da linha do par conta primeiro (99 Negocia). */
+    private static String endereco(String[] linhas, int depoisDe, String resto) {
         if (depoisDe < 0) return "";
         StringBuilder b = new StringBuilder(); int n = 0;
-        for (int i = depoisDe + 1; i < linhas.length && n < 2; i++) {
-            String l = linhas[i].trim(), low = l.toLowerCase(Locale.ROOT);
-            if (low.startsWith("selecionar") || low.startsWith("aceitar") || low.startsWith("recusar") || l.contains("R$") || PAR.matcher(l).find()) break;
-            if (l.length() >= 4) { if (b.length() > 0) b.append(", "); b.append(l); n++; }
+        if (resto != null && resto.length() >= 3 && !FIM.matcher(resto).find()) { b.append(resto); n++; }
+        for (int i = depoisDe + 1; i < linhas.length && n < 3; i++) {
+            String l = linhas[i].trim();
+            if (FIM.matcher(l).find() || l.contains("R$") || PAR.matcher(l).find()) break;
+            if (l.length() >= 3) { if (b.length() > 0) b.append(", "); b.append(l); n++; }
         }
         return b.toString();
     }
