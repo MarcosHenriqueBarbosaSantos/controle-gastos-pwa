@@ -10375,7 +10375,7 @@ function htmlPreviaCartao(cv, nota = null) {
   const linhaFina = cv.modelo === "fino" ? `${cv.info.includes("km") ? ` · ${n.km[0]}/km` : ""}${cv.info.includes("hora") ? ` · ${n.hora[0]}/h` : ""}` : "";
   return `<div class="pc-palco" aria-label="Prévia do cartão"><div class="pc ${cv.modelo} ${g}" style="--esc:${cv.tam / 100};--alfa:${cv.alfa / 100}">
     <p class="pc-topo">${nome}&nbsp;&nbsp; R$ 18,00 · 8,6 km · 18 min${linhaFina}</p>
-    ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}<p class="pc-end emb"><small>EMBARQUE · 4 min · 1,2 km</small><b>Rua Augusta, 1200, São Paulo</b></p><p class="pc-end dest"><small>DESTINO · 14 min · 7,4 km</small><b>Av. Paulista, 900, São Paulo</b></p><div class="pc-bts"><span>Toque no endereço para abrir no Waze</span><span>✕</span></div>`}</div></div>`;
+    ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}<div class="pc-bts"><span>Embarque e destino ficam na aba do lado</span><span>✕</span></div>`}</div></div>`;
 }
 /** Aparência do cartão: o modelo (arrastando para o lado ou nas setas), as informações, o tamanho e a transparência, com a prévia mudando na hora. */
 function cartaoTela() {

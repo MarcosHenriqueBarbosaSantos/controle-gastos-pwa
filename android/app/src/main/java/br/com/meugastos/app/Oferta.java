@@ -93,6 +93,38 @@ final class Oferta {
         return b.toString();
     }
 
+    /** Lugares conhecidos pelo nome da rua ou do bairro: "Perto da Rodoviária Tietê". Vazio se nenhum. */
+    private static final String[][] LUGARES = {
+        {"tiet|cruzeiro do sul|carandiru", "Perto da Rodoviária Tietê"},
+        {"jabaquara", "Perto da Rodoviária Jabaquara"},
+        {"barra funda|auro soares|memorial da america", "Perto do Terminal Barra Funda"},
+        {"palestra it|francisco matarazzo|agua branca|allianz", "Perto do Allianz Parque (shows e jogos)"},
+        {"congonhas|washington lu", "Perto do Aeroporto de Congonhas"},
+        {"cumbica|helio smidt|aeroporto internacional|gru airport", "Aeroporto de Guarulhos"},
+        {"viracopos", "Aeroporto de Viracopos"},
+        {"morumbi|giovanni gronchi", "Perto do estádio do Morumbis (shows e jogos)"},
+        {"itaquera|miguel ignacio curi|neo quimica", "Perto da Neo Química Arena (shows e jogos)"},
+        {"anhembi|olavo fontoura", "Perto do Anhembi (eventos)"},
+        {"expo center norte|otto baumgart|center norte", "Perto do Expo Center Norte (eventos)"},
+        {"sao paulo expo|imigrantes", "Perto do São Paulo Expo (eventos)"},
+        {"interlagos|senna", "Perto do Autódromo de Interlagos"},
+        {"pacaembu|charles miller", "Perto do Pacaembu"},
+        {"ibirapuera|pedro alvares cabral", "Perto do Parque Ibirapuera"},
+        {"paulista", "Avenida Paulista"},
+        {"rodoviari", "Rodoviária"},
+        {"aeroporto", "Aeroporto"},
+        {"hospital", "Hospital"},
+        {"shopping", "Shopping"},
+        {"terminal", "Terminal de ônibus"},
+        {"estacao|metro ", "Estação de metrô ou trem"},
+    };
+    static String perto(String end) {
+        if (end == null || end.isEmpty()) return "";
+        String t = java.text.Normalizer.normalize(end, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        for (String[] l : LUGARES) for (String k : l[0].split("\\|")) if (t.contains(k)) return l[1];
+        return "";
+    }
+
     /** "assinatura" para não mostrar a mesma oferta duas vezes. */
     String assinatura() { return valor + "|" + km + "|" + min; }
 
@@ -114,8 +146,8 @@ final class Oferta {
 
     /** Para o histórico do app: uma linha curta, sem dados pessoais (só a corrida). */
     String json() {
-        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\",\"lat\":%.4f,\"lng\":%.4f}",
-                t, valor, km, min, app, geral, limpa(embarque), limpa(destino), lat, lng);
+        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\",\"lat\":%.4f,\"lng\":%.4f,\"bm\":%.0f,\"bk\":%.1f,\"vm\":%.0f,\"vk\":%.1f}",
+                t, valor, km, min, app, geral, limpa(embarque), limpa(destino), lat, lng, buscaMin, buscaKm, viagemMin, viagemKm);
     }
 
     /** Histórico: as últimas 60 ofertas vistas (valores, app, endereços e onde tocou), entregues ao app quando ele abre. */

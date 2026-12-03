@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "309", itens: ["O cartão da oferta mostra só a estimativa: se a corrida é boa e quanto paga por km, hora e minuto.", "A aba do lado mostra a última oferta com a rua e o número do embarque e do destino, e avisa quando é perto de lugar conhecido (Rodoviária Tietê, aeroportos, estádios, Anhembi e outros). Tocou no endereço, o Waze abre."] },
   { versao: "308", itens: ["Android: a oferta aparece no cartão logo que surge na tela (leitura em menos de meio segundo), e o cartão não pisca durante a animação do Uber e do 99."] },
   { versao: "307", itens: ["O cartão da oferta mostra a rua e o número do embarque e do destino, com os minutos e km de cada um. Tocou no endereço, o Waze abre já navegando."] },
   { versao: "306", itens: ["Android: a leitura das corridas agora pode ser automática, sem transmitir a tela: você liga uma vez em Acessibilidade e o app lê as ofertas do Uber, do 99 e do inDrive sozinho, como o GigU.", "Conta da oferta testada com 12 ofertas reais: total da Uber, corrida de horas, por embarque e tarifa base do 99, 99 Negocia, envios e paradas.", "Embarque no Waze e Destino no Waze: abrem o Waze já com rua, número e cidade, sem o bairro."] },
