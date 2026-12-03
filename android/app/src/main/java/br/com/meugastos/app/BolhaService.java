@@ -589,6 +589,10 @@ public class BolhaService extends Service {
                 boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
                 Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura desligada", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
+            bts.add(acao("Cartão menor", () -> { float t2 = Math.max(0.6f, prefs().getFloat("cartaoTam", 1f) - 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
+            bts.add(acao("Cartão maior", () -> { float t2 = Math.min(1.8f, prefs().getFloat("cartaoTam", 1f) + 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
+            bts.add(acao("Ver o cartão", () -> { fechaMenu(); Oferta ex = Oferta.le("UberX\nR$ 22,40\n4 min (1,2 km)\nRua A, 10\n18 min (8,2 km)\nRua B, 20\nAceitar", "Uber", fk, fh, fm); if (ex != null) { appDaVez = "Uber"; mostraCartao(ex); } }));
+            bts.add(acao("Cartão no lugar inicial", () -> { prefs().edit().remove("cartaoX").remove("cartaoY").apply(); Toast.makeText(this, "O cartão volta a aparecer no alto, no meio", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao(Coleta.ligada(this) ? "Ajudar a leitura: ligado" : "Ajudar a leitura: desligado", () -> {
                 boolean novo = !Coleta.ligada(this); prefs().edit().putBoolean("ajudaLeitura", novo).apply();
                 Toast.makeText(this, novo ? "Obrigado! As ofertas lidas vão para o suporte estudar e melhorar a leitura" : "Pronto, as ofertas não são mais enviadas", Toast.LENGTH_LONG).show(); reabrePainel();
@@ -793,19 +797,13 @@ public class BolhaService extends Service {
     /** O cartão no topo da tela, do jeito que o motorista escolheu: moldura, pintado ou fino; com os números que ele marcou. Toques fora dele vão para o app de corrida. */
     private void mostraCartao(Oferta o) {
         String daVez = appDaVez == null || appDaVez.isEmpty() ? o.app : appDaVez;
-        // tocaram os dois apps juntos: o cartão do outro app desce para baixo e fica; o novo entra no alto
-        if (cartao != null && daVez != null && !daVez.equals(cartaoApp)) {
-            escondeCartao2();
-            cartao2 = cartao; cartao2App = cartaoApp; cartao = null; h.removeCallbacks(someCartao);
-            try { WindowManager.LayoutParams lp2 = (WindowManager.LayoutParams) cartao2.getLayoutParams(); lp2.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; lp2.y = (int) (90 * getResources().getDisplayMetrics().density); wm().updateViewLayout(cartao2, lp2); } catch (Exception ignorado) { }
-            h.postDelayed(someCartao2, 15000);
-        } else if (cartao2 != null && daVez != null && daVez.equals(cartao2App)) escondeCartao2();
+        // um cartão só, sempre no mesmo lugar: a oferta nova (de qualquer app) troca a anterior
         escondeCartao();
         cartaoApp = daVez == null ? "" : daVez;
         float d = getResources().getDisplayMetrics().density;
         String[] ap = aparencia(); String modelo = ap[0], info = ap[1];
         float esc = 1f; int alfa = 245;
-        try { esc = Math.max(0.7f, Math.min(1.4f, Integer.parseInt(ap[2]) / 100f)); alfa = Math.max(120, Math.min(255, Integer.parseInt(ap[3]) * 255 / 100)); } catch (Exception ignorado) { }
+        try { esc = Math.max(0.6f, Math.min(1.8f, Integer.parseInt(ap[2]) / 100f * prefs().getFloat("cartaoTam", 1f))); alfa = Math.max(120, Math.min(255, Integer.parseInt(ap[3]) * 255 / 100)); } catch (Exception ignorado) { }
         int cor = corDe(o.geral);
         boolean pintado = "pintado".equals(modelo), fino = "fino".equals(modelo);
         android.widget.LinearLayout c = new android.widget.LinearLayout(this);
@@ -822,52 +820,60 @@ public class BolhaService extends Service {
             android.widget.LinearLayout.LayoutParams pe = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pe.bottomMargin = (int) (6 * d);
             c.addView(ev, pe);
         }
-        TextView topo = new TextView(this);
-        String nome = "otima".equals(o.geral) ? "Ótima" : "ruim".equals(o.geral) ? "Ruim" : "Mediana";
-        String rotuloApp = cartaoApp.isEmpty() ? "" : nomeDoApp(cartaoApp.toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT) + " · ";
-        StringBuilder linha = new StringBuilder(rotuloApp + nome + "   " + reais(o.valor) + " · " + String.format(java.util.Locale.ROOT, "%.1f", o.km).replace(".", ",") + " km · " + (int) o.min + " min");
-        if (fino) {   // fino: tudo numa linha só
-            if (info.contains(",km,")) linha.append(" · ").append(reais(o.porKm)).append("/km");
-            if (info.contains(",hora,") && o.min > 0) linha.append(" · ").append(reais(o.porHora)).append("/h");
-        }
-        topo.setText(linha); topo.setTextColor(Color.WHITE); topo.setTextSize((fino ? 15 : 16) * esc); topo.setTypeface(null, android.graphics.Typeface.BOLD);
-        if (!pintado) topo.setBackgroundColor(cor);
-        topo.setPadding((int) (10 * d * esc), (int) (6 * d * esc), (int) (10 * d * esc), (int) (6 * d * esc));
-        c.addView(topo);
-        if (!fino) {
-            android.widget.LinearLayout nums = new android.widget.LinearLayout(this);
-            nums.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            java.util.List<String[]> itens = new java.util.ArrayList<>();
-            if (info.contains(",km,")) itens.add(new String[]{reais(o.porKm), "/km", o.cKm});
-            if (info.contains(",hora,")) itens.add(new String[]{reais(o.porHora), "/hora", o.cHora});
-            if (info.contains(",min,")) itens.add(new String[]{reais(o.porMin), "/min", o.cMin});
-            if (info.contains(",lucro,")) {
-                double ck = 0; try { ck = Double.parseDouble(prefs().getString("ck", "0")); } catch (Exception ignorado) { }
-                if (ck > 0 && o.km > 0) itens.add(new String[]{reais(o.valor - ck * o.km), "lucro", null});
-            }
-            for (String[] it : itens) {
-                TextView n = new TextView(this);
-                n.setText(it[0] + "\n" + it[1]); n.setGravity(Gravity.CENTER); n.setTextSize(17 * esc); n.setTypeface(null, android.graphics.Typeface.BOLD);
-                n.setTextColor(pintado || it[2] == null ? Color.WHITE : "mediana".equals(it[2]) ? Color.parseColor("#ffd166") : "otima".equals(it[2]) ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a80"));
-                android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                p.topMargin = (int) (8 * d * esc); nums.addView(n, p);
-            }
-            if (!itens.isEmpty()) c.addView(nums);
-        }
-        // o cartão é só a estimativa; embarque e destino (com o Waze) ficam na gaveta lateral
-        android.widget.LinearLayout bts = new android.widget.LinearLayout(this);
-        bts.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        bts.addView(new View(this), new android.widget.LinearLayout.LayoutParams(0, 1, 1f));
+        // Simples de bater o olho: o app e o veredito no alto; o valor grande; o que paga por km (o principal); embaixo, hora, km e minutos.
+        String nome = "otima".equals(o.geral) ? "BOA" : "ruim".equals(o.geral) ? "RUIM" : "MÉDIA";
+        String rotuloApp = cartaoApp.isEmpty() ? "" : nomeDoApp(cartaoApp.toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT);
+        int corKm = pintado ? Color.WHITE : "mediana".equals(o.cKm) ? Color.parseColor("#ffd166") : "otima".equals(o.cKm) ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a80");
+        android.widget.LinearLayout l1 = new android.widget.LinearLayout(this); l1.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tApp = new TextView(this); tApp.setText(rotuloApp); tApp.setTextColor(Color.WHITE); tApp.setTextSize(13 * esc); tApp.setTypeface(null, android.graphics.Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable gApp = new android.graphics.drawable.GradientDrawable(); gApp.setColor(Color.parseColor("#33ffffff")); gApp.setCornerRadius(6 * d); tApp.setBackground(gApp);
+        tApp.setPadding((int) (6 * d), (int) (2 * d), (int) (6 * d), (int) (2 * d));
+        if (!rotuloApp.isEmpty()) l1.addView(tApp);
+        TextView tVer = new TextView(this); tVer.setText("  " + nome); tVer.setTextColor(pintado ? Color.WHITE : cor); tVer.setTextSize(15 * esc); tVer.setTypeface(null, android.graphics.Typeface.BOLD);
+        l1.addView(tVer, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
         x.setOnClickListener(v -> escondeCartao());
-        bts.addView(x, new android.widget.LinearLayout.LayoutParams((int) (48 * d), (int) ((fino ? 32 : 36) * d)));
-        android.widget.LinearLayout.LayoutParams pb = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        pb.topMargin = (int) ((fino ? 2 : 8) * d); c.addView(bts, pb);
+        l1.addView(x, new android.widget.LinearLayout.LayoutParams((int) (40 * d), (int) (32 * d)));
+        c.addView(l1);
+        android.widget.LinearLayout l2 = new android.widget.LinearLayout(this); l2.setGravity(Gravity.BOTTOM);
+        TextView tVal = new TextView(this); tVal.setText(reais(o.valor)); tVal.setTextColor(Color.WHITE); tVal.setTextSize((fino ? 20 : 26) * esc); tVal.setTypeface(null, android.graphics.Typeface.BOLD);
+        l2.addView(tVal, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tKm = new TextView(this); tKm.setText(reais(o.porKm) + " /km"); tKm.setTextColor(corKm); tKm.setTextSize((fino ? 17 : 21) * esc); tKm.setTypeface(null, android.graphics.Typeface.BOLD);
+        l2.addView(tKm);
+        c.addView(l2);
+        if (!fino) {
+            StringBuilder l3 = new StringBuilder();
+            if (o.min > 0) l3.append(reais(o.porHora)).append(" /hora · ");
+            l3.append(String.format(java.util.Locale.ROOT, "%.1f", o.km).replace(".", ",")).append(" km · ").append((int) o.min).append(" min");
+            if (info.contains(",lucro,")) { double ck = 0; try { ck = Double.parseDouble(prefs().getString("ck", "0")); } catch (Exception ignorado) { } if (ck > 0 && o.km > 0) l3.append(" · sobra ").append(reais(o.valor - ck * o.km)); }
+            TextView t3 = new TextView(this); t3.setText(l3); t3.setTextColor(Color.parseColor("#c9d6ea")); t3.setTextSize(14 * esc);
+            c.addView(t3);
+        }
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         int largura = Math.min(medidas().widthPixels - (int) (24 * d), (int) (440 * d * Math.max(1f, esc)));
         WindowManager.LayoutParams cp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.WRAP_CONTENT, tipo,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
-        cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; cp.y = (int) (36 * d);
+        // sempre no mesmo lugar: onde a pessoa deixou arrastando (ou no alto, no meio)
+        cp.gravity = Gravity.TOP | Gravity.LEFT;
+        cp.x = prefs().getInt("cartaoX", (medidas().widthPixels - largura) / 2); cp.y = prefs().getInt("cartaoY", (int) (36 * d));
+        cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); cp.y = Math.max(0, Math.min(cp.y, medidas().heightPixels - (int) (80 * d)));
+        // arrastar o cartão muda o lugar dele, e o lugar fica guardado para os próximos
+        final float[] ini2 = new float[4]; final boolean[] mexeu = {false};
+        c.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: ini2[0] = ev.getRawX(); ini2[1] = ev.getRawY(); ini2[2] = cp.x; ini2[3] = cp.y; mexeu[0] = false; h.removeCallbacks(someCartao); return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    float dx = ev.getRawX() - ini2[0], dy = ev.getRawY() - ini2[1];
+                    if (Math.abs(dx) + Math.abs(dy) > 12 * d) mexeu[0] = true;
+                    if (mexeu[0]) { cp.x = (int) (ini2[2] + dx); cp.y = (int) Math.max(0, ini2[3] + dy); try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } }
+                    return true;
+                case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL:
+                    if (mexeu[0]) { prefs().edit().putInt("cartaoX", cp.x).putInt("cartaoY", cp.y).apply(); Toast.makeText(this, "Pronto: o cartão vai aparecer sempre aqui", Toast.LENGTH_SHORT).show(); }
+                    h.postDelayed(someCartao, 15000);
+                    return true;
+            }
+            return false;
+        });
         cartao = c;
         try { wm().addView(c, cp); } catch (Exception e) { cartao = null; return; }
         h.removeCallbacks(someCartao); h.postDelayed(someCartao, 15000);
