@@ -24,7 +24,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, faixasDasMedidas, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
+import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -328,6 +328,7 @@ async function boot() {
   // Chegou por um atalho do ícone (segurar o ícone do app) ou por "Compartilhar" de outro aplicativo: o app abre e já vai direto ao ponto.
   const chegada = new URLSearchParams(location.search);
   if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
+  if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
   if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0 }; }   // o que a bolinha leu na tela dos apps
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
@@ -815,6 +816,7 @@ function render() {
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
+  if (Array.isArray(S.ofertasBolha)) { const ja = new Set((S.prefs.ofertas || []).map((o) => o.t)); const novas = S.ofertasBolha.filter((o) => o && Number(o.t) > 0 && Number(o.valor) > 0 && !ja.has(Number(o.t))).map((o) => ({ t: Number(o.t), valor: Number(o.valor), km: Number(o.km) || 0, min: Number(o.min) || 0, acao: "vista", v: { otima: "boa", mediana: "limite", ruim: "nao" }[o.g] || "", app: String(o.app || ""), embarque: String(o.emb || "").slice(0, 160), destino: String(o.dest || "").slice(0, 160) })); if (novas.length) { S.prefs.ofertas = [...(S.prefs.ofertas || []), ...novas].sort((x, y) => x.t - y.t).slice(-MAX_OFERTAS); salvaPrefs(); } S.ofertasBolha = null; }
   if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
@@ -1266,7 +1268,7 @@ function renderKpis(c) {
     <button type="button" data-acao="ler">${ico("camera")}<span>Escanear</span></button>
     ${Reconhecedor ? `<button type="button" data-acao="voz">${ico("mic")}<span>Falar</span></button>` : ""}</nav>` : ""}
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = isoLocal(t.ini), qd = d === hoje() ? "de hoje" : d === isoLocal(Date.now() - 864e5) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
-  ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
+  ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. A troca de óleo e as peças contam por ele. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
   ${atualM && (dMot || !semEnt) ? htmlAgora(c, dMot) : ""}
   ${atualM && dMot && motDados().turnos.some((t) => t.fim && isoLocal(t.ini) >= isoLocal(Date.now() - 6 * 864e5)) ? `<button type="button" class="semana-share" id="semanaShare">${ico("imagem")}<span><b>Compartilhar minha semana</b><span>Uma imagem com ganho, horas e lucro para mandar no grupo</span></span></button>` : ""}
   ${atualM ? htmlDiarios() : ""}
@@ -1421,6 +1423,7 @@ function ligaMotoristaIni() {
   $("resumo").querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => { motoristaTela(); motEntra(b.dataset.motSub); }));
   if ($("semanaShare")) $("semanaShare").onclick = () => { const r = resumoTurnos(motDados().turnos, isoLocal(Date.now() - 6 * 864e5), hoje(), S.prefs.veiculo || {}); compartilharResultadoMot("Últimos 7 dias", r); };
   $("resumo").querySelectorAll("[data-oleo]").forEach((b) => (b.onclick = () => pecaTela(b.dataset.oleo || "oleo")));
+  $("resumo").querySelectorAll("[data-odo-velho]").forEach((b) => (b.onclick = () => anotaOdoAgora()));
   $("resumo").querySelectorAll("[data-ganho-falta]").forEach((b) => (b.onclick = () => { motoristaTela(); motEntra("edit-" + b.dataset.ganhoFalta); }));
   $("resumo").querySelectorAll("[data-mot-cat]").forEach((b) => (b.onclick = () => escolheCategoria(b.dataset.motCat)));
   $("resumo").querySelectorAll("[data-mot-cat-mais]").forEach((s) => (s.onchange = () => s.value && escolheCategoria(s.value)));
@@ -6416,7 +6419,7 @@ function paneAbaMot(host, aba) {
     const anotados = sd.itens.filter((x) => x.nivel !== "sem").sort((a, b) => a.resta - b.resta), faltam = sd.itens.filter((x) => x.nivel === "sem");
     corpo = `<section class="mot-aba-pane">
       <div class="mot-aba-topo sc-topo ${sd.atencao ? "ruim" : ""}"><small>Saúde do carro</small><b>${sd.geral === null ? "—" : `${sd.geral}%`}</b><span>${!pn ? "Anote o km do painel para o app acompanhar as peças." : sd.geral === null ? "Anote a última troca de cada peça abaixo." : sd.atencao ? `${sd.atencao} ${sd.atencao > 1 ? "peças pedem" : "peça pede"} atenção. Veja abaixo.` : "Tudo em dia pelo km do painel."}</span>
-        <button type="button" class="sc-odo" id="mabOdo">${pn ? `Painel: ${odoTxt(pn.odo)} km · atualizar` : "Anotar o km do painel"}</button></div>
+        <button type="button" class="sc-odo${(S.prefs.lembraOdoDias ?? 3) > 0 && (diasSemKmDoPainel(pn) ?? 0) >= (S.prefs.lembraOdoDias ?? 3) ? " velho" : ""}" id="mabOdo">${pn ? `Painel: ${odoTxt(pn.odo)} km${diasSemKmDoPainel(pn) >= 1 ? ` · há ${diasSemKmDoPainel(pn)} dia${diasSemKmDoPainel(pn) > 1 ? "s" : ""}` : " · hoje"} · atualizar` : "Anotar o km do painel"}</button></div>
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
       ${faltam.length ? `<details class="sc-mais"${anotados.length ? "" : " open"}><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : "Escolha as peças para acompanhar"}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}
       <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Custo por km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}</small></span>${ico("chev")}</button>
@@ -6603,6 +6606,7 @@ function paneMot() {
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
     ${htmlAbasMot("resumo", !m.ativo)}
+    ${(() => { const n = (S.prefs.ofertas || []).length; return `<button type="button" class="mot-aba-linha" data-hist-ofertas><span><b>Histórico de ofertas</b><small>${n ? `${n} oferta${n > 1 ? "s" : ""}: as que você pegou e as que deixou passar` : "As ofertas lidas pela bolinha e as que você conferir aparecem aqui"}</small></span>${ico("chev")}</button>`; })()}
     ${turno.replace("<!--ganhos-->", cartaoFech + cartaoGanhos)}
     
     ${htmlMetaExplicada(painelDoMotorista())}
@@ -6814,7 +6818,7 @@ function paneFechar(host) {
       ${camposApps(null)}
       <p class="hint wide mt-tot" id="mtTot" aria-live="polite">Total do dia: <b>R$ 0,00</b></p>
       ${campoCategoria("mtCat", m.ativo.categoria || categoriaAtual())}
-      ${camposKm(null, m.ativo.odoIni || [...m.turnos].reverse().find((t) => t.odoFim)?.odoFim)}
+      ${camposKm(null, m.ativo.odoIni || (() => { const t = [...m.turnos].reverse().find((x) => x.odoFim); return t && Number(m.ativo.ini) - Number(t.fim) < 12 * 3600000 ? t.odoFim : null; })())}
       <label class="f">Começou às<input class="in" type="time" id="mtDe" value="${tempo(ini)}"></label>
       <label class="f">Terminou às<input class="in" type="time" id="mtAte" value="${tempo(fim)}"></label>
       <p class="auth-msg err wide" id="mtMsg"></p>
@@ -10015,7 +10019,7 @@ function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") ==
 /** Avisa o botão flutuante do estado da jornada (início e pausas), para ele mostrar o relógio. liga: se o botão estiver desligado, liga (pede as permissões). */
 function bolhaAvisa(liga) {
   if (!ehAppAndroid() || S.store?.kind !== "supabase") return;
-  const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0) });
+  const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
   if (!liga) q.set("so", "atualiza");
   location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
 }
@@ -10048,7 +10052,9 @@ function agendaTela() {
   };
   if ($("agTira")) $("agTira").onclick = () => { delete S.prefs.agendaTrabalho; salvaPrefs(); $("dlg").close(); render(); manda(null); toast("O app não vai mais avisar."); };
 }
-document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?ini=${a?.ini || 0}&pausado=${Math.round(a?.pausado || 0)}&pausaIni=${a?.pausaIni || 0}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?${new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
+/** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
+function faixasParaBolha() { const fx = faixasDasMedidas(painelDoMotorista().regra.sugestao, S.prefs.faixasCorrida || {}); return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}` }; }
 
 /**
  * As faixas do motorista nas três medidas da oferta: por km, por hora e por minuto. Em cada uma: ruim até X, ótima a partir de Y; no meio, mediana.
@@ -10081,9 +10087,16 @@ function faixasTela() {
 function anotaOdoAgora() {
   const m = motDados(), pn = painelAtual(m.painel, m.turnos);
   openDlg(`<h3>Km do painel agora</h3><p class="hint">Olhe o painel do carro e digite o número. A saúde do carro anda por ele.</p>
-    <form id="odoAgForm" class="dlg-form" autocomplete="off"><label class="f wide">Km no painel<input class="in" id="odoAg" inputmode="numeric" maxlength="9" placeholder="ex.: ${odoTxt(pn?.odo) || "84.120"}"></label><div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Fechar</button></div></form>`);
+    <form id="odoAgForm" class="dlg-form" autocomplete="off"><label class="f wide">Km no painel<input class="in" id="odoAg" inputmode="numeric" maxlength="9" placeholder="ex.: ${odoTxt(pn?.odo) || "84.120"}"></label>
+      <label class="btn wide odo-foto">${ico("camera")} Ler pela foto do painel<input type="file" accept="image/*" capture="environment" id="odoFoto" hidden></label><p class="hint wide" id="odoFotoTx" role="status"></p><p class="hint wide">Os km a mais desde a última anotação não entram em nenhuma jornada: só atualizam o carro.</p>
+      <label class="f wide">Me lembrar de atualizar<select class="in" id="odoLembra">${[[3, "a cada 3 dias"], [5, "a cada 5 dias"], [7, "toda semana"], [0, "não lembrar"]].map(([v, t]) => `<option value="${v}"${v === (S.prefs.lembraOdoDias ?? 3) ? " selected" : ""}>${t}</option>`).join("")}</select></label><div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Fechar</button></div></form>`);
+  $("odoFoto").onchange = async () => {
+    const f = $("odoFoto").files?.[0]; if (!f) return; $("odoFotoTx").textContent = "Lendo a foto...";
+    try { const km = kmDoPainelNoTexto(await textoDoPrint(f, { carregaLeitor, preparaImagem }), pn?.odo); if (km) { $("odoAg").value = odoTxt(km); $("odoFotoTx").textContent = `Li ${odoTxt(km)} km. Confira com o painel antes de salvar.`; } else $("odoFotoTx").textContent = "Não achei o km na foto. Tire mais de perto, só o hodômetro, ou digite."; }
+    catch { $("odoFotoTx").textContent = "Não consegui ler a foto agora. Digite o número."; }
+  };
   $("odoAgForm").onsubmit = (e) => {
-    e.preventDefault(); const km = odoNum($("odoAg").value); if (!km) return $("odoAg").focus();
+    e.preventDefault(); S.prefs.lembraOdoDias = Number($("odoLembra").value); salvaPrefs(); const km = odoNum($("odoAg").value); if (!km) { $("dlg").close(); render(); return; }
     if (pn && km < pn.odo - 50) { toast(`Esse km é menor que o último anotado (${odoTxt(pn.odo)}). Confira o número.`); return; }
     const mm = motDados(); gravaMot({ ...mm, painel: { ...(mm.painel || {}), odo: km, em: Date.now() } }); $("dlg").close(); render(); toast("Km do painel anotado.");
   };
@@ -10207,4 +10220,27 @@ function aplicaGanhosDaBolha({ texto, ini }) {
   if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
   mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps }; mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now();
   gravaMot(mm); render(); toast(`Ganhos da bolinha salvos: ${brl(mm.ativo.parcial)} nesta jornada.`);
+}
+
+/* ---------- Histórico de ofertas: as que tocaram, pegas ou não, com a nota, os números e o embarque e destino no Maps ---------- */
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-hist-ofertas]")) historicoDeOfertas(); });
+function historicoDeOfertas(filtro = "todas") {
+  const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {});
+  const todas = [...(S.prefs.ofertas || [])].reverse().map((o) => ({ o, a: avaliaOferta(o, fx) })).filter((x) => x.a);
+  const lista = todas.filter(({ o, a }) => filtro === "todas" || (filtro === "pegas" ? o.acao === "aceitei" : filtro === "passou" ? o.acao !== "aceitei" : a.geral === "otima" && o.acao !== "aceitei"));
+  const nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" }, hora = (t) => { const d = new Date(t); return `${ddmm(isoLocal(t))} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const acao = { aceitei: "Você pegou", recusei: "Você recusou", vista: "Tocou" };
+  const item = ({ o, a }) => `<li class="ho-item ho-${a.geral}"><div class="ho-topo"><b>${nome[a.geral]}</b><span>${esc(o.app || "")} · ${hora(o.t)} · ${acao[o.acao] || ""}</span></div>
+      <div class="ho-nums"><span class="of-${a.cores.km}">${brl(a.porKm)}/km</span>${a.porHora !== null ? `<span class="of-${a.cores.hora}">${brl(a.porHora)}/h</span>` : ""}${a.porMin !== null ? `<span class="of-${a.cores.min}">${brl(a.porMin)}/min</span>` : ""}</div>
+      <small>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}</small>
+      ${o.embarque || o.destino ? `<div class="ho-mapas">${o.embarque ? `<a href="${linkDoDestino(o.embarque)}" target="_blank" rel="noopener">Embarque no Maps</a>` : ""}${o.destino ? `<a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</div>` : ""}</li>`;
+  const chip = (k, t) => `<button type="button" class="chip" data-ho="${k}" aria-pressed="${filtro === k}">${t}</button>`;
+  const boasPerdidas = todas.filter(({ o, a }) => a.geral === "otima" && o.acao !== "aceitei").length;
+  openDlg(`<h3>Histórico de ofertas</h3>
+    <p class="hint">A nota usa as suas faixas de hoje. ${boasPerdidas ? `<b>${boasPerdidas} ${boasPerdidas > 1 ? "ofertas ótimas passaram" : "oferta ótima passou"}</b> sem você pegar.` : ""}</p>
+    <div class="ag-dias">${chip("todas", "Todas")}${chip("pegas", "Peguei")}${chip("passou", "Deixei passar")}${chip("boas", "Ótimas perdidas")}</div>
+    ${lista.length ? `<ul class="ho-lista">${lista.slice(0, 80).map(item).join("")}</ul>` : `<p class="hint">Nada aqui ainda. Com o app Android, a bolinha guarda cada oferta que tocar durante a jornada.</p>`}
+    <div class="actions"><button class="btn" type="button" id="hoFaixas">Minhas faixas</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
+  document.querySelectorAll("[data-ho]").forEach((b) => (b.onclick = () => historicoDeOfertas(b.dataset.ho)));
+  $("hoFaixas").onclick = () => faixasTela();
 }

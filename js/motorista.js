@@ -851,3 +851,20 @@ export function avaliaOferta({ valor, km, min = 0 }, faixas) {
   const geral = l.every((c) => c === "otima") ? "otima" : l.every((c) => c === "ruim") ? "ruim" : "mediana";
   return { porKm, porHora, porMin, cores, geral };
 }
+
+/**
+ * O km do painel lido de uma foto: o número de 4 a 6 dígitos (com ou sem ponto de milhar) mais perto do último km anotado,
+ * desde que não seja menor que ele (com folga de 50) nem 20.000 km maior. Sem último km: o maior número plausível.
+ * Hodômetro parcial (TRIP), hora e temperatura costumam ter menos dígitos ou ficar fora da faixa.
+ */
+export function kmDoPainelNoTexto(linhas = [], ultimo = 0) {
+  ultimo = Number(ultimo) || 0;
+  const nums = [];
+  for (const l of linhas) for (const m of String(l).matchAll(/(?<![\d,])(\d{1,3}[.\s]\d{3}|\d{4,6})(?![\d,])/g)) { const v = Number(m[1].replace(/[.\s]/g, "")); if (v >= 1000 && v <= 999999) nums.push(v); }
+  if (!nums.length) return null;
+  if (!(ultimo > 0)) return Math.max(...nums);
+  const ok = nums.filter((v) => v >= ultimo - 50 && v <= ultimo + 20000);
+  return ok.length ? ok.reduce((a, b) => (Math.abs(b - ultimo) < Math.abs(a - ultimo) ? b : a)) : null;
+}
+/** Há quantos dias o km do painel não é anotado (null sem nenhum). Lembrar a cada 3 dias mantém a saúde do carro certa. */
+export const diasSemKmDoPainel = (pn, agora = Date.now()) => (pn?.em ? Math.floor((agora - Number(pn.em)) / 864e5) : null);

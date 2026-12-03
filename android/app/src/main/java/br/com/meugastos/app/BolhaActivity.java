@@ -95,7 +95,9 @@ public class BolhaActivity extends Activity {
     /** ini, pausado e pausaIni da jornada (em milissegundos), vindos do site. */
     static Intent comEstado(Intent i, Uri u) {
         if (u == null || u.getQueryParameter("ini") == null) return i;
-        return i.putExtra("ini", num(u.getQueryParameter("ini"))).putExtra("pausado", num(u.getQueryParameter("pausado"))).putExtra("pausaIni", num(u.getQueryParameter("pausaIni")));
+        i.putExtra("ini", num(u.getQueryParameter("ini"))).putExtra("pausado", num(u.getQueryParameter("pausado"))).putExtra("pausaIni", num(u.getQueryParameter("pausaIni")));
+        for (String f : new String[]{"fk", "fh", "fm"}) if (u.getQueryParameter(f) != null) i.putExtra(f, u.getQueryParameter(f));   // as faixas do motorista (ruim,ótima)
+        return i;
     }
     private static long num(String t) { try { return t == null ? 0 : Long.parseLong(t); } catch (Exception e) { return 0; } }
 }

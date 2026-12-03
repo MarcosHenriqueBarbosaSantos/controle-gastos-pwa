@@ -1,0 +1,75 @@
+package br.com.meugastos.app;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * A oferta de corrida lida da tela (texto do leitor do celular): valor, busca, viagem, embarque e destino,
+ * e a nota pelas faixas do motorista (por km, por hora, por minuto). Mesma regra de js/oferta.js e de avaliaOferta (motorista.js).
+ */
+final class Oferta {
+    double valor, buscaKm, buscaMin, viagemKm, viagemMin, km, min, porKm, porHora = -1, porMin = -1;
+    String app = "", embarque = "", destino = "", cKm, cHora, cMin, geral;
+    long t = System.currentTimeMillis();
+
+    private static final Pattern VALOR = Pattern.compile("R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*,\\d{2})");
+    private static final Pattern PAR = Pattern.compile("(\\d{1,3})\\s*(?:min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", Pattern.CASE_INSENSITIVE);
+
+    /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. */
+    static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
+        String[] linhas = texto.split("\n");
+        Oferta o = new Oferta();
+        for (String l : linhas) {
+            Matcher m = VALOR.matcher(l);
+            if (m.find()) {
+                String depois = l.substring(m.end(), Math.min(l.length(), m.end() + 12)).toLowerCase(Locale.ROOT);
+                if (depois.contains("/km") || depois.contains("km aprox") || depois.contains("por km")) continue;
+                o.valor = num(m.group(1)); break;
+            }
+        }
+        List<double[]> pares = new ArrayList<>();   // {min, km, linha}
+        for (int i = 0; i < linhas.length; i++) { Matcher m = PAR.matcher(linhas[i]); while (m.find()) pares.add(new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2).replace(",", ".")), i}); }
+        if (!(o.valor > 0) || pares.isEmpty() || o.valor > 3000) return null;
+        double[] busca = pares.size() >= 2 ? pares.get(0) : new double[]{0, 0, -1}, viagem = pares.size() >= 2 ? pares.get(1) : pares.get(0);
+        o.buscaMin = busca[0]; o.buscaKm = busca[1]; o.viagemMin = viagem[0]; o.viagemKm = viagem[1];
+        o.km = Math.round((o.buscaKm + o.viagemKm) * 10) / 10.0; o.min = o.buscaMin + o.viagemMin;
+        if (!(o.km > 0)) return null;
+        o.embarque = endereco(linhas, (int) busca[2]); o.destino = endereco(linhas, (int) viagem[2]);
+        String low = texto.toLowerCase(Locale.ROOT);
+        o.app = low.contains("indrive") ? "inDrive" : low.contains("uber") ? "Uber" : appCor;
+        o.porKm = r2(o.valor / o.km);
+        if (o.min > 0) { o.porHora = r2(o.valor / (o.min / 60.0)); o.porMin = r2(o.valor / o.min); }
+        o.cKm = cor(o.porKm, fk); o.cHora = o.min > 0 ? cor(o.porHora, fh) : null; o.cMin = o.min > 0 ? cor(o.porMin, fm) : null;
+        boolean todasOtimas = true, todasRuins = true;
+        for (String c : new String[]{o.cKm, o.cHora, o.cMin}) { if (c == null) continue; if (!c.equals("otima")) todasOtimas = false; if (!c.equals("ruim")) todasRuins = false; }
+        o.geral = todasOtimas ? "otima" : todasRuins ? "ruim" : "mediana";
+        return o;
+    }
+
+    /** "assinatura" para não mostrar a mesma oferta duas vezes. */
+    String assinatura() { return valor + "|" + km + "|" + min; }
+
+    private static String endereco(String[] linhas, int depoisDe) {
+        if (depoisDe < 0) return "";
+        StringBuilder b = new StringBuilder(); int n = 0;
+        for (int i = depoisDe + 1; i < linhas.length && n < 2; i++) {
+            String l = linhas[i].trim(), low = l.toLowerCase(Locale.ROOT);
+            if (low.startsWith("selecionar") || low.startsWith("aceitar") || low.startsWith("recusar") || l.contains("R$") || PAR.matcher(l).find()) break;
+            if (l.length() >= 4) { if (b.length() > 0) b.append(", "); b.append(l); n++; }
+        }
+        return b.toString();
+    }
+    private static String cor(double v, double[] f) { return v <= f[0] ? "ruim" : v >= f[1] ? "otima" : "mediana"; }
+    private static double num(String t) { return Double.parseDouble(t.replace(".", "").replace(",", ".")); }
+    private static double r2(double v) { return Math.round(v * 100) / 100.0; }
+
+    /** Para o histórico do app: uma linha curta, sem dados pessoais (só a corrida). */
+    String json() {
+        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\"}",
+                t, valor, km, min, app, geral, limpa(embarque), limpa(destino));
+    }
+    private static String limpa(String s) { return s == null ? "" : s.replace("\\", " ").replace("\"", " ").replace("\n", " "); }
+}

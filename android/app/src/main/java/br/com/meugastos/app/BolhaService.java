@@ -63,6 +63,11 @@ public class BolhaService extends Service {
     private TextView aviso;
     private boolean olhando = false;
     private com.google.mlkit.vision.text.TextRecognizer leitorTexto;
+    private double[] fk = {1.76, 2}, fh = {35, 50}, fm = {0.7, 1};   // faixas: ruim até, ótima a partir de
+    private View cartao;
+    private String ultimaOferta = ""; private long ultimaOfertaEm = 0; private int semOferta = 0;
+    private int[] assinaturaTela = null;
+    private final Runnable vigia = new Runnable() { @Override public void run() { vigiaOferta(); h.postDelayed(this, 1300); } };
     private final Runnable olhar = new Runnable() { @Override public void run() { olhaGanhos(); h.postDelayed(this, 60000); } };
     private View menu;
     private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
@@ -74,6 +79,7 @@ public class BolhaService extends Service {
         avisoFixo();
         ligado = true;
         if (i != null && i.hasExtra("ini")) { ini = i.getLongExtra("ini", 0); pausado = i.getLongExtra("pausado", 0); pausaIni = i.getLongExtra("pausaIni", 0); }
+        if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
         if (projecao == null && i != null && i.hasExtra("dados")) {
             MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             Intent dados = i.getParcelableExtra("dados");
@@ -86,6 +92,7 @@ public class BolhaService extends Service {
         h.removeCallbacks(relogio); h.post(relogio);
         carregaSalvos();
         h.removeCallbacks(olhar); if (ini > 0) h.postDelayed(olhar, 20000);
+        h.removeCallbacks(vigia); if (ini > 0) h.postDelayed(vigia, 3000);
         return START_NOT_STICKY;
     }
 
@@ -223,8 +230,133 @@ public class BolhaService extends Service {
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + textoDosGanhos())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + textoDosGanhos() + textoDasOfertas())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
+    }
+
+    private static double[] faixa(String t, double[] padrao) {
+        if (t == null) return padrao;
+        try { String[] p = t.split(","); double a = Double.parseDouble(p[0]), b = Double.parseDouble(p[1]); return a > 0 && b > a ? new double[]{a, b} : padrao; } catch (Exception e) { return padrao; }
+    }
+
+    /* ---------- a oferta lida sozinha: o cartão aparece em cima, sem tocar em nada ---------- */
+    /** Um retrato 16x16 da tela: se nada mudou, não precisa ler de novo (poupa bateria). */
+    private boolean telaMudou(Bitmap b) {
+        int[] a = new int[256]; int k = 0;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { int c = b.getPixel(x * (b.getWidth() - 1) / 15, y * (b.getHeight() - 1) / 15); a[k++] = ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255); }
+        int dif = 0; if (assinaturaTela != null) for (int i = 0; i < 256; i++) dif += Math.abs(a[i] - assinaturaTela[i]);
+        boolean mudou = assinaturaTela == null || dif > 256 * 18;
+        assinaturaTela = a; return mudou;
+    }
+    private void vigiaOferta() {
+        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null) return;
+        Image img = null;
+        try { acompanhaGiro(); img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
+        if (img == null) return;
+        Bitmap peq;
+        try {
+            Image.Plane p = img.getPlanes()[0];
+            int passo = p.getPixelStride(), linha = p.getRowStride(), w = img.getWidth(), hh = img.getHeight();
+            Bitmap larga = Bitmap.createBitmap(linha / passo, hh, Bitmap.Config.ARGB_8888);
+            larga.copyPixelsFromBuffer(p.getBuffer());
+            Bitmap tela = Bitmap.createBitmap(larga, 0, 0, w, hh); larga.recycle();
+            float e = Math.min(1f, 900f / Math.max(w, hh));
+            peq = e < 1f ? Bitmap.createScaledBitmap(tela, Math.round(w * e), Math.round(hh * e), true) : tela;
+            if (peq != tela) tela.recycle();
+        } catch (Exception e) { return; } finally { img.close(); }
+        if (!telaMudou(peq)) { peq.recycle(); return; }
+        final String appCor = corDoApp(peq);
+        olhando = true;
+        if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+        final Bitmap alvo = peq;
+        leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
+            .addOnSuccessListener(t -> {
+                olhando = false; alvo.recycle();
+                Oferta o = Oferta.le(t.getText(), appCor, fk, fh, fm);
+                if (o == null) { if (cartao != null && ++semOferta >= 2) escondeCartao(); return; }
+                semOferta = 0;
+                if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
+                ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis();
+                guardaOferta(o); mostraCartao(o);
+            })
+            .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
+    }
+    private int corDe(String c) { return "otima".equals(c) ? Color.parseColor("#1b7f3b") : "ruim".equals(c) ? Color.parseColor("#b3261e") : "mediana".equals(c) ? Color.parseColor("#b07800") : Color.parseColor("#33415c"); }
+    private String reais(double v) { return v < 0 ? "—" : "R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", v); }
+    /** O cartão no topo da tela: a nota (ótima, mediana, ruim) e os três números coloridos. Toques fora dele vão para o app de corrida. */
+    private void mostraCartao(Oferta o) {
+        escondeCartao();
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout c = new android.widget.LinearLayout(this);
+        c.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
+        fundo.setColor(Color.parseColor("#0b1424")); fundo.setCornerRadius(18 * d); fundo.setStroke((int) (3 * d), corDe(o.geral));
+        c.setBackground(fundo); c.setPadding((int) (12 * d), (int) (10 * d), (int) (12 * d), (int) (10 * d));
+        TextView topo = new TextView(this);
+        String nome = "otima".equals(o.geral) ? "Corrida ótima" : "ruim".equals(o.geral) ? "Corrida ruim" : "Corrida mediana";
+        topo.setText(nome + "   " + reais(o.valor) + " · " + String.format(java.util.Locale.ROOT, "%.1f", o.km).replace(".", ",") + " km · " + (int) o.min + " min");
+        topo.setTextColor(Color.WHITE); topo.setTextSize(16); topo.setTypeface(null, android.graphics.Typeface.BOLD);
+        topo.setBackgroundColor(corDe(o.geral)); topo.setPadding((int) (10 * d), (int) (6 * d), (int) (10 * d), (int) (6 * d));
+        c.addView(topo);
+        android.widget.LinearLayout nums = new android.widget.LinearLayout(this);
+        nums.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        String[][] itens = {{reais(o.porKm), "/km", o.cKm}, {reais(o.porHora), "/hora", o.cHora}, {reais(o.porMin), "/min", o.cMin}};
+        for (String[] it : itens) {
+            TextView n = new TextView(this);
+            n.setText(it[0] + "\n" + it[1]); n.setGravity(Gravity.CENTER); n.setTextSize(17); n.setTypeface(null, android.graphics.Typeface.BOLD);
+            n.setTextColor(it[2] == null ? Color.parseColor("#9fb0cf") : corDe(it[2]) == corDe("mediana") ? Color.parseColor("#ffd166") : "otima".equals(it[2]) ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a8a"));
+            android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            p.topMargin = (int) (8 * d); nums.addView(n, p);
+        }
+        c.addView(nums);
+        android.widget.LinearLayout bts = new android.widget.LinearLayout(this);
+        bts.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        if (!o.embarque.isEmpty()) bts.addView(botaoMapa("Ver embarque", o.embarque), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
+        if (!o.destino.isEmpty()) bts.addView(botaoMapa("Ver destino", o.destino), new android.widget.LinearLayout.LayoutParams(0, (int) (42 * d), 1f));
+        TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
+        x.setOnClickListener(v -> escondeCartao());
+        bts.addView(x, new android.widget.LinearLayout.LayoutParams((int) (48 * d), (int) (42 * d)));
+        android.widget.LinearLayout.LayoutParams pb = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        pb.topMargin = (int) (8 * d); c.addView(bts, pb);
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        int largura = Math.min(medidas().widthPixels - (int) (24 * d), (int) (440 * d));
+        WindowManager.LayoutParams cp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.WRAP_CONTENT, tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
+        cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; cp.y = (int) (36 * d);
+        cartao = c;
+        try { wm().addView(c, cp); } catch (Exception e) { cartao = null; return; }
+        h.removeCallbacks(someCartao); h.postDelayed(someCartao, 15000);
+    }
+    private final Runnable someCartao = this::escondeCartao;
+    private TextView botaoMapa(String rotulo, String endereco) {
+        TextView b = new TextView(this);
+        b.setText(rotulo); b.setTextColor(Color.parseColor("#7dc4ff")); b.setTextSize(15); b.setGravity(Gravity.CENTER); b.setTypeface(null, android.graphics.Typeface.BOLD);
+        b.setOnClickListener(v -> {
+            Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(endereco))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(m); } catch (Exception ignorado) { }
+        });
+        return b;
+    }
+    private void escondeCartao() { h.removeCallbacks(someCartao); if (cartao != null) { try { wm().removeView(cartao); } catch (Exception ignorado) { } cartao = null; } }
+    /** Histórico: as últimas 60 ofertas vistas (só valores, app e endereços), entregues ao app quando ele abre. */
+    private void guardaOferta(Oferta o) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]"));
+            a.put(new org.json.JSONObject(o.json()));
+            while (a.length() > 60) a.remove(0);
+            prefs().edit().putString("ofertas", a.toString()).apply();
+        } catch (Exception ignorado) { }
+    }
+    private String textoDasOfertas() {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]")), novas = new org.json.JSONArray();
+            long ate = prefs().getLong("ofertasEntregues", 0);
+            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).getLong("t") > ate) novas.put(a.getJSONObject(i));
+            if (novas.length() == 0) return "";
+            while (novas.length() > 25) novas.remove(0);
+            prefs().edit().putLong("ofertasEntregues", novas.getJSONObject(novas.length() - 1).getLong("t")).apply();
+            return "&of=" + Uri.encode(novas.toString());
+        } catch (Exception e) { return ""; }
     }
 
     /* ---------- ganhos lidos sozinhos durante a jornada ---------- */
@@ -232,7 +364,7 @@ public class BolhaService extends Service {
     private void carregaSalvos() {
         salvos.clear();
         android.content.SharedPreferences p = prefs();
-        if (ini <= 0 || p.getLong("ini", 0) != ini) { p.edit().clear().putLong("ini", ini).apply(); return; }
+        if (ini <= 0 || p.getLong("ini", 0) != ini) { android.content.SharedPreferences.Editor e = p.edit().putLong("ini", ini); for (String a : APPS_LIDOS) e.remove(a); e.apply(); oferecidos.clear(); return; }   // jornada nova: zera os ganhos (o histórico de ofertas fica)
         for (String a : APPS_LIDOS) { float v = p.getFloat(a, 0); if (v > 0) salvos.put(a, (double) v); }
     }
     /** "&ini=…&ganhos=Uber:223.48;99:27.04": o que foi salvo nesta jornada, para o app pôr na jornada certa. */
@@ -281,7 +413,9 @@ public class BolhaService extends Service {
         double ja = salvos.containsKey(app) ? salvos.get(app) : 0, oferecido = oferecidos.containsKey(app) ? oferecidos.get(app) : 0;
         if (v <= 0 || v > 20000 || v <= ja + 0.5 || Math.abs(v - oferecido) < 0.01) return;
         oferecidos.put(app, v);
-        mostraAviso(app, v);
+        // sem pedir nada: guarda e pisca a bolinha; no fim da jornada o app mostra tudo para salvar
+        salvos.put(app, v); prefs().edit().putLong("ini", ini).putFloat(app, (float) v).apply();
+        if (bolha != null) { bolha.setText("✓"); h.postDelayed(this::mostraRelogio, 1500); }
     }
     /** O aviso pequeno ao lado da bolinha: "Uber R$ 223,48 · Salvar". Tocar no nome troca o app; some sozinho em 25 segundos. */
     private void mostraAviso(String app, double v) {
@@ -392,7 +526,7 @@ public class BolhaService extends Service {
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         ligado = false;
-        fechaMenu(); escondeAviso();
+        fechaMenu(); escondeAviso(); escondeCartao();
         if (leitorTexto != null) leitorTexto.close();
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
         if (tela != null) tela.release();
