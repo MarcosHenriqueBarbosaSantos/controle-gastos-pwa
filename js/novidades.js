@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "302", itens: ["Android: tocar na aba do canto abre um painel escuro com o tempo da jornada, os ganhos lidos, as corridas que tocaram (valor, nota, km, tempo, R$/km, destino e os botões Embarque e Destino) e os atalhos em botões grandes."] },
   { versao: "301", itens: ["Leitura da oferta da Uber no formato novo, que mostra o total (\"31 min · 8,7 km\") antes da busca e da viagem: o app não soma mais o total duas vezes."] },
   { versao: "300", itens: ["Android: parada, a aba do canto fica quase transparente e volta ao normal quando você toca. Para tirar da tela, segure e arraste até o X que aparece embaixo, no meio."] },
   { versao: "299", itens: ["Android: a bolinha virou uma aba fininha colada no cantinho da tela, que não atrapalha a corrida. Toque nela para as opções; arraste para subir, descer ou trocar de lado. O tempo da jornada aparece no topo do menu."] },
