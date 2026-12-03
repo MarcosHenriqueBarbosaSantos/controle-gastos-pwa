@@ -324,64 +324,113 @@ public class BolhaService extends Service {
         return l;
     }
     private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
-    /** O painel que abre ao tocar na aba: o tempo da jornada, as corridas que tocaram e os atalhos. */
+    private String abaPainel = "todas"; private long abertaT = 0; private boolean painelAnimar = true;
+    private android.widget.LinearLayout caixa(int cor, float raio) {
+        android.widget.LinearLayout c = new android.widget.LinearLayout(this);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(cor); g.setCornerRadius(raio); c.setBackground(g); return c;
+    }
+    private void reabrePainel() { painelAnimar = false; fechaMenu(); abreMenu(); painelAnimar = true; }
+    /** O painel lateral (como o da Rydex): desliza da borda e mostra o faturado, as corridas aceitas e recusadas, a jornada e o histórico de corridas. */
     private void abreMenu() {
         float d = getResources().getDisplayMetrics().density; DisplayMetrics m = medidas();
+        int azul = Color.parseColor("#5fd4ff"), claro = Color.WHITE, cinza = Color.parseColor("#8fa3bd"), cinza2 = Color.parseColor("#b3c3d9");
         android.widget.LinearLayout l = new android.widget.LinearLayout(this);
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
-        l.setPadding((int) (14 * d), (int) (12 * d), (int) (14 * d), (int) (12 * d));
-        // topo
+        l.setPadding((int) (16 * d), (int) (14 * d), (int) (16 * d), (int) (18 * d));
+        java.util.List<org.json.JSONObject> cs = corridasDeHoje();
+        int aceitas = 0; for (org.json.JSONObject o : cs) if (o.optBoolean("ac")) aceitas++;
+        // topo: faturado e o X
         android.widget.LinearLayout topo = new android.widget.LinearLayout(this); topo.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.LinearLayout tt = new android.widget.LinearLayout(this); tt.setOrientation(android.widget.LinearLayout.VERTICAL);
-        tt.addView(texto("Meus Gastos", 12, Color.parseColor("#8fa3bd"), false));
-        double somaGanhos = 0; for (double v : salvos.values()) somaGanhos += v;
-        tt.addView(texto(ini > 0 ? tempoDaJornada() : "Sem jornada rodando", 16, Color.WHITE, true));
-        if (somaGanhos > 0) {   // cada app separado e a soma dos dois
-            StringBuilder porApp = new StringBuilder();
-            for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) if (e.getValue() > 0) porApp.append(porApp.length() > 0 ? " · " : "").append(nomeDoApp(e.getKey())).append(" ").append(reais(e.getValue()));
-            tt.addView(texto(porApp.toString(), 13, Color.parseColor("#b3c3d9"), false));
-            tt.addView(texto("Total hoje: " + reais(somaGanhos), 15, Color.parseColor("#6dffa0"), true));
-        }
+        double soma = 0; for (double v : salvos.values()) soma += v;
+        tt.addView(texto("Faturado hoje", 13, cinza, false));
+        tt.addView(texto((soma > 0 ? "+" : "") + reais(soma), 30, azul, true));
+        if (soma > 0) { StringBuilder pa = new StringBuilder(); for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) if (e.getValue() > 0) pa.append(pa.length() > 0 ? " · " : "").append(nomeDoApp(e.getKey())).append(" ").append(reais(e.getValue())); tt.addView(texto(pa.toString(), 13, cinza2, false)); }
         topo.addView(tt, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView fecha = texto("✕", 20, Color.WHITE, false); fecha.setGravity(Gravity.CENTER); fecha.setOnClickListener(x -> fechaMenu());
-        topo.addView(fecha, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (44 * d)));
+        TextView fecha = texto("✕", 22, claro, false); fecha.setGravity(Gravity.CENTER); fecha.setOnClickListener(x -> fechaMenu());
+        topo.addView(fecha, new android.widget.LinearLayout.LayoutParams((int) (48 * d), (int) (48 * d)));
         l.addView(topo);
-        // corridas que tocaram
-        TextView tit = texto("Corridas que tocaram", 13, Color.parseColor("#8fa3bd"), true); tit.setPadding(0, (int) (10 * d), 0, (int) (6 * d)); l.addView(tit);
-        java.util.List<org.json.JSONObject> cs = corridasDeHoje();
-        if (cs.isEmpty()) { TextView v = texto("Nenhuma ainda. Quando tocar uma corrida, ela aparece aqui.", 14, Color.parseColor("#b3c3d9"), false); v.setPadding(0, 0, 0, (int) (8 * d)); l.addView(v); }
+        // números do dia: aceitas, recusadas, ofertas
+        android.widget.LinearLayout nums = new android.widget.LinearLayout(this);
+        String[][] ns = {{String.valueOf(aceitas), "aceitas"}, {String.valueOf(Math.max(0, cs.size() - aceitas)), "recusadas"}, {String.valueOf(cs.size()), "ofertas"}};
+        for (int k = 0; k < 3; k++) {
+            android.widget.LinearLayout bx = caixa(Color.parseColor("#111c30"), 14 * d); bx.setOrientation(android.widget.LinearLayout.VERTICAL); bx.setGravity(Gravity.CENTER);
+            bx.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
+            TextView n = texto(ns[k][0], 22, k == 0 ? Color.parseColor("#6dffa0") : k == 1 ? Color.parseColor("#ff8a80") : claro, true); n.setGravity(Gravity.CENTER); bx.addView(n);
+            TextView r = texto(ns[k][1], 12, cinza, false); r.setGravity(Gravity.CENTER); bx.addView(r);
+            android.widget.LinearLayout.LayoutParams pb = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); if (k < 2) pb.rightMargin = (int) (8 * d);
+            nums.addView(bx, pb);
+        }
+        android.widget.LinearLayout.LayoutParams pn = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pn.topMargin = (int) (12 * d);
+        l.addView(nums, pn);
+        // a jornada: o relógio e os botões
+        android.widget.LinearLayout jor = caixa(ini > 0 ? Color.parseColor("#1f5fbf") : Color.parseColor("#16233a"), 99 * d); jor.setGravity(Gravity.CENTER_VERTICAL);
+        jor.setPadding((int) (16 * d), (int) (6 * d), (int) (6 * d), (int) (6 * d));
+        jor.addView(texto(ini > 0 ? tempoDaJornada().replace("Jornada: ", "").replace("Jornada pausada · ", "Pausada · ") : "Sem jornada", 16, claro, true), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView bj = texto(ini > 0 ? (pausaIni > 0 ? "Continuar" : "Pausar") : "Iniciar jornada", 14, Color.parseColor("#0b2545"), true);
+        bj.setGravity(Gravity.CENTER); bj.setPadding((int) (16 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
+        android.graphics.drawable.GradientDrawable gbj = new android.graphics.drawable.GradientDrawable(); gbj.setColor(claro); gbj.setCornerRadius(99 * d); bj.setBackground(gbj);
+        bj.setOnClickListener(x -> { fechaMenu(); abreSite(ini > 0 ? "pausar" : "comecar"); });
+        jor.addView(bj);
+        android.widget.LinearLayout.LayoutParams pj = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (56 * d)); pj.topMargin = (int) (12 * d);
+        l.addView(jor, pj);
+        if (ini > 0) { TextView enc = texto("Encerrar jornada", 14, Color.parseColor("#ff8a80"), true); enc.setGravity(Gravity.CENTER); enc.setPadding(0, (int) (10 * d), 0, (int) (4 * d)); enc.setOnClickListener(x -> { fechaMenu(); abreSite("encerrar"); }); l.addView(enc); }
+        if (ini <= 0) { TextView av = texto("A leitura das corridas funciona com a jornada iniciada.", 13, cinza, false); av.setPadding(0, (int) (8 * d), 0, 0); l.addView(av); }
+        // histórico: Todas | Aceitas
+        TextView tit = texto("HISTÓRICO DE CORRIDAS", 12, cinza, true); tit.setPadding(0, (int) (18 * d), 0, (int) (8 * d)); l.addView(tit);
+        android.widget.LinearLayout abas = caixa(Color.parseColor("#111c30"), 99 * d); abas.setPadding((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+        for (String[] ab : new String[][]{{"todas", "Todas (" + cs.size() + ")"}, {"aceitas", "Aceitas (" + aceitas + ")"}}) {
+            boolean on = abaPainel.equals(ab[0]);
+            TextView b = texto(ab[1], 14, on ? Color.parseColor("#0b2545") : claro, true); b.setGravity(Gravity.CENTER);
+            if (on) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(azul); g.setCornerRadius(99 * d); b.setBackground(g); }
+            b.setOnClickListener(x -> { abaPainel = ab[0]; reabrePainel(); });
+            abas.addView(b, new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
+        }
+        l.addView(abas);
         java.text.SimpleDateFormat hf = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT);
+        int mostradas = 0;
         for (org.json.JSONObject o : cs) {
-            double valor = o.optDouble("valor"), km = o.optDouble("km"), min = o.optDouble("min");
+            boolean ac = o.optBoolean("ac"); if ("aceitas".equals(abaPainel) && !ac) continue; mostradas++;
+            long t = o.optLong("t"); double valor = o.optDouble("valor"), km = o.optDouble("km"), min = o.optDouble("min");
             String g = o.optString("g"), emb = o.optString("emb"), dest = o.optString("dest");
-            android.widget.LinearLayout linha = new android.widget.LinearLayout(this); linha.setOrientation(android.widget.LinearLayout.VERTICAL);
-            linha.setPadding((int) (12 * d), (int) (8 * d), (int) (10 * d), (int) (8 * d));
-            android.graphics.drawable.GradientDrawable fl = new android.graphics.drawable.GradientDrawable(); fl.setColor(Color.parseColor("#111c30")); fl.setCornerRadius(12 * d); fl.setStroke((int) (2 * d), corDe(g));
-            linha.setBackground(fl);
+            android.widget.LinearLayout linha = caixa(Color.parseColor("#111c30"), 14 * d); linha.setOrientation(android.widget.LinearLayout.VERTICAL);
+            ((android.graphics.drawable.GradientDrawable) linha.getBackground()).setStroke((int) (2 * d), ac ? Color.parseColor("#30a46c") : Color.parseColor("#22314d"));
+            linha.setPadding((int) (12 * d), (int) (10 * d), (int) (12 * d), (int) (10 * d));
             android.widget.LinearLayout l1 = new android.widget.LinearLayout(this); l1.setGravity(Gravity.CENTER_VERTICAL);
-            TextView val = texto(reais(valor), 18, Color.WHITE, true);
-            l1.addView(val, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            String nota = "otima".equals(g) ? "Ótima" : "ruim".equals(g) ? "Ruim" : "Mediana";
-            TextView ng = texto(nota, 12, Color.WHITE, true); ng.setPadding((int) (8 * d), (int) (2 * d), (int) (8 * d), (int) (2 * d));
-            android.graphics.drawable.GradientDrawable gn = new android.graphics.drawable.GradientDrawable(); gn.setColor(corDe(g)); gn.setCornerRadius(99 * d); ng.setBackground(gn);
-            l1.addView(ng); linha.addView(l1);
-            String porKm = km > 0 ? reais(valor / km) + "/km" : "";
-            linha.addView(texto(hf.format(new java.util.Date(o.optLong("t"))) + " · " + o.optString("app") + " · " + String.format(java.util.Locale.ROOT, "%.1f", km).replace(".", ",") + " km · " + (int) min + " min · " + porKm, 13, Color.parseColor("#b3c3d9"), false));
-            if (!dest.isEmpty()) { TextView dv = texto("Destino: " + dest, 13, Color.parseColor("#b3c3d9"), false); dv.setMaxLines(1); dv.setEllipsize(android.text.TextUtils.TruncateAt.END); linha.addView(dv); }
-            if (!emb.isEmpty() || !dest.isEmpty()) {
+            TextView appT = texto(o.optString("app").toUpperCase(java.util.Locale.ROOT), 11, cinza, true); appT.setPadding(0, 0, (int) (8 * d), 0); l1.addView(appT);
+            l1.addView(texto(reais(valor), 18, claro, true), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            TextView ck = texto(km > 0 ? reais(valor / km) + "/km" : "", 13, claro, true); ck.setPadding((int) (8 * d), (int) (3 * d), (int) (8 * d), (int) (3 * d));
+            android.graphics.drawable.GradientDrawable gc = new android.graphics.drawable.GradientDrawable(); gc.setColor(corDe(g)); gc.setCornerRadius(99 * d); ck.setBackground(gc); l1.addView(ck);
+            linha.addView(l1);
+            linha.addView(texto(hf.format(new java.util.Date(t)) + " · " + (int) min + " min · " + String.format(java.util.Locale.ROOT, "%.1f", km).replace(".", ",") + " km" + (ac ? " · aceita" : ""), 13, cinza2, false));
+            if (abertaT == t) {   // aberta: a foto da oferta, o destino e os botões
+                java.io.File f = new java.io.File(new java.io.File(getFilesDir(), "ofertas"), t + ".jpg");
+                if (f.exists()) {
+                    android.widget.ImageView iv = new android.widget.ImageView(this); iv.setImageURI(Uri.fromFile(f)); iv.setAdjustViewBounds(true); iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                    android.widget.LinearLayout.LayoutParams pi = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (220 * d)); pi.topMargin = (int) (8 * d);
+                    linha.addView(iv, pi);
+                }
+                if (!emb.isEmpty()) linha.addView(texto("Embarque: " + emb, 13, cinza2, false));
+                if (!dest.isEmpty()) linha.addView(texto("Destino: " + dest, 13, cinza2, false));
                 android.widget.LinearLayout bm = new android.widget.LinearLayout(this);
-                if (!emb.isEmpty()) bm.addView(botaoMapa("Embarque", emb), new android.widget.LinearLayout.LayoutParams(0, (int) (36 * d), 1f));
-                if (!dest.isEmpty()) bm.addView(botaoMapa("Destino", dest), new android.widget.LinearLayout.LayoutParams(0, (int) (36 * d), 1f));
+                if (!emb.isEmpty()) bm.addView(botaoMapa("Embarque", emb), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
+                if (!dest.isEmpty()) bm.addView(botaoMapa("Destino", dest), new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
                 linha.addView(bm);
+                TextView mk = texto(ac ? "Desmarcar: não aceitei" : "Marcar como aceita", 14, ac ? Color.parseColor("#ff8a80") : Color.parseColor("#6dffa0"), true);
+                mk.setGravity(Gravity.CENTER); mk.setPadding(0, (int) (10 * d), 0, (int) (4 * d));
+                mk.setOnClickListener(x -> { Oferta.marcaAceita(this, t, !ac); reabrePainel(); });
+                linha.addView(mk);
             }
-            android.widget.LinearLayout.LayoutParams pl = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pl.bottomMargin = (int) (6 * d);
+            linha.setOnClickListener(x -> { abertaT = abertaT == t ? 0 : t; reabrePainel(); });
+            android.widget.LinearLayout.LayoutParams pl = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pl.topMargin = (int) (8 * d);
             l.addView(linha, pl);
         }
-        // atalhos em duas colunas
+        if (mostradas == 0) { TextView v = texto("aceitas".equals(abaPainel) ? "Nenhuma corrida aceita ainda. Toque numa corrida para marcar." : "Nenhuma corrida ainda. Quando tocar, ela aparece aqui.", 14, cinza2, false); v.setPadding(0, (int) (10 * d), 0, 0); l.addView(v); }
+        // atalhos
+        TextView tit2 = texto("ATALHOS", 12, cinza, true); tit2.setPadding(0, (int) (18 * d), 0, (int) (8 * d)); l.addView(tit2);
         java.util.List<TextView> bts = new java.util.ArrayList<>();
         bts.add(acao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
         bts.add(acao("Ler ganhos", () -> { marca = "#bolha"; tiraPrint(); }));
-        if (ini > 0) { bts.add(acao(pausaIni > 0 ? "Continuar" : "Pausar", () -> abreSite("pausar"))); bts.add(acao("Encerrar jornada", () -> abreSite("encerrar"))); }
         if (!prefs().getString("mp", "").isEmpty()) bts.add(acao("Copiar mensagem", () -> {
             try {
                 android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -396,7 +445,6 @@ public class BolhaService extends Service {
             boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
             Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura sozinha desligada: toque em Essa corrida vale? quando quiser", Toast.LENGTH_LONG).show();
         }));
-        TextView tit2 = texto("Atalhos", 13, Color.parseColor("#8fa3bd"), true); tit2.setPadding(0, (int) (6 * d), 0, (int) (6 * d)); l.addView(tit2);
         for (int k = 0; k < bts.size(); k += 2) {
             android.widget.LinearLayout par = new android.widget.LinearLayout(this);
             android.widget.LinearLayout.LayoutParams a = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); a.rightMargin = (int) (6 * d);
@@ -406,26 +454,32 @@ public class BolhaService extends Service {
             android.widget.LinearLayout.LayoutParams pp = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pp.bottomMargin = (int) (6 * d);
             l.addView(par, pp);
         }
-        TextView dica = texto("Para tirar a aba da tela: segure e arraste até o X.", 12, Color.parseColor("#8fa3bd"), false); dica.setPadding(0, (int) (4 * d), 0, 0); l.addView(dica);
-        // o painel: escuro, com rolagem, ao lado da aba
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
-        fundo.setColor(Color.argb(245, 11, 20, 36)); fundo.setCornerRadius(18 * d); fundo.setStroke((int) (1.5f * d), Color.argb(170, 95, 212, 255));
-        sv.setBackground(fundo); sv.addView(l);
-        int largura = Math.min(m.widthPixels - (int) (36 * d), (int) (340 * d));
-        l.measure(View.MeasureSpec.makeMeasureSpec(largura, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int altura = Math.min(l.getMeasuredHeight(), (int) (m.heightPixels * 0.78));
-        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(largura, altura, tipo,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
-        mp.gravity = Gravity.TOP | Gravity.START;
+        TextView dica = texto("Deslize para o lado para fechar. Para tirar a aba da tela: segure e arraste até o X.", 12, cinza, false); dica.setPadding(0, (int) (6 * d), 0, 0); l.addView(dica);
+        // a gaveta: altura da tela toda, colada na borda da aba
         boolean aDireita = lp.x > m.widthPixels / 2;
-        mp.x = aDireita ? Math.max(0, m.widthPixels - larguraAba() - largura - (int) (6 * d)) : larguraAba() + (int) (6 * d);
-        mp.y = Math.max((int) (24 * d), Math.min(m.heightPixels - altura - (int) (24 * d), lp.y + lp.height / 2 - altura / 2));
-        sv.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { fechaMenu(); return true; } return false; });
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        float r = 22 * d;
+        android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
+        fundo.setColor(Color.argb(248, 8, 15, 28)); fundo.setCornerRadii(aDireita ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});
+        fundo.setStroke((int) (1.5f * d), Color.argb(150, 95, 212, 255));
+        sv.setBackground(fundo); sv.addView(l);
+        int largura = Math.min((int) (m.widthPixels * 0.88f), (int) (380 * d));
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.MATCH_PARENT, tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+        mp.gravity = Gravity.TOP | (aDireita ? Gravity.END : Gravity.START);
+        // fechar: tocar fora ou deslizar para o lado da borda
+        final float[] x0 = {0};
+        sv.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { fechaMenu(); return true; }
+            if (e.getAction() == MotionEvent.ACTION_DOWN) x0[0] = e.getRawX();
+            if (e.getAction() == MotionEvent.ACTION_UP) { float dx = e.getRawX() - x0[0]; if ((aDireita && dx > 120 * d) || (!aDireita && dx < -120 * d)) { fechaMenu(); return true; } }
+            return false;
+        });
         menu = sv;
         acordaAba(); h.removeCallbacks(recolhe);
-        wm().addView(sv, mp);
+        try { wm().addView(sv, mp); } catch (Exception e) { menu = null; return; }
+        if (painelAnimar) { sv.setTranslationX(aDireita ? largura : -largura); sv.animate().translationX(0).setDuration(220).start(); }
     }
 
     private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
@@ -474,16 +528,39 @@ public class BolhaService extends Service {
         final Bitmap alvo = peq;
         leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
             .addOnSuccessListener(t -> {
-                olhando = false; alvo.recycle();
+                olhando = false;
                 Oferta o = Oferta.le(t.getText(), appCor, fk, fh, fm);
-                if (o == null) { if (cartao != null && ++semOferta >= 2) escondeCartao(); return; }
+                if (o == null) {
+                    alvo.recycle();
+                    if (cartao != null && ++semOferta >= 2) escondeCartao();
+                    // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
+                    if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(t.getText())) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); }
+                    return;
+                }
                 semOferta = 0;
-                if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
-                ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis();
+                if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) { alvo.recycle(); return; }
+                ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
                 if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
+                guardaFotoDaOferta(alvo, o.t); alvo.recycle();
                 Oferta.guarda(this, o); mostraCartao(o);
+                if (menu != null) { fechaMenu(); abreMenu(); }   // com o painel aberto, a corrida nova já entra na lista
             })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
+    }
+    private long ultimaOfertaT = 0; private boolean ultimaAceita = false;
+    private static final String[] ACEITA = {"a caminho", "buscar passageiro", "buscando passageiro", "indo buscar", "iniciar viagem", "iniciar corrida", "aguardando passageiro", "você chegou", "voce chegou", "chegou ao local", "cheguei", "deslize para iniciar", "rumo ao embarque", "embarque em"};
+    private boolean pareceAceita(String texto) { String b = semAcento(texto); for (String k : ACEITA) if (b.contains(semAcento(k))) return true; return false; }
+    /** A foto da oferta (pequena), para ver depois no painel. Guarda só as 60 mais novas. */
+    private void guardaFotoDaOferta(Bitmap b, long t) {
+        try {
+            java.io.File dir = new java.io.File(getFilesDir(), "ofertas"); dir.mkdirs();
+            float e = 420f / Math.max(1, b.getWidth());
+            Bitmap pq = e < 1f ? Bitmap.createScaledBitmap(b, 420, Math.round(b.getHeight() * e), true) : b;
+            try (java.io.FileOutputStream f = new java.io.FileOutputStream(new java.io.File(dir, t + ".jpg"))) { pq.compress(Bitmap.CompressFormat.JPEG, 60, f); }
+            if (pq != b) pq.recycle();
+            java.io.File[] fs = dir.listFiles();
+            if (fs != null && fs.length > 60) { java.util.Arrays.sort(fs, (x, y) -> Long.compare(x.lastModified(), y.lastModified())); for (int i = 0; i < fs.length - 60; i++) fs[i].delete(); }
+        } catch (Exception ignorado) { }
     }
     private int corDe(String c) { return "otima".equals(c) ? Color.parseColor("#1b7f3b") : "ruim".equals(c) ? Color.parseColor("#b3261e") : "mediana".equals(c) ? Color.parseColor("#b07800") : Color.parseColor("#33415c"); }
     private String reais(double v) { return v < 0 ? "—" : "R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", v); }

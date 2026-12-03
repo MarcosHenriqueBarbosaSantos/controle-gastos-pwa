@@ -85,6 +85,15 @@ final class Oferta {
             p.edit().putString("ofertas", a.toString()).apply();
         } catch (Exception ignorado) { }
     }
+    /** Marca (ou desmarca) uma oferta como aceita, pelo horário em que tocou. */
+    static void marcaAceita(android.content.Context c, long t, boolean aceita) {
+        android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]"));
+            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optLong("t") == t) a.getJSONObject(i).put("ac", aceita);
+            p.edit().putString("ofertas", a.toString()).apply();
+        } catch (Exception ignorado) { }
+    }
     /** "&of=[…]": as ofertas ainda não entregues ao app (até 25). */
     static String texto(android.content.Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
