@@ -687,7 +687,7 @@ public class BolhaService extends Service {
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
         if (o == null) {
             // parece oferta (tem R$ e min ou km) e a conta não entendeu: guarda para o diagnóstico
-            if (texto != null && texto.contains("R$") && (texto.contains("min") || texto.contains("km")) && texto.length() > 40) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
+            if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
             // some só quando a oferta saiu da tela de verdade (1,5 s sem ela), não num quadro da animação
             if (cartao != null && (foto != null || app == null || app.equals(cartaoApp)) && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
             // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
