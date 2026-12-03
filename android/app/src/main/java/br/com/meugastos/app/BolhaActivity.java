@@ -47,6 +47,14 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        if ("trilha".equals(o)) {   // o app pede o trajeto e as ofertas de uma jornada (pelo começo dela): abre o site com tudo no endereço
+            long iniT = num(u.getQueryParameter("ini"));
+            Intent site = new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + Trilha.texto(this, iniT) + Oferta.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(site);
+            finish();
+            return;
+        }
         // "estado" (ou so=atualiza): só avisa o botão que já está ligado do relógio da jornada; nunca pede permissão
         if (BolhaService.ligado || "estado".equals(o) || "atualiza".equals(u == null ? null : u.getQueryParameter("so"))) {
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
@@ -55,8 +63,22 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        // antes de ligar: avisos (Android 13+) e localização (para o mapa do turno), numa pergunta só; depois segue
+        java.util.List<String> falta = new java.util.ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) falta.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) { falta.add(Manifest.permission.ACCESS_FINE_LOCATION); falta.add(Manifest.permission.ACCESS_COARSE_LOCATION); }
+        if (!falta.isEmpty() && Build.VERSION.SDK_INT >= 23) {
+            if (falta.contains(Manifest.permission.ACCESS_FINE_LOCATION)) Toast.makeText(this, "Permita a localização para o app desenhar o mapa do seu turno", Toast.LENGTH_LONG).show();
+            requestPermissions(falta.toArray(new String[0]), 2);
+            return;
+        }
         segue();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
+        super.onRequestPermissionsResult(pedido, p, r);
+        if (pedido == 2) segue();   // com ou sem localização, o botão liga (sem ela, só não tem mapa)
     }
 
     @Override

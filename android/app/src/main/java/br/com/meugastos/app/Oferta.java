@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 final class Oferta {
     double valor, buscaKm, buscaMin, viagemKm, viagemMin, km, min, porKm, porHora = -1, porMin = -1;
     String app = "", embarque = "", destino = "", cKm, cHora, cMin, geral;
+    double lat = 0, lng = 0;   // onde o motorista estava quando a oferta tocou
     long t = System.currentTimeMillis();
 
     private static final Pattern VALOR = Pattern.compile("R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*,\\d{2})");
@@ -68,8 +69,32 @@ final class Oferta {
 
     /** Para o histórico do app: uma linha curta, sem dados pessoais (só a corrida). */
     String json() {
-        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\"}",
-                t, valor, km, min, app, geral, limpa(embarque), limpa(destino));
+        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\",\"lat\":%.4f,\"lng\":%.4f}",
+                t, valor, km, min, app, geral, limpa(embarque), limpa(destino), lat, lng);
+    }
+
+    /** Histórico: as últimas 60 ofertas vistas (valores, app, endereços e onde tocou), entregues ao app quando ele abre. */
+    static void guarda(android.content.Context c, Oferta o) {
+        android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]"));
+            a.put(new org.json.JSONObject(o.json()));
+            while (a.length() > 60) a.remove(0);
+            p.edit().putString("ofertas", a.toString()).apply();
+        } catch (Exception ignorado) { }
+    }
+    /** "&of=[…]": as ofertas ainda não entregues ao app (até 25). */
+    static String texto(android.content.Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]")), novas = new org.json.JSONArray();
+            long ate = p.getLong("ofertasEntregues", 0);
+            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).getLong("t") > ate) novas.put(a.getJSONObject(i));
+            if (novas.length() == 0) return "";
+            while (novas.length() > 25) novas.remove(0);
+            p.edit().putLong("ofertasEntregues", novas.getJSONObject(novas.length() - 1).getLong("t")).apply();
+            return "&of=" + android.net.Uri.encode(novas.toString());
+        } catch (Exception e) { return ""; }
     }
     private static String limpa(String s) { return s == null ? "" : s.replace("\\", " ").replace("\"", " ").replace("\n", " "); }
 }

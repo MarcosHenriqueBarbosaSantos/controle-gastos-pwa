@@ -70,6 +70,10 @@ public class BolhaService extends Service {
     private final Runnable vigia = new Runnable() { @Override public void run() { vigiaOferta(); h.postDelayed(this, 1300); } };
     private final Runnable olhar = new Runnable() { @Override public void run() { olhaGanhos(); h.postDelayed(this, 60000); } };
     private View menu;
+    // Trajeto da jornada (localização): um ponto a cada 40 m andados ou 2 minutos parado; só com a jornada rodando e sem pausa.
+    private android.location.LocationManager lm;
+    private android.location.LocationListener ouvinte;
+    private double lat = 0, lng = 0, ultLat = 0, ultLng = 0; private long locEm = 0, ultT = 0;
     private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -93,6 +97,8 @@ public class BolhaService extends Service {
         carregaSalvos();
         h.removeCallbacks(olhar); if (ini > 0) h.postDelayed(olhar, 20000);
         h.removeCallbacks(vigia); if (ini > 0) h.postDelayed(vigia, 3000);
+        if (ini > 0) ligaGps(); else desligaGps();
+        if (i != null && "trilha".equals(i.getStringExtra("acao"))) abreSite("trilha");
         return START_NOT_STICKY;
     }
 
@@ -103,11 +109,13 @@ public class BolhaService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
         Notification n = b.setSmallIcon(android.R.drawable.ic_menu_camera)
                 .setContentTitle("Botão do Meus Gastos ligado")
-                .setContentText("Toque no botão azul na tela de ganhos para lançar")
+                .setContentText("Durante a jornada a bolinha lê as ofertas e os ganhos e guarda o trajeto")
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Desligar", desliga).build())
                 .build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        int tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+        if (Build.VERSION.SDK_INT >= 29 && temLocal()) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, tipo);
         else startForeground(1, n);
     }
 
@@ -137,6 +145,33 @@ public class BolhaService extends Service {
         tela.resize(largura, altura, densidade);
         tela.setSurface(leitor.getSurface());
         velho.close();
+    }
+
+    private boolean temLocal() {
+        return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    private void ligaGps() {
+        if (ouvinte != null || !temLocal()) return;
+        lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+        if (lm == null) return;
+        String prov = Build.VERSION.SDK_INT >= 31 && lm.getAllProviders().contains("fused") ? "fused"
+            : lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? android.location.LocationManager.GPS_PROVIDER : android.location.LocationManager.NETWORK_PROVIDER;
+        ouvinte = this::noLocal;
+        try { lm.requestLocationUpdates(prov, 15000L, 25f, ouvinte, Looper.getMainLooper()); } catch (Exception e) { ouvinte = null; }
+        Trilha.limpaVelhas(this);
+    }
+    private void desligaGps() { if (lm != null && ouvinte != null) try { lm.removeUpdates(ouvinte); } catch (Exception ignorado) { } ouvinte = null; }
+    private void noLocal(android.location.Location l) {
+        if (l == null || (l.hasAccuracy() && l.getAccuracy() > 120)) return;
+        lat = l.getLatitude(); lng = l.getLongitude(); locEm = System.currentTimeMillis();
+        if (ini <= 0 || pausaIni > 0) return;
+        float[] d = new float[1];
+        if (ultT > 0) android.location.Location.distanceBetween(ultLat, ultLng, lat, lng, d);
+        if (ultT == 0 || d[0] >= 40 || locEm - ultT >= 120000) {
+            Trilha.anota(this, ini, locEm, lat, lng);
+            ultLat = lat; ultLng = lng; ultT = locEm;
+        }
     }
 
     private void mostraBolha() {
@@ -230,7 +265,7 @@ public class BolhaService extends Service {
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + textoDosGanhos() + textoDasOfertas())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
     }
 
@@ -277,7 +312,8 @@ public class BolhaService extends Service {
                 semOferta = 0;
                 if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
                 ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis();
-                guardaOferta(o); mostraCartao(o);
+                if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
+                Oferta.guarda(this, o); mostraCartao(o);
             })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
@@ -338,27 +374,6 @@ public class BolhaService extends Service {
         return b;
     }
     private void escondeCartao() { h.removeCallbacks(someCartao); if (cartao != null) { try { wm().removeView(cartao); } catch (Exception ignorado) { } cartao = null; } }
-    /** Histórico: as últimas 60 ofertas vistas (só valores, app e endereços), entregues ao app quando ele abre. */
-    private void guardaOferta(Oferta o) {
-        try {
-            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]"));
-            a.put(new org.json.JSONObject(o.json()));
-            while (a.length() > 60) a.remove(0);
-            prefs().edit().putString("ofertas", a.toString()).apply();
-        } catch (Exception ignorado) { }
-    }
-    private String textoDasOfertas() {
-        try {
-            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]")), novas = new org.json.JSONArray();
-            long ate = prefs().getLong("ofertasEntregues", 0);
-            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).getLong("t") > ate) novas.put(a.getJSONObject(i));
-            if (novas.length() == 0) return "";
-            while (novas.length() > 25) novas.remove(0);
-            prefs().edit().putLong("ofertasEntregues", novas.getJSONObject(novas.length() - 1).getLong("t")).apply();
-            return "&of=" + Uri.encode(novas.toString());
-        } catch (Exception e) { return ""; }
-    }
-
     /* ---------- ganhos lidos sozinhos durante a jornada ---------- */
     private android.content.SharedPreferences prefs() { return getSharedPreferences("bolha", MODE_PRIVATE); }
     private void carregaSalvos() {
@@ -372,7 +387,7 @@ public class BolhaService extends Service {
         if (ini <= 0 || salvos.isEmpty()) return "";
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) { if (b.length() > 0) b.append(";"); b.append(e.getKey()).append(":").append(String.format(java.util.Locale.ROOT, "%.2f", e.getValue())); }
-        return "&ini=" + ini + "&ganhos=" + Uri.encode(b.toString());
+        return "&ganhos=" + Uri.encode(b.toString());
     }
     private void olhaGanhos() {
         if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || aviso != null) return;
@@ -526,7 +541,7 @@ public class BolhaService extends Service {
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         ligado = false;
-        fechaMenu(); escondeAviso(); escondeCartao();
+        fechaMenu(); escondeAviso(); escondeCartao(); desligaGps();
         if (leitorTexto != null) leitorTexto.close();
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
         if (tela != null) tela.release();
