@@ -692,11 +692,54 @@ public class BolhaService extends Service {
         l.addView(t1); l.addView(t2);
         String pt = Oferta.perto(endereco);
         if (!pt.isEmpty()) { TextView t3 = new TextView(this); t3.setText("📍 " + pt); t3.setTextColor(Color.parseColor("#ffd166")); t3.setTextSize(13 * esc); t3.setTypeface(null, android.graphics.Typeface.BOLD); l.addView(t3); }
-        TextView t4 = new TextView(this); t4.setText("Abrir no Waze ›"); t4.setTextColor(Color.parseColor("#5fd4ff")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
-        l.setOnClickListener(v -> abreNoWaze(endereco));
+        TextView t4 = new TextView(this); t4.setText("Ver no mapa ›"); t4.setTextColor(Color.parseColor("#5fd4ff")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
+        // tocar: abre um mapa pequeno aqui mesmo (Waze, com o trânsito), sem sair; tocar de novo fecha
+        l.setOnClickListener(v -> {
+            View ja = l.findViewWithTag("mapa");
+            if (ja != null) { l.removeView(ja); t4.setText("Ver no mapa ›"); return; }
+            t4.setText("Fechar o mapa ˄");
+            l.addView(miniMapa(endereco));
+        });
         android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); p.topMargin = (int) (6 * d);
         l.setLayoutParams(p);
         return l;
+    }
+    /** O mapa pequeno do endereço: o mapa do Waze (com trânsito) no ponto; sem achar o ponto, o mapa do Google pela rua. Embaixo, Abrir no Waze. */
+    private View miniMapa(String endereco) {
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout c = new android.widget.LinearLayout(this); c.setOrientation(android.widget.LinearLayout.VERTICAL); c.setTag("mapa");
+        android.webkit.WebView w = new android.webkit.WebView(this);
+        w.getSettings().setJavaScriptEnabled(true); w.getSettings().setDomStorageEnabled(true);
+        w.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (u.startsWith("http")) return false;   // links de app (waze://) não abrem dentro do mapinha
+                return true;
+            }
+        });
+        android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (230 * d)); pw.topMargin = (int) (8 * d);
+        c.addView(w, pw);
+        TextView ab = new TextView(this); ab.setText("Abrir no Waze"); ab.setTextColor(Color.parseColor("#0b2545")); ab.setTextSize(14); ab.setTypeface(null, android.graphics.Typeface.BOLD); ab.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#5fd4ff")); g.setCornerRadius(99 * d); ab.setBackground(g);
+        ab.setOnClickListener(v -> { fechaMenu(); abreNoWaze(endereco); });
+        android.widget.LinearLayout.LayoutParams pa = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (40 * d)); pa.topMargin = (int) (8 * d);
+        c.addView(ab, pa);
+        final String alvo = Oferta.paraWaze(endereco);
+        w.loadDataWithBaseURL(null, "<html><body style='margin:0;background:#16233b;color:#9fb3d1;font:14px sans-serif;display:flex;align-items:center;justify-content:center;height:100%'>Achando no mapa…</body></html>", "text/html", "utf-8", null);
+        new Thread(() -> {
+            double la = 0, lo = 0;
+            try {
+                if (android.location.Geocoder.isPresent()) {
+                    java.util.List<android.location.Address> r = new android.location.Geocoder(this, new java.util.Locale("pt", "BR")).getFromLocationName(alvo, 1);
+                    if (r != null && !r.isEmpty()) { la = r.get(0).getLatitude(); lo = r.get(0).getLongitude(); }
+                }
+            } catch (Exception ignorado) { }
+            final String url = la != 0 ? String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=15&lat=%.6f&lon=%.6f&pin=1", la, lo)
+                    : "https://maps.google.com/maps?q=" + Uri.encode(alvo) + "&z=15&output=embed";
+            final String pagina = "<html><body style='margin:0;background:#16233b'><iframe src='" + url + "' style='border:0;width:100%;height:100%' allowfullscreen></iframe></body></html>";
+            h.post(() -> { try { w.loadDataWithBaseURL("https://meugastos.com.br/", pagina, "text/html", "utf-8", null); } catch (Exception ignorado) { } });
+        }).start();
+        return c;
     }
     private void abreNoWaze(String endereco) {
         String alvo = Oferta.paraWaze(endereco);

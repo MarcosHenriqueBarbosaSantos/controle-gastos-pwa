@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "310", itens: ["Na aba do lado, tocar no embarque ou no destino abre um mapa pequeno do Waze ali mesmo, com o trânsito, sem sair do app de corrida. Embaixo dele, Abrir no Waze para navegar."] },
   { versao: "309", itens: ["O cartão da oferta mostra só a estimativa: se a corrida é boa e quanto paga por km, hora e minuto.", "A aba do lado mostra a última oferta com a rua e o número do embarque e do destino, e avisa quando é perto de lugar conhecido (Rodoviária Tietê, aeroportos, estádios, Anhembi e outros). Tocou no endereço, o Waze abre."] },
   { versao: "308", itens: ["Android: a oferta aparece no cartão logo que surge na tela (leitura em menos de meio segundo), e o cartão não pisca durante a animação do Uber e do 99."] },
   { versao: "307", itens: ["O cartão da oferta mostra a rua e o número do embarque e do destino, com os minutos e km de cada um. Tocou no endereço, o Waze abre já navegando."] },
