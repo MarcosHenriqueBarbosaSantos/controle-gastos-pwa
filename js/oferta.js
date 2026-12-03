@@ -39,7 +39,7 @@ export function leituraDaOferta(linhas = [], apps = []) {
   const ordem = [...Array(ate + 1).keys()].reverse().concat([...Array(Math.max(0, fim - ate)).keys()].map((k) => ate + 1 + k));
   for (const i of ordem) {
     if (valor) break;
-    const achados = [...ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?![\d,])/gi)];
+    const achados = [...ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?!\d|,\d)/gi)];
     for (const m of achados) {
       const depois = ls[i].slice(m.index, m.index + m[0].length + 14), v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);
       const seguinte = ls[i].slice(m.index + m[0].length);

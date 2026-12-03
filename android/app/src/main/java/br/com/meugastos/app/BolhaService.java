@@ -343,6 +343,7 @@ public class BolhaService extends Service {
     private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
     private int qtdHist() { return prefs().getInt("qtdHist", 25); }
     private boolean mostraDiag = false, maisAberto = false;
+    private static final java.util.ArrayDeque<String> falhas = new java.util.ArrayDeque<>();
     private String abaPainel = "todas", abaItem = ""; private long abertaT = 0; private boolean painelAnimar = true;
     private android.widget.LinearLayout caixa(int cor, float raio) {
         android.widget.LinearLayout c = new android.widget.LinearLayout(this);
@@ -458,11 +459,14 @@ public class BolhaService extends Service {
                 "lendo o " + LeitorService.ultimoApp + " · última leitura há " + Math.max(0, (ag - LeitorService.ultimaLeituraEm) / 1000) + " s · " + LeitorService.leituras + " leituras";
             boolean lendo = LeitorService.ativo && LeitorService.leituras > 0 && ag - LeitorService.ultimaLeituraEm < 300000;
             if (!lendo || mostraDiag) { TextView dg = texto("⚠ Leitura das corridas: " + est, 12, Color.parseColor("#ffd166"), false); dg.setPadding(0, (int) (14 * d), 0, 0); l.addView(dg); }
-            if ((!lendo || mostraDiag) && (!LeitorService.ultimoLido.isEmpty() || !LeitorService.ultimoPacote.isEmpty())) {
-                TextView cp = texto("Copiar o que foi lido (para mandar ao suporte)", 12, Color.parseColor("#5fd4ff"), true); cp.setPadding(0, (int) (4 * d), 0, 0);
+            if (LeitorService.ativo || !LeitorService.ultimoLido.isEmpty()) {
+                TextView cp = texto(falhas.isEmpty() ? "Copiar a leitura da tela (para mandar ao suporte)" : "⚠ " + falhas.size() + " oferta(s) não entendida(s): toque para copiar e mandar ao suporte", 12, Color.parseColor("#5fd4ff"), true); cp.setPadding(0, (int) (4 * d), 0, 0);
                 cp.setOnClickListener(x -> {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    String lido = "pacote: " + LeitorService.ultimoPacote + "\napp: " + LeitorService.ultimoApp + "\neventos: " + LeitorService.eventos + "\n---\n" + LeitorService.ultimoLido;
+                    StringBuilder lb = new StringBuilder("pacote: " + LeitorService.ultimoPacote + "\napp: " + LeitorService.ultimoApp + "\neventos: " + LeitorService.eventos + " leituras: " + LeitorService.leituras + "\n");
+                    for (String f2 : falhas) lb.append("=== oferta não entendida ").append(f2).append("\n");
+                    lb.append("janelas: ").append(LeitorService.janelasVistas).append("\n=== última tela\n").append(LeitorService.ultimoLido);
+                    String lido = lb.toString();
                     if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("leitura", lido));
                     Toast.makeText(this, "Copiado. Cole no WhatsApp ou na conversa com o suporte", Toast.LENGTH_LONG).show();
                 });
@@ -675,20 +679,23 @@ public class BolhaService extends Service {
             .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
+    private String cartaoApp = "";
     private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
     /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
         if (pausaIni > 0) return;
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
         if (o == null) {
+            // parece oferta (tem R$ e min ou km) e a conta não entendeu: guarda para o diagnóstico
+            if (texto != null && texto.contains("R$") && (texto.contains("min") || texto.contains("km")) && texto.length() > 40) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
             // some só quando a oferta saiu da tela de verdade (1,5 s sem ela), não num quadro da animação
-            if (cartao != null && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
+            if (cartao != null && (foto != null || app == null || app.equals(cartaoApp)) && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
             // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
             if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(texto)) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); Oferta.muda(this, ultimaOfertaT, "acEm", System.currentTimeMillis()); Oferta.muda(this, ultimaOfertaT, "kmAc", kmDaJornada()); }
             if (topo != null && menu == null && ini > 0) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
             return;
         }
-        semOferta = 0; ofertaVistaEm = System.currentTimeMillis();
+        semOferta = 0; ofertaVistaEm = System.currentTimeMillis(); cartaoApp = app;
         if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
         ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }

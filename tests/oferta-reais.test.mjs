@@ -171,3 +171,10 @@ test("nota do passageiro", () => {
   assert.equal(notaDoPassageiro(["4,88 · Verificado"]), "4,88");
   assert.equal(notaDoPassageiro(["R$ 4,90 por km", "6 min (2,1 km)"]), "");
 });
+
+test("oferta lida pela acessibilidade numa linha só, com vírgulas", () => {
+  const o = leituraDaOferta(["UberX, R$ 32,09, 38 min · 11.5 km · Est. de R$2,79/km, 4,87 (232), +R$ 7,00 incluído, 8 min (2.0 km), Avenida Coriféu de Azevedo Marques, 30 minutos (9.5 km), Rua Harmonia, 239, Pinheiros, Tenho interesse"]);
+  assert.equal(o.valor, 32.09);
+  assert.equal(o.km, 11.5);
+  assert.equal(o.min, 38);
+});

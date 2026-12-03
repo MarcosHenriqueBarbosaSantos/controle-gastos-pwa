@@ -21,7 +21,7 @@ public class LeitorService extends AccessibilityService {
     static volatile boolean ativo = false;
     // diagnóstico, mostrado na aba do lado: o que chegou e quando
     static volatile int eventos = 0, leituras = 0; static volatile long ultimoEventoEm = 0, ultimaLeituraEm = 0;
-    static volatile String ultimoApp = "", ultimoLido = "", ultimoPacote = "";
+    static volatile String ultimoApp = "", ultimoLido = "", ultimoPacote = "", janelasVistas = "";
     private static LeitorService eu;
     /** A foto da tela da oferta (Android 11+), sem transmitir a tela: para a aba Print da gaveta. */
     static void foto(java.util.function.Consumer<android.graphics.Bitmap> pronto) {
@@ -42,7 +42,6 @@ public class LeitorService extends AccessibilityService {
     }
     private final Handler h = new Handler(Looper.getMainLooper());
     private long ultimaLeitura = 0; private boolean marcada = false;
-    private String ultimoTexto = "";
     private final Runnable le = () -> { marcada = false; leAgora(); };
 
     @Override protected void onServiceConnected() { ativo = true; eu = this; }
@@ -75,35 +74,44 @@ public class LeitorService extends AccessibilityService {
     }
 
     private String doEvento = ""; private CharSequence pacoteDoEvento = null;
+    /** Lê cada janela do Uber, do 99 e do inDrive separada (em tela dividida, cada app tem a sua oferta). */
+    private final java.util.Map<String, String> ultimoPorApp = new java.util.HashMap<>();
     private void leAgora() {
         ultimaLeitura = System.currentTimeMillis();
-        StringBuilder tudo = new StringBuilder(), topo = new StringBuilder();
-        String app = null;
         int altura = getResources().getDisplayMetrics().heightPixels;
+        java.util.LinkedHashMap<String, StringBuilder[]> porApp = new java.util.LinkedHashMap<>();
         try {
             List<AccessibilityWindowInfo> janelas = getWindows();
+            StringBuilder jv = new StringBuilder();
             for (AccessibilityWindowInfo w : janelas) {
                 AccessibilityNodeInfo raiz = w.getRoot();
+                jv.append(w.getType()).append(":").append(raiz == null ? "sem-raiz" : raiz.getPackageName()).append(" ");
                 if (raiz == null) continue;
                 String a = appDoPacote(raiz.getPackageName());
                 if (a == null) continue;
-                if (app == null) app = a;
-                junta(raiz, tudo, topo, altura, 0);
+                StringBuilder[] sb = porApp.get(a); if (sb == null) { sb = new StringBuilder[]{new StringBuilder(), new StringBuilder()}; porApp.put(a, sb); }
+                junta(raiz, sb[0], sb[1], altura, 0);
             }
-            if (app == null) {   // aparelhos que não dão a lista de janelas
+            janelasVistas = jv.toString();
+            if (porApp.isEmpty()) {   // aparelhos que não dão a lista de janelas
                 AccessibilityNodeInfo raiz = getRootInActiveWindow();
-                if (raiz != null && (app = appDoPacote(raiz.getPackageName())) != null) junta(raiz, tudo, topo, altura, 0);
+                String a = raiz == null ? null : appDoPacote(raiz.getPackageName());
+                if (a != null) { StringBuilder[] sb = {new StringBuilder(), new StringBuilder()}; junta(raiz, sb[0], sb[1], altura, 0); porApp.put(a, sb); }
             }
         } catch (Exception ignorado) { }
-        if (app == null && !doEvento.isEmpty()) { app = appDoPacote(pacoteDoEvento); tudo.append(doEvento); }
-        else if (!doEvento.isEmpty() && tudo.indexOf("R$") < 0) tudo.append(doEvento);   // a janela não deu o texto: usa o do evento
-        doEvento = "";
-        if (app == null) return;
-        String texto = tudo.toString();
-        leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app; ultimoLido = texto;
-        if (texto.equals(ultimoTexto)) return;
-        ultimoTexto = texto;
-        BolhaService.textoDaTela(texto, topo.toString(), app);
+        if (!doEvento.isEmpty()) {   // o texto que veio no próprio evento: entra se a janela não deu o preço
+            String a = appDoPacote(pacoteDoEvento);
+            if (a != null) { StringBuilder[] sb = porApp.get(a); if (sb == null) { sb = new StringBuilder[]{new StringBuilder(), new StringBuilder()}; porApp.put(a, sb); } if (sb[0].indexOf("R$") < 0) sb[0].append(doEvento); }
+            doEvento = "";
+        }
+        for (java.util.Map.Entry<String, StringBuilder[]> e : porApp.entrySet()) {
+            String app = e.getKey(), texto = e.getValue()[0].toString();
+            leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app;
+            if (texto.contains("R$") || ultimoLido.isEmpty()) ultimoLido = texto;
+            if (texto.equals(ultimoPorApp.get(app))) continue;
+            ultimoPorApp.put(app, texto);
+            BolhaService.textoDaTela(texto, e.getValue()[1].toString(), app);
+        }
     }
 
     /** Texto de cada pedaço da tela, um por linha, na ordem em que aparece. */
