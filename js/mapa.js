@@ -178,3 +178,34 @@ export function calorDasOfertas(ofertas = [], nota = () => null) {
   });
   return [...por.values()].map((c) => ({ ...c, nivel: c.boas * 2 >= c.n ? "boa" : c.ruins * 2 > c.n ? "ruim" : "media" })).sort((a, b) => b.n - a.n);
 }
+
+/**
+ * Destaques do turno (como a Rydex): onde mais chegou oferta, onde chegaram mais boas, onde a boa chegou mais rápido,
+ * onde pagou melhor e pior por km (com 2 ofertas ou mais). Recebe as regiões de regioesDoTurno.
+ */
+export function destaquesDoTurno(regioes = []) {
+  const com = regioes.filter((r) => r.ofertas > 0 && r.nome !== "Área sem nome");
+  const max = (l, f) => l.reduce((a, b) => (a === null || f(b) > f(a) ? b : a), null);
+  const min = (l, f) => l.reduce((a, b) => (a === null || f(b) < f(a) ? b : a), null);
+  const out = [];
+  const mais = max(com, (r) => r.ofertas); if (mais) out.push({ k: "mais", nome: mais.nome, texto: `${mais.ofertas} oferta${mais.ofertas > 1 ? "s" : ""}` });
+  const boas = max(com.filter((r) => r.boas > 0), (r) => r.boas); if (boas) out.push({ k: "boas", nome: boas.nome, texto: `${boas.boas} boa${boas.boas > 1 ? "s" : ""} de ${boas.ofertas}` });
+  const rapida = min(com.filter((r) => r.primeiraBoa !== null), (r) => r.primeiraBoa); if (rapida) out.push({ k: "rapida", nome: rapida.nome, texto: `boa em ${rapida.primeiraBoa} min` });
+  const pk = com.filter((r) => r.ofertas >= 2 && r.porKm);
+  const melhor = max(pk, (r) => r.porKm), pior = min(pk, (r) => r.porKm);
+  if (melhor) out.push({ k: "melhor", nome: melhor.nome, porKm: melhor.porKm });
+  if (pior && pior !== melhor) out.push({ k: "pior", nome: pior.nome, porKm: pior.porKm });
+  return out;
+}
+
+/**
+ * As paradas mais longas (até 3) com as ofertas que chegaram enquanto estava parado, em ordem de hora,
+ * e quantos minutos depois de parar chegou a primeira boa.
+ */
+export function paradasComOfertas(paradas = [], ofertas = [], nota = () => null, quantas = 3) {
+  return [...paradas].sort((a, b) => b.min - a.min).slice(0, quantas).map((p) => {
+    const ofs = ofertas.filter((o) => o.t >= p.de && o.t <= p.ate + 60000).sort((a, b) => a.t - b.t).map((o) => ({ t: o.t, nota: nota(o) }));
+    const b = ofs.find((o) => o.nota === "otima");
+    return { ...p, ofertas: ofs, boas: ofs.filter((o) => o.nota === "otima").length, primeiraBoa: b ? Math.max(0, Math.round((b.t - p.de) / 60000)) : null };
+  });
+}

@@ -165,7 +165,7 @@ final class Oferta {
         try {
             org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]"));
             a.put(new org.json.JSONObject(o.json()));
-            while (a.length() > 60) a.remove(0);
+            while (a.length() > 150) a.remove(0);
             p.edit().putString("ofertas", a.toString()).apply();
         } catch (Exception ignorado) { }
     }

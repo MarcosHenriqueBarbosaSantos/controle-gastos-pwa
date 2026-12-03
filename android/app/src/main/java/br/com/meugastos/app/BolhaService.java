@@ -334,11 +334,12 @@ public class BolhaService extends Service {
         try {
             org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]"));
             long desde = ini > 0 ? ini - 3600000L : System.currentTimeMillis() - 12 * 3600000L;
-            for (int k = a.length() - 1; k >= 0 && l.size() < 12; k--) { org.json.JSONObject o = a.getJSONObject(k); if (o.optLong("t") >= desde) l.add(o); }
+            for (int k = a.length() - 1; k >= 0 && l.size() < qtdHist(); k--) { org.json.JSONObject o = a.getJSONObject(k); if (o.optLong("t") >= desde) l.add(o); }
         } catch (Exception ignorado) { }
         return l;
     }
     private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
+    private int qtdHist() { return prefs().getInt("qtdHist", 25); }
     private String abaPainel = "todas", abaItem = ""; private long abertaT = 0; private boolean painelAnimar = true;
     private android.widget.LinearLayout caixa(int cor, float raio) {
         android.widget.LinearLayout c = new android.widget.LinearLayout(this);
@@ -370,6 +371,13 @@ public class BolhaService extends Service {
             double kmJ = kmDaJornada(), horas = ini > 0 ? Math.max(0, System.currentTimeMillis() - ini - pausado - (pausaIni > 0 ? System.currentTimeMillis() - pausaIni : 0)) / 3600000.0 : 0;
             android.widget.LinearLayout rit = new android.widget.LinearLayout(this);
             String[][] rs = {{String.format(java.util.Locale.ROOT, "%.1f", kmJ).replace(".", ",") + " km", "rodados"}, {kmJ > 1 && soma > 0 ? reais(soma / kmJ) : "–", "por km"}, {horas > 0.1 && soma > 0 ? reais(soma / horas) : "–", "por hora"}};
+            double ckm = 0; try { ckm = Double.parseDouble(prefs().getString("ck", "0")); } catch (Exception ignorado) { }
+            if (ckm > 0 && kmJ > 0) {   // gastos do dia pelo custo por km do carro, e o que sobra (lucro líquido)
+                double gasto = ckm * kmJ;
+                TextView lu = texto((soma - gasto >= 0 ? "+" : "") + reais(soma - gasto) + " de lucro", 15, soma - gasto >= 0 ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a80"), true);
+                l.addView(lu);
+                l.addView(texto("gastos do dia " + reais(gasto) + " (" + reais(ckm) + " por km)", 12, cinza, false));
+            }
             for (int k = 0; k < 3; k++) {
                 android.widget.LinearLayout bx = new android.widget.LinearLayout(this); bx.setOrientation(android.widget.LinearLayout.VERTICAL);
                 bx.addView(texto(rs[k][0], 15, claro, true)); bx.addView(texto(rs[k][1], 11, cinza, false));
@@ -466,6 +474,17 @@ public class BolhaService extends Service {
             abas.addView(b, new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
         }
         l.addView(abas);
+        android.widget.LinearLayout qt = new android.widget.LinearLayout(this); qt.setGravity(Gravity.CENTER_VERTICAL);
+        qt.addView(texto("Mostrar", 12, cinza, false), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        for (int q : new int[]{10, 25, 50, 100}) {
+            boolean on = qtdHist() == q;
+            TextView bq = texto(String.valueOf(q), 13, on ? Color.parseColor("#0b2545") : claro, true); bq.setGravity(Gravity.CENTER);
+            if (on) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(azul); g.setCornerRadius(99 * d); bq.setBackground(g); }
+            bq.setOnClickListener(x -> { prefs().edit().putInt("qtdHist", q).apply(); reabrePainel(); });
+            qt.addView(bq, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (30 * d)));
+        }
+        android.widget.LinearLayout.LayoutParams pqt = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pqt.topMargin = (int) (6 * d);
+        l.addView(qt, pqt);
         java.text.SimpleDateFormat hf = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT);
         int mostradas = 0;
         for (org.json.JSONObject o : cs) {
@@ -899,6 +918,8 @@ public class BolhaService extends Service {
         // sem pedir nada: guarda e pisca a bolinha; no fim da jornada o app mostra tudo para salvar
         salvos.put(app, v); prefs().edit().putLong("ini", ini).putFloat(app, (float) v).apply();
         if (bolha != null) { bolha.setText("✓"); h.postDelayed(this::mostraRelogio, 1500); }
+        double total = 0; for (double x : salvos.values()) total += x;
+        Toast.makeText(this, nomeDoApp(app.toLowerCase(java.util.Locale.ROOT)) + ": faturado " + reais(v) + " · salvo na jornada (total " + reais(total) + ")", Toast.LENGTH_SHORT).show();
     }
     /** O aviso pequeno ao lado da bolinha: "Uber R$ 223,48 · Salvar". Tocar no nome troca o app; some sozinho em 25 segundos. */
     private void mostraAviso(String app, double v) {
