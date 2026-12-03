@@ -17,3 +17,12 @@ test("sem valor ou sem km: não é uma oferta", () => {
 test("link do destino abre o Google Maps no endereço", () => {
   assert.equal(linkDoDestino("Av. Paulista, 1000"), "https://www.google.com/maps/search/?api=1&query=Av.%20Paulista%2C%201000");
 });
+
+test("Uber 2026: o total vem antes da busca e da viagem e não é somado de novo", async () => {
+  const { leituraDaOferta } = await import("../js/oferta.js");
+  const linhas = ["UberX Exclusivo", "R$ 20,02", "31 min · 8,7 km · Est. de R$2,30/km", "★ 4,94 (781) · +R$2,50 incluído", "5 min (2,0 km)", "Avenida Dracena, Jaguaré, São Paulo", "26 minutos (6,7 km)", "Rua Bergamota, 388, Alto de", "Pinheiros, São Paulo", "Aceitar"];
+  const o = leituraDaOferta(linhas, ["uber", "99"]);
+  assert.equal(o.valor, 20.02); assert.equal(o.km, 8.7); assert.equal(o.min, 31);
+  assert.equal(o.buscaKm, 2); assert.equal(o.viagemKm, 6.7);
+  assert.match(o.destino, /Rua Bergamota/);
+});

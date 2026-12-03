@@ -24,6 +24,8 @@ export function leituraDaOferta(linhas = [], apps = []) {
   const pares = [], re = /(\d{1,3})\s*(?:min(?:utos?)?)\.?\s*[(·•-]?\s*\(?\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*km\)?/gi;
   ls.forEach((l, i) => { for (const m of l.matchAll(re)) pares.push({ min: Number(m[1]), km: numKm(m[2]), linha: i }); });
   if (!(valor > 0) || !pares.length) return null;
+  // Uber (2026): a primeira linha é o total "31 min · 8,7 km" e depois vêm a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
+  if (pares.length >= 3 && Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2 && Math.abs(pares[0].km - (pares[1].km + pares[2].km)) <= 0.3) pares.shift();
   const busca = pares.length >= 2 ? pares[0] : { min: 0, km: 0, linha: -1 }, viagem = pares.length >= 2 ? pares[1] : pares[0];
   const dest = [];
   for (let i = viagem.linha + 1; i < ls.length && dest.length < 2; i++) {

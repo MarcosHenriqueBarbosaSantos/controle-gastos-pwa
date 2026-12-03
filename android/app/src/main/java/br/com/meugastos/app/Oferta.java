@@ -34,6 +34,8 @@ final class Oferta {
         List<double[]> pares = new ArrayList<>();   // {min, km, linha}
         for (int i = 0; i < linhas.length; i++) { Matcher m = PAR.matcher(linhas[i]); while (m.find()) pares.add(new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2).replace(",", ".")), i}); }
         if (!(o.valor > 0) || pares.isEmpty() || o.valor > 3000) return null;
+        // Uber (2026): primeiro vem o total "31 min · 8,7 km" e depois a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
+        if (pares.size() >= 3 && Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 && Math.abs(pares.get(0)[1] - (pares.get(1)[1] + pares.get(2)[1])) <= 0.3) pares.remove(0);
         double[] busca = pares.size() >= 2 ? pares.get(0) : new double[]{0, 0, -1}, viagem = pares.size() >= 2 ? pares.get(1) : pares.get(0);
         o.buscaMin = busca[0]; o.buscaKm = busca[1]; o.viagemMin = viagem[0]; o.viagemKm = viagem[1];
         o.km = Math.round((o.buscaKm + o.viagemKm) * 10) / 10.0; o.min = o.buscaMin + o.viagemMin;
