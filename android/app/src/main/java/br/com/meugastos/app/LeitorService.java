@@ -41,11 +41,12 @@ public class LeitorService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || appDoPacote(e.getPackageName()) == null) return;
         if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
-        // junta várias mudanças seguidas numa leitura só (no máximo a cada 0,6 s)
+        // a oferta nova é lida na hora (80 ms, o tempo da tela terminar de desenhar);
+        // mudanças seguidas (o contador da oferta) viram uma leitura a cada 0,25 s
         if (marcada) return;
         marcada = true;
-        long espera = Math.max(150, 600 - (System.currentTimeMillis() - ultimaLeitura));
-        h.postDelayed(le, espera);
+        long passou = System.currentTimeMillis() - ultimaLeitura;
+        h.postDelayed(le, passou > 250 ? 80 : 250 - passou);
     }
 
     private void leAgora() {

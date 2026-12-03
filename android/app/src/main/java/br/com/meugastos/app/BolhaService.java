@@ -541,19 +541,20 @@ public class BolhaService extends Service {
             .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
-    private long ultimaOfertaT = 0; private boolean ultimaAceita = false;
+    private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
     /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
         if (ini <= 0 || pausaIni > 0) return;
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
         if (o == null) {
-            if (cartao != null && ++semOferta >= 2) escondeCartao();
+            // some só quando a oferta saiu da tela de verdade (1,5 s sem ela), não num quadro da animação
+            if (cartao != null && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
             // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
             if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(texto)) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); }
             if (topo != null && menu == null) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
             return;
         }
-        semOferta = 0;
+        semOferta = 0; ofertaVistaEm = System.currentTimeMillis();
         if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
         ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
