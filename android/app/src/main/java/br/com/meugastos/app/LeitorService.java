@@ -64,6 +64,7 @@ public class LeitorService extends AccessibilityService {
         if (e.getPackageName() != null && !e.getPackageName().toString().equals(getPackageName())) ultimoPacote = e.getPackageName().toString();
         if (appDoPacote(e.getPackageName()) == null) return;
         eventos++; ultimoEventoEm = System.currentTimeMillis();
+        try { if (e.getText() != null && !e.getText().isEmpty()) { StringBuilder b = new StringBuilder(); for (CharSequence c : e.getText()) if (c != null) b.append(c).append('\n'); if (b.length() > 20) { doEvento = b.toString(); pacoteDoEvento = e.getPackageName(); } } } catch (Exception ignorado) { }
         if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
         // a oferta nova é lida na hora (80 ms, o tempo da tela terminar de desenhar);
         // mudanças seguidas (o contador da oferta) viram uma leitura a cada 0,25 s
@@ -73,6 +74,7 @@ public class LeitorService extends AccessibilityService {
         h.postDelayed(le, passou > 250 ? 80 : 250 - passou);
     }
 
+    private String doEvento = ""; private CharSequence pacoteDoEvento = null;
     private void leAgora() {
         ultimaLeitura = System.currentTimeMillis();
         StringBuilder tudo = new StringBuilder(), topo = new StringBuilder();
@@ -93,6 +95,9 @@ public class LeitorService extends AccessibilityService {
                 if (raiz != null && (app = appDoPacote(raiz.getPackageName())) != null) junta(raiz, tudo, topo, altura, 0);
             }
         } catch (Exception ignorado) { }
+        if (app == null && !doEvento.isEmpty()) { app = appDoPacote(pacoteDoEvento); tudo.append(doEvento); }
+        else if (!doEvento.isEmpty() && tudo.indexOf("R$") < 0) tudo.append(doEvento);   // a janela não deu o texto: usa o do evento
+        doEvento = "";
         if (app == null) return;
         String texto = tudo.toString();
         leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app; ultimoLido = texto;
@@ -103,8 +108,7 @@ public class LeitorService extends AccessibilityService {
 
     /** Texto de cada pedaço da tela, um por linha, na ordem em que aparece. */
     private void junta(AccessibilityNodeInfo n, StringBuilder tudo, StringBuilder topo, int altura, int fundo) {
-        if (n == null || fundo > 40) return;
-        if (!n.isVisibleToUser()) return;
+        if (n == null || fundo > 60) return;
         CharSequence t = n.getText();
         if (t == null || t.length() == 0) t = n.getContentDescription();
         if (t != null && t.length() > 0 && t.length() < 300) {

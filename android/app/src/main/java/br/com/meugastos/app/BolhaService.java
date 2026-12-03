@@ -56,7 +56,7 @@ public class BolhaService extends Service {
     static boolean ligado = false;
     private static BolhaService eu;
     /** O leitor de acessibilidade só manda texto quando a jornada está rodando e a leitura sozinha está ligada. */
-    static boolean querTexto() { BolhaService b = eu; return b != null && b.ini > 0 && b.pausaIni <= 0 && b.leituraSozinha(); }
+    static boolean querTexto() { BolhaService b = eu; return b != null && b.pausaIni <= 0 && b.leituraSozinha(); }
     /** Texto da tela do Uber, 99 ou inDrive, vindo de LeitorService (sem transmitir a tela). */
     private static String jaAvisou = "";
     static void textoDaTela(String texto, String topo, String app) {
@@ -342,6 +342,7 @@ public class BolhaService extends Service {
     }
     private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
     private int qtdHist() { return prefs().getInt("qtdHist", 25); }
+    private boolean mostraDiag = false, maisAberto = false;
     private String abaPainel = "todas", abaItem = ""; private long abertaT = 0; private boolean painelAnimar = true;
     private android.widget.LinearLayout caixa(int cor, float raio) {
         android.widget.LinearLayout c = new android.widget.LinearLayout(this);
@@ -368,39 +369,22 @@ public class BolhaService extends Service {
         TextView fecha = texto("✕", 22, claro, false); fecha.setGravity(Gravity.CENTER); fecha.setOnClickListener(x -> fechaMenu());
         topo.addView(fecha, new android.widget.LinearLayout.LayoutParams((int) (48 * d), (int) (48 * d)));
         l.addView(topo);
-        // o ritmo do dia: km rodado, R$/km e R$/hora do faturado
+        // o ritmo do dia, numa linha só: km, R$/km, R$/hora e corridas aceitas de ofertas
         {
             double kmJ = kmDaJornada(), horas = ini > 0 ? Math.max(0, System.currentTimeMillis() - ini - pausado - (pausaIni > 0 ? System.currentTimeMillis() - pausaIni : 0)) / 3600000.0 : 0;
-            android.widget.LinearLayout rit = new android.widget.LinearLayout(this);
-            String[][] rs = {{String.format(java.util.Locale.ROOT, "%.1f", kmJ).replace(".", ",") + " km", "rodados"}, {kmJ > 1 && soma > 0 ? reais(soma / kmJ) : "–", "por km"}, {horas > 0.1 && soma > 0 ? reais(soma / horas) : "–", "por hora"}};
             double ckm = 0; try { ckm = Double.parseDouble(prefs().getString("ck", "0")); } catch (Exception ignorado) { }
-            if (ckm > 0 && kmJ > 0) {   // gastos do dia pelo custo por km do carro, e o que sobra (lucro líquido)
-                double gasto = ckm * kmJ;
-                TextView lu = texto((soma - gasto >= 0 ? "+" : "") + reais(soma - gasto) + " de lucro", 15, soma - gasto >= 0 ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a80"), true);
-                l.addView(lu);
-                l.addView(texto("gastos do dia " + reais(gasto) + " (" + reais(ckm) + " por km)", 12, cinza, false));
-            }
-            for (int k = 0; k < 3; k++) {
-                android.widget.LinearLayout bx = new android.widget.LinearLayout(this); bx.setOrientation(android.widget.LinearLayout.VERTICAL);
-                bx.addView(texto(rs[k][0], 15, claro, true)); bx.addView(texto(rs[k][1], 11, cinza, false));
+            if (ckm > 0 && kmJ > 0 && soma > 0) { double luc = soma - ckm * kmJ; tt.addView(texto("lucro " + reais(luc) + " · gasto do carro " + reais(ckm * kmJ), 13, luc >= 0 ? Color.parseColor("#6dffa0") : Color.parseColor("#ff8a80"), true)); }
+            android.widget.LinearLayout rit = caixa(Color.parseColor("#111c30"), 14 * d); rit.setPadding((int) (10 * d), (int) (10 * d), (int) (10 * d), (int) (10 * d));
+            String[][] rs = {{String.format(java.util.Locale.ROOT, "%.1f", kmJ).replace(".", ","), "km"}, {kmJ > 1 && soma > 0 ? reais(soma / kmJ) : "–", "por km"}, {horas > 0.1 && soma > 0 ? reais(soma / horas) : "–", "por hora"}, {aceitas + "/" + cs.size(), "corridas"}};
+            for (String[] r2 : rs) {
+                android.widget.LinearLayout bx = new android.widget.LinearLayout(this); bx.setOrientation(android.widget.LinearLayout.VERTICAL); bx.setGravity(Gravity.CENTER);
+                TextView v1 = texto(r2[0], 15, claro, true); v1.setGravity(Gravity.CENTER); bx.addView(v1);
+                TextView v2 = texto(r2[1], 11, cinza, false); v2.setGravity(Gravity.CENTER); bx.addView(v2);
                 rit.addView(bx, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             }
-            android.widget.LinearLayout.LayoutParams pr = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pr.topMargin = (int) (10 * d);
+            android.widget.LinearLayout.LayoutParams pr = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pr.topMargin = (int) (12 * d);
             l.addView(rit, pr);
         }
-        // números do dia: aceitas, recusadas, ofertas
-        android.widget.LinearLayout nums = new android.widget.LinearLayout(this);
-        String[][] ns = {{String.valueOf(aceitas), "aceitas"}, {String.valueOf(Math.max(0, cs.size() - aceitas)), "recusadas"}, {String.valueOf(cs.size()), "ofertas"}};
-        for (int k = 0; k < 3; k++) {
-            android.widget.LinearLayout bx = caixa(Color.parseColor("#111c30"), 14 * d); bx.setOrientation(android.widget.LinearLayout.VERTICAL); bx.setGravity(Gravity.CENTER);
-            bx.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
-            TextView n = texto(ns[k][0], 22, k == 0 ? Color.parseColor("#6dffa0") : k == 1 ? Color.parseColor("#ff8a80") : claro, true); n.setGravity(Gravity.CENTER); bx.addView(n);
-            TextView r = texto(ns[k][1], 12, cinza, false); r.setGravity(Gravity.CENTER); bx.addView(r);
-            android.widget.LinearLayout.LayoutParams pb = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); if (k < 2) pb.rightMargin = (int) (8 * d);
-            nums.addView(bx, pb);
-        }
-        android.widget.LinearLayout.LayoutParams pn = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pn.topMargin = (int) (12 * d);
-        l.addView(nums, pn);
         // a jornada: o relógio e os botões
         android.widget.LinearLayout jor = caixa(ini > 0 ? Color.parseColor("#1f5fbf") : Color.parseColor("#16233a"), 99 * d); jor.setGravity(Gravity.CENTER_VERTICAL);
         jor.setPadding((int) (16 * d), (int) (6 * d), (int) (6 * d), (int) (6 * d));
@@ -472,8 +456,9 @@ public class BolhaService extends Service {
                 LeitorService.eventos > 0 && LeitorService.leituras == 0 ? "o " + LeitorService.appDoPacote(LeitorService.ultimoPacote) + " apareceu, mas a leitura só roda com a jornada iniciada e sem pausa" :
                 LeitorService.eventos == 0 ? "ligada, esperando o Uber ou o 99 (último app visto: " + (LeitorService.ultimoPacote.isEmpty() ? "nenhum" : LeitorService.ultimoPacote) + ")" :
                 "lendo o " + LeitorService.ultimoApp + " · última leitura há " + Math.max(0, (ag - LeitorService.ultimaLeituraEm) / 1000) + " s · " + LeitorService.leituras + " leituras";
-            TextView dg = texto("Leitura das corridas: " + est, 12, cinza, false); dg.setPadding(0, (int) (14 * d), 0, 0); l.addView(dg);
-            if (!LeitorService.ultimoLido.isEmpty() || !LeitorService.ultimoPacote.isEmpty()) {
+            boolean lendo = LeitorService.ativo && LeitorService.leituras > 0 && ag - LeitorService.ultimaLeituraEm < 300000;
+            if (!lendo || mostraDiag) { TextView dg = texto("⚠ Leitura das corridas: " + est, 12, Color.parseColor("#ffd166"), false); dg.setPadding(0, (int) (14 * d), 0, 0); l.addView(dg); }
+            if ((!lendo || mostraDiag) && (!LeitorService.ultimoLido.isEmpty() || !LeitorService.ultimoPacote.isEmpty())) {
                 TextView cp = texto("Copiar o que foi lido (para mandar ao suporte)", 12, Color.parseColor("#5fd4ff"), true); cp.setPadding(0, (int) (4 * d), 0, 0);
                 cp.setOnClickListener(x -> {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -581,25 +566,28 @@ public class BolhaService extends Service {
             l.addView(linha, pl);
         }
         if (mostradas == 0) { TextView v = texto("aceitas".equals(abaPainel) ? "Nenhuma corrida aceita ainda. Toque numa corrida para marcar." : "Nenhuma corrida ainda. Quando tocar, ela aparece aqui.", 14, cinza2, false); v.setPadding(0, (int) (10 * d), 0, 0); l.addView(v); }
-        // atalhos
-        TextView tit2 = texto("ATALHOS", 12, cinza, true); tit2.setPadding(0, (int) (18 * d), 0, (int) (8 * d)); l.addView(tit2);
+        // embaixo: dois botões; o resto em "Mais opções"
         java.util.List<TextView> bts = new java.util.ArrayList<>();
-        bts.add(acao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
-        bts.add(acao("Ler ganhos", () -> { marca = "#bolha"; tiraPrint(); }));
-        if (!prefs().getString("mp", "").isEmpty()) bts.add(acao("Copiar mensagem", () -> {
-            try {
-                android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                cb.setPrimaryClip(ClipData.newPlainText("Mensagem pronta", prefs().getString("mp", "")));
-                Toast.makeText(this, "Mensagem copiada: segure no chat do app de corrida e cole", Toast.LENGTH_LONG).show();
-            } catch (Exception ignorado) { }
-        }));
-        bts.add(acao("Comunidade", () -> abreSite("comunidade")));
-        bts.add(acao("Foto da tela", () -> { guardar = true; tiraPrint(); }));
         bts.add(acao("Abrir o app", () -> abreSite("jornada")));
-        bts.add(acao(leituraSozinha() ? "Leitura sozinha: ligada" : "Leitura sozinha: desligada", () -> {
-            boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
-            Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura sozinha desligada: toque em Essa corrida vale? quando quiser", Toast.LENGTH_LONG).show();
-        }));
+        bts.add(acao("Comunidade", () -> abreSite("comunidade")));
+        if (maisAberto) {
+            if (!LeitorService.ativo) bts.add(acao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
+            bts.add(acao("Ler ganhos", () -> { marca = "#bolha"; tiraPrint(); }));
+            if (!prefs().getString("mp", "").isEmpty()) bts.add(acao("Copiar mensagem", () -> {
+                try {
+                    android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    cb.setPrimaryClip(ClipData.newPlainText("Mensagem pronta", prefs().getString("mp", "")));
+                    Toast.makeText(this, "Mensagem copiada: segure no chat do app de corrida e cole", Toast.LENGTH_LONG).show();
+                } catch (Exception ignorado) { }
+            }));
+            if (!LeitorService.ativo) bts.add(acao("Foto da tela", () -> { guardar = true; tiraPrint(); }));
+            bts.add(acao(leituraSozinha() ? "Leitura: ligada" : "Leitura: desligada", () -> {
+                boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
+                Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura desligada", Toast.LENGTH_LONG).show(); reabrePainel();
+            }));
+            bts.add(acao(mostraDiag ? "Esconder diagnóstico" : "Diagnóstico da leitura", () -> { mostraDiag = !mostraDiag; reabrePainel(); }));
+        }
+        android.widget.LinearLayout.LayoutParams pt0 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (18 * d)); l.addView(new View(this), pt0);
         for (int k = 0; k < bts.size(); k += 2) {
             android.widget.LinearLayout par = new android.widget.LinearLayout(this);
             android.widget.LinearLayout.LayoutParams a = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); a.rightMargin = (int) (6 * d);
@@ -609,7 +597,9 @@ public class BolhaService extends Service {
             android.widget.LinearLayout.LayoutParams pp = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pp.bottomMargin = (int) (6 * d);
             l.addView(par, pp);
         }
-        TextView dica = texto("Deslize para o lado para fechar. Para tirar a aba da tela: segure e arraste até o X.", 12, cinza, false); dica.setPadding(0, (int) (6 * d), 0, 0); l.addView(dica);
+        TextView mais = texto(maisAberto ? "Menos opções ˄" : "Mais opções ˅", 13, cinza, true); mais.setGravity(Gravity.CENTER); mais.setPadding(0, (int) (8 * d), 0, (int) (8 * d));
+        mais.setOnClickListener(x -> { maisAberto = !maisAberto; reabrePainel(); });
+        l.addView(mais);
         // a gaveta: altura da tela toda, colada na borda da aba
         boolean aDireita = lp.x > m.widthPixels / 2;
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
@@ -688,14 +678,14 @@ public class BolhaService extends Service {
     private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
     /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
-        if (ini <= 0 || pausaIni > 0) return;
+        if (pausaIni > 0) return;
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
         if (o == null) {
             // some só quando a oferta saiu da tela de verdade (1,5 s sem ela), não num quadro da animação
             if (cartao != null && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
             // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
             if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(texto)) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); Oferta.muda(this, ultimaOfertaT, "acEm", System.currentTimeMillis()); Oferta.muda(this, ultimaOfertaT, "kmAc", kmDaJornada()); }
-            if (topo != null && menu == null) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
+            if (topo != null && menu == null && ini > 0) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
             return;
         }
         semOferta = 0; ofertaVistaEm = System.currentTimeMillis();
