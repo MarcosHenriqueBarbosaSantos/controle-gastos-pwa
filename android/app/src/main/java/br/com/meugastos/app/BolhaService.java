@@ -218,23 +218,23 @@ public class BolhaService extends Service {
         pintaAba(); mostraRelogio();
         bolha.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0; int px, py; boolean moveu;
-            final Runnable segurou = () -> { moveu = true; Toast.makeText(BolhaService.this, "Botão desligado", Toast.LENGTH_SHORT).show(); stopSelf(); };
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false;
-                        h.postDelayed(segurou, 2500); return true;
+                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false; acordaAba(); return true;
                     case MotionEvent.ACTION_MOVE:
                         if (Math.abs(e.getRawX() - x0) > 14 || Math.abs(e.getRawY() - y0) > 14) {
-                            if (!moveu) h.removeCallbacks(segurou);
+                            if (!moveu) { mostraLixeira(); fechaMenu(); }
                             moveu = true;
                             lp.x = px + (int) (e.getRawX() - x0); lp.y = py + (int) (e.getRawY() - y0);
                             if (bolha != null) wm().updateViewLayout(bolha, lp);
+                            marcaLixeira(pertoDaLixeira(e.getRawX(), e.getRawY()));
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
-                        h.removeCallbacks(segurou);
                         if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); return true; }
+                        boolean tira = pertoDaLixeira(e.getRawX(), e.getRawY()); escondeLixeira();
+                        if (tira) { Toast.makeText(BolhaService.this, "Botão desligado. Para ligar de novo: Jornada › Ligar a bolinha", Toast.LENGTH_LONG).show(); stopSelf(); return true; }
                         // solta: gruda na borda mais perto e guarda o lugar
                         naDireita = e.getRawX() > medidas().widthPixels / 2f;
                         lp.x = naDireita ? medidas().widthPixels - larguraAba() : 0;
@@ -247,7 +247,36 @@ public class BolhaService extends Service {
             }
         });
         wm().addView(bolha, lp);
+        acordaAba();
     }
+
+    /* ---------- tirar a aba da tela: segurar e arrastar até o X que aparece embaixo, no meio ---------- */
+    private TextView lixeira;
+    private void mostraLixeira() {
+        if (lixeira != null) return;
+        float d = getResources().getDisplayMetrics().density; int lado = (int) (64 * d);
+        lixeira = new TextView(this); lixeira.setText("✕"); lixeira.setTextColor(Color.WHITE); lixeira.setTextSize(26); lixeira.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        g.setColor(Color.argb(200, 20, 24, 36)); g.setStroke((int) (2 * d), Color.WHITE); lixeira.setBackground(g);
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams xp = new WindowManager.LayoutParams(lado, lado, tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
+        xp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; xp.y = (int) (72 * d);
+        try { wm().addView(lixeira, xp); } catch (Exception e) { lixeira = null; }
+    }
+    private boolean pertoDaLixeira(float x, float y) {
+        float d = getResources().getDisplayMetrics().density; DisplayMetrics m = medidas();
+        float cx = m.widthPixels / 2f, cy = m.heightPixels - 104 * d;
+        return Math.hypot(x - cx, y - cy) < 90 * d;
+    }
+    private void marcaLixeira(boolean perto) {
+        if (lixeira == null) return;
+        lixeira.setScaleX(perto ? 1.25f : 1f); lixeira.setScaleY(perto ? 1.25f : 1f);
+        ((android.graphics.drawable.GradientDrawable) lixeira.getBackground()).setColor(perto ? Color.parseColor("#c62828") : Color.argb(200, 20, 24, 36));
+    }
+    private void escondeLixeira() { if (lixeira != null) { try { wm().removeView(lixeira); } catch (Exception ignorado) { } lixeira = null; } }
+    /** Parada, a aba fica quase transparente para não atrapalhar; ao tocar, volta ao normal. */
+    private final Runnable recolhe = () -> { if (bolha != null && menu == null) bolha.animate().alpha(0.35f).setDuration(400).start(); };
+    private void acordaAba() { if (bolha == null) return; bolha.animate().cancel(); bolha.setAlpha(1f); h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
 
     /** A aba mostra só uma setinha (ou || pausada); o tempo da jornada aparece no topo do menu. */
     private void mostraRelogio() {
@@ -312,7 +341,7 @@ public class BolhaService extends Service {
         wm().addView(l, mp);
     }
 
-    private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } }
+    private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
 
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
@@ -643,6 +672,7 @@ public class BolhaService extends Service {
         ligado = false;
         fechaMenu(); escondeAviso(); escondeCartao(); desligaGps();
         if (leitorTexto != null) leitorTexto.close();
+        escondeLixeira(); h.removeCallbacks(recolhe);
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
         if (tela != null) tela.release();
         if (leitor != null) leitor.close();
