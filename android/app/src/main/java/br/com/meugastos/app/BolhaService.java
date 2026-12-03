@@ -727,6 +727,12 @@ public class BolhaService extends Service {
                         .addOnSuccessListener(t -> {
                             String tx = t.getText();
                             if (Oferta.PAR.matcher(tx).find() && tx.contains("R$")) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, alvo); }
+                            else if (ini > 0 && app != null && menu == null) {
+                                // sem oferta: os ganhos do dia ficam no alto do mapa ("R$22,80" no 99). Lê só o terço de cima da foto.
+                                StringBuilder alto = new StringBuilder();
+                                for (com.google.mlkit.vision.text.Text.TextBlock bl : t.getTextBlocks()) { android.graphics.Rect bb = bl.getBoundingBox(); if (bb != null && bb.top < alvo.getHeight() * 0.3) alto.append(bl.getText()).append('\n'); }
+                                if (alto.indexOf("R$") >= 0) achaGanhoTexto(alto.toString(), app);
+                            }
                             alvo.recycle(); if (--faltam[0] <= 0) lendoImagem = false;
                         })
                         .addOnFailureListener(x -> { alvo.recycle(); if (--faltam[0] <= 0) lendoImagem = false; });
