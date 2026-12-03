@@ -22,7 +22,7 @@ final class Coleta {
     private static final Set<Integer> jaFoi = new HashSet<>();
     private static long ultimaEm = 0;
 
-    static boolean ligada(Context c) { return c.getSharedPreferences("bolha", Context.MODE_PRIVATE).getBoolean("ajudaLeitura", false); }
+    static boolean ligada(Context c) { return c.getSharedPreferences("bolha", Context.MODE_PRIVATE).getBoolean("ajudaLeitura", true); }
 
     static void manda(Context c, String app, String origem, Oferta o, String texto) {
         if (c == null || texto == null || !ligada(c)) return;

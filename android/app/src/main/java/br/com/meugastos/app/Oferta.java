@@ -19,6 +19,8 @@ final class Oferta {
 
     private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?!\\d|,\\d)");
     /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
+    private static final Pattern FIM_MIN = Pattern.compile("\\b\\d{1,3}\\s*min(?:utos?)?\\.?\\s*[(·•-]?\\s*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern COMECA_KM = Pattern.compile("^[(·•-]?\\s*\\(?\\s*\\d{1,4}(?:[.,]\\d{1,2})?\\s*k?m\\b", Pattern.CASE_INSENSITIVE);
     static final Pattern PAR = Pattern.compile("(?:(\\d{1,2})\\s*h(?:oras?)?\\b(?:\\s*e)?\\s*(?:(\\d{1,3})\\s*min(?:utos?)?)?|(\\d{1,3})\\s*min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b\\)?", Pattern.CASE_INSENSITIVE);
     /** Onde o endereço acaba: botões, a nota do passageiro, paradas e avisos do cartão (igual a FIM_DO_ENDERECO de js/oferta.js). */
     private static final Pattern FIM = Pattern.compile("^(selecionar|aceitar|recusar|confirmar|ver |tenho interesse|iniciar naveg|verificado|reserva\\b|viagem longa|caso voc|\\d+\\s*parada|[★*]|\\d,\\d{2}\\s*[·(]|\\d+\\s*minutos do destino|confirma[çc][ãa]o)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -27,6 +29,8 @@ final class Oferta {
     static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
         List<String> ls = new ArrayList<>();
         for (String l : texto.split("\n")) { String x = l.replaceAll("\\s+", " ").trim(); if (!x.isEmpty()) ls.add(x); }
+        // o app às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta (igual a juntaPares de js/oferta.js)
+        for (int i = 0; i + 1 < ls.size(); i++) if (FIM_MIN.matcher(ls.get(i)).find() && COMECA_KM.matcher(ls.get(i + 1)).find()) { ls.set(i, ls.get(i) + " " + ls.get(i + 1)); ls.remove(i + 1); }
         String[] linhas = ls.toArray(new String[0]);
         Oferta o = new Oferta();
         List<double[]> pares = new ArrayList<>();   // {min, km, linha}

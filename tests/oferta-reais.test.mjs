@@ -178,3 +178,10 @@ test("oferta lida pela acessibilidade numa linha só, com vírgulas", () => {
   assert.equal(o.km, 11.5);
   assert.equal(o.min, 38);
 });
+
+test("99 Solicitações (Negocia na lista): par quebrado em duas linhas", () => {
+  const o = leituraDaOferta(["Negocia", "R$30,10 ×1,6", "(7 min", "2,2 km)", "Jaguaré", "(33 min", "9,5 km)", "Rua Domingos Rosolia, 248", "Aceitar por R$30,10", "R$31,61", "R$33,11"]);
+  assert.equal(o.valor, 30.1);
+  assert.equal(o.km, 11.7);
+  assert.equal(o.min, 40);
+});

@@ -683,7 +683,10 @@ public class BolhaService extends Service {
             .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
-    private String cartaoApp = "";
+    private String cartaoApp = "", cartao2App = "", appDaVez = "";
+    private View cartao2;
+    private final Runnable someCartao2 = this::escondeCartao2;
+    private void escondeCartao2() { h.removeCallbacks(someCartao2); if (cartao2 != null) { try { wm().removeView(cartao2); } catch (Exception ignorado) { } cartao2 = null; cartao2App = ""; } }
     private long imagemEm = 0; private boolean lendoImagem = false;
     /** Foto da tela (Android 11+, pela acessibilidade) recortada em cada janela de app de corrida, lida com o leitor de texto. */
     static void lePorImagem(java.util.List<android.graphics.Rect> areas, java.util.List<String> apps) {
@@ -737,12 +740,13 @@ public class BolhaService extends Service {
             if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
             // some só quando a oferta saiu da tela de verdade (1,5 s sem ela), não num quadro da animação
             if (cartao != null && (foto != null || app == null || app.equals(cartaoApp)) && ++semOferta >= 2 && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao();
+            if (cartao2 != null && app != null && app.equals(cartao2App) && System.currentTimeMillis() - ofertaVistaEm > 1500) escondeCartao2();
             // a tela de "a caminho do passageiro" logo depois de uma oferta: ela foi aceita
             if (ultimaOfertaT > 0 && !ultimaAceita && System.currentTimeMillis() - ultimaOfertaEm < 120000 && pareceAceita(texto)) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); Oferta.muda(this, ultimaOfertaT, "acEm", System.currentTimeMillis()); Oferta.muda(this, ultimaOfertaT, "kmAc", kmDaJornada()); }
             if (topo != null && menu == null && ini > 0) achaGanhoTexto(topo, app);   // o total do dia, no topo do mapa
             return;
         }
-        semOferta = 0; ofertaVistaEm = System.currentTimeMillis(); cartaoApp = app;
+        semOferta = 0; ofertaVistaEm = System.currentTimeMillis(); appDaVez = app == null ? o.app : app;
         if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
         ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
@@ -784,7 +788,16 @@ public class BolhaService extends Service {
     }
     /** O cartão no topo da tela, do jeito que o motorista escolheu: moldura, pintado ou fino; com os números que ele marcou. Toques fora dele vão para o app de corrida. */
     private void mostraCartao(Oferta o) {
+        String daVez = appDaVez == null || appDaVez.isEmpty() ? o.app : appDaVez;
+        // tocaram os dois apps juntos: o cartão do outro app desce para baixo e fica; o novo entra no alto
+        if (cartao != null && daVez != null && !daVez.equals(cartaoApp)) {
+            escondeCartao2();
+            cartao2 = cartao; cartao2App = cartaoApp; cartao = null; h.removeCallbacks(someCartao);
+            try { WindowManager.LayoutParams lp2 = (WindowManager.LayoutParams) cartao2.getLayoutParams(); lp2.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; lp2.y = (int) (90 * getResources().getDisplayMetrics().density); wm().updateViewLayout(cartao2, lp2); } catch (Exception ignorado) { }
+            h.postDelayed(someCartao2, 15000);
+        } else if (cartao2 != null && daVez != null && daVez.equals(cartao2App)) escondeCartao2();
         escondeCartao();
+        cartaoApp = daVez == null ? "" : daVez;
         float d = getResources().getDisplayMetrics().density;
         String[] ap = aparencia(); String modelo = ap[0], info = ap[1];
         float esc = 1f; int alfa = 245;
@@ -807,7 +820,8 @@ public class BolhaService extends Service {
         }
         TextView topo = new TextView(this);
         String nome = "otima".equals(o.geral) ? "Ótima" : "ruim".equals(o.geral) ? "Ruim" : "Mediana";
-        StringBuilder linha = new StringBuilder(nome + "   " + reais(o.valor) + " · " + String.format(java.util.Locale.ROOT, "%.1f", o.km).replace(".", ",") + " km · " + (int) o.min + " min");
+        String rotuloApp = cartaoApp.isEmpty() ? "" : nomeDoApp(cartaoApp.toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT) + " · ";
+        StringBuilder linha = new StringBuilder(rotuloApp + nome + "   " + reais(o.valor) + " · " + String.format(java.util.Locale.ROOT, "%.1f", o.km).replace(".", ",") + " km · " + (int) o.min + " min");
         if (fino) {   // fino: tudo numa linha só
             if (info.contains(",km,")) linha.append(" · ").append(reais(o.porKm)).append("/km");
             if (info.contains(",hora,") && o.min > 0) linha.append(" · ").append(reais(o.porHora)).append("/h");

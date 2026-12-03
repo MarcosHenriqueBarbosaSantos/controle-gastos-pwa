@@ -22,8 +22,17 @@ export function notaDoPassageiro(ls) {
   for (const l of ls) { if (/R\$|\bkm\b|\bmin\b/i.test(l)) continue; const m = l.match(NOTA); if (m) return (m[1] || m[2]).replace(".", ","); }
   return "";
 }
+/** O app de corrida às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta. */
+export function juntaPares(ls) {
+  const out = [];
+  for (let i = 0; i < ls.length; i++) {
+    if (i + 1 < ls.length && /\b\d{1,3}\s*min(?:utos?)?\.?\s*[(·•-]?\s*$/i.test(ls[i]) && /^[(·•-]?\s*\(?\s*\d{1,4}(?:[.,]\d{1,2})?\s*k?m\b/i.test(ls[i + 1])) { out.push(ls[i] + " " + ls[i + 1]); i++; }
+    else out.push(ls[i]);
+  }
+  return out;
+}
 export function leituraDaOferta(linhas = [], apps = []) {
-  const ls = linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter(Boolean), tudo = ls.join("\n");
+  const ls = juntaPares(linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter(Boolean)), tudo = ls.join("\n");
   let valor = 0;
   // pares tempo + distância: "6 min (3,0 km)", "6 min · 3,0 km", "3 min (800 m)"
   // com horas: "1 h e 7 min (49.4 km)" são 67 minutos
