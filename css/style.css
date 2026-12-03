@@ -3027,3 +3027,51 @@ body.tc-aberta{overflow:hidden}
 .ho-mapas{display:flex;gap:14px}.ho-mapas a{color:#1f5fbf;font-weight:600;font-size:14px}
 .sc-odo.velho{border-color:#ffd166;color:#ffd166}
 .odo-foto{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+
+/* v290: mapa do turno */
+.mapa-tela{display:grid;gap:12px;padding-bottom:90px}
+.mapa-cab{display:flex;align-items:center;gap:10px}.mapa-cab h2{margin:0;font-size:22px}
+.mapa-aviso{margin:0;padding:12px 14px;border-radius:12px;background:var(--surface-2,#e9f0fb);font-size:14px}
+.mapa-sel{display:grid;gap:4px;font-size:13px;color:var(--ink-2,#5a6b85)}
+.mapa-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.mapa-chips .chip{white-space:nowrap;min-height:38px}
+.mapa-chips .chip[aria-pressed=true]{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+.mapa-box{height:52vh;min-height:300px;border-radius:16px;overflow:hidden;background:#dfe6f1;display:grid;place-items:center;position:relative;z-index:0}
+.mapa-box .hint{padding:16px;text-align:center}
+.mapa-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mapa-res p{margin:0;padding:10px;border-radius:12px;background:var(--surface,#fff);border:1px solid var(--line,#dfe6f1);display:grid;text-align:center}
+.mapa-res b{font-size:18px}.mapa-res small{color:var(--ink-2,#5a6b85);font-size:12px}
+.mapa-sec{padding:14px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line,#dfe6f1);display:grid;gap:8px}
+.mapa-sec h3{margin:0;font-size:16px}
+.mapa-dest{margin:0;font-size:15px}.mapa-dest small{color:var(--ink-2,#5a6b85)}
+.mapa-leg{margin:0;font-size:12px;color:var(--ink-2,#5a6b85);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mapa-leg i{display:inline-block;width:10px;height:10px;border-radius:3px}.lg-boa{background:#1b7f3b}.lg-tot{background:#b9c6dc}
+.mapa-barras{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:120px;align-items:end}
+.mb{display:grid;grid-template-rows:1fr auto;height:100%;text-align:center}
+.mb small{font-size:9.5px;color:var(--ink-2,#5a6b85);height:12px}
+.mb-col{display:flex;align-items:flex-end;height:100%}
+.mb-tot{display:flex;align-items:flex-end;width:100%;background:#b9c6dc;border-radius:3px 3px 0 0;min-height:0}
+.mb-boa{display:block;width:100%;background:#1b7f3b;border-radius:3px 3px 0 0}
+.mb-ganho{display:block;width:100%;background:#1f5fbf;border-radius:3px 3px 0 0;opacity:.75}
+.mb-ganho.melhor{opacity:1;background:#0b2545}
+.mapa-reg{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mapa-reg li{padding:10px 12px;border-radius:12px;background:var(--surface-2,#f2f5fa);display:grid;gap:2px}
+.mapa-reg li div{display:flex;justify-content:space-between;gap:8px}.mapa-reg small{color:var(--ink-2,#5a6b85)}
+.mapa-reg p{margin:0;font-size:13.5px}.mapa-reg b.bom{color:#1b7f3b}
+.mapa-cl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mapa-cl p{margin:0;padding:10px;border-radius:12px;background:var(--surface-2,#f2f5fa);display:grid;text-align:center;font-size:12.5px}
+.mapa-cl p b{font-size:17px}.mapa-cl p.melhor{background:#dff5e6;outline:2px solid #1b7f3b}
+.mapa-lanca{width:100%}
+.leaflet-container{font:inherit}
+.dem-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dem-lista li{padding:10px 12px;border-radius:12px;background:var(--surface-2,#f2f5fa);display:grid;gap:3px}
+.dem-lista li div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dem-lista small{color:var(--ink-2,#5a6b85);font-size:13px}
+.dem-lista a{color:#1f5fbf;font-weight:600;font-size:13.5px}
+.dem-dica{font-size:13px;color:#14632d;font-weight:600}
+.dem-h{margin:8px 0 0;font-size:15px}
+.ev-txt{width:100%;box-sizing:border-box;font-size:15px;min-height:120px}
+.mapa-ganho{display:grid;gap:10px;padding:14px;border-radius:16px;background:#0b2545;color:#fff}
+.mapa-ganho p{margin:0;display:grid;gap:2px}.mapa-ganho small{opacity:.8}.mapa-ganho b{font-size:28px}.mapa-ganho span{font-size:13px;opacity:.9}
+.mot-sugere{margin:0 0 6px;padding:10px 12px;border-radius:12px;background:#dff5e6;color:#14632d;font-size:14px}
+.dem-pontos{margin:0;font-size:14px;line-height:1.9}.dem-pontos a{color:#1f5fbf;font-weight:600}

@@ -67,7 +67,16 @@ public class BolhaService extends Service {
     private View cartao;
     private String ultimaOferta = ""; private long ultimaOfertaEm = 0; private int semOferta = 0;
     private int[] assinaturaTela = null;
-    private final Runnable vigia = new Runnable() { @Override public void run() { vigiaOferta(); h.postDelayed(this, 1300); } };
+    private final Runnable vigia = new Runnable() { @Override public void run() { vigiaOferta(); h.postDelayed(this, intervaloDeLeitura()); } };
+    /** Carregando: a cada 1,3 s. Na bateria: 2,2 s. Com menos de 20%: 5 s, para não acabar com a bateria no meio do turno. */
+    private long intervaloDeLeitura() {
+        try {
+            android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+            if (bm.isCharging()) return 1300;
+            return bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) < 20 ? 5000 : 2200;
+        } catch (Exception e) { return 2200; }
+    }
+    private boolean leituraSozinha() { return prefs().getBoolean("autoOferta", true); }
     private final Runnable olhar = new Runnable() { @Override public void run() { olhaGanhos(); h.postDelayed(this, 60000); } };
     private View menu;
     // Trajeto da jornada (localização): um ponto a cada 40 m andados ou 2 minutos parado; só com a jornada rodando e sem pausa.
@@ -245,6 +254,10 @@ public class BolhaService extends Service {
             l.addView(opcao(pausaIni > 0 ? "Continuar jornada" : "Pausar jornada", () -> abreSite("pausar")));
             l.addView(opcao("Encerrar jornada", () -> abreSite("encerrar")));
         }
+        l.addView(opcao(leituraSozinha() ? "Leitura sozinha: ligada (desligar)" : "Leitura sozinha: desligada (ligar)", () -> {
+            boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
+            Toast.makeText(this, novo ? "A bolinha volta a ler as ofertas sozinha" : "Leitura sozinha desligada: toque em Essa corrida vale? quando quiser", Toast.LENGTH_LONG).show();
+        }));
         l.addView(opcao("Abrir o Meus Gastos", () -> abreSite("jornada")));
         l.addView(opcao("Desligar este botão", this::stopSelf));
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
@@ -284,7 +297,7 @@ public class BolhaService extends Service {
         assinaturaTela = a; return mudou;
     }
     private void vigiaOferta() {
-        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null) return;
+        if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || !leituraSozinha()) return;
         Image img = null;
         try { acompanhaGiro(); img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
         if (img == null) return;

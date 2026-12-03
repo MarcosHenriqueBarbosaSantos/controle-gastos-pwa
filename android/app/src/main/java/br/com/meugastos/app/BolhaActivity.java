@@ -49,8 +49,11 @@ public class BolhaActivity extends Activity {
         }
         if ("trilha".equals(o)) {   // o app pede o trajeto e as ofertas de uma jornada (pelo começo dela): abre o site com tudo no endereço
             long iniT = num(u.getQueryParameter("ini"));
+            String ganhos = ganhosDaJornada(iniT);   // o que a bolinha guardou nesta jornada (antes de zerar)
+            if ("1".equals(u.getQueryParameter("parar")) && BolhaService.ligado)   // a jornada acabou: a bolinha para o relógio, a leitura e o trajeto
+                startService(new Intent(this, BolhaService.class).putExtra("ini", 0L).putExtra("pausado", 0L).putExtra("pausaIni", 0L));
             Intent site = new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + Trilha.texto(this, iniT) + Oferta.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + ganhos + Trilha.texto(this, iniT) + Oferta.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(site);
             finish();
             return;
@@ -122,4 +125,13 @@ public class BolhaActivity extends Activity {
         return i;
     }
     private static long num(String t) { try { return t == null ? 0 : Long.parseLong(t); } catch (Exception e) { return 0; } }
+
+    /** "&ganhos=Uber:223.48;99:27.04" se a bolinha guardou ganhos desta jornada. */
+    private String ganhosDaJornada(long iniT) {
+        android.content.SharedPreferences p = getSharedPreferences("bolha", MODE_PRIVATE);
+        if (iniT <= 0 || p.getLong("ini", 0) != iniT) return "";
+        StringBuilder b = new StringBuilder();
+        for (String a : new String[]{"Uber", "99", "inDrive"}) { float v = p.getFloat(a, 0); if (v > 0) { if (b.length() > 0) b.append(";"); b.append(a).append(":").append(String.format(java.util.Locale.ROOT, "%.2f", v)); } }
+        return b.length() == 0 ? "" : "&ganhos=" + Uri.encode(b.toString());
+    }
 }

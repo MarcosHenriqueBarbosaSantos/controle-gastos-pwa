@@ -47,6 +47,7 @@ final class Trilha {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (p.contains("b:" + k) || pedindo.contains(k) || !Geocoder.isPresent()) return;
         pedindo.add(k);
+        try {
         Geocoder g = new Geocoder(c, new Locale("pt", "BR"));
         Handler h = new Handler(Looper.getMainLooper());
         if (Build.VERSION.SDK_INT >= 33) {
@@ -62,6 +63,7 @@ final class Trilha {
                 h.post(() -> guarda(c, k, r));
             }).start();
         }
+        } catch (Exception e) { pedindo.remove(k); }   // sem Geocoder no aparelho: fica sem o nome do bairro
     }
 
     private static void guarda(Context c, String k, List<Address> l) {

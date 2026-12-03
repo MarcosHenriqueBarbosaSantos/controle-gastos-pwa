@@ -10,6 +10,8 @@ import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comP
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
+import { pareceEventos, eventosDoTexto, eventosQueValem, PONTOS_DE_DEMANDA } from "./eventos.js";
+import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
 import { saldosDoCasal } from "./casalvisao.js";
@@ -329,6 +331,8 @@ async function boot() {
   const chegada = new URLSearchParams(location.search);
   if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
   if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
+  S.iniChegada = Number(chegada.get("ini")) || 0;
+  if (chegada.has("tr")) { S.trilhaBolha = { ini: Number(chegada.get("ini")) || 0, tr: chegada.get("tr") || "", bz: (() => { try { return JSON.parse(chegada.get("bz") || "{}"); } catch { return {}; } })() }; }   // o trajeto da jornada (app Android)
   if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0 }; }   // o que a bolinha leu na tela dos apps
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
@@ -816,7 +820,15 @@ function render() {
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
-  if (Array.isArray(S.ofertasBolha)) { const ja = new Set((S.prefs.ofertas || []).map((o) => o.t)); const novas = S.ofertasBolha.filter((o) => o && Number(o.t) > 0 && Number(o.valor) > 0 && !ja.has(Number(o.t))).map((o) => ({ t: Number(o.t), valor: Number(o.valor), km: Number(o.km) || 0, min: Number(o.min) || 0, acao: "vista", v: { otima: "boa", mediana: "limite", ruim: "nao" }[o.g] || "", app: String(o.app || ""), embarque: String(o.emb || "").slice(0, 160), destino: String(o.dest || "").slice(0, 160) })); if (novas.length) { S.prefs.ofertas = [...(S.prefs.ofertas || []), ...novas].sort((x, y) => x.t - y.t).slice(-MAX_OFERTAS); salvaPrefs(); } S.ofertasBolha = null; }
+  if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
+    const ja = new Set((S.prefs.ofertas || []).map((o) => o.t)), validas = S.ofertasBolha.filter((o) => o && Number(o.t) > 0 && Number(o.valor) > 0);
+    guardaExtrasDeOfertas(validas.map((o) => ({ t: Number(o.t), emb: o.emb, dest: o.dest, lat: o.lat, lng: o.lng })));
+    const novas = validas.filter((o) => !ja.has(Number(o.t))).map((o) => ({ t: Number(o.t), valor: Number(o.valor), km: Number(o.km) || 0, min: Number(o.min) || 0, acao: "vista", v: { otima: "boa", mediana: "limite", ruim: "nao" }[o.g] || "", app: String(o.app || "") }));
+    if (novas.length) { S.prefs.ofertas = [...(S.prefs.ofertas || []), ...novas].sort((x, y) => x.t - y.t).slice(-MAX_OFERTAS); salvaPrefs(); }
+    S.ofertasBolha = null;
+  }
+  if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa do turno pronto."); return; } }
+  if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
   if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
@@ -830,6 +842,7 @@ async function aoChegar() {
   const imagens = arquivo && /^image\//.test(arquivo.type) ? [arquivo, ...extras.filter((f) => /^image\//.test(f.type))] : [];
   if (/^#oferta\b/.test(texto) && imagens.length) { motoristaTela(); ofertaDoPrint(imagens[0]); return; }   // a bolinha leu a oferta: a resposta na hora
   if (/^#bolha\b/.test(texto)) { texto = ""; if (imagens.length) { printsChegados = imagens; motoristaTela(); motEntra("prints"); return; } }   // print do botão flutuante (app Android): direto para os ganhos
+  if (texto && !imagens.length && pareceEventos(texto)) { motoristaTela(); eventosTela(texto); return; }   // agenda de eventos encaminhada (ex.: canal de WhatsApp)
   if (imagens.length && S.prefs.motorista?.usa) {
     const ganhos = () => { $("dlg").close(); printsChegados = imagens; motoristaTela(); motEntra("prints"); };
     if (imagens.length > 1) return ganhos();
@@ -6467,6 +6480,7 @@ function paneMot() {
   if (motSub === "anual") return resumoAnual.tela(host);
   if (motSub === "prints") { const a = printsChegados; printsChegados = null; return lancarPrints.tela(host, a); }
   if (motSub === "reservas") return paneReservas(host);
+  if (motSub === "mapa") return paneMapa(host);
   if (motSub === "dia") return paneLancarDia(host);
   if (motSub === "ganhos") return paneGanhos(host);
   if (motSub) return paneMotSub(host);
@@ -6606,6 +6620,7 @@ function paneMot() {
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
     ${htmlAbasMot("resumo", !m.ativo)}
+    <button type="button" class="mot-aba-linha mapa-entra" data-mot-sub="mapa"><span><b>Mapa do turno e melhores horários</b><small>Por onde rodou, onde foi bom ou ruim, tempo parado por bairro e o horário que mais paga</small></span>${ico("chev")}</button>
     ${(() => { const n = (S.prefs.ofertas || []).length; return `<button type="button" class="mot-aba-linha" data-hist-ofertas><span><b>Histórico de ofertas</b><small>${n ? `${n} oferta${n > 1 ? "s" : ""}: as que você pegou e as que deixou passar` : "As ofertas lidas pela bolinha e as que você conferir aparecem aqui"}</small></span>${ico("chev")}</button>`; })()}
     ${turno.replace("<!--ganhos-->", cartaoFech + cartaoGanhos)}
     
@@ -6663,9 +6678,10 @@ function encerraJornada() {
   const fim = Date.now(), pausado = Math.round((a.pausado || 0) + (a.pausaIni ? fim - a.pausaIni : 0));
   const turno = { id: crypto.randomUUID(), categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb: gastosDaJornada(a), rid: null, cids: [], semGanho: true };
   if (a.parcial > 0) turno.parcial = a.parcial;   // o que a pessoa anotou durante a jornada aparece como sugestão na hora de lançar
+  if (Object.keys(a.parcialApps || {}).length) turno.parcialApps = a.parcialApps;   // por app (inclusive o que a bolinha leu): já vem no formulário
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
-  bolhaAvisa(false);
+  if (!pedeTrilha(a.ini)) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
   motSub = null; motFechando = false; vibra(30); render(); scrollTo(0, 0);
   toastAcao(`Jornada encerrada: ${horasCurtas(fim - a.ini - pausado)} trabalhadas. Lance os ganhos quando quiser, em Ganhos.`, "Lançar agora", () => motEntra("edit-" + turno.id), 12000);
   return turno.id;
@@ -6706,7 +6722,7 @@ function paneMotSub(host) {
     host.innerHTML = topo(t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Lançar os ganhos" : "Editar o turno", `Turno de ${ddmm(isoLocal(t.ini))}. ${t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Digite quanto cada app pagou e os km rodados." : "Corrija o que faltou ou errou;"} o ganho também muda no extrato. Os gastos lançados nesse turno ficam como estão (mude-os no Extrato).`) +
       `<form id="meForm" class="dlg-form" autocomplete="off">
       ${campoCategoria("meCat", categoriaDoTurno(t, motDados().perfil))}
-      ${camposApps(t, Object.keys(t.apps || {}))}
+      ${(() => { const sugere = t.semGanho && !(somaValores(t.apps || {}) > 0) && Object.keys(t.parcialApps || {}).length; return sugere ? `<p class="mot-sugere wide">Já preenchido com o que ${t.bolha ? "a bolinha leu na tela dos apps" : "você anotou durante a jornada"}: <b>${brl(somaValores(t.parcialApps))}</b>. Confira e salve.</p>${camposApps({ ...t, apps: t.parcialApps }, Object.keys(t.parcialApps))}` : camposApps(t, Object.keys(t.apps || {})); })()}
       <p class="hint wide mt-tot" id="meTot" aria-live="polite"></p>
       ${camposKm(t)}
       <label class="f wide">Dia<input class="in" type="date" id="meDia" max="${hoje()}" value="${isoLocal(t.ini)}"></label>
@@ -6888,6 +6904,7 @@ function paneFechar(host) {
     const turno = { id: crypto.randomUUID(), categoria: $("mtCat")?.value || m.ativo.categoria || "", ini: i2, fim: f2, pausado: Math.round(pausado), apps, viagensApp, gastos, viagens, ...k, comb, rid: criados.find((g) => g.tipo === "Receita")?.id || null, cids: criados.filter((g) => g.tipo === "Despesa").map((g) => g.id) };
     uso("jornada_encerrada");
     const mm = motDados(); gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
+    if (!pedeTrilha(turno.ini)) bolhaAvisa(false);
     enviaPlacar([dia]);
     motSai(); vibra(30);
     toast(`Jornada salva: ${brl(ganho)} em ${horasCurtas(f2 - i2 - pausado)}${comb > 0 ? `, com ${brl(comb)} de gastos` : ""}.${turnoValeNoDesafio(turno) ? "" : " Não conta nos desafios: duração ou valores fora do normal."}`);
@@ -10020,7 +10037,7 @@ function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") ==
 function bolhaAvisa(liga) {
   if (!ehAppAndroid() || S.store?.kind !== "supabase") return;
   const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
-  if (!liga) q.set("so", "atualiza");
+  if (!liga) q.set("so", "atualiza"); else try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
   location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-agenda-trab]")) agendaTela(); });
@@ -10052,7 +10069,7 @@ function agendaTela() {
   };
   if ($("agTira")) $("agTira").onclick = () => { delete S.prefs.agendaTrabalho; salvaPrefs(); $("dlg").close(); render(); manda(null); toast("O app não vai mais avisar."); };
 }
-document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { const a = motDados().ativo; location.href = `intent://bolha?${new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ } const a = motDados().ativo; location.href = `intent://bolha?${new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
 function faixasParaBolha() { const fx = faixasDasMedidas(painelDoMotorista().regra.sugestao, S.prefs.faixasCorrida || {}); return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}` }; }
 
@@ -10208,14 +10225,21 @@ async function ofertaDoPrint(arquivo) {
     <div class="actions"><button class="btn primary" type="button" data-of="aceitei">Aceitei</button><button class="btn" type="button" data-of="recusei">Recusei</button><button class="btn" type="button" data-close>Fechar</button></div>`;
   $("ofFaixas").onclick = () => faixasTela();
   $("dlgBody").querySelectorAll("[data-of]").forEach((b) => (b.onclick = () => {
-    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v, app: o.app || "", destino: o.destino || "" }].slice(-MAX_OFERTAS);
+    const t = Date.now(); guardaExtrasDeOfertas([{ t, dest: o.destino }]);
+    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t, valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v, app: o.app || "" }].slice(-MAX_OFERTAS);
     salvaPrefs(); $("dlg").close(); toast(b.dataset.of === "aceitei" ? "Anotado: corrida aceita." : "Anotado: corrida recusada.");
   }));
 }
 
 /** Os ganhos salvos pela bolinha entram na jornada em andamento (a mesma que a bolinha estava contando), como "quanto fez até agora". */
 function aplicaGanhosDaBolha({ texto, ini }) {
-  const mm = motDados(), a = mm.ativo; if (!a || (ini && ini !== a.ini)) return;
+  const mm = motDados(), a = mm.ativo;
+  if (!a || (ini && ini !== a.ini)) {   // jornada já encerrada (o trajeto chegou depois): os ganhos ficam prontos no formulário dela
+    const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0)); if (!t) return;
+    const dia = isoLocal(t.ini), antes = Object.fromEntries(ganhoPorApp(mm.turnos.filter((x) => x.id !== t.id && x.ini < t.ini), dia, dia).map((x) => [x.app, x.ganho]));
+    const r = ganhosDaBolha(texto, antes); if (!r) return;
+    t.parcialApps = r.apps; t.parcial = r.total; t.bolha = true; gravaMot(mm); return;
+  }
   const hj = hoje(), r = ganhosDaBolha(texto, Object.fromEntries(ganhoPorApp(mm.turnos, hj, hj).map((x) => [x.app, x.ganho]))); if (!r) return;
   if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
   mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps }; mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now();
@@ -10226,7 +10250,7 @@ function aplicaGanhosDaBolha({ texto, ini }) {
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-hist-ofertas]")) historicoDeOfertas(); });
 function historicoDeOfertas(filtro = "todas") {
   const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {});
-  const todas = [...(S.prefs.ofertas || [])].reverse().map((o) => ({ o, a: avaliaOferta(o, fx) })).filter((x) => x.a);
+  const ex = extrasDasOfertas(), todas = [...(S.prefs.ofertas || [])].reverse().map((o) => ({ o: { ...o, embarque: ex[o.t]?.emb || o.embarque || "", destino: ex[o.t]?.dest || o.destino || "" }, a: avaliaOferta(o, fx) })).filter((x) => x.a);
   const lista = todas.filter(({ o, a }) => filtro === "todas" || (filtro === "pegas" ? o.acao === "aceitei" : filtro === "passou" ? o.acao !== "aceitei" : a.geral === "otima" && o.acao !== "aceitei"));
   const nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" }, hora = (t) => { const d = new Date(t); return `${ddmm(isoLocal(t))} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const acao = { aceitei: "Você pegou", recusei: "Você recusou", vista: "Tocou" };
@@ -10244,3 +10268,206 @@ function historicoDeOfertas(filtro = "todas") {
   document.querySelectorAll("[data-ho]").forEach((b) => (b.onclick = () => historicoDeOfertas(b.dataset.ho)));
   $("hoFaixas").onclick = () => faixasTela();
 }
+
+/* ---------- Mapa do turno: o trajeto (app Android), onde as ofertas tocaram, paradas por bairro e os melhores horários ---------- */
+// Trajetos e endereços das ofertas ficam só neste aparelho (não vão para a nuvem): são a localização do motorista e endereços de passageiros.
+const lerLocal = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? padrao; } catch { return padrao; } };
+const gravaLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+/** { ini: { tr, bz, em } } dos últimos 30 trajetos. */
+const trilhas = () => lerLocal("cg-trilhas", {}) || {};
+function guardaTrilha(ini, tr, bz) {
+  const t = trilhas(); t[ini] = { tr, bz: { ...(t[ini]?.bz || {}), ...(bz || {}) }, em: Date.now() };
+  const ks = Object.keys(t).map(Number).sort((a, b) => b - a);
+  ks.slice(30).forEach((k) => delete t[k]);
+  if (!gravaLocal("cg-trilhas", t)) { ks.slice(10).forEach((k) => delete t[k]); gravaLocal("cg-trilhas", t); }   // sem espaço: fica com os 10 mais novos
+}
+/** { t: { emb, dest, lat, lng } } das últimas 300 ofertas. */
+const extrasDasOfertas = () => lerLocal("cg-ofertas-extra", {}) || {};
+function guardaExtrasDeOfertas(lista) {
+  const e = extrasDasOfertas();
+  for (const o of lista) {
+    if (!(Number(o.t) > 0)) continue;
+    const x = { emb: String(o.emb || "").slice(0, 160), dest: String(o.dest || "").slice(0, 160), lat: Number(o.lat) || 0, lng: Number(o.lng) || 0 };
+    if (x.emb || x.dest || (x.lat && x.lng)) e[o.t] = x;
+  }
+  const ks = Object.keys(e).map(Number).sort((a, b) => b - a); ks.slice(300).forEach((k) => delete e[k]);
+  gravaLocal("cg-ofertas-extra", e);
+}
+/** Depois de encerrar, no app Android com a bolinha usada: um pedido só para o relógio dela e traz o trajeto e as ofertas da jornada. */
+function pedeTrilha(ini) {
+  if (!ehAppAndroid() || S.store?.kind !== "supabase" || !ini) return false;
+  try { if (localStorage.getItem("cg-bolha-usada") !== "1") return false; } catch { return false; }
+  location.href = `intent://trilha?ini=${ini}&parar=1#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
+  return true;
+}
+let carregandoMapa = null;
+/** Leaflet (o desenho do mapa, código aberto) vem do jsDelivr só quando o mapa abre. */
+function carregaMapa() {
+  if (globalThis.L?.map) return Promise.resolve(globalThis.L);
+  carregandoMapa ||= new Promise((ok, erro) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
+    const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    sc.onload = () => (globalThis.L?.map ? ok(globalThis.L) : erro(new Error("mapa")));
+    sc.onerror = () => { carregandoMapa = null; sc.remove(); erro(new Error("mapa")); };
+    document.head.appendChild(sc);
+  });
+  return carregandoMapa;
+}
+const ehDemoMot = () => { try { return S.store?.kind !== "supabase" && sessionStorage.getItem("cg-demo-mot") === "1"; } catch { return false; } };
+/** Na demonstração: um turno de exemplo em São Paulo (Pinheiros, Paulista, Centro, Tietê, Santana), para ver como o mapa fica. */
+function trilhaDeExemplo(ini) {
+  const way = [["Pinheiros", -23.5670, -46.6930, 0], ["Pinheiros", -23.5640, -46.6800, 0], ["Bela Vista", -23.5614, -46.6559, 15], ["Consolação", -23.5530, -46.6600, 0], ["República", -23.5440, -46.6420, 0], ["Luz", -23.5350, -46.6350, 0], ["Santana", -23.5160, -46.6250, 28], ["Santana", -23.5020, -46.6250, 0], ["Bom Retiro", -23.5260, -46.6400, 0], ["Bela Vista", -23.5600, -46.6550, 12]];
+  const pts = [], bz = {}; let t = ini;
+  for (let w = 0; w < way.length - 1; w++) {
+    const [nome, la, ln, parada] = way[w], [, la2, ln2] = way[w + 1];
+    for (let k = 0; k < Math.ceil(parada / 2); k++) { pts.push({ t, lat: la + (k % 2) * 0.0002, lng: ln }); bz[celula(la, ln)] = nome; t += 120000; }
+    for (let k = 0; k < 6; k++) { const la3 = la + ((la2 - la) * k) / 6, ln3 = ln + ((ln2 - ln) * k) / 6; pts.push({ t, lat: la3, lng: ln3 }); if (!bz[celula(la3, ln3)]) bz[celula(la3, ln3)] = nome; t += 90000; }
+  }
+  const [nf, laf, lnf] = way.at(-1); pts.push({ t, lat: laf, lng: lnf }); bz[celula(laf, lnf)] ||= nf;
+  const p = (i) => pts[Math.min(i, pts.length - 1)];
+  const of = [[3, 18.4, 7.2, 19, "Uber"], [9, 9.8, 6.5, 16, "99"], [14, 27.5, 11.4, 28, "Uber"], [18, 12.3, 8.9, 22, "Uber"], [23, 31.9, 12.0, 26, "99"], [26, 14.2, 4.8, 13, "Uber"], [30, 8.6, 6.1, 17, "Uber"], [33, 22.7, 9.6, 21, "99"], [37, 41.2, 17.5, 38, "Uber"], [42, 11.0, 7.4, 19, "Uber"], [47, 16.8, 5.9, 15, "99"], [52, 19.9, 13.0, 31, "Uber"]];
+  const ofertas = of.map(([i, valor, km, min, app]) => ({ t: p(i).t + 30000, valor, km, min, app, acao: "vista", lat: p(i).lat, lng: p(i).lng, emb: "", dest: "" }));
+  return { ini, tr: codificaTrilha(pts, ini), bz, ofertas, exemplo: true };
+}
+let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
+function paneMapa(host) {
+  const m = motDados(), todas = trilhas(), agora = Date.now();
+  let lista = Object.keys(todas).map(Number).filter(Boolean).sort((a, b) => b - a), exemplo = null;
+  if (!lista.length && ehDemoMot()) { const ult = [...m.turnos].reverse().find((t) => t.fim); exemplo = trilhaDeExemplo(ult?.ini || new Date(new Date().setHours(8, 0, 0, 0)).getTime()); todas[exemplo.ini] = exemplo; lista = [exemplo.ini]; }
+  const sel = mapaSel === "tudo" ? "tudo" : lista.includes(mapaSel) ? mapaSel : (lista[0] ?? "tudo");
+  const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {});
+  const nota = (o) => avaliaOferta(o, fx)?.geral || null, ex = extrasDasOfertas();
+  const ofertasTodas = [...(S.prefs.ofertas || []).map((o) => ({ ...o, ...(ex[o.t] ? { lat: ex[o.t].lat, lng: ex[o.t].lng, embarque: ex[o.t].emb, destino: ex[o.t].dest } : {}) })), ...(exemplo?.ofertas || [])];
+  const segs = [], bz = {}; let turno = null, ofertas = [];
+  if (sel === "tudo") {
+    lista.filter((ini) => ini >= agora - 30 * 864e5).forEach((ini) => { segs.push(decodificaTrilha(todas[ini].tr, ini)); Object.assign(bz, todas[ini].bz || {}); });
+    ofertas = ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5);
+  } else {
+    segs.push(decodificaTrilha(todas[sel].tr, sel)); Object.assign(bz, todas[sel].bz || {});
+    turno = m.turnos.find((t) => t.ini === sel) || (m.ativo?.ini === sel ? { ini: sel, ativo: true } : null);
+    const fim = turno?.fim || segs[0].at(-1)?.t || agora;
+    ofertas = ofertasTodas.filter((o) => o.t >= sel && o.t <= fim + 120000);
+  }
+  const pts = segs.flat(), paradas = segs.flatMap((p) => paradasDaTrilha(p)), tempo = segs.reduce((a, p) => { const x = tempoDoTurno(p, paradasDaTrilha(p)); return { ms: a.ms + x.ms, parado: a.parado + x.parado }; }, { ms: 0, parado: 0 });
+  const km = Math.round(segs.reduce((t, p) => t + kmDaTrilha(p), 0) * 10) / 10, boas = ofertas.filter((o) => nota(o) === "otima").length;
+  const regioes = regioesDoTurno(pts, ofertas, bz, paradas, nota).slice(0, 10);
+  const ph = ofertasPorHora(sel === "tudo" ? ofertas : ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5), nota), phTurno = sel === "tudo" ? null : ofertasPorHora(ofertas, nota);
+  const gh = ganhoPorHoraDoDia(m.turnos.filter((t) => t.fim && t.ini >= agora - 60 * 864e5), ganhoDoTurno);
+  const cl = curtasOuLongas(ofertas);
+  const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const rotulo = (ini) => { const t = todas[ini], fimT = m.turnos.find((x) => x.ini === ini)?.fim; return `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(ini).getDay()]} ${ddmm(isoLocal(ini))} · ${hhmm(ini)}${fimT ? ` às ${hhmm(fimT)}` : m.ativo?.ini === ini ? " (agora)" : ""}${t?.exemplo ? " (exemplo)" : ""}`; };
+  const chip = (k, t) => `<button type="button" class="chip" data-mapa-f="${k}" aria-pressed="${mapaFiltro === k}">${t}</button>`;
+  const maxN = Math.max(1, ...ph.horas.map((x) => x.n)), maxG = Math.max(1, ...gh.horas.map((x) => x.porHora || 0));
+  const barras = (horas, val, tip, cls) => `<div class="mapa-barras ${cls}" role="list">${horas.map((x) => `<div class="mb" role="listitem" aria-label="${tip(x)}" title="${tip(x)}">${val(x)}<small>${x.h % 3 === 0 ? `${x.h}h` : ""}</small></div>`).join("")}</div>`;
+  const barrasOfertas = barras(ph.horas, (x) => `<span class="mb-col"><i class="mb-tot" style="height:${Math.round((x.n / maxN) * 100)}%"><i class="mb-boa" style="height:${x.n ? Math.round((x.boas / x.n) * 100) : 0}%"></i></i></span>`, (x) => `${faixaHora(x.h)}: ${x.n} ofertas, ${x.boas} ótimas${x.porKm ? `, ${brl(x.porKm)} por km` : ""}`, "of");
+  const barrasGanho = barras(gh.horas, (x) => `<span class="mb-col"><i class="mb-ganho${gh.melhor?.h === x.h ? " melhor" : ""}" style="height:${x.porHora ? Math.round((x.porHora / maxG) * 100) : 0}%"></i></span>`, (x) => `${faixaHora(x.h)}: ${x.porHora ? `${brl(x.porHora)} por hora (${String(x.horas).replace(".", ",")} h rodadas)` : "pouco tempo rodado"}`, "gh");
+  const semNada = !lista.length;
+  host.innerHTML = `<div id="motRoot" class="mapa-tela">
+    <div class="mapa-cab"><h2>Mapa do turno</h2></div>
+    ${exemplo ? `<p class="mapa-aviso">Exemplo. Com o app Android e a bolinha ligada (e a localização permitida), aqui aparece o seu trajeto de verdade.</p>` : ""}
+    ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada, com a localização permitida. Os horários abaixo já usam as suas ofertas e jornadas.</p>` : `
+    <label class="mapa-sel"><span>Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
+    <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${chip("sem", "Ocultar ofertas")}${chip("fim", "Onde terminei")}</div>
+    <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
+    <div class="mapa-res"><p><b>${String(km).replace(".", ",")} km</b><small>rodados</small></p><p><b>${tempo.parado ? horasCurtas(tempo.parado) : "0"}</b><small>parado${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}%)` : ""}</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} ótimas</small></p></div>
+    ${turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? `<div class="mapa-ganho"><p><small>${turno.bolha ? "A bolinha leu nesta jornada" : "Você anotou nesta jornada"}</small><b>${brl(somaValores(turno.parcialApps))}</b><span>${Object.entries(turno.parcialApps).map(([k, v]) => `${esc(nomeDoApp(k))} ${brl(v)}`).join(" · ")}</span></p><button class="btn primary" type="button" id="mapaLanca">Conferir e salvar os ganhos</button></div>` : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : ""}`}
+    <section class="mapa-sec"><h3>Melhor horário para ofertas</h3>
+      ${ph.total >= 3 ? `<p class="mapa-dest">${ph.melhor ? `Mais ofertas ótimas: <b>${faixaHora(ph.melhor.h)}</b>` : ""}${phTurno?.melhor ? `<br><small>Nesta jornada: ${faixaHora(phTurno.melhor.h)}.</small>` : ""}</p>${barrasOfertas}<p class="mapa-leg"><i class="lg-boa"></i> ótimas <i class="lg-tot"></i> todas · últimos 30 dias, de dia e de noite</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
+    <section class="mapa-sec"><h3>Quanto você ganha por hora, em cada horário</h3>
+      ${gh.melhor ? `<p class="mapa-dest">Seu melhor horário: <b>${faixaHora(gh.melhor.h)}</b>, ${brl(gh.melhor.porHora)} por hora</p>${barrasGanho}<p class="mapa-leg">Pelas suas jornadas dos últimos 60 dias (o ganho de cada uma espalhado pelas horas que rodou).</p>` : `<p class="hint">Aparece depois de algumas jornadas com ganho lançado.</p>`}</section>
+    ${regioes.length ? `<section class="mapa-sec"><h3>Regiões${sel === "tudo" ? " (30 dias)" : ""}</h3><ul class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${sel !== "tudo" && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
+      <p>${r.min ? `${horasCurtas(r.min * 60000)} por lá` : ""}${r.parado ? ` · <b>${horasCurtas(r.parado * 60000)} parado</b>` : ""}</p>
+      ${r.ofertas ? `<p>${r.ofertas} oferta${r.ofertas > 1 ? "s" : ""}, <b class="${r.boas ? "bom" : ""}">${r.boas} ótima${r.boas !== 1 ? "s" : ""}</b>${r.porKm ? ` · ${brl(r.porKm)} por km` : ""}${r.primeiraBoa !== null && sel !== "tudo" ? ` · a primeira ótima tocou ${r.primeiraBoa} min depois de chegar` : ""}</p>` : `<p class="hint">Nenhuma oferta tocou aqui.</p>`}</li>`).join("")}</ul></section>` : ""}
+    ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${sel === "tudo" ? "Nos últimos 30 dias" : "Nesta jornada"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
+    <section class="mapa-sec" id="mapaDemanda"></section>
+  </div>`;
+  if ($("mapaSelJ")) $("mapaSelJ").onchange = (e) => { mapaSel = e.target.value === "tudo" ? "tudo" : Number(e.target.value); render(); };
+  host.querySelectorAll("[data-mapa-f]").forEach((b) => (b.onclick = () => { mapaFiltro = b.dataset.mapaF; render(); }));
+  if ($("mapaLanca")) $("mapaLanca").onclick = () => motEntra(`edit-${turno.id}`);
+  $("mapaDemanda").innerHTML = htmlDemanda(); ligaDemanda($("mapaDemanda"));
+  if (semNada) return;
+  carregaMapa().then((L) => {
+    const box = $("mapaBox"); if (!box) return;
+    box.innerHTML = "";
+    if (mapaLeaflet) { try { mapaLeaflet.remove(); } catch { /* já saiu */ } mapaLeaflet = null; }
+    const map = L.map(box, { zoomControl: true, attributionControl: true, preferCanvas: true }); mapaLeaflet = map;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    const tudo = [];
+    segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: "#1f5fbf", weight: 4, opacity: 0.85 }).addTo(map); } });
+    const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
+    paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: "#a86b00", weight: 2, fillColor: "#e0a100", fillOpacity: 0.4 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
+    const cor = { otima: "#1b7f3b", mediana: "#e0a100", ruim: "#c62828" }, nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" };
+    if (mapaFiltro !== "sem") ofertas.filter((o) => o.lat && o.lng).forEach((o) => {
+      const a = avaliaOferta(o, fx); if (!a) return;
+      if ((mapaFiltro === "boas" && a.geral !== "otima") || (mapaFiltro === "ruins" && a.geral !== "ruim")) return;
+      L.circleMarker([o.lat, o.lng], { radius: 8, color: "#fff", weight: 2, fillColor: cor[a.geral], fillOpacity: 1 })
+        .bindPopup(`<b>${nome[a.geral]}</b> · ${esc(o.app || "")} · ${hhmm(o.t)}<br>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}<br>${brl(a.porKm)}/km${a.porHora !== null ? ` · ${brl(a.porHora)}/h` : ""}${o.destino ? `<br><a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}`).addTo(map);
+      tudo.push([o.lat, o.lng]);
+    });
+    const ini0 = segs[0]?.[0], fimU = segs.at(-1)?.at(-1);
+    if (ini0) L.circleMarker([ini0.lat, ini0.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#0b2545", fillOpacity: 1 }).bindTooltip(`Início ${hhmm(ini0.t)}`).addTo(map);
+    if (fimU) L.circleMarker([fimU.lat, fimU.lng], { radius: 9, color: "#0b2545", weight: 3, fillColor: "#fff", fillOpacity: 1 }).bindTooltip(`Onde terminei · ${hhmm(fimU.t)}`, { permanent: mapaFiltro === "fim" }).addTo(map);
+    if (mapaFiltro === "fim" && fimU) map.setView([fimU.lat, fimU.lng], 15);
+    else if (tudo.length) map.fitBounds(tudo, { padding: [24, 24], maxZoom: 15 });
+    else map.setView([-23.55, -46.63], 11);
+  }).catch(() => { const box = $("mapaBox"); if (box) box.innerHTML = `<p class="hint">Não consegui carregar o mapa agora (precisa de internet). Os números abaixo continuam valendo.</p>`; });
+}
+
+/* ---------- Demanda e eventos (na tela do mapa) ---------- */
+const linkPonto = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+const diaCurto = (iso) => { const hj = hoje(); return iso === hj ? "hoje" : iso === toISO(new Date(Date.now() + 864e5)) ? "amanhã" : `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(`${iso}T12:00:00`).getDay()]} ${ddmm(iso)}`; };
+function htmlDemanda() {
+  const hj = hoje(), d = new Date(), agoraHM = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ev = eventosQueValem(S.prefs.eventos || [], hj, agoraHM).slice(0, 10);
+  const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}), ex = extrasDasOfertas();
+  const comLocal = (S.prefs.ofertas || []).filter((o) => o.t >= Date.now() - 30 * 864e5 && ex[o.t]?.lat).map((o) => ({ ...o, lat: ex[o.t].lat, lng: ex[o.t].lng }));
+  const nota = (o) => avaliaOferta(o, fx)?.geral || null;
+  const pontos = PONTOS_DE_DEMANDA.map((p) => { const perto = comLocal.filter((o) => distM(o, p) <= 2500); return { p, perto, ph: ofertasPorHora(perto, nota), boas: perto.filter((o) => nota(o) === "otima").length }; });
+  const comDados = pontos.filter((x) => x.perto.length).sort((a, b) => b.boas - a.boas || b.perto.length - a.perto.length), semDados = pontos.filter((x) => !x.perto.length);
+  const ponto = ({ p, perto, ph, boas }) => `<li><div><b>${esc(p.nome)}</b><a href="${linkPonto(p.lat, p.lng)}" target="_blank" rel="noopener">Maps</a></div><small>${perto.length} ofertas suas por perto, <b>${boas} ótima${boas !== 1 ? "s" : ""}</b>${ph.melhor ? ` · melhor horário ${faixaHora(ph.melhor.h)}` : ""}</small></li>`;
+  const evento = (e, i) => `<li><div><b>${esc(e.nome)}</b><button type="button" class="link" data-ev-tira="${i}" aria-label="Tirar ${esc(e.nome)}">Tirar</button></div>
+    <small>${esc(diaCurto(e.data))}${e.ini ? `, ${e.ini}` : ""}${e.fim ? ` às ${e.fim}${e.fimDia !== e.data ? " (dia seguinte)" : ""}` : ""}${e.local ? ` · ${esc(e.local)}` : ""}</small>
+    ${e.fim ? `<span class="dem-dica">Saída do público por volta de ${e.fim}: chegue um pouco antes.</span>` : ""}${e.local ? `<a href="${linkDoDestino(e.local)}" target="_blank" rel="noopener">Ver o local no Maps</a>` : ""}</li>`;
+  return `<h3>Demanda e eventos</h3>
+    ${comDados.length ? `<ul class="dem-lista">${comDados.map(ponto).join("")}</ul>` : ""}
+    <p class="dem-pontos">${comDados.length ? "Outros pontos: " : "Pontos de movimento: "}${semDados.map(({ p }) => `<a href="${linkPonto(p.lat, p.lng)}" target="_blank" rel="noopener">${esc(p.nome.replace(/^(Terminal|Aeroporto de) /, ""))}</a>`).join(" · ")}</p>
+    <button class="btn" type="button" id="demSalas">O que os motoristas estão avisando agora</button>
+    <h4 class="dem-h">Eventos</h4>
+    ${ev.length ? `<ul class="dem-lista dem-ev">${ev.map((e) => evento(e, (S.prefs.eventos || []).indexOf(e))).join("")}</ul>` : `<p class="hint">Nenhum evento guardado. Cole a agenda do canal de eventos, ou no WhatsApp segure a mensagem › Encaminhar ou Compartilhar › Meus Gastos.</p>`}
+    <button class="btn primary" type="button" id="evColar">Colar eventos</button>`;
+}
+function ligaDemanda(box) {
+  box.querySelector("#demSalas").onclick = () => motEntra("salas");
+  box.querySelector("#evColar").onclick = () => eventosTela("");
+  box.querySelectorAll("[data-ev-tira]").forEach((b) => (b.onclick = () => {
+    const l = [...(S.prefs.eventos || [])], i = Number(b.dataset.evTira), fora = l[i]; if (!fora) return;
+    l.splice(i, 1); S.prefs.eventos = l; salvaPrefs(); render();
+    toastDesfazer(`"${fora.nome}" saiu da lista.`, () => { S.prefs.eventos = [...(S.prefs.eventos || []), fora]; salvaPrefs(); render(); });
+  }));
+}
+/** Colar (ou receber encaminhado) a agenda de eventos: o app lê nome, local, dia, início e término, e a pessoa confere antes de guardar. */
+function eventosTela(textoInicial = "") {
+  openDlg(`<h3>Eventos de demanda</h3>
+    <p class="hint">Cole a mensagem do canal de eventos (shows, jogos, feiras). O app separa cada evento com o local e o horário de término, para você saber onde vai ter saída de público.</p>
+    <textarea class="in ev-txt" id="evTxt" rows="7" placeholder="Ex.: Show X – Allianz Parque – 21h às 00h30">${esc(textoInicial)}</textarea>
+    <div id="evPrev"></div>
+    <div class="actions"><button class="btn primary" type="button" id="evLer">Ler os eventos</button><button class="btn" type="button" data-close>Cancelar</button></div>`);
+  let lidos = [];
+  const mostra = () => {
+    lidos = eventosDoTexto($("evTxt").value, hoje());
+    $("evPrev").innerHTML = lidos.length ? `<ul class="dem-lista dem-ev">${lidos.map((e, i) => `<li><div><b>${esc(e.nome)}</b><button type="button" class="link" data-ev-x="${i}">Tirar</button></div><small>${esc(diaCurto(e.data))}${e.ini ? `, ${e.ini}` : ""}${e.fim ? ` às ${e.fim}` : ""}${e.local ? ` · ${esc(e.local)}` : ""}</small></li>`).join("")}</ul>` : `<p class="hint">Não achei eventos com horário nesse texto.</p>`;
+    $("evPrev").querySelectorAll("[data-ev-x]").forEach((b) => (b.onclick = () => { lidos.splice(Number(b.dataset.evX), 1); $("evPrev").querySelector(`[data-ev-x="${b.dataset.evX}"]`)?.closest("li")?.remove(); $("evLer").textContent = lidos.length ? `Guardar ${lidos.length} evento${lidos.length > 1 ? "s" : ""}` : "Ler os eventos"; }));
+    $("evLer").textContent = lidos.length ? `Guardar ${lidos.length} evento${lidos.length > 1 ? "s" : ""}` : "Ler os eventos";
+  };
+  $("evLer").onclick = () => {
+    if (!lidos.length) { mostra(); return; }
+    const chave = (e) => `${e.nome}|${e.data}|${e.ini}`, ja = new Set((S.prefs.eventos || []).map(chave));
+    const hj = hoje(), novos = lidos.filter((e) => !ja.has(chave(e)));
+    S.prefs.eventos = [...(S.prefs.eventos || []).filter((e) => (e.fimDia || e.data) >= hj), ...novos].slice(-60); salvaPrefs();
+    $("dlg").close(); render(); toast(novos.length ? `${novos.length} evento${novos.length > 1 ? "s guardados" : " guardado"}. Veja em Jornada › Mapa.` : "Esses eventos já estavam na lista.");
+  };
+  $("evTxt").oninput = () => { if (lidos.length) { lidos = []; $("evPrev").innerHTML = ""; $("evLer").textContent = "Ler os eventos"; } };
+  if (textoInicial) mostra();
+}
+/** "uber" → "Uber". */
+const nomeDoApp = (k) => (APPS.find(([x]) => x === k) || [k, k])[1];
