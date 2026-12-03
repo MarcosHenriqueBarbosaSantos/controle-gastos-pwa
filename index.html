@@ -153,14 +153,16 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
   <section class="v-inicio" id="resumo" aria-label="Resumo do mês"></section>
   <!-- Celular: cabeçalho da tela Análise (gráficos, categorias, últimos meses, limite e metas saem do Início e vêm para cá). -->
   <div class="v-analise analise-topo" id="analiseTopo"><button class="voltar-pill" id="analiseVoltar" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Voltar</button><h2>Análise do mês</h2></div>
+  <!-- Celular: tela "Contas do mês" (o que vence, cartões, casal e o resto do mês saem do Início e vêm para cá). -->
+  <div class="v-contas contas-topo" id="contasTopo"><button class="voltar-pill" id="contasVoltar" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Voltar</button><h2>Contas do mês</h2></div>
   <!-- Logo depois de entradas e saídas: o que vence nos próximos dias (é o que mais pede ação no dia a dia). -->
-  <section class="v-inicio" id="casalIni" aria-label="Contas dos dois" hidden></section>
-  <section class="v-inicio" id="venc" aria-label="Próximos vencimentos"></section>
+  <section class="v-inicio v-contas" id="casalIni" aria-label="Contas dos dois" hidden></section>
+  <section class="v-inicio v-contas" id="venc" aria-label="Próximos vencimentos"></section>
   <section class="v-inicio" id="semanaIni" aria-label="Esta semana" hidden></section>
   <section class="v-inicio so-mobile meta-ini" id="metaIni" aria-label="Sua meta" hidden></section>
   <!-- Desempenho, dica do dia e conquistas ficam juntos e fechados no celular: o Início mostra primeiro o que pede ação. -->
-  <section class="v-inicio so-mobile" id="atalhosIni" aria-label="Atalhos e cartões"></section>
-  <details class="v-inicio mais-do-mes" id="maisDoMes"><summary><span class="tx"><b>Mais do seu mês</b><span>Atalhos, casal, cartões, previsão e dicas</span></span></summary>
+  <section class="v-inicio so-mobile v-contas" id="atalhosIni" aria-label="Atalhos e cartões"></section>
+  <details class="v-inicio v-contas mais-do-mes" id="maisDoMes"><summary><span class="tx"><b>Mais do seu mês</b><span>Atalhos, casal, cartões, previsão e dicas</span></span></summary>
     <section id="resumo2" aria-label="Atalhos e previsão do mês"></section>
     <section id="paraOndeIni" aria-label="Para onde foi seu dinheiro" hidden></section>
     <section id="desempIni" aria-label="Meu desempenho" hidden></section>
@@ -174,7 +176,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
 
   <section class="v-inicio so-mobile ir-analise" id="irAnalise" aria-label="Análise do mês"><button class="mais-item" type="button" id="irAnaliseBtn"><span class="ava"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><span class="tx"><b>Análise do mês</b><span>Gráficos, categorias, limite, metas e últimos meses</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></section>
   <section class="v-inicio" id="instCard" aria-label="Instalar o app" hidden></section>
-  <section class="v-inicio" id="fechCard" aria-label="Fechamento do mês" hidden></section>
+  <section class="v-inicio v-contas" id="fechCard" aria-label="Fechamento do mês" hidden></section>
   <section class="v-inicio" id="repet" aria-label="Lançamentos que podem estar repetidos" hidden></section>
 
   <section class="panel quick" aria-label="Lançar">

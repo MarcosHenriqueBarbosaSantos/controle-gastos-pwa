@@ -1706,3 +1706,36 @@ export function dependentesDoCartao(st, cartaoId) {
   const faturas = (st.faturas || []).filter((x) => x.cartao_id === cartaoId);
   return { compras, fixos, faturas, total: round2(compras.filter((x) => x.tipo === "Despesa").reduce((t, x) => t + Number(x.valor), 0)) };
 }
+
+/**
+ * Saúde do dinheiro, de 0 a 100: uma nota só no lugar de vários avisos.
+ * Quatro partes: a sobra prevista do mês (40), as contas em dia (25), o ritmo dos gastos contra os dias do mês (15) e a reserva guardada (20).
+ * A dica sai da parte mais fraca, para a pessoa saber o que fazer primeiro.
+ */
+export function notaDoDinheiro({ entra = 0, projSobra = 0, atrasadas = 0, usadoPct = null, tempoPct = null, guardado = 0, custoMes = 0 } = {}) {
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  entra = Number(entra) || 0; projSobra = Number(projSobra) || 0; guardado = Math.max(0, Number(guardado) || 0); custoMes = Math.max(0, Number(custoMes) || 0);
+  const r = entra > 0 ? projSobra / entra : null;
+  const sobra = r === null ? 0 : r >= 0.2 ? 40 : lim(20 + 100 * r, 0, 40);
+  const contas = atrasadas <= 0 ? 25 : atrasadas === 1 ? 10 : 0;
+  const d = usadoPct === null || tempoPct === null ? 0 : Number(usadoPct) - Number(tempoPct);
+  const ritmo = d <= 0 ? 15 : d >= 30 ? 0 : 15 * (1 - d / 30);
+  const meses = custoMes > 0 ? guardado / custoMes : guardado > 0 ? 3 : 0;
+  const reserva = meses >= 3 ? 20 : meses >= 1 ? 10 + 5 * (meses - 1) : 10 * meses;
+  const partes = [
+    { k: "sobra", rot: "Sobra prevista do mês", pts: Math.round(sobra), max: 40 },
+    { k: "contas", rot: "Contas em dia", pts: Math.round(contas), max: 25 },
+    { k: "ritmo", rot: "Ritmo dos gastos", pts: Math.round(ritmo), max: 15 },
+    { k: "reserva", rot: "Dinheiro guardado", pts: Math.round(reserva), max: 20 },
+  ];
+  const nota = Math.round(sobra + contas + ritmo + reserva);
+  const nivel = nota >= 75 ? "boa" : nota >= 50 ? "atencao" : "ruim";
+  const fraca = partes.filter((p) => p.pts < p.max).sort((a, b) => a.pts / a.max - b.pts / b.max)[0];
+  const DICAS = {
+    sobra: r === null ? "Lance o que você recebe no mês: sem isso o app não sabe se vai sobrar." : projSobra < 0 ? "O mês está fechando no vermelho. Veja Para onde foi e corte primeiro a categoria que mais cresceu." : "O mês está fechando com pouca folga. Segure um gasto que dá para adiar.",
+    contas: "Pague primeiro a conta atrasada: atraso gera juros e é o que mais derruba a nota.",
+    ritmo: "Você está gastando mais rápido do que o mês passa. Segure os gastos desta semana.",
+    reserva: "Guarde um pouco todo mês. Com 3 meses de contas guardados, essa parte fica completa.",
+  };
+  return { nota, nivel, rotulo: { boa: "Boa", atencao: "Pede atenção", ruim: "Precisa de cuidado" }[nivel], partes, dica: fraca ? DICAS[fraca.k] : "Tudo no lugar. Continue assim." };
+}

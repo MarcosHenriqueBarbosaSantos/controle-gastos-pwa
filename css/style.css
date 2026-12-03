@@ -3075,3 +3075,106 @@ body.tc-aberta{overflow:hidden}
 .mapa-ganho p{margin:0;display:grid;gap:2px}.mapa-ganho small{opacity:.8}.mapa-ganho b{font-size:28px}.mapa-ganho span{font-size:13px;opacity:.9}
 .mot-sugere{margin:0 0 6px;padding:10px 12px;border-radius:12px;background:#dff5e6;color:#14632d;font-size:14px}
 .dem-pontos{margin:0;font-size:14px;line-height:1.9}.dem-pontos a{color:#1f5fbf;font-weight:600}
+/* v292: topo do Início do motorista (meta de hoje) */
+.hero-mot .hm-bar{height:10px;margin:10px 0 6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+.hero-mot .hm-bar i{display:block;height:100%;border-radius:99px;background:#fff}
+.hero-mot .hm-bar.ok i{background:#7ee2a0}
+.hero-mot .hm-hoje{font-size:16px}
+.hero-mot .hm-mes{display:block;margin-top:4px;font-size:14px;opacity:.85}
+.hero-jornada{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;margin-top:16px;border:0;border-radius:16px;background:#fff;color:#0b2545;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.hero-jornada svg{width:24px;height:24px}
+.ip-fino{border:0;padding:0;margin-top:6px}
+.ip-fino>summary{min-height:44px;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px;justify-content:flex-start;gap:6px}
+.ip-fino>summary::after{content:""}
+.ip-fino[open]{padding-bottom:4px}
+/* v292: Início com as funções à mão; as contas do mês vão para uma tela própria no celular */
+.ci-contas{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ci-contas .ava{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#e6eefb;color:#1f5fbf}
+.ci-contas .ava svg{width:24px;height:24px}
+.ci-contas .tx{flex:1;display:grid;gap:2px;min-width:0}
+.ci-contas small{font-size:13px;color:var(--ink-2)}
+.ci-contas b{font-size:17px}
+.ci-contas .tx span{font-size:14px;color:var(--ink-2)}
+.ci-contas>svg{flex:none;width:20px;height:20px;color:var(--ink-2)}
+.ci-contas.warn .ava{background:#fff2d6;color:#8a5a00}
+.ci-contas.bad{border-color:#f3b6b6}.ci-contas.bad .ava{background:#fde4e4;color:#b42318}.ci-contas.bad b{color:#b42318}
+.fn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.fn-grid button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:92px;padding:12px 6px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}
+.fn-grid button svg{width:28px;height:28px;color:#1f5fbf}
+.fn-grid button:active,.ci-contas:active{transform:scale(.98)}
+:root:not([data-tema="claro"]) .ci-contas .ava{background:rgba(95,212,255,.14);color:#5fd4ff}
+:root:not([data-tema="claro"]) .fn-grid button svg{color:#5fd4ff}
+.contas-topo{display:none}
+@media (max-width:700px){
+  .wrap[data-view="inicio"] .v-contas{display:none!important}
+  .wrap[data-view="contas"] .v-inicio:not(.v-contas),.wrap[data-view="contas"] .v-listas,.wrap[data-view="contas"] .v-mais,.wrap[data-view="contas"] .v-analise:not(.v-contas),.wrap[data-view="contas"] .panel.quick{display:none!important}
+  .wrap[data-view="contas"] .contas-topo{display:flex;align-items:center;gap:12px;padding:4px 2px 2px}
+  .contas-topo h2{margin:0;font-size:20px;font-family:var(--display)}
+  .wrap[data-view="contas"] #maisDoMes{display:block}
+}
+@media (min-width:701px){.fn-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.hero-mot .hm-links{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:6px}
+.md-como{margin:4px 0 14px;border:1px solid var(--border);border-radius:14px;padding:0 14px}
+.md-como>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.md-como .ip-lista{color:var(--ink)}
+.md-como[open]{padding-bottom:12px}
+@media (max-width:700px){.ci-contas{width:calc(100% - 24px);margin:12px 12px 0}.fn-grid{margin:10px 12px 4px}}
+/* explicação do número em diálogo */
+.ip-claro .ip-lista{display:grid;gap:10px;margin:4px 0}
+.ip-claro .ip{display:grid;gap:5px;padding:12px 14px;border-radius:14px;background:var(--surface-2,#eef3fa);color:var(--ink);font-size:15px;line-height:1.4}
+.ip-claro .ip-t{font-size:14px;font-weight:700}
+.ip-claro .ip-l{display:flex;justify-content:space-between;gap:10px}
+.ip-claro .ip-l.tot{margin-top:2px;padding-top:5px;border-top:1px solid var(--border);font-weight:700}
+/* Início geral: um número só, o aviso em uma linha e a nota da saúde do dinheiro */
+.hero-aviso{margin:10px 0 0;font-size:16px;font-weight:600;line-height:1.35}
+.hero-nota{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px 14px;border:0;border-radius:16px;background:rgba(255,255,255,.14);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hero-nota .hn-num{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#fff;color:#0b2545;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero-nota.n-boa .hn-num{box-shadow:0 0 0 3px #7ee2a0}.hero-nota.n-atencao .hn-num{box-shadow:0 0 0 3px #ffd166}.hero-nota.n-ruim .hn-num{box-shadow:0 0 0 3px #ff8a80}
+.hero-nota .hn-tx{flex:1;display:grid}.hero-nota small{font-size:13px;opacity:.85}.hero-nota b{font-size:17px}
+.hero-nota>svg{width:20px;height:20px;opacity:.8}
+.hero .hm-links{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:6px}
+.nota-rot{margin:-6px 0 10px;font-weight:700}.nota-rot.n-boa{color:#14632d}.nota-rot.n-atencao{color:#8a5a00}.nota-rot.n-ruim{color:#b42318}
+.nota-partes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
+.nota-partes li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.nota-partes i{grid-column:1/-1;height:8px;border-radius:99px;background:linear-gradient(90deg,#1f5fbf var(--p),var(--border) var(--p))}
+.nota-dica{margin:0 0 8px;padding:12px 14px;border-radius:14px;background:#e6eefb;color:#0b2545;font-size:15px;line-height:1.4}
+:root:not([data-tema="claro"]) .nota-dica{background:rgba(95,212,255,.12);color:inherit}
+/* v292: categorias do Lançar em blocos com desenho grande */
+.chips-campo.cat-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cat-grade .chip-op{display:grid;justify-items:center;align-content:center;gap:6px;min-height:76px;padding:10px 4px;border-radius:16px;text-align:center;line-height:1.15;white-space:normal}
+.cat-grade .chip-op svg{width:26px;height:26px}
+.cat-grade .chip-op span{font-size:14px;overflow-wrap:anywhere}
+.cat-grade .chip-op.mais{border-style:dashed}
+@media (min-width:701px){.chips-campo.cat-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* v292: Jornada parada: "antes de sair" e contraste do que fica no cartão claro */
+.antes-sair{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:0;width:100%;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.antes-sair li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 14px;color:var(--ink)}
+.antes-sair li + li{border-top:1px solid var(--border)}
+.antes-sair li>span{display:grid;gap:1px;min-width:0;text-align:left}
+.antes-sair small{font-size:13px;color:var(--ink-2)}.antes-sair b{font-size:16px}
+.antes-sair .link{min-height:44px;padding:0 4px;font-weight:700}
+.mot-dia-base .mot-dia-conta{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.mot-dia-base .mot-dia-conta.bad{background:#fde4e4;color:#b42318}
+.mot-dia .mot-rodizio:not(.hoje):not(.amanha) .link,.mot-dia .mot-rodizio:not(.hoje):not(.amanha){color:#fff}
+/* v292: Ganhos da semana em barras grandes */
+.sem-grande{display:grid;gap:12px;width:100%;margin:12px 0;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sg-topo{display:grid;gap:2px}.sg-topo small{font-size:14px;color:var(--ink-2)}.sg-topo b{font-family:var(--display);font-size:32px;letter-spacing:-.02em}.sg-topo span{font-size:14px;color:var(--ink-2)}
+.sg-barras{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:150px}
+.sg-col{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;height:100%}
+.sg-col em{font-style:normal;font-size:11px;font-weight:700;color:var(--ink-2);align-self:end}
+.sg-col i{align-self:end;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:#9db8e6}
+.sg-col.hoje i{background:#1f5fbf}.sg-col.hoje small{color:#1f5fbf;font-weight:700}
+.sg-col small{font-size:12px;color:var(--ink-2);text-transform:capitalize}
+.sg-ver{display:flex;align-items:center;gap:4px;font-weight:700;color:#1f5fbf}.sg-ver svg{width:18px;height:18px}
+.mot-volta-topo{width:100%;margin:12px 0 0}
+/* v292: resumo ao encerrar a jornada */
+.fim-jor{display:grid;gap:4px;margin:0 0 14px;padding:18px;border-radius:20px;background:#0b2545;color:#fff}
+.fim-jor>small{font-size:14px;opacity:.85}.fim-jor .fj-h{font-family:var(--display);font-size:40px;line-height:1.05}.fim-jor>span{font-size:15px;opacity:.9}
+.fj-n{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fj-n p{margin:0;display:grid;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1)}.fj-n small{font-size:13px;opacity:.85}.fj-n b{font-size:19px}
+.fj-bar{height:10px;margin-top:12px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}.fj-bar i{display:block;height:100%;background:#7ee2a0;border-radius:99px}
+.fj-f{margin:6px 0 0;font-size:15px}
+.mapa-legenda{margin:6px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6}
+.mapa-legenda .q{display:inline-block;width:12px;height:12px;margin:0 4px -1px 8px;border-radius:3px;opacity:.75}.mapa-legenda .q:first-child{margin-left:0}
+.mapa-legenda .q.boa{background:#1b7f3b}.mapa-legenda .q.media{background:#e0a100}.mapa-legenda .q.ruim{background:#c62828}
+@media (max-width:700px){.wrap[data-view="contas"] .organiza{display:none}}

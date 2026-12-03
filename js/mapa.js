@@ -164,3 +164,17 @@ export function ganhoPorHoraDoDia(turnos = [], ganho = () => 0) {
 
 /** "9h às 10h". */
 export const faixaHora = (h) => `${h}h às ${(h + 1) % 24}h`;
+
+/**
+ * Mapa de calor das ofertas: junta as ofertas em quadrados de ~1 km (a mesma célula dos bairros) e diz se ali
+ * vieram mais ofertas boas ou ruins. Cada quadrado volta com o centro, quantas ofertas, quantas boas e o nível.
+ */
+export function calorDasOfertas(ofertas = [], nota = () => null) {
+  const por = new Map();
+  ofertas.filter((o) => Number(o.lat) && Number(o.lng)).forEach((o) => {
+    const k = celula(Number(o.lat), Number(o.lng));
+    if (!por.has(k)) { const [a, b] = k.split(":").map(Number); por.set(k, { lat: a / 100, lng: b / 100, n: 0, boas: 0, ruins: 0 }); }
+    const c = por.get(k), n = nota(o); c.n++; if (n === "otima") c.boas++; else if (n === "ruim") c.ruins++;
+  });
+  return [...por.values()].map((c) => ({ ...c, nivel: c.boas * 2 >= c.n ? "boa" : c.ruins * 2 > c.n ? "ruim" : "media" })).sort((a, b) => b.n - a.n);
+}
