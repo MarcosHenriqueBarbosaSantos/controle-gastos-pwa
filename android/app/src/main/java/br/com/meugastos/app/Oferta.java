@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  * e a nota pelas faixas do motorista (por km, por hora, por minuto). Mesma regra de js/oferta.js e de avaliaOferta (motorista.js).
  */
 final class Oferta {
+    String nota = "";
     double valor, buscaKm, buscaMin, viagemKm, viagemMin, km, min, porKm, porHora = -1, porMin = -1;
     String app = "", embarque = "", destino = "", cKm, cHora, cMin, geral;
     double lat = 0, lng = 0;   // onde o motorista estava quando a oferta tocou
@@ -65,6 +66,7 @@ final class Oferta {
         o.km = Math.round((o.buscaKm + o.viagemKm) * 10) / 10.0; o.min = o.buscaMin + o.viagemMin;
         if (!(o.km > 0)) return null;
         o.embarque = dois ? endereco(linhas, (int) busca[2], restos.get(0)) : ""; o.destino = endereco(linhas, (int) viagem[2], restos.get(dois ? 1 : 0));
+        o.nota = notaDoPassageiro(linhas);
         String low = texto.toLowerCase(Locale.ROOT);
         o.app = low.contains("indrive") ? "inDrive" : low.contains("uber") ? "Uber" : appCor;
         o.porKm = r2(o.valor / o.km);
@@ -125,6 +127,13 @@ final class Oferta {
         return "";
     }
 
+    private static final Pattern NOTA = Pattern.compile("(?:[★*]\\s*([1-5][.,]\\d{1,2})\\b|\\b([1-5][.,]\\d{2})\\s*(?:[★*·(]|$))");
+    private static final Pattern NAO_NOTA = Pattern.compile("R\\$|\\bkm\\b|\\bmin\\b", Pattern.CASE_INSENSITIVE);
+    /** A nota do passageiro ("★ 4,92", "4.95 (120)"), igual a notaDoPassageiro (js/oferta.js). */
+    static String notaDoPassageiro(String[] ls) {
+        for (String l : ls) { if (NAO_NOTA.matcher(l).find()) continue; Matcher m = NOTA.matcher(l); if (m.find()) return (m.group(1) != null ? m.group(1) : m.group(2)).replace(".", ","); }
+        return "";
+    }
     /** "assinatura" para não mostrar a mesma oferta duas vezes. */
     String assinatura() { return valor + "|" + km + "|" + min; }
 
@@ -146,8 +155,8 @@ final class Oferta {
 
     /** Para o histórico do app: uma linha curta, sem dados pessoais (só a corrida). */
     String json() {
-        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\",\"lat\":%.4f,\"lng\":%.4f,\"bm\":%.0f,\"bk\":%.1f,\"vm\":%.0f,\"vk\":%.1f}",
-                t, valor, km, min, app, geral, limpa(embarque), limpa(destino), lat, lng, buscaMin, buscaKm, viagemMin, viagemKm);
+        return String.format(Locale.ROOT, "{\"t\":%d,\"valor\":%.2f,\"km\":%.1f,\"min\":%.0f,\"app\":\"%s\",\"g\":\"%s\",\"emb\":\"%s\",\"dest\":\"%s\",\"lat\":%.4f,\"lng\":%.4f,\"bm\":%.0f,\"bk\":%.1f,\"vm\":%.0f,\"vk\":%.1f,\"nota\":\"%s\"}",
+                t, valor, km, min, app, geral, limpa(embarque), limpa(destino), lat, lng, buscaMin, buscaKm, viagemMin, viagemKm, nota);
     }
 
     /** Histórico: as últimas 60 ofertas vistas (valores, app, endereços e onde tocou), entregues ao app quando ele abre. */
@@ -157,6 +166,15 @@ final class Oferta {
             org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]"));
             a.put(new org.json.JSONObject(o.json()));
             while (a.length() > 60) a.remove(0);
+            p.edit().putString("ofertas", a.toString()).apply();
+        } catch (Exception ignorado) { }
+    }
+    /** Muda um campo de uma oferta guardada (fim, canc, acEm, kmAc…), pelo horário em que tocou. */
+    static void muda(android.content.Context c, long t, String campo, Object valor) {
+        android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]"));
+            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optLong("t") == t) a.getJSONObject(i).put(campo, valor);
             p.edit().putString("ofertas", a.toString()).apply();
         } catch (Exception ignorado) { }
     }

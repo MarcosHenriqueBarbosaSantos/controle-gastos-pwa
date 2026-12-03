@@ -163,3 +163,11 @@ Aceitar por R$52,88
 R$55,52 R$57,11 R$58,17`);
   assert.equal(o.valor, 52.88); assert.equal(o.km, 11.4); assert.equal(o.min, 27); assert.match(o.destino, /^Shopping Center Norte.*Guilherme/);
 });
+
+import { notaDoPassageiro } from "../js/oferta.js";
+test("nota do passageiro", () => {
+  assert.equal(notaDoPassageiro(["UberX", "★ 4,92", "R$ 22,08"]), "4,92");
+  assert.equal(notaDoPassageiro(["4.95 (120)"]), "4,95");
+  assert.equal(notaDoPassageiro(["4,88 · Verificado"]), "4,88");
+  assert.equal(notaDoPassageiro(["R$ 4,90 por km", "6 min (2,1 km)"]), "");
+});

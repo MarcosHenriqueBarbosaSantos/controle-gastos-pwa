@@ -19,15 +19,33 @@ import java.util.List;
  */
 public class LeitorService extends AccessibilityService {
     static volatile boolean ativo = false;
+    private static LeitorService eu;
+    /** A foto da tela da oferta (Android 11+), sem transmitir a tela: para a aba Print da gaveta. */
+    static void foto(java.util.function.Consumer<android.graphics.Bitmap> pronto) {
+        LeitorService s = eu;
+        if (s == null || android.os.Build.VERSION.SDK_INT < 30) return;
+        try {
+            s.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, s.getMainExecutor(), new TakeScreenshotCallback() {
+                @Override public void onSuccess(ScreenshotResult r) {
+                    try {
+                        android.graphics.Bitmap hw = android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
+                        if (hw != null) { android.graphics.Bitmap b = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false); hw.recycle(); pronto.accept(b); }
+                        r.getHardwareBuffer().close();
+                    } catch (Exception ignorado) { }
+                }
+                @Override public void onFailure(int erro) { }
+            });
+        } catch (Exception ignorado) { }
+    }
     private final Handler h = new Handler(Looper.getMainLooper());
     private long ultimaLeitura = 0; private boolean marcada = false;
     private String ultimoTexto = "";
     private final Runnable le = () -> { marcada = false; leAgora(); };
 
-    @Override protected void onServiceConnected() { ativo = true; }
+    @Override protected void onServiceConnected() { ativo = true; eu = this; }
     @Override public void onInterrupt() { }
-    @Override public boolean onUnbind(android.content.Intent i) { ativo = false; return super.onUnbind(i); }
-    @Override public void onDestroy() { ativo = false; super.onDestroy(); }
+    @Override public boolean onUnbind(android.content.Intent i) { ativo = false; eu = null; return super.onUnbind(i); }
+    @Override public void onDestroy() { ativo = false; eu = null; super.onDestroy(); }
 
     static String appDoPacote(CharSequence p) {
         String s = p == null ? "" : p.toString();

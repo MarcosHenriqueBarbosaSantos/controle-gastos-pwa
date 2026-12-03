@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "311", itens: ["Aba do lado igual à Rydex: km rodados, R$ por km e por hora do dia; a corrida aceita aparece Em andamento, com o tempo real contra o estimado e os botões Cancelar e Finalizar.", "Cada corrida do histórico abre com R$/km, R$/hora, R$/min e a nota do passageiro, e as abas Print, Embarque e Destino (com o mapa), Salvar a foto e Marcar como feita.", "Com a leitura automática (Android 11 ou mais novo), a foto da oferta é guardada sozinha."] },
   { versao: "310", itens: ["Na aba do lado, tocar no embarque ou no destino abre um mapa pequeno do Waze ali mesmo, com o trânsito, sem sair do app de corrida. Embaixo dele, Abrir no Waze para navegar."] },
   { versao: "309", itens: ["O cartão da oferta mostra só a estimativa: se a corrida é boa e quanto paga por km, hora e minuto.", "A aba do lado mostra a última oferta com a rua e o número do embarque e do destino, e avisa quando é perto de lugar conhecido (Rodoviária Tietê, aeroportos, estádios, Anhembi e outros). Tocou no endereço, o Waze abre."] },
   { versao: "308", itens: ["Android: a oferta aparece no cartão logo que surge na tela (leitura em menos de meio segundo), e o cartão não pisca durante a animação do Uber e do 99."] },

@@ -16,6 +16,12 @@ const numKm = (t) => Number(String(t).replace(",", "."));   // "3,0 km" / "17.0 
  * - destino: a(s) linha(s) logo depois do par da viagem, até um botão (Selecionar, Aceitar) ou outro número.
  * @returns {{valor:number, buscaMin:number, buscaKm:number, viagemMin:number, viagemKm:number, km:number, min:number, destino:string, app:string}|null}
  */
+/** A nota do passageiro: "★ 4,92", "4,92 ★", "4.95 (120)", "4,88 · Verificado". Vazio se não houver. */
+export const NOTA = /(?:[★*]\s*([1-5][.,]\d{1,2})\b|\b([1-5][.,]\d{2})\s*(?:[★*·(]|$))/;
+export function notaDoPassageiro(ls) {
+  for (const l of ls) { if (/R\$|\bkm\b|\bmin\b/i.test(l)) continue; const m = l.match(NOTA); if (m) return (m[1] || m[2]).replace(".", ","); }
+  return "";
+}
 export function leituraDaOferta(linhas = [], apps = []) {
   const ls = linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter(Boolean), tudo = ls.join("\n");
   let valor = 0;
@@ -52,7 +58,7 @@ export function leituraDaOferta(linhas = [], apps = []) {
   }
   const lower = tudo.toLowerCase(), app = apps.find((a) => lower.includes(String(a).toLowerCase())) || (/\b99\b/.test(tudo) ? "99" : /uber/i.test(tudo) ? "Uber" : /indrive/i.test(tudo) ? "inDrive" : "");
   const km = Math.round((busca.km + viagem.km) * 10) / 10, min = busca.min + viagem.min;
-  return { valor, buscaMin: busca.min, buscaKm: busca.km, viagemMin: viagem.min, viagemKm: viagem.km, km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app };
+  return { valor, buscaMin: busca.min, buscaKm: busca.km, viagemMin: viagem.min, viagemKm: viagem.km, km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app, nota: notaDoPassageiro(ls) };
 }
 
 /** Link do Google Maps para o destino (lá dá para abrir o Street View). */
