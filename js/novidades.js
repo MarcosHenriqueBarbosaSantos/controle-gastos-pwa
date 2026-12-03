@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "296", itens: ["Mapa do turno escuro, com o trajeto em azul. Em Minhas faixas de corrida, você vê como a corrida aparece quando toca: vermelho (ruim), amarelo (mediana) e verde (ótima)."] },
   { versao: "295", itens: [
     "Comunidade a um toque: é o primeiro bloco do Início do motorista, tem botão na tela da jornada rodando, no menu da bolinha (Android) e no atalho do ícone do app.",
     "Jornada com a nossa cara: no lugar dos círculos, um botão largo para iniciar e um cartão com o relógio e o botão Pausar.",

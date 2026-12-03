@@ -10212,6 +10212,8 @@ function faixasTela() {
     <p class="hint">Você decide o que é ruim e o que é ótimo em cada medida. Entre as duas, a corrida é <b>mediana</b>. Quando a oferta toca, cada número aparece em vermelho, amarelo ou verde. Se uma medida for boa e outra ruim, a nota fica mediana.</p>
     <div class="fx-sug"><b>Sugestão do app</b><span>${r.custoKm > 0 ? `Seu carro custa <b>${brl(r.custoKm)} por km</b>. ` : "Preencha o seu carro para o app saber quanto custa cada km. "}Os campos vazios usam a sugestão.</span></div>
     ${linha("km", "Por km rodado", "R$ por km")}${linha("hora", "Por hora", "R$ por hora")}${linha("min", "Por minuto", "R$ por minuto")}
+    <p class="fx-ver-tit">Como a corrida aparece quando toca</p>
+    <div class="fx-ver" aria-hidden="true"><span class="fv ruim"><b>Ruim</b><small>vermelho</small></span><span class="fv med"><b>Mediana</b><small>amarelo</small></span><span class="fv boa"><b>Ótima</b><small>verde</small></span></div>
     <p class="fx-aviso" id="fxAviso" role="status" hidden></p>
     <div class="actions"><button class="btn primary" type="button" id="fxSalva">Salvar</button>${tem ? `<button class="btn" type="button" id="fxVolta">Usar a sugestão</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
   const le = () => { const o = {}; for (const k of ["km", "hora", "min"]) o[k] = { ruim: parseMoney($(`fx-${k}-r`).value), otima: parseMoney($(`fx-${k}-o`).value) }; return o; };
@@ -10522,7 +10524,7 @@ function paneMapa(host) {
     const tudo = [], corCalor = { boa: "#1b7f3b", media: "#e0a100", ruim: "#c62828" }, maxCalor = Math.max(1, ...calor.map((q) => q.n));
     calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
       .bindTooltip(`${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map));
-    segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: "#1f5fbf", weight: 4, opacity: 0.85 }).addTo(map); } });
+    segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: "#4db3ff", weight: 5, opacity: 0.95 }).addTo(map); } });
     const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
     paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: "#a86b00", weight: 2, fillColor: "#e0a100", fillOpacity: 0.4 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
     const cor = { otima: "#1b7f3b", mediana: "#e0a100", ruim: "#c62828" }, nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" };
