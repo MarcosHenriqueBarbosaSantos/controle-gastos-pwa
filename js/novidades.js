@@ -1,5 +1,11 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "298", itens: [
+    "Leitor de corridas (Jornada › Hoje): filtros, aparência do cartão, bairros evitados, mensagens prontas e histórico de ofertas, cada um no seu botão.",
+    "Aparência do cartão: escolha o modelo (Moldura, Pintado ou Fino) arrastando para o lado, o que aparece (R$/km, R$/hora, R$/min, lucro, destino), o tamanho e a transparência, vendo a prévia na hora.",
+    "Filtros com régua: arraste as bolinhas para dizer onde a corrida é ruim, mediana ou ótima. Ainda dá para digitar o número.",
+    "Bairros evitados: o cartão ganha uma faixa vermelha quando o embarque ou o destino cai num deles. Mensagens prontas: copie com um toque, e a primeira fica no menu da bolinha.",
+  ] },
   { versao: "297", itens: [
     "O app agora abre no tema escuro, mais moderno e mais confortável à noite. Prefere o claro? Ajustes › Aparência.",
     "Minhas jornadas: todas as jornadas num lugar só, cada uma com Ver e editar e Descartar (para teste ou engano, com Desfazer). Fica na aba Hoje, em Ganhos e no Início.",

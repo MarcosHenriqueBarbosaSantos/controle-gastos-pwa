@@ -5777,9 +5777,9 @@ if (S.store?.kind === "local" || sessionStorage.getItem("cg-modo") === "demo") w
 function htmlAntesDeSair({ meta, regra, semContas, pn }) {
   const l = (k, rot, val, bt) => `<li><span><small>${rot}</small><b class="ocultavel">${val}</b></span><button type="button" class="link" data-antes="${k}">${bt}</button></li>`;
   return `<ul class="antes-sair" aria-label="Antes de sair">${semContas && !meta.propria ? l("meta", "Meta de hoje", "Sem meta ainda", "Escolher")
-    : l("meta", meta.propria ? "Sua meta de hoje" : "Meta de hoje (recomendada)", meta.coberto ? "Contas cobertas" : brl(meta.brutoDia), "Ajustar")}${regra ? l("faixas", "Corridas boas", `${brl(regra.boa)}/km ou mais`, "Ajustar") : ""}${pn ? "" : l("km", "Km do painel", "Ainda não anotado", "Anotar")}</ul>`;
+    : l("meta", meta.propria ? "Sua meta de hoje" : "Meta de hoje (recomendada)", meta.coberto ? "Contas cobertas" : brl(meta.brutoDia), "Ajustar")}${regra ? l("leitor", "Corridas boas", `${brl(faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}).km.otima)}/km ou mais`, "Ajustar") : ""}${pn ? "" : l("km", "Km do painel", "Ainda não anotado", "Anotar")}</ul>`;
 }
-document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-antes]"); if (!b) return; ({ meta: metaDiaTela, faixas: faixasTela, km: anotaOdoAgora })[b.dataset.antes]?.(); });
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-antes]"); if (!b) return; ({ meta: metaDiaTela, faixas: faixasTela, leitor: leitorTela, km: anotaOdoAgora })[b.dataset.antes]?.(); });
 /** A tela Jornada parada: uma frase, a regra por km e o botão de começar. */
 function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa = false, compacto = false, semIniciar = false }) {
   const pct = Math.min(100, Math.round((doDia.ganho / (meta.brutoDia || 1)) * 100));
@@ -5798,7 +5798,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
     : `<button class="mot-dia-prog" type="button" id="motProg"><span class="t ocultavel"><b>Hoje: ${brl(doDia.ganho)}</b>${meta.coberto ? "" : `<span>de ${brl(meta.brutoDia)}</span>`}</span>${meta.coberto ? "" : `<span class="tbar"><i style="width:${pct}%"></i></span>`}</button>`}
     ${compacto ? "" : htmlSemanaMot(m, hj, meta)}
     ${compacto ? "" : htmlContasMot(semContas)}
-    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}<button type="button" class="mot-aba-linha jn-entra" data-mot-sub="jornadas"><span><b>Minhas jornadas</b><small>Ver, corrigir ou descartar as jornadas</small></span>${ico("chev")}</button>${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
+    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}<button type="button" class="mot-aba-linha jn-entra" data-leitor="1"><span><b>Leitor de corridas</b><small>Filtros, cartão, bairros evitados e mensagens</small></span>${ico("chev")}</button><button type="button" class="mot-aba-linha jn-entra" data-mot-sub="jornadas"><span><b>Minhas jornadas</b><small>Ver, corrigir ou descartar as jornadas</small></span>${ico("chev")}</button>${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
     ` : `${catHtml}
     ${pnHtml}
     <button class="mot-iniciar" type="button" id="motIniciar">${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>
@@ -10221,7 +10221,9 @@ function agendaTela() {
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ } const a = motDados().ativo; location.href = `intent://bolha?${new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
-function faixasParaBolha() { const fx = faixasDasMedidas(painelDoMotorista().regra.sugestao, S.prefs.faixasCorrida || {}); return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}` }; }
+function faixasParaBolha() { const d = painelDoMotorista(), fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta();
+  return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}`,
+    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", ck: String(round2(d.regra.custoKm || 0)) }; }
 
 /**
  * As faixas do motorista nas três medidas da oferta: por km, por hora e por minuto. Em cada uma: ruim até X, ótima a partir de Y; no meio, mediana.
@@ -10230,9 +10232,12 @@ function faixasParaBolha() { const fx = faixasDasMedidas(painelDoMotorista().reg
 function faixasTela() {
   const d = painelDoMotorista(), r = d.regra, sg = faixasDasMedidas(r.sugestao, {}), f = faixasDasMedidas(r.sugestao, S.prefs.faixasCorrida || {}), tem = !!S.prefs.faixasCorrida;
   const val = (v) => (Number(v) > 0 ? Number(v).toFixed(2).replace(".", ",") : "");
-  const linha = (k, nome, unid) => `<fieldset class="fx-med"><legend>${nome}</legend>
+  const REGUA = { km: [0.8, 4, 0.05], hora: [15, 100, 1], min: [0.3, 2, 0.05] };
+  const linha = (k, nome, unid) => { const [mi, ma, pa] = REGUA[k], r0 = tem ? f[k].ruim : sg[k].ruim, o0 = tem ? f[k].otima : sg[k].otima;
+    return `<fieldset class="fx-med"><legend>${nome}</legend>
+      <div class="fx-regua" data-k="${k}" style="--r:${((r0 - mi) / (ma - mi)) * 100}%;--o:${((o0 - mi) / (ma - mi)) * 100}%"><input type="range" id="fx-${k}-rr" min="${mi}" max="${ma}" step="${pa}" value="${r0}" aria-label="${nome}: ruim até"><input type="range" id="fx-${k}-or" min="${mi}" max="${ma}" step="${pa}" value="${o0}" aria-label="${nome}: ótima a partir de"></div>
       <label><span class="fx-ruim">Ruim</span> até<input id="fx-${k}-r" inputmode="decimal" placeholder="${val(sg[k].ruim)}" value="${tem ? val(f[k].ruim) : ""}"><small>${unid}</small></label>
-      <label><span class="fx-boa">Ótima</span> a partir de<input id="fx-${k}-o" inputmode="decimal" placeholder="${val(sg[k].otima)}" value="${tem ? val(f[k].otima) : ""}"><small>${unid}</small></label></fieldset>`;
+      <label><span class="fx-boa">Ótima</span> a partir de<input id="fx-${k}-o" inputmode="decimal" placeholder="${val(sg[k].otima)}" value="${tem ? val(f[k].otima) : ""}"><small>${unid}</small></label></fieldset>`; };
   openDlg(`<h3>Minhas faixas de corrida</h3>
     <p class="hint">Você decide o que é ruim e o que é ótimo em cada medida. Entre as duas, a corrida é <b>mediana</b>. Quando a oferta toca, cada número aparece em vermelho, amarelo ou verde. Se uma medida for boa e outra ruim, a nota fica mediana.</p>
     <div class="fx-sug"><b>Sugestão do app</b><span>${r.custoKm > 0 ? `Seu carro custa <b>${brl(r.custoKm)} por km</b>. ` : "Preencha o seu carro para o app saber quanto custa cada km. "}Os campos vazios usam a sugestão.</span></div>
@@ -10243,13 +10248,111 @@ function faixasTela() {
     <div class="actions"><button class="btn primary" type="button" id="fxSalva">Salvar</button>${tem ? `<button class="btn" type="button" id="fxVolta">Usar a sugestão</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
   const le = () => { const o = {}; for (const k of ["km", "hora", "min"]) o[k] = { ruim: parseMoney($(`fx-${k}-r`).value), otima: parseMoney($(`fx-${k}-o`).value) }; return o; };
   const confere = () => { const x = faixasDaCorrida({ ...r, minimo: r.sugestao.minimo, boa: r.sugestao.boa }, le()), av = $("fxAviso"); av.hidden = !x.aviso; av.className = `fx-aviso ${x.aviso?.nivel || ""}`; av.textContent = x.aviso?.texto || ""; };
-  document.querySelectorAll(".fx-med input").forEach((i) => (i.oninput = confere)); confere();
+  document.querySelectorAll(".fx-med input:not([type=range])").forEach((i) => (i.oninput = () => { const k = i.id.split("-")[1], [mi, ma] = REGUA[k], v = parseMoney(i.value);
+    if (v > 0) { $(`${i.id}r`).value = v; pintaRegua(k); } confere(); }));
+  // arrastar a régua escreve o número no campo; a ruim nunca passa da ótima
+  const pintaRegua = (k) => { const [mi, ma] = REGUA[k], rr = $(`fx-${k}-rr`), or = $(`fx-${k}-or`), box = rr.parentElement;
+    box.style.setProperty("--r", `${((rr.value - mi) / (ma - mi)) * 100}%`); box.style.setProperty("--o", `${((or.value - mi) / (ma - mi)) * 100}%`); };
+  document.querySelectorAll(".fx-regua input[type=range]").forEach((i) => (i.oninput = () => { const k = i.parentElement.dataset.k, rr = $(`fx-${k}-rr`), or = $(`fx-${k}-or`);
+    if (Number(rr.value) >= Number(or.value)) { if (i === rr) rr.value = Number(or.value) - Number(rr.step); else or.value = Number(rr.value) + Number(or.step); }
+    $(`fx-${k}-r`).value = val(rr.value); $(`fx-${k}-o`).value = val(or.value); pintaRegua(k); confere(); vibra(5); }));
+  confere();
   $("fxSalva").onclick = () => {
     const v = le();
     for (const [k, nome] of [["km", "por km"], ["hora", "por hora"], ["min", "por minuto"]]) if (v[k].ruim > 0 && v[k].otima > 0 && v[k].otima <= v[k].ruim) { toast(`A ótima ${nome} precisa ser maior que a ruim.`); return; }
     S.prefs.faixasCorrida = v; salvaPrefs(); $("dlg").close(); render(); toast("Faixas salvas."); bolhaAvisa(false);
   };
   if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); $("dlg").close(); render(); toast("Voltou para a sugestão do app."); bolhaAvisa(false); };
+}
+
+/* ---------- Leitor de corridas: filtros, aparência do cartão, bairros evitados e mensagens prontas ---------- */
+const MODELOS_CARTAO = [{ k: "moldura", nome: "Moldura", tx: "Fundo escuro com a borda na cor da nota" }, { k: "pintado", nome: "Pintado", tx: "O cartão inteiro na cor da nota" }, { k: "fino", nome: "Fino", tx: "Uma linha só, ocupa pouco a tela" }];
+const INFOS_CARTAO = [["km", "R$/km"], ["hora", "R$/hora"], ["min", "R$/min"], ["lucro", "Lucro"], ["destino", "Destino"]];
+const MSGS_PADRAO = ["Olá! Sua corrida foi aceita. Já estou a caminho para buscá-lo(a). Devido ao trânsito e aos semáforos, posso levar alguns minutos. Agradeço pela compreensão!"];
+function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "moldura", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96 }; }
+function salvaLeitor(msg) { salvaPrefs(); bolhaAvisa(false); if (msg) toast(msg); }
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-leitor]")) leitorTela(); });
+/** O painel do leitor: cada ajuste é um botão grande que abre a sua tela. */
+function leitorTela() {
+  const fx = faixasDasMedidas(painelDoMotorista().regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta(), be = S.prefs.bairrosEvitados || [], mp = S.prefs.msgsProntas || MSGS_PADRAO;
+  const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
+  openDlg(`<h3>Leitor de corridas</h3><p class="hint">Quando a corrida toca, a bolinha lê a oferta e mostra um cartão colorido. Aqui você deixa do seu jeito.</p>
+    ${htmlPreviaCartao(cv)}
+    <div class="lt-lista">${b("ltFiltros", "alvo", "Filtros", `Ótima a partir de ${brl(fx.km.otima)}/km`)}${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
+    ${b("ltBairros", "rumo", "Bairros evitados", be.length ? `${be.length} ${be.length === 1 ? "bairro" : "bairros"}` : "Nenhum ainda")}${b("ltMsgs", "balao", "Mensagens prontas", `${mp.length} ${mp.length === 1 ? "mensagem" : "mensagens"} para o passageiro`)}
+    ${b("ltHist", "agenda", "Histórico de ofertas", "As corridas que tocaram, com o mapa")}</div>
+    <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
+  $("ltFiltros").onclick = faixasTela; $("ltCartao").onclick = cartaoTela; $("ltBairros").onclick = bairrosTela; $("ltMsgs").onclick = msgsTela; $("ltHist").onclick = () => historicoDeOfertas();
+}
+/** A prévia do cartão, igual ao que aparece por cima do app de corrida (exemplo de R$ 18,00 por 8,6 km em 18 min). */
+function htmlPreviaCartao(cv, nota = null) {
+  const fx = faixasDasMedidas(painelDoMotorista().regra.sugestao, S.prefs.faixasCorrida || {}), of = { valor: 18, km: 8.6, min: 18 };
+  const av = avaliaOferta(of, fx), g = nota || av.geral, nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" }[g], ck = painelDoMotorista().regra.custoKm || 0;
+  const cor = (k) => (nota || av.cores[k]);   // na prévia de "Ver ruim/mediana/ótima", os números ficam na cor escolhida
+  const n = { km: [brl(of.valor / of.km), "/km", cor("km")], hora: [brl((of.valor / of.min) * 60), "/hora", cor("hora")], min: [brl(of.valor / of.min), "/min", cor("min")], lucro: ck > 0 ? [brl(of.valor - ck * of.km), "lucro", null] : null };
+  const nums = cv.info.filter((i) => n[i]).map((i) => `<span class="pc-n ${n[i][2] || ""}"><b>${n[i][0]}</b><small>${n[i][1]}</small></span>`).join("");
+  const linhaFina = cv.modelo === "fino" ? `${cv.info.includes("km") ? ` · ${n.km[0]}/km` : ""}${cv.info.includes("hora") ? ` · ${n.hora[0]}/h` : ""}` : "";
+  return `<div class="pc-palco" aria-label="Prévia do cartão"><div class="pc ${cv.modelo} ${g}" style="--esc:${cv.tam / 100};--alfa:${cv.alfa / 100}">
+    <p class="pc-topo">${nome}&nbsp;&nbsp; R$ 18,00 · 8,6 km · 18 min${linhaFina}</p>
+    ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}${cv.info.includes("destino") ? `<p class="pc-dest">Destino: Av. Paulista, Bela Vista</p>` : ""}<div class="pc-bts"><span>Ver embarque</span><span>Ver destino</span><span>✕</span></div>`}</div></div>`;
+}
+/** Aparência do cartão: o modelo (arrastando para o lado ou nas setas), as informações, o tamanho e a transparência, com a prévia mudando na hora. */
+function cartaoTela() {
+  let cv = cartaoDaOferta(), nota = "otima";
+  const desenha = () => {
+    const m = MODELOS_CARTAO.findIndex((x) => x.k === cv.modelo);
+    $("ctPrevia").innerHTML = htmlPreviaCartao(cv, nota);
+    $("ctModelo").innerHTML = `<b>${MODELOS_CARTAO[m].nome}</b><small>${MODELOS_CARTAO[m].tx}</small><span class="ct-pontos">${MODELOS_CARTAO.map((x, i) => `<i class="${i === m ? "on" : ""}"></i>`).join("")}</span>`;
+    document.querySelectorAll("[data-ct-info]").forEach((b) => b.setAttribute("aria-pressed", cv.info.includes(b.dataset.ctInfo)));
+    document.querySelectorAll("[data-ct-nota]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ctNota === nota));
+    $("ctTamV").textContent = `${cv.tam}%`; $("ctAlfaV").textContent = `${cv.alfa}%`;
+  };
+  const passa = (d) => { const i = MODELOS_CARTAO.findIndex((x) => x.k === cv.modelo); cv = { ...cv, modelo: MODELOS_CARTAO[(i + d + MODELOS_CARTAO.length) % MODELOS_CARTAO.length].k }; desenha(); vibra(8); };
+  openDlg(`<h3>Aparência do cartão</h3><p class="hint">Escolha como a corrida aparece por cima do app de corrida.</p>
+    <div id="ctPrevia"></div>
+    <div class="ct-notas">${["ruim", "mediana", "otima"].map((g) => `<button type="button" class="chip-op" data-ct-nota="${g}">Ver ${{ ruim: "ruim", mediana: "mediana", otima: "ótima" }[g]}</button>`).join("")}</div>
+    <div class="ct-modelo"><button type="button" class="ct-seta" id="ctAnt" aria-label="Modelo anterior">${ico("esq")}</button><div id="ctModelo" class="ct-nome"></div><button type="button" class="ct-seta dir" id="ctProx" aria-label="Próximo modelo">${ico("chev")}</button></div>
+    <p class="ct-tit">O que aparece no cartão</p><div class="ct-infos">${INFOS_CARTAO.map(([k, r]) => `<button type="button" class="chip-op" data-ct-info="${k}">${r}</button>`).join("")}</div>
+    <label class="ct-reg"><span>Tamanho <b id="ctTamV"></b></span><input type="range" id="ctTam" min="70" max="140" step="5" value="${cv.tam}"></label>
+    <label class="ct-reg"><span>Transparência do fundo <b id="ctAlfaV"></b></span><input type="range" id="ctAlfa" min="50" max="100" step="5" value="${cv.alfa}"></label>
+    <div class="actions"><button class="btn primary" type="button" id="ctSalva">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>`);
+  $("ctAnt").onclick = () => passa(-1); $("ctProx").onclick = () => passa(1);
+  let x0 = null; const pal = $("ctPrevia");
+  pal.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  pal.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) passa(dx < 0 ? 1 : -1); });
+  document.querySelectorAll("[data-ct-info]").forEach((b) => (b.onclick = () => { const k = b.dataset.ctInfo; cv = { ...cv, info: cv.info.includes(k) ? cv.info.filter((x) => x !== k) : [...cv.info, k] }; desenha(); }));
+  document.querySelectorAll("[data-ct-nota]").forEach((b) => (b.onclick = () => { nota = b.dataset.ctNota; desenha(); }));
+  $("ctTam").oninput = () => { cv = { ...cv, tam: Number($("ctTam").value) }; desenha(); };
+  $("ctAlfa").oninput = () => { cv = { ...cv, alfa: Number($("ctAlfa").value) }; desenha(); };
+  $("ctSalva").onclick = () => { S.prefs.cartaoOferta = cv; $("dlg").close(); salvaLeitor("Cartão salvo. A bolinha já mostra assim."); };
+  desenha();
+}
+/** Bairros evitados: quando o embarque ou o destino cair num deles, o cartão ganha uma faixa vermelha. */
+function bairrosTela() {
+  const lista = () => S.prefs.bairrosEvitados || [];
+  const desenha = () => { $("beLista").innerHTML = lista().length ? lista().map((b, i) => `<li><span>${esc(b)}</span><button type="button" class="del x" data-be-tira="${i}" aria-label="Tirar ${esc(b)}">×</button></li>`).join("") : `<li class="vazio">Nenhum bairro na lista.</li>`;
+    document.querySelectorAll("[data-be-tira]").forEach((x) => (x.onclick = () => { S.prefs.bairrosEvitados = lista().filter((_, i) => i !== Number(x.dataset.beTira)); salvaLeitor(); desenha(); })); };
+  openDlg(`<h3>Bairros evitados</h3><p class="hint">Quando o embarque ou o destino da corrida for num destes bairros, aparece uma faixa vermelha no cartão.</p>
+    <form id="beForm" class="be-form" autocomplete="off"><input class="in" id="beNome" placeholder="Digite o nome do bairro" maxlength="40"><button class="btn primary" type="submit">Adicionar</button></form>
+    <ul class="be-lista" id="beLista"></ul><div class="actions"><button class="btn" type="button" data-close>Pronto</button></div>`);
+  $("beForm").onsubmit = (e) => { e.preventDefault(); const n = $("beNome").value.trim(); if (n.length < 3) { toast("Digite o nome do bairro."); return; }
+    if (lista().some((b) => b.toLowerCase() === n.toLowerCase())) { toast("Esse bairro já está na lista."); return; }
+    S.prefs.bairrosEvitados = [...lista(), n].slice(0, 40); $("beNome").value = ""; salvaLeitor(`${n} entrou na lista.`); desenha(); };
+  desenha();
+}
+/** Mensagens prontas para o passageiro: copiar com um toque; a primeira também fica no menu da bolinha. */
+function msgsTela() {
+  const lista = () => S.prefs.msgsProntas || MSGS_PADRAO;
+  const desenha = () => { $("mpLista").innerHTML = lista().map((m, i) => `<li><p>${esc(m)}</p><div class="mp-bts"><button type="button" class="btn primary" data-mp-copia="${i}">Copiar</button>${i ? `<button type="button" class="btn" data-mp-sobe="${i}">Usar na bolinha</button>` : `<span class="mp-tag">Fica na bolinha</span>`}<button type="button" class="btn perigo-leve" data-mp-tira="${i}">Apagar</button></div></li>`).join("");
+    document.querySelectorAll("[data-mp-copia]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(lista()[b.dataset.mpCopia]); toast("Copiada. Cole no chat do app de corrida."); } catch { toast("Não deu para copiar. Segure no texto e copie."); } }));
+    document.querySelectorAll("[data-mp-sobe]").forEach((b) => (b.onclick = () => { const l = [...lista()], [m] = l.splice(Number(b.dataset.mpSobe), 1); S.prefs.msgsProntas = [m, ...l]; salvaLeitor("Essa é a mensagem da bolinha agora."); desenha(); }));
+    document.querySelectorAll("[data-mp-tira]").forEach((b) => armDelete(b, () => { S.prefs.msgsProntas = lista().filter((_, i) => i !== Number(b.dataset.mpTira)); salvaLeitor(); desenha(); }, "Toque de novo")); };
+  openDlg(`<h3>Mensagens prontas</h3><p class="hint">Textos para mandar ao passageiro sem digitar. A primeira da lista fica no menu da bolinha: Copiar mensagem pronta.</p>
+    <ul class="mp-lista" id="mpLista"></ul>
+    <form id="mpForm" class="mp-form" autocomplete="off"><textarea class="in" id="mpTexto" rows="3" maxlength="300" placeholder="Escreva uma mensagem nova"></textarea><button class="btn" type="submit">Adicionar mensagem</button></form>
+    <div class="actions"><button class="btn" type="button" data-close>Pronto</button></div>`);
+  $("mpForm").onsubmit = (e) => { e.preventDefault(); const t = $("mpTexto").value.trim(); if (t.length < 3) return; S.prefs.msgsProntas = [...lista(), t].slice(0, 12); $("mpTexto").value = ""; salvaLeitor("Mensagem adicionada."); desenha(); };
+  desenha();
 }
 
 /** O km do painel agora, fora da jornada: é por ele que a saúde do carro e a troca de óleo andam. */
