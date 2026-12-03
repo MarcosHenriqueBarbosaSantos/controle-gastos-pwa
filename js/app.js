@@ -1128,12 +1128,12 @@ function htmlFuncoesIni(dMot) {
   const t = (k, ic, rot) => `<button type="button" data-fn="${k}">${ico(ic)}<span>${rot}</span></button>`;
   const itens = dMot
     ? [t("ganhos", "saldo", "Meus ganhos"), t("mapa", "rumo", "Mapa e horários"), t("carro", "ferramenta", "Meu carro"), t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("custo", "grafico", "Para onde foi"), t("cart", "cartao", "Cartões"), t("fixas", "fixo", "Contas fixas"), t("metas", "cofre", "Guardar dinheiro")]
-    : [t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("custo", "grafico", "Para onde foi"), t("fixas", "fixo", "Contas fixas"), t("cart", "cartao", "Cartões"), t("cal", "agenda", "Calendário"), t("metas", "cofre", "Guardar dinheiro"), t("plan", "alvo", "Planejar o mês"), t("calc", "calc", "Calculadoras")];
+    : [t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("custo", "grafico", "Para onde foi"), t("fixas", "fixo", "Contas fixas"), t("cart", "cartao", "Cartões"), t("cal", "agenda", "Calendário"), t("metas", "cofre", "Guardar dinheiro"), t("casal", "casal", "Conta de casal"), t("calc", "calc", "Calculadoras")];
   return `${contas}<nav class="fn-grid" aria-label="O que você quer fazer">${itens.join("")}</nav>`;
 }
 function ligaFuncoesIni() {
   const vai = { contas: abrirContas, merc: () => mercado(), conferir: () => abrirSub("l"), custo: abrirAnalise, fixas: () => abrirSub("f"), cart: () => abrirSub("c"), cal: () => calendario(mKey(hoje())),
-    metas: () => planosTela(), plan: () => abrirSub("m"), calc: () => calculadoras(),
+    metas: () => planosTela(), plan: () => abrirSub("m"), calc: () => calculadoras(), casal: () => abrirCasal(),
     ganhos: () => { motAba = "resumo"; motoristaTela(); }, carro: () => { motAba = "carro"; motoristaTela(); }, mapa: () => { motoristaTela(); motEntra("mapa"); } };
   $("resumo").querySelectorAll("[data-fn]").forEach((b) => (b.onclick = () => vai[b.dataset.fn]?.()));
 }
@@ -4139,8 +4139,25 @@ const erroDoCasal = (e) => {
 /** Tela da conta de casal: convidar, responder ao convite, ver com quem as contas são divididas e encerrar. */
 async function abrirCasal(aviso = "", erro = false) {
   const fecha = `<button class="btn" type="button" data-close>Fechar</button>`;
-  if (S.store?.kind !== "supabase") return openDlg(`<h3>Conta de casal</h3><p class="casal-txt">Duas pessoas, cada uma com o seu e-mail e a sua senha, vendo e lançando nas mesmas contas. O app mostra quem lançou cada gasto.</p>
-    <p class="hint">Na demonstração não há outra pessoa para convidar. Crie a sua conta para usar.</p><div class="actions">${fecha}</div>`);
+  // Como funciona, em 3 passos (o mesmo jeito da tela de Desafios).
+  const comoCasal = (aberto) => `<details class="ds-como"${aberto ? " open" : ""}><summary>Como funciona</summary><ol class="ds-passos">
+    <li><b>1</b><span><strong>Convide.</strong> Digite o e-mail de quem divide as contas com você.</span></li>
+    <li><b>2</b><span><strong>A pessoa aceita.</strong> Ela entra, ou cria a conta, com esse e-mail e o convite aparece na hora.</span></li>
+    <li><b>3</b><span><strong>Tudo junto.</strong> Os dois lançam nas mesmas contas, o app mostra quem lançou cada gasto e, se quiserem, faz o acerto do mês.</span></li></ol></details>`;
+  if (S.store?.kind !== "supabase") {
+    // Demonstração: a tela de verdade, com um exemplo, para a pessoa ver como fica antes de criar a conta.
+    const tot = round2(S.data.lancamentos.filter((l) => l.tipo === "Despesa" && mKey(l.data) === S.mes).reduce((t, l) => t + Number(l.valor), 0));
+    const eu = round2(tot * 0.62), ela = round2(tot - eu), passa = round2(Math.abs(eu - tot / 2));
+    return openDlg(`<h3>Conta de casal</h3>
+      <p class="casal-txt">Duas pessoas, cada uma com o seu e-mail e a sua senha, vendo e lançando nas mesmas contas.</p>
+      ${comoCasal(true)}
+      <p class="casal-ex">Exemplo de como fica, com os gastos desta demonstração:</p>
+      <div class="casal-div"><span class="t">Quem anotou os gastos em ${nomeMes(S.mes)}</span>
+        <span><b>Você</b>${brl(eu)}<em>62%</em></span><span><b>Ana</b>${brl(ela)}<em>38%</em></span></div>
+      <div class="casal-acerto"><span class="t"><b>Acerto de ${nomeMes(S.mes)}</b></span><span>Dividindo meio a meio, <b>Ana passa ${brl(passa)} para você</b>.</span>
+        <span class="hint" style="margin:0">Dá para escolher outra divisão (60%, 70%...) e mandar o acerto por mensagem.</span></div>
+      <p class="hint">Na demonstração não há outra pessoa para convidar. Crie a sua conta para usar.</p><div class="actions">${fecha}</div>`);
+  }
   const c = S.casal || { situacao: "nenhum" }, msg = `<p class="auth-msg ${erro ? "err" : "ok"}" id="csMsg" role="status">${esc(aviso)}</p>`;
   const diz = (t, ruim = true) => { $("csMsg").textContent = t; $("csMsg").className = "auth-msg " + (ruim ? "err" : "ok"); };
   const espera = c.espera ? `<p class="aviso">Você encerrou uma conta de casal há poucos dias. Dá para formar outra a partir de ${ddmmaaaa(c.espera)}.</p>` : "";
@@ -4250,6 +4267,7 @@ ${r.quem === "outro" ? `${ele} passa ${brl(r.valor)} para ${eu}.` : r.quem === "
   openDlg(`<h3>Conta de casal</h3>
     <p class="casal-txt">Divida as contas com outra pessoa. Cada um entra com o seu e-mail e a sua senha, e os dois veem e lançam nas mesmas contas.</p>
     <ul class="casal-pontos"><li>Lançamentos, contas fixas, cartões, limites e metas passam a ser dos dois.</li><li>O app mostra quem lançou cada gasto.</li>${S.acesso?.cobranca ? "<li>Uma assinatura vale para os dois.</li>" : ""}</ul>
+    ${comoCasal(false)}
     ${espera || `<form id="csForm" style="display:grid;gap:10px" novalidate>
       <label class="f">E-mail da outra pessoa<input class="in" type="email" id="csEmail" autocomplete="off" inputmode="email" maxlength="254" placeholder="nome@exemplo.com"></label>
       <button class="btn primary" type="submit" id="csConvidar">Convidar</button></form>

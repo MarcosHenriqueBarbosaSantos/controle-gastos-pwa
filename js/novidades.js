@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "294", itens: ["Conta de casal com tela completa: como funciona em 3 passos e, na demonstração, um exemplo de quem anotou cada gasto e do acerto do mês. No Início, o bloco Conta de casal abre direto essa tela."] },
   { versao: "293", itens: ["Comunidade e Desafios ficam juntos: na Jornada, dois cartões lado a lado, e cada um abre a sua tela inteira, com a troca entre os dois no topo."] },
   { versao: "292", itens: [
     "Início do motorista: a meta de hoje fica no topo, em número grande, com a barra do que você já fez e o botão Iniciar jornada logo abaixo. Quem escolhe a meta é você: o app recomenda pelas suas contas e você ajusta em Ajustar a meta.",
