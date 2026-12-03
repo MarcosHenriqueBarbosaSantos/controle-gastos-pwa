@@ -1283,7 +1283,7 @@ function renderKpis(c) {
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = isoLocal(t.ini), qd = d === hoje() ? "de hoje" : d === isoLocal(Date.now() - 864e5) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
   ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. A troca de óleo e as peças contam por ele. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
   ${atualM && (dMot || !semEnt) ? htmlAgora(c, dMot) : ""}
-  ${atualM && dMot && motDados().turnos.some((t) => t.fim && isoLocal(t.ini) >= isoLocal(Date.now() - 6 * 864e5)) ? `<button type="button" class="semana-share" id="semanaShare">${ico("imagem")}<span><b>Compartilhar minha semana</b><span>Uma imagem com ganho, horas e lucro para mandar no grupo</span></span></button>` : ""}
+  ${""/* Compartilhar a semana: fica em Jornada › Ganhos (Início mais curto) */}
   ${atualM ? htmlDiarios() : ""}
   ${atualM && dMot && !noCelular() ? cartoesMot(dMot) : ""}
   ${!semEnt && !dMot && (rx.sobra < 0 || (atualM && est.projSobra < 0)) && c.it.length ? `<button type="button" class="ordem-card" data-atalho="ordem">${ico("cofre")}<span><b>Quer recomeçar sem peso?</b><span>Veja as contas, o que ficou para trás e um jeito leve de repor.</span></span>${ico("chev")}</button>` : ""}
@@ -1298,7 +1298,7 @@ function renderKpis(c) {
     <button type="button" data-atalho="cart">${ico("cartao")}<span>Cartões</span></button>
     ${celIni ? "" : `<button type="button" data-atalho="ext">${ico("saldo")}<span>Lançamentos</span></button>
     <button type="button" data-atalho="plan">${ico("alvo")}<span>Planejar</span></button>`}
-    ${celIni ? `<button type="button" data-atalho="merc">${ico("carrinho")}<span>Mercado</span></button>` : ""}
+    ${celIni && !document.querySelector('#bnav [data-nav="merc"]') ? `<button type="button" data-atalho="merc">${ico("carrinho")}<span>Mercado</span></button>` : ""}
     ${celIni ? `<button type="button" data-atalho="graficos">${ico("grafico")}<span>Gráficos</span></button>` : ""}
     <button type="button" data-atalho="cal">${ico("agenda")}<span>Calendário</span></button>
   </nav>`;
@@ -2671,10 +2671,9 @@ function htmlReservaCarro(dMot) {
   const r = reservaDoCarroAgora(), mes = nomeMes(mKey(hoje())), aviso = avisoDaReserva();
   let reserva = "";
   if (r?.estado === "sem" && (S.prefs.resSemAte || "") <= hoje()) {
-    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Nunca passe perrengue</h3>
-      <p class="ocultavel">Seu carro custa uns <b>${brl(r.porDia)} por dia rodado</b> em manutenção, IPVA, seguro e troca. Separe esse valor para a manutenção não pegar você de surpresa.</p>
-      <div class="comb-acoes"><button type="button" class="btn primary" id="resLiga">Separar ${brl(r.porDia)} por dia rodado</button><button type="button" class="btn" id="resVer">Ver detalhes</button><button type="button" class="btn" id="resSemDepois">Agora não</button></div>
-      <small>Vai para a Reserva do carro. Você marca Guardei a cada dia rodado.</small></section>`;
+    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Reserva do carro: <span class="ocultavel">${brl(r.porDia)}</span> por dia rodado</h3>
+      <p>Para a manutenção, o IPVA e o seguro não pegarem você de surpresa.</p>
+      <div class="comb-acoes"><button type="button" class="btn primary" id="resLiga">Começar a separar</button><button type="button" class="btn" id="resVer">Ver detalhes</button><button type="button" class="btn" id="resSemDepois">Agora não</button></div></section>`;
   } else if (r?.ligado && aviso === "diario") reserva = htmlReservaDiaria(r);
   else if (r?.ligado && aviso === "mensal" && r.guardou < r.porMes) {
     const falta = Math.round(r.porMes - r.guardou);
@@ -5102,7 +5101,7 @@ function mercado() {
         ${l.itens.length ? `<button class="btn" type="button" id="mlLimpa">${confirmaLimpar ? "Toque de novo para apagar tudo" : "Limpar a lista"}</button>` : ""}
       </details>
       <button class="btn" type="button" id="mlConf" style="width:100%;margin:8px 0 0"${l.itens.some((x) => x.pego) ? "" : " disabled"}>${ico("camera")}Conferir com a nota (QR code)</button>
-      ${modo === "montar" ? `<div class="ml-barra"><span><small>${falta.length} ${falta.length === 1 ? "item" : "itens"} na lista</small><b>${e.estimado > 0 ? brl(e.estimado) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : "—"}</b></span><button class="btn primary" type="button" data-modo="mercado"${l.itens.length ? "" : " disabled"}>${ico("carrinho")}Ir às compras</button></div>`
+      ${modo === "montar" ? `<div class="ml-barra"><span><small>${falta.length} ${falta.length === 1 ? "item" : "itens"} na lista</small><b>${!falta.length ? "—" : e.estimado > 0 ? brl(e.estimado) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : "—"}</b></span><button class="btn primary" type="button" data-modo="mercado"${l.itens.length ? "" : " disabled"}>${ico("carrinho")}Ir às compras</button></div>`
         : `<div class="ml-barra"><span><small>No carrinho</small><b>${brl(e.noCarrinho)}</b></span><button class="btn primary" type="button" id="mlOk"${e.noCarrinho > 0 ? "" : " disabled"}>Finalizar compra</button></div>`}
       <div class="actions"><button class="btn" type="button" id="mlManda"${falta.length ? "" : " disabled"}>Mandar a lista por mensagem</button><button class="btn" type="button" data-close>Fechar</button></div></div>`);
     raiz.scrollTop = rolou;
@@ -7781,7 +7780,7 @@ function fechamentoDaVez() {
   return c && dia <= 7 && !fora && (c.rec > 0 || c.custo > 0) && S.mes === mKey(hoje()) ? { m, sobra: raioX(c).sobra } : null;
 }
 function renderFechamento() {
-  const host = $("fechCard"), f = fechamentoDaVez();
+  const host = $("fechCard"), f = fechamentoDaVez() && revisaoAberta(mesAnterior()) ? fechamentoDaVez() : null;   // enquanto o convite "Fechar o mês" está no topo, este cartão não repete o assunto
   host.hidden = !f; if (!f) { host.innerHTML = ""; return; }
   const { m, sobra } = f;
   host.innerHTML = `<div class="fech-card${sobra < 0 ? " neg" : ""}"><span class="tx"><small>${nomeMes(m)} fechou</small><b>${sobra < 0 ? "Faltaram" : "Sobraram"} ${brl0(Math.abs(sobra))}</b></span>
