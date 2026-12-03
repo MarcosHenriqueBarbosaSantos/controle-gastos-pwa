@@ -1,5 +1,11 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "297", itens: [
+    "O app agora abre no tema escuro, mais moderno e mais confortável à noite. Prefere o claro? Ajustes › Aparência.",
+    "Minhas jornadas: todas as jornadas num lugar só, cada uma com Ver e editar e Descartar (para teste ou engano, com Desfazer). Fica na aba Hoje, em Ganhos e no Início.",
+    "Ao encerrar a jornada, dá para descartar na hora se foi teste.",
+    "Resumo do ano para o IR voltou a ficar à vista, em Jornada › Ganhos.",
+  ] },
   { versao: "296", itens: ["Mapa do turno escuro, com o trajeto em azul. Em Minhas faixas de corrida, você vê como a corrida aparece quando toca: vermelho (ruim), amarelo (mediana) e verde (ótima)."] },
   { versao: "295", itens: [
     "Comunidade a um toque: é o primeiro bloco do Início do motorista, tem botão na tela da jornada rodando, no menu da bolinha (Android) e no atalho do ícone do app.",

@@ -811,7 +811,7 @@ function render() {
   const onde = S.view === "inicio" || S.view === "contas" ? "inicio" : S.view === "analise" ? "m" : motUsa && S.view === "listas" && S.tab === "mot" ? "mot" : naMais || sub ? "menu" : S.tab;
   document.querySelectorAll("#bnav button").forEach((b) => b.dataset.nav === onde ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("btnMaisM").toggleAttribute("aria-current", onde === "menu");
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = S.tab === "f" || S.tab === "r";
   $("listaVoltar").hidden = !sub;
   renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
@@ -1127,7 +1127,7 @@ function htmlFuncoesIni(dMot) {
   const contas = `<button type="button" class="ci-contas ${l?.tom || "ok"}" data-fn="contas"><span class="ava">${ico("agenda")}</span><span class="tx"><small>Contas do mês</small><b>${l ? esc(l.titulo) : "Tudo em dia"}</b>${l ? `<span class="ocultavel">${l.valor} · ${l.quando}</span>` : `<span>Nada para pagar nos próximos 30 dias</span>`}</span>${ico("chev")}</button>`;
   const t = (k, ic, rot) => `<button type="button" data-fn="${k}">${ico(ic)}<span>${rot}</span></button>`;
   const itens = dMot
-    ? [t("comunidade", "balao", "Comunidade"), t("ganhos", "saldo", "Meus ganhos"), t("mapa", "rumo", "Mapa e horários"), t("carro", "ferramenta", "Meu carro"), t("desafios", "medalha", "Desafios"), t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("cart", "cartao", "Cartões"), t("fixas", "fixo", "Contas fixas")]
+    ? [t("comunidade", "balao", "Comunidade"), t("ganhos", "saldo", "Meus ganhos"), t("mapa", "rumo", "Mapa e horários"), t("carro", "ferramenta", "Meu carro"), t("desafios", "medalha", "Desafios"), t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("cart", "cartao", "Cartões"), t("jornadas", "agenda", "Minhas jornadas")]
     : [t("merc", "carrinho", "Mercado"), t("conferir", "lupa", "Conferir gastos"), t("custo", "grafico", "Para onde foi"), t("fixas", "fixo", "Contas fixas"), t("cart", "cartao", "Cartões"), t("cal", "agenda", "Calendário"), t("metas", "cofre", "Guardar dinheiro"), t("casal", "casal", "Conta de casal"), t("calc", "calc", "Calculadoras")];
   return `${contas}<nav class="fn-grid" aria-label="O que você quer fazer">${itens.join("")}</nav>`;
 }
@@ -1135,7 +1135,7 @@ function ligaFuncoesIni() {
   const vai = { contas: abrirContas, merc: () => mercado(), conferir: () => abrirSub("l"), custo: abrirAnalise, fixas: () => abrirSub("f"), cart: () => abrirSub("c"), cal: () => calendario(mKey(hoje())),
     metas: () => planosTela(), plan: () => abrirSub("m"), calc: () => calculadoras(), casal: () => abrirCasal(),
     ganhos: () => { motAba = "resumo"; motoristaTela(); }, carro: () => { motAba = "carro"; motoristaTela(); }, mapa: () => { motoristaTela(); motEntra("mapa"); },
-    comunidade: () => { motoristaTela(); motEntra("salas"); }, desafios: () => { motoristaTela(); motEntra("desafios"); } };
+    comunidade: () => { motoristaTela(); motEntra("salas"); }, jornadas: () => { motoristaTela(); motEntra("jornadas"); }, desafios: () => { motoristaTela(); motEntra("desafios"); } };
   $("resumo").querySelectorAll("[data-fn]").forEach((b) => (b.onclick = () => vai[b.dataset.fn]?.()));
 }
 /** A nota de 0 a 100: o que conta, quanto cada parte vale e o que fazer primeiro. */
@@ -5798,7 +5798,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
     : `<button class="mot-dia-prog" type="button" id="motProg"><span class="t ocultavel"><b>Hoje: ${brl(doDia.ganho)}</b>${meta.coberto ? "" : `<span>de ${brl(meta.brutoDia)}</span>`}</span>${meta.coberto ? "" : `<span class="tbar"><i style="width:${pct}%"></i></span>`}</button>`}
     ${compacto ? "" : htmlSemanaMot(m, hj, meta)}
     ${compacto ? "" : htmlContasMot(semContas)}
-    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
+    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}<button type="button" class="mot-aba-linha jn-entra" data-mot-sub="jornadas"><span><b>Minhas jornadas</b><small>Ver, corrigir ou descartar as jornadas</small></span>${ico("chev")}</button>${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
     ` : `${catHtml}
     ${pnHtml}
     <button class="mot-iniciar" type="button" id="motIniciar">${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>
@@ -6587,6 +6587,7 @@ function paneMot() {
   if (motSub === "mapa") return paneMapa(host);
   if (motSub === "dia") return paneLancarDia(host);
   if (motSub === "ganhos") return paneGanhos(host);
+  if (motSub === "jornadas") return paneJornadas(host);
   if (motSub) return paneMotSub(host);
   if (["gastos", "contas", "carro"].includes(motAba)) return paneAbaMot(host, motAba);
   const { m, hj, veicD, doDia, meta, ritmo, alc, liqRef, refNormal, regra, semContas } = painelDoMotorista(), tracos = (v, f) => (v === null ? "—" : f(v));
@@ -6706,7 +6707,9 @@ function paneMot() {
   const comecar = !m.ativo && motAba !== "resumo";
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}`;
-  const extrasGanhos = `<button class="mot-desafios" type="button" data-mot-sub="reservas"><b>Salário de autônomo</b><span>Carro, férias e 13º: quanto guardar por dia</span></button>`;
+  const extrasGanhos = `<button class="mot-desafios" type="button" data-mot-sub="jornadas"><b>Minhas jornadas</b><span>Ver, corrigir ou descartar</span></button>
+    <button class="mot-desafios" type="button" data-mot-sub="anual"><b>Resumo do ano (IR)</b><span>Ganhos e gastos do carro para o contador, em PDF</span></button>
+    <button class="mot-desafios" type="button" data-mot-sub="reservas"><b>Salário de autônomo</b><span>Carro, férias e 13º: quanto guardar por dia</span></button>`;
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const lucroSem = resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD).lucro;
   const cartaoGanhos = `<button class="sem-grande" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
@@ -6804,7 +6807,8 @@ function resumoDoEncerrar(turno) {
   openDlg(`<div class="fim-jor"><small>Jornada encerrada</small><b class="fj-h">${horasCurtas(trab)}</b><span>trabalhadas${turno.pausado >= 300000 ? `, com ${horasCurtas(turno.pausado)} de pausa` : ""}</span>
     <div class="fj-n"><p><small>Ganho já anotado</small><b class="ocultavel">${ganhoJa > 0 ? brl(ganhoJa) : "Falta lançar"}</b></p><p><small>${d.meta.propria ? "Sua meta de hoje" : "Meta de hoje"}</small><b class="ocultavel">${alvo > 0 ? brl(alvo) : "Coberta"}</b></p></div>
     ${pct !== null ? `<div class="fj-bar ocultavel" role="img" aria-label="${pct}% da meta de hoje"><i style="width:${pct}%"></i></div><p class="fj-f ocultavel">${pct >= 100 ? "Meta de hoje batida." : ganhoJa > 0 ? `Com o que já anotou, faltam ${brl(round2(alvo - hojeTotal))} para a meta.` : "Lance os ganhos dos apps para ver como ficou a meta."}</p>` : ""}</div>
-    <div class="actions"><button class="btn primary" type="button" id="fjLanca">${ganhoJa > 0 ? "Conferir e salvar os ganhos" : "Lançar os ganhos agora"}</button><button class="btn" type="button" data-close>Depois</button></div>`);
+    <div class="actions"><button class="btn primary" type="button" id="fjLanca">${ganhoJa > 0 ? "Conferir e salvar os ganhos" : "Lançar os ganhos agora"}</button><button class="btn" type="button" data-close>Depois</button><button class="link mot-descartar" type="button" id="fjDescarta">Foi teste: descartar</button></div>`);
+  armDelete($("fjDescarta"), () => { $("dlg").close(); descartaTurno(turno.id, true); }, "Toque de novo para descartar");
   $("fjLanca").onclick = () => { $("dlg").close(); motEntra("edit-" + turno.id); };
 }
 /** Descarta a jornada que está rodando (começou sem querer, ou não vale registrar): nada é guardado, e dá para desfazer. */
@@ -6814,13 +6818,34 @@ function descartaJornadaAtiva() {
   toastDesfazer("Jornada descartada. Nada foi guardado.", () => { const m2 = motDados(); if (m2.ativo) return toast("Já existe uma jornada rodando."); gravaMot({ ...m2, ativo: a }); render(); toast("A jornada voltou e o relógio continua."); });
 }
 /** Descarta uma jornada já encerrada. O ganho que ela lançou no extrato sai junto; Desfazer devolve os dois. */
-async function descartaTurno(id) {
+/** Minhas jornadas: todas as jornadas, das mais novas para as mais antigas, cada uma num cartão com Ver e editar e Descartar (para teste ou engano). */
+let jornLimite = 20;
+const diaDaJornada = (iso) => { const hj = isoLocal(Date.now()), ont = isoLocal(Date.now() - 864e5); if (iso === hj) return "Hoje"; if (iso === ont) return "Ontem";
+  const n = new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" }); return `${n.charAt(0).toUpperCase()}${n.slice(1).replace("-feira", "")}, ${ddmm(iso)}`; };
+function paneJornadas(host) {
+  const m = motDados(), veic = painelDoMotorista().veicD, fim = m.turnos.filter((t) => t.fim).sort((a, b) => b.ini - a.ini);
+  const hora = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const cards = fim.slice(0, jornLimite).map((t) => {
+    const r = resumoTurnos([t], isoLocal(t.ini), isoLocal(t.ini), veic), semGanho = !(r.ganho > 0), curta = duracaoMs(t) < 10 * 60000;
+    return `<li class="jn-c${semGanho ? " sem" : ""}"><div class="jn-top"><span class="jn-d"><b>${esc(diaDaJornada(isoLocal(t.ini)))}</b><small>${hora(t.ini)} às ${hora(t.fim)}</small></span><b class="jn-g ocultavel">${semGanho ? "Sem ganho" : brl(r.ganho)}</b></div>
+      <div class="jn-tags"><span>${horasCurtas(duracaoMs(t))}</span>${Number(t.km) > 0 ? `<span>${virg(t.km)} km</span>` : ""}${t.pausado >= 300000 ? `<span>${horasCurtas(t.pausado)} de pausa</span>` : ""}${curta ? `<span class="av">Muito curta: foi teste?</span>` : ""}</div>
+      <div class="jn-bts"><button type="button" class="btn" data-jver="${esc(t.id)}">${semGanho ? "Lançar o ganho" : "Ver e editar"}</button><button type="button" class="btn perigo-leve" data-jdel="${esc(t.id)}">Descartar</button></div></li>`;
+  }).join("");
+  host.innerHTML = `${fim.length ? `<p class="jn-resumo">${fim.length} ${fim.length === 1 ? "jornada" : "jornadas"}. Foi teste ou engano? Toque em <b>Descartar</b>: dá para desfazer logo depois.</p>
+    <ul class="jn-lista">${cards}</ul>${fim.length > jornLimite ? `<button type="button" class="btn jn-mais" id="jnMais">Ver mais ${Math.min(20, fim.length - jornLimite)}</button>` : ""}`
+    : `<div class="vazio"><p>Nenhuma jornada encerrada ainda.</p><button type="button" class="btn primary" id="jnComeca">Iniciar jornada</button></div>`}`;
+  host.querySelectorAll("[data-jver]").forEach((b) => (b.onclick = () => { motEditaDaJornada = false; motEntra("edit-" + b.dataset.jver); }));
+  host.querySelectorAll("[data-jdel]").forEach((b) => armDelete(b, () => descartaTurno(b.dataset.jdel, true), "Toque de novo para descartar"));
+  if ($("jnMais")) $("jnMais").onclick = () => { jornLimite += 20; render(); };
+  if ($("jnComeca")) $("jnComeca").onclick = () => { motSai(); acaoRapida("comecar-jornada"); };
+}
+async function descartaTurno(id, fica = false) {
   const mm = motDados(), t = mm.turnos.find((x) => x.id === id); if (!t) return;
   const l = t.rid ? lancPorId(t.rid) : null, dia = isoLocal(t.ini);
   if (l && !(await grava(() => S.store.deleteLancamento(l.id)))) return;
   if (l) S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== l.id);
   gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== id) }); enviaPlacar([dia]);
-  motSai(); render();
+  if (!fica) motSai(); render();
   toastDesfazer(l ? "Jornada descartada. O ganho dela saiu do extrato." : "Jornada descartada.", async () => {
     let rid = null;
     if (l) { let criados = []; if (!(await grava(async () => { const { id: _x, ...resto } = l; criados = await S.store.addLancamentos([resto]); }))) return; criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) })); rid = criados[0]?.id || null; }

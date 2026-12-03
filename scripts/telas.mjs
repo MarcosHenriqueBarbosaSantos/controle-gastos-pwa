@@ -24,6 +24,7 @@ const dinheiro = (t) => { const m = limpa(t).match(/R\$ ?[\d.]+,\d{2}/); return 
 
 /** Cada teste ganha uma página nova na demonstração (geral ou de motorista), com a data fixa para os números não mudarem. */
 async function teste(nome, hash, fn) {
+  if (process.env.SO && !nome.toLowerCase().includes(process.env.SO.toLowerCase())) return;   // SO="jornada" npm run telas: só os testes com essa palavra
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", isMobile: true, hasTouch: true });
   const pg = await ctx.newPage(), erros = [];
   pg.on("pageerror", (e) => erros.push(e.message));
@@ -92,8 +93,8 @@ await teste("Escanear explica o que dá para ler", "#demo", async ({ pg, w, clic
   await clica('.acoes-ini [data-acao="ler"]'); await w(600);
   confere((await pg.locator(".esc-ex li").count()) >= 3, "sem os exemplos do escanear");
 });
-await teste("Tema claro é o padrão, com atalhos em quadradinhos", "#demo", async ({ pg }) => {
-  confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "o app não abriu no tema claro");
+await teste("Tema escuro é o padrão, com atalhos em quadradinhos", "#demo", async ({ pg }) => {
+  confere(await pg.evaluate(() => document.documentElement.dataset.tema) !== "claro", "o app não abriu no tema escuro");
   confere(await pg.locator(".acoes-ini button .ic").count() >= 3, "sem os atalhos do Início");
 });
 await teste("Menu Mais (no topo) abre com Ferramentas fechado", "#demo", async ({ pg, w }) => {
@@ -133,14 +134,14 @@ await teste("Motorista: Ganhos da semana abre com o total", "#motorista", async 
   confere(/Ganhos que caíram nos apps/.test(await pg.locator("#pane-mot").innerText()), "a tela Ganhos não abriu");
   confere(sem, "sem o total da semana no cartão da Jornada");
 });
-await teste("Motorista: Início com Iniciar jornada em primeiro", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: Início com Iniciar jornada logo abaixo da meta", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="inicio"]'); await w(800);
-  const primeiro = await pg.locator(".acoes-ini button").first().innerText();
-  confere(/jornada/i.test(primeiro), "o primeiro botão não é a jornada: " + primeiro);
+  const bt = await pg.locator(".hero-mot .hero-jornada").first().innerText().catch(() => "");
+  confere(/Iniciar jornada/i.test(bt), "o topo do Início não tem o botão Iniciar jornada: " + bt);
 });
 await teste("Motorista: meta de hoje igual no Início e na Jornada", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="inicio"]'); await w(800);
-  const ini = dinheiro(await pg.locator(".agora").first().innerText().catch(() => ""));
+  const ini = dinheiro(await pg.locator(".hero-mot .hero-valor").first().innerText().catch(() => ""));
   await clica('#bnav [data-nav="mot"]'); await w(900);
   const jor = limpa(await pg.locator("#pane-mot").innerText());
   confere(!ini || jor.includes(ini), `meta do Início (${ini}) não aparece na Jornada`);
@@ -151,13 +152,13 @@ await teste("Motorista: jornada inteira (iniciar, pausar, continuar, encerrar, l
   await clica("#motCirc"); await w(500); confere(/pausada/i.test(await pg.locator(".mot-estado").innerText()), "o toque no círculo não pausou");
   await clica("#motCirc"); await w(500); confere(/ativa/i.test(await pg.locator(".mot-estado").innerText()), "o segundo toque não continuou");
   await clica("#motParar"); await w(200); await clica("#motParar"); await w(900);
-  confere(/encerrada/i.test(await aviso()), "não avisou que a jornada foi encerrada");
+  confere(await pg.locator(".fim-jor").count(), "não mostrou o resumo da jornada encerrada");
   confere(!(await pg.locator("#mtForm").count()), "encerrar abriu formulário (devia salvar na hora)");
-  await pg.evaluate(() => document.querySelector(".toast-acao")?.click()); await w(800);
+  await clica("#fjLanca"); await w(800);
   await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
   confere(/atualizado/i.test(await aviso()), "não salvou os ganhos lançados depois");
 });
-await teste("Motorista: categoria e km do painel só na primeira vez; aviso da troca de óleo", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: categoria e km do painel só na primeira vez; aviso da troca de óleo", "#motorista", async ({ pg, w, clica, fecha }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   confere(!(await pg.locator(".mot-dia-base .ds-chips").count()), "a escolha de categoria apareceu antes do Iniciar (devia vir na pergunta)");
   await inicia(pg, w, "84120");
@@ -168,8 +169,9 @@ await teste("Motorista: categoria e km do painel só na primeira vez; aviso da t
   confere(/84\.120 km/.test(await pg.locator(".mot-painel").innerText()), "o app não lembrou o km do painel");
   confere(await pg.locator(".mot-cat-det").count(), "a categoria escolhida não virou uma linha só");
   confere(!(await pg.locator("#motIniciar[data-pergunta]").count()), "a pergunta da primeira vez voltou a aparecer");
-  await clica("#motOleo"); await w(400); await pg.locator("#oleoKm").fill("75000"); await clica("#oleoForm button[type=submit]"); await w(800);
-  confere(/880 km/.test(await pg.locator(".mot-oleo").innerText()), "o aviso de óleo não mostra quanto falta");
+  await clica("#motOleo"); await w(500); await pg.locator("#pecaKm").fill("75000"); await clica("#pecaForm button[type=submit]"); await w(900);
+  await fecha(); await clica('[data-mot-aba="carro"]'); await w(800);
+  confere(/880 km/.test(limpa(await pg.locator("#pane-mot").innerText())), "a saúde do carro não mostra quanto falta para o óleo");
 });
 await teste("Motorista: recibo de corrida faz a conta e vai para o WhatsApp", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
@@ -193,7 +195,7 @@ await teste("Motorista: com a jornada rodando, lança os dias da semana que falt
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await inicia(pg, w, "84120");
   confere(await pg.locator(".mot-tiles .mot-tile").count() >= 4, "a jornada não mostrou os quadradinhos");
-  await clica("#motOutroDia"); await w(800);
+  await clica("#motMais"); await w(600); await clica("#motDiaEsq"); await w(800);
   const dias = await pg.locator("[data-md-dia]").count();
   confere(dias >= 1, "a tela Lançar o dia não mostrou os dias sem ganho");
   await clica('[data-md-h="6"]'); await w(200);

@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Controle de gastos no celular, sozinho ou a dois. Teste 7 dias grátis, sem cartão.">
 <meta name="twitter:image" content="https://meugastos.com.br/site/img/og.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"69.00","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
-<meta name="theme-color" content="#0b2545">
+<meta name="theme-color" content="#060e1d">
 <link rel="icon" href="img/icone.png">
 <!-- O site fica dentro do app (pasta site/). Com estas linhas, o navegador oferece a instalação do app a partir daqui. -->
 <link rel="manifest" href="../manifest.webmanifest">
@@ -520,7 +520,9 @@ picture{display:contents}
 body{background:#eaf0fa}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 50vmax at -10% -5%,rgba(120,200,255,.55),transparent 60%),radial-gradient(55vmax 45vmax at 110% 15%,rgba(150,170,255,.45),transparent 60%),radial-gradient(60vmax 50vmax at 15% 70%,rgba(140,230,240,.38),transparent 60%),radial-gradient(60vmax 50vmax at 100% 100%,rgba(110,160,255,.4),transparent 60%),#eaf0fa}
 </style>
-<!-- v256: o site voltou ao claro de banco, igual ao app (o tema escuro antigo continua em tech.css, desligado) -->
+<!-- v297: o app passou a abrir escuro; o site acompanha (regra: cores do app e do site mudam juntas) -->
+<link rel="stylesheet" href="tech.css">
+<style>:root{--surface:#0e1b32} body{background:var(--bg)} body::before{opacity:.22}</style>
 </head>
 <body>
 <div class="prog" id="prog" aria-hidden="true"></div>

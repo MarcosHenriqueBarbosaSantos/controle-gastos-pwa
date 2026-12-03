@@ -17,8 +17,8 @@ try {
   else localStorage.setItem("cg-conhece", "1");
 } catch (e) { /* sem armazenamento: abre o app normalmente */ }
 </script>
-<script>/* Tema: claro (cara de banco) por padrão; escuro só se a pessoa escolheu em Ajustes. Roda antes de a tela aparecer, para não piscar. */
-var temaEscuro = false; try { temaEscuro = localStorage.getItem("cg-tema") === "escuro"; } catch (e) { /* sem armazenamento: fica o claro */ }
+<script>/* Tema: escuro por padrão desde a v297 (mais moderno, cansa menos a vista à noite); claro se a pessoa escolher em Ajustes. Roda antes de a tela aparecer, para não piscar. */
+var temaEscuro = true; try { temaEscuro = localStorage.getItem("cg-tema") !== "claro"; } catch (e) { /* sem armazenamento: fica o escuro */ }
 if (!temaEscuro) { document.documentElement.dataset.tema = "claro"; document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0b2545"); }
 /* Acessibilidade: tamanho da letra e contraste alto, escolhidos em Ajustes e guardados neste aparelho. */
 try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "maior") document.documentElement.dataset.letra = L; if (localStorage.getItem("cg-contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* nada */ }</script>

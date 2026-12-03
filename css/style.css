@@ -3211,3 +3211,20 @@ body.tc-aberta{overflow:hidden}
 .fx-ver .fv{display:grid;gap:2px;justify-items:center;padding:14px 6px;border-radius:14px;color:#fff;text-align:center}
 .fx-ver b{font-size:17px}.fx-ver small{font-size:12px;opacity:.9}
 .fx-ver .ruim{background:#c62828}.fx-ver .med{background:#e0a100;color:#1d1400}.fx-ver .boa{background:#1b7f3b}
+/* v297: Minhas jornadas */
+.jn-resumo{margin:4px 0 12px;font-size:15px;color:var(--ink-2)}
+.jn-lista{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.jn-c{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.jn-c.sem{border-color:#f0c36d}
+.jn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.jn-d{display:grid;gap:2px}.jn-d b{font-size:17px}.jn-d small{font-size:14px;color:var(--ink-2)}
+.jn-g{font-size:19px;white-space:nowrap}.jn-c.sem .jn-g{color:#8a5a00;font-size:16px}
+.jn-tags{display:flex;flex-wrap:wrap;gap:6px}.jn-tags span{padding:4px 10px;border-radius:99px;background:var(--surface-2,#eef3fa);font-size:13px;font-weight:600}
+.jn-tags .av{background:#fff2d6;color:#8a5a00}
+.jn-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jn-bts .btn{min-height:48px}
+.perigo-leve{color:#b42318;border-color:#f3b6b6}
+.jn-mais{width:100%;margin-top:10px}
+.jn-entra{margin-top:10px}
+:root:not([data-tema="claro"]) .jn-tags span{background:rgba(255,255,255,.08)}
+:root:not([data-tema="claro"]) .jn-tags .av{background:rgba(240,195,109,.18);color:#f0c36d}
+:root:not([data-tema="claro"]) .jn-c.sem .jn-g{color:#f0c36d}
