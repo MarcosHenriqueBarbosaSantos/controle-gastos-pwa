@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "316", itens: ["Android: quando o Uber ou o 99 escondem o texto da oferta, o app tira uma foto da tela pela acessibilidade (sem transmitir) e lê a oferta pela imagem, janela por janela, em menos de um segundo."] },
   { versao: "315", itens: ["Android: a leitura pega a oferta do Uber mesmo quando a janela dela abre vazia por um instante: tenta de novo em 0,15 segundo e lê pelo pedaço da tela que mudou."] },
   { versao: "314", itens: ["Android: com Uber e 99 em tela dividida, cada app é lido separado, e o cartão de um não some por causa do outro.", "A conta entende a oferta mesmo quando o Android entrega tudo numa linha só, separado por vírgulas.", "Na aba do lado, Copiar a leitura da tela fica sempre à mão; se uma oferta não for entendida, aparece um aviso para mandar ao suporte."] },
   { versao: "313", itens: ["Android: a leitura das ofertas funciona com a bolinha ligada, mesmo antes de iniciar a jornada, e lê também com o app de corrida em tela dividida.", "Aba do lado mais limpa: faturado e lucro no alto, uma linha com km, R$ por km, R$ por hora e corridas, e só dois botões; o resto fica em Mais opções."] },

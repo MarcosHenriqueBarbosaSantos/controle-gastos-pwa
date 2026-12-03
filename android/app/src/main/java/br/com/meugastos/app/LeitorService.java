@@ -36,7 +36,7 @@ public class LeitorService extends AccessibilityService {
                         r.getHardwareBuffer().close();
                     } catch (Exception ignorado) { }
                 }
-                @Override public void onFailure(int erro) { }
+                @Override public void onFailure(int erro) { try { pronto.accept(null); } catch (Exception ignorado) { } }
             });
         } catch (Exception ignorado) { }
     }
@@ -84,12 +84,18 @@ public class LeitorService extends AccessibilityService {
         int altura = getResources().getDisplayMetrics().heightPixels;
         java.util.LinkedHashMap<String, StringBuilder[]> porApp = new java.util.LinkedHashMap<>();
         boolean semRaiz = false;
+        java.util.List<android.graphics.Rect> areas = new java.util.ArrayList<>(); java.util.List<String> appsDasAreas = new java.util.ArrayList<>();
         try {
             List<AccessibilityWindowInfo> janelas = getWindows();
             StringBuilder jv = new StringBuilder();
             for (AccessibilityWindowInfo w : janelas) {
                 AccessibilityNodeInfo raiz = w.getRoot();
                 jv.append(w.getType()).append(":").append(raiz == null ? "sem-raiz" : raiz.getPackageName()).append(" ");
+                // as janelas de app (menos Waze, launcher e o nosso): áreas da foto para ler por imagem
+                if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    String pk = raiz == null ? "" : String.valueOf(raiz.getPackageName());
+                    if (raiz == null || appDoPacote(pk) != null) { android.graphics.Rect r = new android.graphics.Rect(); w.getBoundsInScreen(r); if (r.width() > 200 && r.height() > 200) { areas.add(r); appsDasAreas.add(appDoPacote(pk)); } }
+                }
                 if (raiz == null) { if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) semRaiz = true; continue; }
                 String a = appDoPacote(raiz.getPackageName());
                 if (a == null) continue;
@@ -116,6 +122,8 @@ public class LeitorService extends AccessibilityService {
             if (a != null) { StringBuilder[] sb = porApp.get(a); if (sb == null) { sb = new StringBuilder[]{new StringBuilder(), new StringBuilder()}; porApp.put(a, sb); } if (sb[0].indexOf("R$") < 0) sb[0].append(doEvento); }
             doEvento = "";
         }
+        // leitura por imagem (como os outros apps): foto da tela pela acessibilidade, sem transmitir, e leitura do texto de cada janela
+        if (!areas.isEmpty()) BolhaService.lePorImagem(areas, appsDasAreas);
         // janela ainda sem conteúdo (a oferta acabou de abrir): tenta de novo em 0,15 s, até 3 vezes
         if (semRaiz && tentativas < 3) { tentativas++; h.postDelayed(le, 150); } else tentativas = 0;
         for (java.util.Map.Entry<String, StringBuilder[]> e : porApp.entrySet()) {

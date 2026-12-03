@@ -680,6 +680,48 @@ public class BolhaService extends Service {
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
     private String cartaoApp = "";
+    private long imagemEm = 0; private boolean lendoImagem = false;
+    /** Foto da tela (Android 11+, pela acessibilidade) recortada em cada janela de app de corrida, lida com o leitor de texto. */
+    static void lePorImagem(java.util.List<android.graphics.Rect> areas, java.util.List<String> apps) {
+        BolhaService b = eu; if (b == null || android.os.Build.VERSION.SDK_INT < 30) return;
+        b.h.post(() -> b.fotoEle(areas, apps));
+    }
+    private void fotoEle(java.util.List<android.graphics.Rect> areas, java.util.List<String> apps) {
+        long ag = System.currentTimeMillis();
+        if (lendoImagem || ag - imagemEm < 700 || pausaIni > 0 || !leituraSozinha() || menu != null) return;
+        lendoImagem = true; imagemEm = ag;
+        h.postDelayed(() -> lendoImagem = false, 4000);   // trava de segurança
+        LeitorService.foto(tela -> {
+            if (tela == null) { lendoImagem = false; return; }
+            try {
+                if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+                final int[] faltam = {0};
+                java.util.List<Bitmap> cortes = new java.util.ArrayList<>(); java.util.List<String> nomes = new java.util.ArrayList<>();
+                for (int k = 0; k < areas.size() && k < 3; k++) {
+                    android.graphics.Rect r = new android.graphics.Rect(areas.get(k));
+                    if (!r.intersect(0, 0, tela.getWidth(), tela.getHeight()) || r.width() < 100 || r.height() < 100) continue;
+                    Bitmap c = Bitmap.createBitmap(tela, r.left, r.top, r.width(), r.height());
+                    float e = Math.min(1f, 1100f / Math.max(c.getWidth(), c.getHeight()));
+                    Bitmap p = e < 1f ? Bitmap.createScaledBitmap(c, Math.round(c.getWidth() * e), Math.round(c.getHeight() * e), true) : c;
+                    if (p != c) c.recycle();
+                    cortes.add(p); nomes.add(apps.get(k) != null ? apps.get(k) : corDoApp(p));
+                }
+                tela.recycle();
+                if (cortes.isEmpty()) { lendoImagem = false; return; }
+                faltam[0] = cortes.size();
+                for (int k = 0; k < cortes.size(); k++) {
+                    final Bitmap alvo = cortes.get(k); final String app = nomes.get(k);
+                    leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
+                        .addOnSuccessListener(t -> {
+                            String tx = t.getText();
+                            if (Oferta.PAR.matcher(tx).find() && tx.contains("R$")) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, alvo); }
+                            alvo.recycle(); if (--faltam[0] <= 0) lendoImagem = false;
+                        })
+                        .addOnFailureListener(x -> { alvo.recycle(); if (--faltam[0] <= 0) lendoImagem = false; });
+                }
+            } catch (Exception x) { lendoImagem = false; }
+        });
+    }
     private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
     /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
     private void trataTexto(String texto, String topo, String app, Bitmap foto) {
@@ -700,7 +742,7 @@ public class BolhaService extends Service {
         ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
         if (foto != null) guardaFotoDaOferta(foto, o.t);
-        else { final long tf = o.t; LeitorService.foto(b -> { guardaFotoDaOferta(b, tf); b.recycle(); }); }   // a foto pela acessibilidade (Android 11+)
+        else { final long tf = o.t; LeitorService.foto(b -> { if (b != null) { guardaFotoDaOferta(b, tf); b.recycle(); } }); }   // a foto pela acessibilidade (Android 11+)
         Oferta.guarda(this, o); mostraCartao(o);
         if (menu != null) { fechaMenu(); abreMenu(); }   // com o painel aberto, a corrida nova já entra na lista
     }
