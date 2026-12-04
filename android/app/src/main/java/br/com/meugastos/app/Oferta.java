@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 /**
  * A oferta de corrida lida da tela (texto do leitor do celular): valor, busca, viagem, embarque e destino,
  * e a nota pelas faixas do motorista (por km, por hora, por minuto). Mesma regra de js/oferta.js e de avaliaOferta (motorista.js).
+ * A paridade com js/oferta.js é conferida rodando os mesmos casos nos dois (ver tests/oferta-reais.test.mjs).
  */
 final class Oferta {
     String nota = "";
@@ -17,75 +18,206 @@ final class Oferta {
     double lat = 0, lng = 0;   // onde o motorista estava quando a oferta tocou
     long t = System.currentTimeMillis();
 
+    // Regras iguais às de js/oferta.js (leituraDaOferta). Cada Pattern tem o mesmo texto da expressão de lá.
     private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?!\\d|,\\d)");
-    /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
-    static final Pattern MARCA_DE_OFERTA = Pattern.compile("aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\\.?\\s*de\\s*r\\$|/\\s*km|por deslocamento|inclu[ií]d|exclusivo|verificado|perfil (?:premium|essencial)|ofert|solicita", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Palavras que só a tela de oferta tem. Da foto do 99 vêm também "CPF verif.", "Preço x1,1" e "R$1,73/krm". Igual a MARCA_DE_OFERTA (js/oferta.js). */
+    static final Pattern MARCA_DE_OFERTA = Pattern.compile("aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\\.?\\s*de\\s*r\\$|/\\s*kr?m|por deslocamento|inclu[ií]d|exclusivo|verificado|verif\\.|pre[çc]o\\s*x\\s*\\d|perfil (?:premium|essencial)|ofert|solicita", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** "Solicitações de viagem pausadas" é da viagem em andamento: não conta como oferta. Igual a PEDIDOS_PAUSADOS. */
+    private static final Pattern PEDIDOS_PAUSADOS = Pattern.compile("solicita[çc][õo]es de viagem pausadas", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern NOSSO_CARTAO = Pattern.compile("(?:[ÓO]tima|Mediana|Ruim)\\s+R\\$|^(?:UBER|99|INDRIVE)\\s*[·.•-]|^\\s*/\\s*(?:hora|min)\\s*$");
     private static final Pattern EST_DE = Pattern.compile("est\\.?\\s*de", Pattern.CASE_INSENSITIVE);
+    private static final Pattern POR_KM_EMBAIXO = Pattern.compile("^\\s*R\\$\\s?\\d{1,2},\\d{1,2}\\s*/\\s*km", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PONTO_DO_TOTAL = Pattern.compile("•|·");
+    /** O R$/km que o próprio app mostra ("Est. de R$2,79/km" no Uber, "R$1,97/km" no 99). Igual a POR_KM_NA_TELA. */
+    private static final Pattern POR_KM_NA_TELA = Pattern.compile("R\\$\\s?(\\d{1,2},\\d{1,2})\\s*/\\s*kr?m", Pattern.CASE_INSENSITIVE);
+    /** Iguais a TOLERANCIA_POR_KM, POR_KM_MIN e POR_KM_MAX (js/oferta.js). */
+    static final double TOLERANCIA_POR_KM = 0.15, POR_KM_MIN = 0.3, POR_KM_MAX = 15;
     private static final Pattern FIM_MIN = Pattern.compile("\\b\\d{1,3}\\s*min(?:utos?)?\\.?\\s*[(·•-]?\\s*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COMECA_KM = Pattern.compile("^[(·•-]?\\s*\\(?\\s*\\d{1,4}(?:[.,]\\d{1,2})?\\s*k?m\\b", Pattern.CASE_INSENSITIVE);
+    /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
     static final Pattern PAR = Pattern.compile("(?:(\\d{1,2})\\s*h(?:oras?)?\\b(?:\\s*e)?\\s*(?:(\\d{1,3})\\s*min(?:utos?)?)?|(\\d{1,3})\\s*min(?:utos?)?)\\.?\\s*[(·•-]?\\s*\\(?\\s*(\\d{1,4}(?:[.,]\\d{1,2})?)\\s*(km|m)\\b\\)?", Pattern.CASE_INSENSITIVE);
     /** Onde o endereço acaba: botões, a nota do passageiro, paradas e avisos do cartão (igual a FIM_DO_ENDERECO de js/oferta.js). */
     private static final Pattern FIM = Pattern.compile("^(selecionar|aceitar|recusar|confirmar|ver |tenho interesse|iniciar naveg|verificado|reserva\\b|viagem longa|caso voc|\\d+\\s*parada|[★*]|\\d,\\d{2}\\s*[·(]|\\d+\\s*minutos do destino|confirma[çc][ãa]o)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern TEM_MIN = Pattern.compile("\\d+\\s*min", Pattern.CASE_INSENSITIVE);
+    // o que não é o preço (ver o passo 4 de le)
+    private static final Pattern NAO_PRECO_PERTO = Pattern.compile("/\\s*(?:km|h\\b|hora)|\\spor\\s|km aprox|inclu[ií]d", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern PALAVRA_DEPOIS = Pattern.compile("^\\s*[a-zà-ú]{2,}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern MULTIPLICADOR = Pattern.compile("^\\s*[O0o⊙]\\s*x", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CONTRAOFERTA = Pattern.compile("^(?:\\s*R\\$\\s?\\d[\\d.,]*\\w?){2,}\\s*$");
 
-    /** null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida. Mesma regra de leituraDaOferta (js/oferta.js). */
-    static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) {
+    // Erros comuns da foto (leitor de texto). Igual a corrigeFoto (js/oferta.js). No Java, "$1" + "1" é o grupo 1 seguido do número 1.
+    private static final Pattern FOTO_UM_MIN = Pattern.compile("(^|[^A-Za-z\\d])([lI]{1,2}|[lI]\\d|\\d[lI])(?=\\s*min)");   // "lmin", "1l minutos", "ll minutos", "1Imin"
+    private static final Pattern FOTO_UMA_HORA = Pattern.compile("(^|[^A-Za-z])[lI1]\\s?h\\s?e\\s?(?=\\d)");              // "lhe7min" = "1 h e 7 min"
+    private static final Pattern FOTO_SEIS_MIN = Pattern.compile("(^|[^A-Za-z])G(?=\\s*min)");                             // "Gmin" = "6min"
+    private static final Pattern FOTO_METROS = Pattern.compile("(\\d)[lI](?=m\\))");                                       // "86lm)" = "861m)"
+    private static final Pattern FOTO_KM = Pattern.compile("(\\d[.,])[lI](?=\\s*km)");                                    // "9.l km" = "9.1 km"
+    private static final Pattern FOTO_RS = Pattern.compile("\\bRS(?=\\s?\\d)");                                            // "RS1,34/km" = "R$1,34/km"
+    private static final Pattern FOTO_ZERO = Pattern.compile("(R\\$\\s?\\d{1,4},\\d)O\\b");                                // "R$41,3O" = "R$41,30"
+    static String corrigeFoto(String l) {
+        Matcher m = FOTO_UM_MIN.matcher(l); StringBuffer b = new StringBuffer();
+        while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(m.group(1) + m.group(2).replaceAll("[lI]", "1")));
+        m.appendTail(b);
+        String s = b.toString();
+        s = FOTO_UMA_HORA.matcher(s).replaceAll("$1" + "1 h e ");
+        s = FOTO_SEIS_MIN.matcher(s).replaceAll("$1" + "6");
+        s = FOTO_METROS.matcher(s).replaceAll("$1" + "1");
+        s = FOTO_KM.matcher(s).replaceAll("$1" + "1");
+        s = FOTO_RS.matcher(s).replaceAll(Matcher.quoteReplacement("R$"));
+        s = FOTO_ZERO.matcher(s).replaceAll("$1" + "0");
+        return s;
+    }
+
+    private static final Pattern APP_99 = Pattern.compile("\\b99\\s?(?:pop|poupa|negocia|comfort|top|moto|entrega|t[áa]xi)|negocia|\\d\\s*corridas\\b|cpf[^\\n]{0,20}verif", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /**
+     * O nome do app. Leitura de uma janela de app conhecido (pelo pacote): vale a janela, o texto não troca.
+     * Sem janela: inDrive, depois as marcas do 99, depois Uber. Vazio se não souber. Igual a appDaOferta (js/oferta.js).
+     */
+    static String appDaOferta(String tudo, String appDaJanela) {
+        if (appDaJanela != null && !appDaJanela.isEmpty()) return appDaJanela;
+        String low = tudo.toLowerCase(Locale.ROOT);
+        if (low.contains("indrive")) return "inDrive";
+        if (APP_99.matcher(tudo).find()) return "99";
+        if (low.contains("uber")) return "Uber";
+        return "";
+    }
+
+    /** Um par tempo + distância lido na tela. */
+    private static final class Par {
+        final double min, km; final int linha; final String resto;
+        Par(double min, double km, int linha, String resto) { this.min = min; this.km = km; this.linha = linha; this.resto = resto; }
+    }
+
+    /**
+     * O R$/km da tela mais perto do preço: {valor, 1 se é deste preço (nenhum outro preço entre os dois) ou 0}.
+     * {0, 0} se a tela não mostra R$/km. Igual a porKmDaTela (js/oferta.js).
+     */
+    private static double[] porKmDaTela(String tudo, int ini, int fim) {
+        Matcher m = POR_KM_NA_TELA.matcher(tudo);
+        double v = 0; int a = -1, b = -1, melhor = Integer.MAX_VALUE;
+        while (m.find()) {
+            int dist = m.start() >= fim ? m.start() - fim : ini - m.end();
+            if (a < 0 || dist < melhor) { melhor = dist; v = num(m.group(1)); a = m.start(); b = m.end(); }
+        }
+        if (a < 0) return new double[]{0, 0};
+        String entre = (a >= fim ? tudo.substring(fim, a) : tudo.substring(b, ini))
+            .replaceAll("\\+\\s?R\\$\\s?[\\d.,]+", "")                 // "+R$ 13,75 incluído" não é outro preço
+            .replaceAll("(?i)R\\$\\s?[\\d.,]+\\s*/\\s*[a-z]+", "");     // nem "R$ 38,00/h"
+        return new double[]{v, Pattern.compile("R\\$\\s?\\d").matcher(entre).find() ? 0 : 1};
+    }
+
+    /** Sem saber se o app veio da janela (o exemplo do painel): o texto pode trocar o nome. */
+    static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) { return le(texto, appCor, false, fk, fh, fm); }
+
+    /**
+     * null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida.
+     * daJanela: o app veio do pacote da janela (Uber, 99, inDrive) e o texto não troca o nome; false quando veio da cor da foto.
+     * Mesma regra, nos mesmos passos, de leituraDaOferta (js/oferta.js).
+     */
+    static Oferta le(String texto, String app, boolean daJanela, double[] fk, double[] fh, double[] fm) {
+        // 1. corrige os erros da foto e tira as linhas do nosso cartão; junta "(7 min" e "2,2 km)" quebrados em duas linhas
         List<String> ls = new ArrayList<>();
-        for (String l : texto.split("\n")) { String x = l.replaceAll("\\s+", " ").trim(); if (!x.isEmpty() && !NOSSO_CARTAO.matcher(x).find()) ls.add(x); }
-        // o app às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta (igual a juntaPares de js/oferta.js)
+        for (String l : texto.split("\n")) { String x = corrigeFoto(l.replaceAll("[\\s\\u00A0\\u2007\\u202F]+", " ").trim()); if (!x.isEmpty() && !NOSSO_CARTAO.matcher(x).find()) ls.add(x); }
         for (int i = 0; i + 1 < ls.size(); i++) if (FIM_MIN.matcher(ls.get(i)).find() && COMECA_KM.matcher(ls.get(i + 1)).find()) { ls.set(i, ls.get(i) + " " + ls.get(i + 1)); ls.remove(i + 1); }
         String[] linhas = ls.toArray(new String[0]);
-        // só é oferta se tiver algo que só a tela de oferta tem; a viagem em andamento ("Destino de…", ganhos "R$ 35,05") não é
-        if (!MARCA_DE_OFERTA.matcher(String.join("\n", ls)).find()) return null;
-        Oferta o = new Oferta();
-        List<double[]> pares = new ArrayList<>();   // {min, km, linha}
-        List<String> restos = new ArrayList<>();
+        String tudo = String.join("\n", ls);
+        // 2. só é oferta se tiver algo que só a tela de oferta tem; a viagem em andamento ("Destino de…", "Solicitações de viagem pausadas") não é
+        if (!MARCA_DE_OFERTA.matcher(PEDIDOS_PAUSADOS.matcher(tudo).replaceAll("")).find()) return null;
+
+        // 3. os pares tempo + distância e o total do Uber ("33 min • 12.4 km • Est. de R$1,78/km"); os pares antes do total não contam
+        List<Par> todos = new ArrayList<>();
         for (int i = 0; i < linhas.length; i++) {
             Matcher m = PAR.matcher(linhas[i]);
             while (m.find()) {
                 double h = m.group(1) != null ? Double.parseDouble(m.group(1)) : 0;
                 double mi = m.group(2) != null ? Double.parseDouble(m.group(2)) : m.group(3) != null ? Double.parseDouble(m.group(3)) : 0;
                 double dist = m.group(5).equalsIgnoreCase("m") ? Math.round(num(m.group(4)) / 100) / 10.0 : Double.parseDouble(m.group(4).replace(",", "."));
-                pares.add(new double[]{h * 60 + mi, dist, i}); restos.add(linhas[i].substring(m.end()).trim());
+                todos.add(new Par(h * 60 + mi, dist, i, linhas[i].substring(m.end()).trim()));
             }
         }
-        // Uber: primeiro vem o total "31 min · 8,7 km"; se o primeiro par é a soma dos dois seguintes, ele sai (também um leitor de outro app por cima)
-        if (pares.size() >= 3 && (Math.abs(pares.get(0)[0] - (pares.get(1)[0] + pares.get(2)[0])) <= 2 || EST_DE.matcher(linhas[(int) pares.get(0)[2]]).find())) { pares.remove(0); restos.remove(0); }
-        // o preço: o "R$" mais perto ANTES da busca (no mapa há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica); se não houver, até a viagem
-        int ate = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(0)[2], fim = pares.isEmpty() ? linhas.length - 1 : (int) pares.get(pares.size() - 1)[2];
+        Par tot = null;
+        for (Par p : todos) {
+            String seguinte = p.linha + 1 < linhas.length ? linhas[p.linha + 1] : "";
+            if (EST_DE.matcher(linhas[p.linha]).find() || (POR_KM_EMBAIXO.matcher(seguinte).find() && PONTO_DO_TOTAL.matcher(linhas[p.linha]).find())) { tot = p; break; }
+        }
+        List<Par> pares = tot != null ? new ArrayList<>(todos.subList(todos.indexOf(tot) + 1, todos.size())) : new ArrayList<>(todos);
+        // sem "Est. de": se o primeiro par é a soma dos dois seguintes, ele também é o total
+        if (tot == null && pares.size() >= 3 && Math.abs(pares.get(0).min - (pares.get(1).min + pares.get(2).min)) <= 2) tot = pares.remove(0);
+        // só o total na tela: ele vale como a viagem
+        if (tot != null && pares.isEmpty()) { pares.add(tot); tot = null; }
+        if (pares.isEmpty()) return null;
+        // com total, um par só depois dele é a busca; sem total, um par só é a viagem
+        Par busca = pares.size() >= 2 || tot != null ? pares.get(0) : null;
+        Par viagem = pares.size() >= 2 ? pares.get(1) : tot != null ? null : pares.get(0);
+
+        // 4. o preço: o "R$" mais perto ANTES da busca; se não houver, depois, até a viagem (nunca depois dela)
+        int ate = pares.get(0).linha, fim = pares.get(Math.min(1, pares.size() - 1)).linha;
         List<Integer> ordem = new ArrayList<>();
         for (int i = ate; i >= 0; i--) ordem.add(i);
         for (int i = ate + 1; i <= fim; i++) ordem.add(i);
+        int[] inicioDaLinha = new int[linhas.length];
+        for (int i = 1; i < linhas.length; i++) inicioDaLinha[i] = inicioDaLinha[i - 1] + linhas[i - 1].length() + 1;
+        Oferta o = new Oferta();
+        int precoIni = 0, precoFim = 0;
         fora:
         for (int i : ordem) {
-            Matcher m = VALOR.matcher(linhas[i]);
+            String l = linhas[i];
+            Matcher m = VALOR.matcher(l);
             while (m.find()) {
-                String seguinte = linhas[i].substring(m.end());
-                String depois = seguinte.substring(0, Math.min(seguinte.length(), 14)).toLowerCase(Locale.ROOT);
-                String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");
-                boolean palavra = seguinte.matches("(?is)^\\s*\\p{L}{2,}.*");
-                if (!m.group(1).isEmpty() || !(val > 0) || seguinte.trim().startsWith("/") || depois.replace(" ", "").startsWith("/km") || depois.replace(" ", "").startsWith("/h") || depois.contains(" por ") || depois.startsWith("por ") || depois.contains("km aprox") || depois.contains("inclu") || palavra) continue;
-                o.valor = val; break fora;
+                String seguinte = l.substring(m.end()), depois = l.substring(m.start(), Math.min(l.length(), m.end() + 14));
+                String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");   // o inDrive mostra sem centavos ("R$ 20")
+                if (!m.group(1).isEmpty() || !(val > 0)) continue;                                                   // "+R$ 3,25" e "R$ 0,00"
+                if (seguinte.matches("(?s)^\\s*/.*") || NAO_PRECO_PERTO.matcher(depois).find()) continue;             // por km, por hora, "por embarque", "incluído"
+                if (PALAVRA_DEPOIS.matcher(seguinte).find() && !MULTIPLICADOR.matcher(seguinte).find()) continue;     // "R$1,27 Tarifa base"; mas "R$33,32 Ox1,9" é preço
+                if (CONTRAOFERTA.matcher(l).find()) continue;                                                        // "R$10,53 R$11,03 R$11,53" (botões do 99)
+                o.valor = val; precoIni = inicioDaLinha[i] + m.start(); precoFim = precoIni + (m.end() - m.start()); break fora;
             }
         }
-        if (!(o.valor > 0) || pares.isEmpty() || o.valor > 5000) return null;
-        boolean dois = pares.size() >= 2;
-        double[] busca = dois ? pares.get(0) : new double[]{0, 0, -1}, viagem = dois ? pares.get(1) : pares.get(0);
-        o.buscaMin = busca[0]; o.buscaKm = busca[1]; o.viagemMin = viagem[0]; o.viagemKm = viagem[1];
-        o.km = Math.round((o.buscaKm + o.viagemKm) * 10) / 10.0; o.min = o.buscaMin + o.viagemMin;
-        if (!(o.km > 0)) return null;
-        o.embarque = dois ? endereco(linhas, (int) busca[2], restos.get(0)) : ""; o.destino = endereco(linhas, (int) viagem[2], restos.get(dois ? 1 : 0));
+        if (!(o.valor > 0) || o.valor > 5000) return null;
+
+        // 5. km e minutos conferidos com o R$/km da tela; se não bater, vale o km do próprio app (valor ÷ R$/km), se o R$/km for deste preço
+        double[] pk = porKmDaTela(tudo, precoIni, precoFim);
+        double[] soma = busca != null && viagem != null ? new double[]{r1(busca.km + viagem.km), busca.min + viagem.min} : null;   // {km, min}
+        double km, min;
+        if (tot != null) {
+            List<double[]> opcoes = new ArrayList<>();   // o total, a soma da busca com a viagem, o total com o ponto perdido ("79 km" = 7.9)
+            opcoes.add(new double[]{tot.km, tot.min}); if (soma != null) opcoes.add(soma); opcoes.add(new double[]{r1(tot.km / 10), tot.min});
+            double[] ok = null;
+            if (pk[0] > 0) { for (double[] c : opcoes) if (bate(o.valor, c[0], pk[0])) { ok = c; break; } }
+            else ok = soma != null ? soma : opcoes.get(0);
+            if (ok != null) { km = ok[0]; min = ok[1]; }
+            else if (pk[1] > 0) { km = r1(o.valor / pk[0]); min = tot.min; }
+            else return null;
+        } else {
+            km = soma != null ? soma[0] : r1(viagem.km); min = soma != null ? soma[1] : viagem.min;
+            if (pk[0] > 0 && !bate(o.valor, km, pk[0])) {
+                if (pk[1] > 0) km = r1(o.valor / pk[0]);   // a foto leu o km errado: vale o do app; os minutos ficam
+                else return null;                         // o R$/km é de outro preço: melhor não mostrar
+            }
+        }
+        if (!(km > 0)) return null;
+        if (pk[0] <= 0 && (o.valor / km > POR_KM_MAX || o.valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda
+        // a busca fica como foi lida (se couber no total) e a viagem é o resto
+        o.km = km; o.min = min;
+        o.buscaKm = busca != null && busca.km <= km ? busca.km : 0; o.buscaMin = busca != null && busca.min <= min ? busca.min : 0;
+        o.viagemKm = r1(km - o.buscaKm); o.viagemMin = min - o.buscaMin;
+
+        o.embarque = busca != null ? endereco(linhas, busca.linha, busca.resto) : "";
+        o.destino = viagem != null ? endereco(linhas, viagem.linha, viagem.resto) : "";
         o.nota = notaDoPassageiro(linhas);
-        String low = texto.toLowerCase(Locale.ROOT);
-        o.app = low.contains("indrive") ? "inDrive" : low.contains("uber") ? "Uber" : appCor;
+        String nome = appDaOferta(tudo, daJanela ? app : "");
+        o.app = nome.isEmpty() ? (app == null ? "" : app) : nome;   // sem nome no texto: o da cor da foto
         o.porKm = r2(o.valor / o.km);
         if (o.min > 0) { o.porHora = r2(o.valor / (o.min / 60.0)); o.porMin = r2(o.valor / o.min); }
+        if (fk == null) return o;   // só a leitura (teste de paridade com js/oferta.js)
         o.cKm = cor(o.porKm, fk); o.cHora = o.min > 0 ? cor(o.porHora, fh) : null; o.cMin = o.min > 0 ? cor(o.porMin, fm) : null;
         boolean todasOtimas = true, todasRuins = true;
         for (String c : new String[]{o.cKm, o.cHora, o.cMin}) { if (c == null) continue; if (!c.equals("otima")) todasOtimas = false; if (!c.equals("ruim")) todasRuins = false; }
         o.geral = todasOtimas ? "otima" : todasRuins ? "ruim" : "mediana";
         return o;
     }
+    /** O R$/km da conta (valor ÷ km) bate com o da tela, com a folga de TOLERANCIA_POR_KM. */
+    private static boolean bate(double valor, double km, double porKm) { return porKm > 0 && km > 0 && Math.abs(valor / km - porKm) / porKm <= TOLERANCIA_POR_KM; }
+    private static double r1(double v) { return Math.round(v * 10) / 10.0; }
 
     private static final Pattern RUA = Pattern.compile("(?:^|,\\s*|\\s)((?:R\\.|Rua|Av\\.?|Avenida|Al\\.|Alameda|Estr\\.|Estrada|Rod\\.|Rodovia|P[çc]a\\.?|Pra[çc]a|Travessa|Tv\\.|Largo|Viela|Via|Pq\\.)\\s[^,]+?)\\s*(?:,\\s*(\\d{1,5}[A-Za-z]?)\\b)?(?=,|$)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     /** Endereço para o Waze: só a rua, o número e a cidade ("Rua das Violetas, 158, Hortolândia"), sem bairro. Igual a enderecoParaWaze (js/oferta.js). */
@@ -153,10 +285,10 @@ final class Oferta {
         if (resto != null && resto.length() >= 3 && !FIM.matcher(resto).find()) { b.append(resto); n++; }
         for (int i = depoisDe + 1; i < linhas.length && n < 3; i++) {
             String l = linhas[i].trim();
-            if (FIM.matcher(l).find() || l.contains("R$") || PAR.matcher(l).find()) break;
+            if (FIM.matcher(l).find() || l.contains("R$") || TEM_MIN.matcher(l).find()) break;   // igual ao destino de js/oferta.js
             if (l.length() >= 3) { if (b.length() > 0) b.append(", "); b.append(l); n++; }
         }
-        return b.toString();
+        return b.toString().replaceAll("\\s*,\\s*,", ",");
     }
     private static String cor(double v, double[] f) { return v <= f[0] ? "ruim" : v >= f[1] ? "otima" : "mediana"; }
     private static double num(String t) { return Double.parseDouble(t.replace(".", "").replace(",", ".")); }

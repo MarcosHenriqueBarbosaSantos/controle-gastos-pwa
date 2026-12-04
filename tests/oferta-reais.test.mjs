@@ -194,3 +194,69 @@ test("foto lê 17.6 km como 176 km no total: a linha com Est. de sai", () => {
   const o = leituraDaOferta(["UberX Exclusivo", "R$ 51,01l", "★ 4,88 (324)", "lhe 2 min 176 km •Est. de", "R$2,90/km", "6 min (2.2 km)", "+R$ 10,00 incluído", "Av. Emb. Macedo Soares,", "56 minutos (15.4 km)", "Avenida Júlio Buono, 1876,", "Aceitar"]);
   assert.equal(o.valor, 51.01); assert.equal(o.km, 17.6); assert.equal(o.min, 62);
 });
+
+// ---- Regras de 04/12/2026 (relatório do cargo Dados, docs/empresa/rodadas/2026-12-04-dados.md) ----
+// Os mesmos casos rodam no Android (Oferta.java) na conferência de paridade.
+const casosDados = [
+  // A) a linha "Est. de" é o total do Uber e manda
+  ["1. Uber: total e só a busca (a viagem ainda não apareceu)", ["R$ 22,06", "33 min • 12.4 km • Est. de R$1,78/km", "Verificado", "5 min (1.5 km)"], [22.06, 12.4, 33]],
+  ["2. Uber: o par da navegação antes da oferta não conta", ["R$ 0,00", "0 m", "4 min", "1,8 km", "R$ 35,05", "33 min • 10.5 km • Est. de R$3,34/km", "Verificado", "+R$ 13,75 incluído", "5 min (1.9 km)", "[endereço]", "28 minutos (8.6 km)"], [35.05, 10.5, 33]],
+  // B) erros da foto
+  ["3. foto lê 1min como lmin", ["2 UberX Exclusivo", "R$ 14,04", "16 min 5.9 km• Est. de", "R$2,38/km", "lmin (0.1 km)", "[endereço]", "15 minutos (5.8 km)", "Aceitar"], [14.04, 5.9, 16]],
+  ["4. foto perde o ponto: 79 km é 7.9", ["2 UberX Exclusivo", "R$ 28,03", "R$3,55/km", "24 min 79 km Est. de", "<l min (0 km)", "+R$ 11,25 incluído", "Verificado", "24 minutos (79 km)", "Aceitar"], [28.03, 7.9, 24]],
+  // D) multiplicador e contraoferta do 99
+  ["5. 99 Negocia: Ox1,9 é o multiplicador e a linha de preços é contraoferta", ["< Solicitações", "Aceitar por R$10,03", "R$10,53 R$11,03 R$11,53", "Negocia", "R$33,32 Ox1,9", "4,99 249 corridas", "(7 min 1,9 km) [endereço]", "(27 min 9,3 km) [endereço]", "Aceitar por R$33,32"], [33.32, 11.2, 34]],
+  // C) o R$/km da tela é de outro preço (R$13,02) e não bate com os ganhos do dia lidos como preço: não mostra
+  ["6. 99: ganhos do dia não viram preço", ["R$95,51", "Negocia", "R$13,02 RS1,34/km", "Solicitações (1) No Mais >", "(7 min 3,4 km) [endereço]"], null],
+  // E) palavras de oferta
+  ["7. viagem em andamento com pedidos pausados", ["R$ 73,12", "140 m", "1 min", "0,1 km", "Destino de [nome]", "Solicitações de viagem pausadas"], null],
+  ["8. 99 Entrega sem palavra de oferta (verif., Preço x, /krm)", ["Entrega Carro", "R$8,60", "R$1,73/krm", "O Preço x1,1)", "5,00CPF verif.", "9min (2,9km)", "[endereço]", "5min (2km)"], [8.6, 4.9, 14]],
+];
+for (const [nome, linhas, esp] of casosDados) test(`dados 04/12: ${nome}`, () => {
+  const o = leituraDaOferta(linhas, ["uber", "99"]);
+  if (esp === null) return assert.equal(o, null);
+  assert.ok(o, "não leu"); assert.deepEqual([o.valor, o.km, o.min], esp);
+  // busca + viagem = o total mostrado (o número tem que bater entre as telas)
+  assert.equal(Math.round((o.buscaKm + o.viagemKm) * 10) / 10, o.km); assert.equal(o.buscaMin + o.viagemMin, o.min);
+});
+
+test("km que não bate com o R$/km do próprio app: vale valor ÷ R$/km (com total, os minutos do total)", () => {
+  // Uber: a foto leu o total, a busca e a viagem errados (16.5 km); o app mostra R$2,79/km, então são 32,09 ÷ 2,79 = 11,5 km
+  const u = leituraDaOferta(["UberX", "R$ 32,09", "38 min • 16.5 km • Est. de R$2,79/km", "★ 4,87 (232)", "8 min (7.0 km)", "Avenida Coriféu de Azevedo Marques", "30 minutos (9.5 km)", "Rua Harmonia, 239, Pinheiros", "Aceitar"], ["uber", "99"]);
+  assert.deepEqual([u.valor, u.km, u.min], [32.09, 11.5, 38]);
+  assert.equal(u.buscaKm + u.viagemKm, 11.5);
+  // 99 sem total: "18,2 km" lido no lugar de 10,2; o app mostra R$1,97/km, então são 23,64 ÷ 1,97 = 12 km; os minutos ficam os lidos
+  const n = leituraDaOferta(["99Pop", "R$23,64", "R$1,97/km", "4,90 · 120 corridas", "(6 min 1,8 km) Rua A, 10", "(24 min 18,2 km) Rua B, 20", "Aceitar"], ["uber", "99"]);
+  assert.deepEqual([n.valor, n.km, n.min], [23.64, 12, 30]);
+  assert.deepEqual([n.buscaKm, n.viagemKm], [1.8, 10.2]);
+  // diferença pequena (até 15%) é arredondamento do app: fica o km lido
+  const p = leituraDaOferta(["99Pop", "R$23,64", "R$1,97/km", "(6 min 1,8 km) Rua A", "(24 min 11,0 km) Rua B", "Aceitar"], ["uber", "99"]);
+  assert.equal(p.km, 12.8);
+});
+
+test("Solicitações de viagem pausadas: a tela da viagem em andamento não vira oferta", () => {
+  assert.equal(leituraDaOferta(["Solicitações de viagem pausadas", "R$ 73,12", "1 min", "0,1 km", "Destino de [nome]"]), null);
+  assert.equal(leituraDaOferta(["R$ 41,30", "Solicitacoes de viagem pausadas", "6 min (1,8 km)", "Rua Guaipá"]), null);
+  // uma oferta de verdade com "Solicitações" no alto (lista do 99) continua sendo lida
+  assert.ok(leituraDaOferta(["< Solicitações", "R$30,10 ×1,6", "(7 min 2,2 km) Jaguaré", "(33 min 9,5 km) Rua Domingos Rosolia, 248", "Aceitar por R$30,10"]));
+});
+
+test("sem R$/km na tela, números absurdos não viram cartão", () => {
+  assert.equal(leituraDaOferta(["inDrive", "R$ 73", "1 min (0,1 km)", "Aceitar"]), null);       // R$ 730 por km
+  assert.equal(leituraDaOferta(["inDrive", "R$ 5", "40 min (30 km)", "Aceitar"]), null);        // R$ 0,17 por km
+  assert.ok(leituraDaOferta(["inDrive", "R$ 20", "5 min (2 km)", "Rua A", "15 min (6 km)", "Rua B", "Aceitar"]));
+});
+
+test("foto do inDrive com R$ 1,/km: R$ 1 não é o preço", () => {
+  assert.equal(leituraDaOferta(["RS18 R$ 1,/km", "RSlO R$ 0,9/km", "5,2 km", "12 min.", "o [endereço] 14,2 km", "12,7 km", "4,6 km", "11 min.", "5,3 km", "4 min."]), null);
+});
+
+import { appDaOferta } from "../js/oferta.js";
+test("nome do app: a janela conhecida manda; sem janela, o texto (99 antes de Uber)", () => {
+  const tela99 = ["Negocia", "R$52,88 x2,0 R$4,67/km", "4,78 · 27 corridas", "(7 min 1,8 km) Rua A", "(20 min 9,6 km) Rua B", "Aceitar por R$52,88", "Uber"];
+  assert.equal(leituraDaOferta(tela99, [], "99").app, "99");
+  assert.equal(leituraDaOferta(tela99).app, "99");                        // sem janela: as marcas do 99 vencem o "Uber" solto
+  assert.equal(leituraDaOferta(["UberX", "R$ 20,02", "31 min · 8,7 km · Est. de R$2,30/km", "5 min (2,0 km)", "Rua A", "26 minutos (6,7 km)", "Rua B", "Aceitar", "inDrive"], [], "Uber").app, "Uber");
+  assert.equal(appDaOferta("inDrive R$ 20"), "inDrive");
+  assert.equal(appDaOferta("R$ 22,99 · 4 min"), "");                       // "22,99" não é o 99
+});

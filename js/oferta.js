@@ -1,31 +1,37 @@
 /**
  * "Essa corrida vale?" lida da tela: o texto de um print da oferta (Uber, 99, inDrive) vira valor, busca, viagem e destino.
  * A conta (por km, por hora, por minuto e a cor da faixa) fica em motorista.js (corridaVale); aqui só a leitura.
+ * A mesma regra está no Android em Oferta.java (Oferta.le): qualquer mudança aqui vai para lá também, com os mesmos testes.
  */
 
 /** Onde o endereço acaba: botões, a nota do passageiro, paradas e avisos do cartão. */
 export const FIM_DO_ENDERECO = /^(selecionar|aceitar|recusar|confirmar|ver |tenho interesse|iniciar naveg|verificado|reserva\b|viagem longa|caso voc|\d+\s*parada|[★*]|\d,\d{2}\s*[·(]|\d+\s*minutos do destino|confirma[çc][ãa]o)/i;
 const num = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
 const numKm = (t) => Number(String(t).replace(",", "."));   // "3,0 km" / "17.0 km": aqui o ponto é decimal
+const r1 = (x) => Math.round(x * 10) / 10;
 
-/**
- * Lê a oferta a partir do texto do print (linhas na ordem da tela).
- * - valor: o primeiro "R$ 12,34" que não é "/km" nem "por km" (o valor da corrida vem antes do resto);
- * - pares "6 min (3,0 km)" ou "6 min · 3,0 km": o primeiro é a busca (até o passageiro), o segundo a viagem;
- *   com um par só, ele é a viagem;
- * - destino: a(s) linha(s) logo depois do par da viagem, até um botão (Selecionar, Aceitar) ou outro número.
- * @returns {{valor:number, buscaMin:number, buscaKm:number, viagemMin:number, viagemKm:number, km:number, min:number, destino:string, app:string}|null}
- */
 /** A nota do passageiro: "★ 4,92", "4,92 ★", "4.95 (120)", "4,88 · Verificado". Vazio se não houver. */
 export const NOTA = /(?:[★*]\s*([1-5][.,]\d{1,2})\b|\b([1-5][.,]\d{2})\s*(?:[★*·(]|$))/;
 export function notaDoPassageiro(ls) {
   for (const l of ls) { if (/R\$|\bkm\b|\bmin\b/i.test(l)) continue; const m = l.match(NOTA); if (m) return (m[1] || m[2]).replace(".", ","); }
   return "";
 }
-/** Palavras que só a tela de oferta tem (Uber, 99, inDrive). */
-export const MARCA_DE_OFERTA = /aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\.?\s*de\s*r\$|\/\s*km|por deslocamento|inclu[ií]d|exclusivo|verificado|perfil (?:premium|essencial)|ofert|solicita/i;
+/**
+ * Palavras que só a tela de oferta tem (Uber, 99, inDrive).
+ * Da foto do 99 vêm também "CPF verif.", "Preço x1,1" e "R$1,73/krm" (o "km" lido como "krm").
+ */
+export const MARCA_DE_OFERTA = /aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\.?\s*de\s*r\$|\/\s*kr?m|por deslocamento|inclu[ií]d|exclusivo|verificado|verif\.|pre[çc]o\s*x\s*\d|perfil (?:premium|essencial)|ofert|solicita/i;
+/** "Solicitações de viagem pausadas" é da viagem em andamento (o motorista pausou os pedidos): não conta como oferta. */
+export const PEDIDOS_PAUSADOS = /solicita[çc][õo]es de viagem pausadas/gi;
 /** Linhas do nosso cartão, que a foto da tela pega por cima do app. */
 export const NOSSO_CARTAO = /(?:[ÓO]tima|Mediana|Ruim)\s+R\$|^(?:UBER|99|INDRIVE)\s*[·.•-]|^\s*\/\s*(?:hora|min)\s*$/;
+/** O R$/km que o próprio app mostra ("Est. de R$2,79/km" no Uber, "R$1,97/km" no 99). */
+const POR_KM_NA_TELA = /R\$\s?(\d{1,2},\d{1,2})\s*\/\s*kr?m/gi;
+/** Diferença aceita entre o R$/km da tela e valor ÷ km lido (o app arredonda o R$/km e o km). */
+export const TOLERANCIA_POR_KM = 0.15;
+/** Sem R$/km na tela, uma conta fora disto é leitura errada e o cartão não aparece. */
+export const POR_KM_MIN = 0.3, POR_KM_MAX = 15;
+
 /** O app de corrida às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta. */
 export function juntaPares(ls) {
   const out = [];
@@ -35,48 +41,146 @@ export function juntaPares(ls) {
   }
   return out;
 }
-export function leituraDaOferta(linhas = [], apps = []) {
-  // tira as linhas do nosso próprio cartão (a foto da tela pega ele por cima do app): "UBER · Ótima R$ 35,05…", "/hora", "/min"
-  const ls = juntaPares(linhas.map((l) => String(l || "").replace(/\s+/g, " ").trim()).filter((l) => l && !NOSSO_CARTAO.test(l))), tudo = ls.join("\n");
-  // só é oferta se tiver algo que só a tela de oferta tem (botão, "Est. de R$/km", "corridas", "incluído"...);
-  // a tela da viagem em andamento ("Destino de Letícia", "6 min 1,8 km" e os ganhos "R$ 35,05") não é oferta
-  if (!MARCA_DE_OFERTA.test(tudo)) return null;
-  let valor = 0;
-  // pares tempo + distância: "6 min (3,0 km)", "6 min · 3,0 km", "3 min (800 m)"
-  // com horas: "1 h e 7 min (49.4 km)" são 67 minutos
-  // horas: "1 h e 7 min (49.4 km)" = 67 min; "6 h • 397.9 km" = 360 min. 99 Negocia: "(7 min 1,8 km) Sesc Pompeia..." (o endereço vem na mesma linha)
-  const pares = [], re = /(?:(\d{1,2})\s*h(?:oras?)?\b(?:\s*e)?\s*(?:(\d{1,3})\s*min(?:utos?)?)?|(\d{1,3})\s*min(?:utos?)?)\.?\s*[(·•-]?\s*\(?\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(km|m)\b\)?/gi;
-  ls.forEach((l, i) => { for (const m of l.matchAll(re)) pares.push({ min: Number(m[1] || 0) * 60 + Number(m[2] || m[3] || 0), km: m[5].toLowerCase() === "m" ? Math.round(num(m[4]) / 100) / 10 : numKm(m[4]), linha: i, resto: l.slice(m.index + m[0].length).trim() }); });
-  // o preço é o "R$" mais perto ANTES do primeiro par (o cartão fica embaixo; em cima, no mapa, há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica).
-  // Não vale: adicional (+R$), por km, por hora, "incluído" e zero. O inDrive mostra sem centavos ("R$ 20").
-  // Uber (2026): a primeira linha é o total "31 min · 8,7 km" e depois vêm a busca e a viagem. Se o primeiro par é a soma dos dois seguintes, ele sai.
-  // Também sai quando a linha dele tem "Est. de" (a foto às vezes lê "17.6 km" como "176 km", e a soma não bate).
-  if (pares.length >= 3 && ((Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2 && Math.abs(pares[0].km - (pares[1].km + pares[2].km)) <= 0.3) || /est\.?\s*de/i.test(ls[pares[0].linha]) || Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2)) pares.shift();
-  // procura de baixo para cima a partir da busca; se não achar (ex.: um leitor de outro app por cima), procura até a viagem
-  const ate = pares.length ? pares[0].linha : ls.length - 1, fim = pares.length ? pares[pares.length - 1].linha : ls.length - 1;
+
+/**
+ * Erros comuns da foto da tela (leitor de texto), corrigidos antes de ler. Igual a Oferta.corrigeFoto (Android).
+ * "lmin" = "1min", "lhe7min" = "1 h e 7 min", "Gmin" = "6min", "9.l km" = "9.1 km", "RS1,34" = "R$1,34", "R$41,3O" = "R$41,30".
+ */
+export function corrigeFoto(l) {
+  return l
+    .replace(/(^|[^A-Za-z\d])([lI]{1,2}|[lI]\d|\d[lI])(?=\s*min)/g, (m, a, b) => a + b.replace(/[lI]/g, "1"))   // "lmin", "1l minutos", "ll minutos", "1Imin"
+    .replace(/(^|[^A-Za-z])[lI1]\s?h\s?e\s?(?=\d)/g, "$11 h e ")                                                // "lhe7min" = "1 h e 7 min"
+    .replace(/(^|[^A-Za-z])G(?=\s*min)/g, "$16")                                                                // "Gmin" = "6min"
+    .replace(/(\d)[lI](?=m\))/g, "$11")                                                                         // "86lm)" = "861m)"
+    .replace(/(\d[.,])[lI](?=\s*km)/g, "$11")                                                                   // "9.l km" = "9.1 km"
+    .replace(/\bRS(?=\s?\d)/g, "R$")                                                                            // "RS1,34/km" = "R$1,34/km"
+    .replace(/(R\$\s?\d{1,4},\d)O\b/g, "$10");                                                                  // "R$41,3O" = "R$41,30"
+}
+
+/**
+ * O nome do app da oferta. Se a leitura veio de uma janela de app conhecido (pelo pacote, no Android), vale a janela:
+ * o texto não troca (uma conversa ao lado ou um aviso com "Uber" não transforma uma oferta do 99 em Uber).
+ * Sem janela (print ou foto sem pacote), vale o texto: inDrive, depois as marcas do 99, depois Uber. Vazio se não souber.
+ * Igual a Oferta.appDaOferta (Android).
+ */
+export function appDaOferta(tudo, appDaJanela = "") {
+  if (appDaJanela) return appDaJanela;
+  if (/indrive/i.test(tudo)) return "inDrive";
+  if (/\b99\s?(?:pop|poupa|negocia|comfort|top|moto|entrega|t[áa]xi)|negocia|\d\s*corridas\b|cpf[^\n]{0,20}verif/i.test(tudo)) return "99";
+  if (/uber/i.test(tudo)) return "Uber";
+  return "";
+}
+
+/**
+ * O R$/km que o app mostra, o mais perto do preço lido.
+ * doPreco: true quando não há outro preço entre os dois (então o R$/km é deste preço, e dá para confiar nele para corrigir o km).
+ * Ex.: no 99, "R$95,51" (ganhos do dia) … "R$13,02 R$1,34/km": o R$1,34/km é do R$13,02, não dos R$95,51.
+ */
+function porKmDaTela(tudo, ini, fim) {
+  let perto = null;
+  for (const m of tudo.matchAll(POR_KM_NA_TELA)) {
+    const a = m.index, b = m.index + m[0].length, dist = a >= fim ? a - fim : ini - b;
+    if (!perto || dist < perto.dist) perto = { v: num(m[1]), a, b, dist };
+  }
+  if (!perto) return { v: 0, doPreco: false };
+  const entre = (perto.a >= fim ? tudo.slice(fim, perto.a) : tudo.slice(perto.b, ini))
+    .replace(/\+\s?R\$\s?[\d.,]+/g, "")              // "+R$ 13,75 incluído" não é outro preço
+    .replace(/R\$\s?[\d.,]+\s*\/\s*[a-z]+/gi, "");   // nem "R$ 38,00/h"
+  return { v: perto.v, doPreco: !/R\$\s?\d/.test(entre) };
+}
+
+/**
+ * Lê a oferta a partir do texto do print (linhas na ordem da tela).
+ * @param {string[]} linhas o texto da tela, linha a linha
+ * @param {Array} _apps não é mais usado (o nome vem da janela ou do texto); fica para quem já chama assim
+ * @param {string} appDaJanela o app da janela de onde o texto veio, se for conhecido (Android); vazio no print
+ * @returns {{valor:number, buscaMin:number, buscaKm:number, viagemMin:number, viagemKm:number, km:number, min:number, destino:string, app:string, nota:string}|null}
+ *
+ * Passo a passo:
+ * 1. Corrige os erros da foto e tira as linhas do nosso cartão.
+ * 2. Só segue se houver uma palavra que só a tela de oferta tem.
+ * 3. Acha os pares tempo + distância e o total do Uber ("33 min • 12.4 km • Est. de R$1,78/km").
+ *    Com total, só contam os pares depois dele: o primeiro é a busca, o segundo a viagem. Sem total, idem; com um par só, ele é a viagem.
+ * 4. O preço: o "R$" mais perto antes da busca; se não houver, até a viagem (nunca depois dela).
+ * 5. Confere o km com o R$/km da tela; se não bater, corrige o km pelo R$/km do app (ou desiste, se o R$/km for de outro preço).
+ */
+export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
+  // 1. tira as linhas do nosso próprio cartão (a foto da tela pega ele por cima do app): "UBER · Ótima R$ 35,05…", "/hora", "/min"
+  const ls = juntaPares(linhas.map((l) => corrigeFoto(String(l || "").replace(/\s+/g, " ").trim())).filter((l) => l && !NOSSO_CARTAO.test(l))), tudo = ls.join("\n");
+  // 2. a tela da viagem em andamento ("Destino de Letícia", "6 min 1,8 km", os ganhos "R$ 35,05", "Solicitações de viagem pausadas") não é oferta
+  if (!MARCA_DE_OFERTA.test(tudo.replace(PEDIDOS_PAUSADOS, ""))) return null;
+
+  // 3. pares tempo + distância: "6 min (3,0 km)", "6 min · 3,0 km", "3 min (800 m)", "1 h e 7 min (49.4 km)" = 67 min,
+  //    "6 h • 397.9 km" = 360 min, 99 Negocia: "(7 min 1,8 km) Sesc Pompeia..." (o endereço vem na mesma linha)
+  const todos = [], re = /(?:(\d{1,2})\s*h(?:oras?)?\b(?:\s*e)?\s*(?:(\d{1,3})\s*min(?:utos?)?)?|(\d{1,3})\s*min(?:utos?)?)\.?\s*[(·•-]?\s*\(?\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(km|m)\b\)?/gi;
+  ls.forEach((l, i) => { for (const m of l.matchAll(re)) todos.push({ min: Number(m[1] || 0) * 60 + Number(m[2] || m[3] || 0), km: m[5].toLowerCase() === "m" ? Math.round(num(m[4]) / 100) / 10 : numKm(m[4]), linha: i, resto: l.slice(m.index + m[0].length).trim() }); });
+  // o total do Uber: a linha com "Est. de", ou um par com "•" logo acima de "R$2,38/km" (a foto quebra a linha).
+  // Os pares antes dele (a navegação da viagem em andamento, por exemplo) não contam.
+  let tot = todos.find((p) => /est\.?\s*de/i.test(ls[p.linha]) || (/^\s*R\$\s?\d{1,2},\d{1,2}\s*\/\s*km/i.test(ls[p.linha + 1] || "") && /•|·/.test(ls[p.linha]))) || null;
+  let pares = tot ? todos.slice(todos.indexOf(tot) + 1) : todos.slice();
+  // sem "Est. de": se o primeiro par é a soma dos dois seguintes, ele também é o total ("1 h e 3 min • 36.8 km" do Envios, "32 min · 6,9 km" do 99)
+  if (!tot && pares.length >= 3 && Math.abs(pares[0].min - (pares[1].min + pares[2].min)) <= 2) tot = pares.shift();
+  // só o total na tela (a busca e a viagem ainda não apareceram): ele vale como a viagem
+  if (tot && !pares.length) { pares = [tot]; tot = null; }
+  if (!pares.length) return null;
+  // com total, um par só depois dele é a busca (o Uber mostra a busca antes da viagem); sem total, um par só é a viagem
+  const [busca, viagem] = pares.length >= 2 ? [pares[0], pares[1]] : tot ? [pares[0], null] : [null, pares[0]];
+
+  // 4. o preço é o "R$" mais perto ANTES da busca (o cartão fica embaixo; em cima, no mapa, há "R$ 0,00" dos ganhos e "+R$ 3,25" da dinâmica).
+  //    Se não achar (ex.: um leitor de outro app por cima), procura depois, até a viagem: numa lista do 99, o preço do cartão de baixo não serve.
+  const ate = pares[0].linha, fim = pares[Math.min(1, pares.length - 1)].linha;
   const ordem = [...Array(ate + 1).keys()].reverse().concat([...Array(Math.max(0, fim - ate)).keys()].map((k) => ate + 1 + k));
+  const inicioDaLinha = []; ls.reduce((pos, l, i) => { inicioDaLinha[i] = pos; return pos + l.length + 1; }, 0);
+  let valor = 0, precoIni = 0, precoFim = 0;
   for (const i of ordem) {
     if (valor) break;
-    const achados = [...ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?!\d|,\d)/gi)];
-    for (const m of achados) {
-      const depois = ls[i].slice(m.index, m.index + m[0].length + 14), v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);
-      const seguinte = ls[i].slice(m.index + m[0].length);
-      if (m[1] || !(v > 0) || /^\s*\//.test(seguinte) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois) || /^\s*[a-zà-ú]{2,}/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99) não é o preço   // "R$1,59 por embarque distante" (99) não é o preço
-      valor = v; break;
+    for (const m of ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?!\d|,\d)/gi)) {
+      const depois = ls[i].slice(m.index, m.index + m[0].length + 14), seguinte = ls[i].slice(m.index + m[0].length);
+      const v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);   // o inDrive mostra sem centavos ("R$ 20")
+      if (m[1] || !(v > 0)) continue;                                                  // "+R$ 3,25" (dinâmica) e "R$ 0,00" (ganhos)
+      if (/^\s*\//.test(seguinte) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois)) continue;   // por km, por hora, "R$1,59 por embarque", "incluído"
+      if (/^\s*[a-zà-ú]{2,}/i.test(seguinte) && !/^\s*[O0o⊙]\s*x/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99); mas "R$33,32 Ox1,9" é o preço com o multiplicador
+      if (/^(?:\s*R\$\s?\d[\d.,]*\w?){2,}\s*$/.test(ls[i])) continue;                 // "R$10,53 R$11,03 R$11,53": botões de contraoferta do 99
+      valor = v; precoIni = inicioDaLinha[i] + m.index; precoFim = precoIni + m[0].length; break;
     }
   }
-  if (!(valor > 0) || !pares.length) return null;
-  const busca = pares.length >= 2 ? pares[0] : { min: 0, km: 0, linha: -1 }, viagem = pares.length >= 2 ? pares[1] : pares[0];
-  const dest = [];
-  if (viagem.resto && viagem.resto.length >= 3 && !FIM_DO_ENDERECO.test(viagem.resto)) dest.push(viagem.resto);   // 99 Negocia: o endereço começa na mesma linha
-  for (let i = viagem.linha + 1; i < ls.length && dest.length < 3; i++) {
-    const l = ls[i];
-    if (FIM_DO_ENDERECO.test(l) || /R\$/.test(l) || /\d+\s*min/i.test(l)) break;
-    if (l.length >= 3) dest.push(l);
+  if (!(valor > 0) || valor > 5000) return null;
+
+  // 5. km e minutos, conferidos com o R$/km que o app mostra
+  const pk = porKmDaTela(tudo, precoIni, precoFim);
+  const bate = (k) => pk.v > 0 && k > 0 && Math.abs(valor / k - pk.v) / pk.v <= TOLERANCIA_POR_KM;
+  const soma = busca && viagem ? { km: r1(busca.km + viagem.km), min: busca.min + viagem.min } : null;
+  let km, min;
+  if (tot) {
+    // o total manda. Se o R$/km não bater com ele, tenta a soma da busca com a viagem, e o total com o ponto perdido ("79 km" = 7.9)
+    const opcoes = [{ km: tot.km, min: tot.min }, soma, { km: r1(tot.km / 10), min: tot.min }].filter(Boolean);
+    const ok = pk.v ? opcoes.find((o) => bate(o.km)) : soma || opcoes[0];
+    if (ok) ({ km, min } = ok);
+    else if (pk.doPreco) { km = r1(valor / pk.v); min = tot.min; }   // nenhum bate: vale o km do próprio app (valor ÷ R$/km); os minutos do total
+    else return null;
+  } else {
+    km = soma ? soma.km : r1(viagem.km); min = soma ? soma.min : viagem.min;
+    if (pk.v && !bate(km)) {
+      if (pk.doPreco) km = r1(valor / pk.v);   // a foto leu o km errado: vale o km do próprio app; os minutos ficam
+      else return null;                        // o R$/km é de outro preço (ex.: ganhos do dia lidos como preço): melhor não mostrar
+    }
   }
-  const lower = tudo.toLowerCase(), app = apps.find((a) => lower.includes(String(a).toLowerCase())) || (/\b99\b/.test(tudo) ? "99" : /uber/i.test(tudo) ? "Uber" : /indrive/i.test(tudo) ? "inDrive" : "");
-  const km = Math.round((busca.km + viagem.km) * 10) / 10, min = busca.min + viagem.min;
-  return { valor, buscaMin: busca.min, buscaKm: busca.km, viagemMin: viagem.min, viagemKm: viagem.km, km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app, nota: notaDoPassageiro(ls) };
+  if (!(km > 0)) return null;
+  if (!pk.v && (valor / km > POR_KM_MAX || valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda: leitura errada
+  // a busca fica como foi lida (se couber no total) e a viagem é o resto: busca + viagem = km e minutos mostrados
+  const buscaKm = busca && busca.km <= km ? busca.km : 0, buscaMin = busca && busca.min <= min ? busca.min : 0;
+
+  // destino: a(s) linha(s) logo depois do par da viagem, até um botão (Selecionar, Aceitar) ou outro número
+  const dest = [];
+  if (viagem) {
+    if (viagem.resto && viagem.resto.length >= 3 && !FIM_DO_ENDERECO.test(viagem.resto)) dest.push(viagem.resto);   // 99 Negocia: o endereço começa na mesma linha
+    for (let i = viagem.linha + 1; i < ls.length && dest.length < 3; i++) {
+      const l = ls[i];
+      if (FIM_DO_ENDERECO.test(l) || /R\$/.test(l) || /\d+\s*min/i.test(l)) break;
+      if (l.length >= 3) dest.push(l);
+    }
+  }
+  return { valor, buscaMin, buscaKm, viagemMin: min - buscaMin, viagemKm: r1(km - buscaKm), km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app: appDaOferta(tudo, appDaJanela), nota: notaDoPassageiro(ls) };
 }
 
 /** Link do Google Maps para o destino (lá dá para abrir o Street View). */

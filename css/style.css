@@ -3328,3 +3328,13 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .mapa-placa .mp-tot{display:flex;gap:8px}.mapa-placa .mp-tot span{flex:1;background:#1c1d21;border-radius:8px;padding:4px 8px;display:grid}
 .mapa-placa .mp-tot small{color:#8b9099;font-size:10px;font-weight:800}.mapa-placa .mp-tot b{color:#6dffa0;font-size:15px}
 .lt-liga{width:100%;margin:10px 0 2px;font-weight:800}
+/* v326: "Falta pagar" igual em todas as telas, e o bloco "Que corrida eu aceito" no alto do Leitor de corridas */
+.falta-pagar{margin:6px 2px 10px;font-size:15px;color:var(--ink-2)}.falta-pagar b{color:var(--ink);font-weight:800}
+.mot-aba-pane .falta-pagar{margin:12px 2px 4px}
+.lt-aceito{border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:12px 14px;margin:4px 0 14px}
+.lt-aceito h4{margin:0 0 8px;font-size:17px;color:var(--ink)}
+.lt-aceito ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lt-aceito li{display:grid;gap:1px;font-size:15px;color:var(--ink)}.lt-aceito .lt-med{font-size:13px;font-weight:800;color:var(--ink-2);text-transform:uppercase;letter-spacing:.02em}
+.lt-aceito .lt-boa{color:var(--good)}.lt-aceito .lt-ruim{color:var(--bad)}
+.lt-aceito .hint{margin:10px 0 0}.lt-ajusta{width:100%;margin-top:10px}
+.ci-contas .tx .ci-falta{margin-top:4px;padding-top:6px;border-top:1px solid var(--border);color:var(--ink-2)}.ci-contas .ci-falta em{font-style:normal;font-weight:800;color:var(--ink)}

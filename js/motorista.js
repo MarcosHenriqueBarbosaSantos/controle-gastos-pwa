@@ -757,14 +757,25 @@ export function avisoDeRodizio(final, hojeISO) {
 export function faixasDaCorrida(auto, pessoal = {}) {
   const n = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? r2(x) : 0; };
   const ruim = n(pessoal?.km?.ruim ?? pessoal?.ruim), boaP = n(pessoal?.km?.otima ?? pessoal?.boa), hora = n(typeof pessoal?.hora === "object" ? pessoal.hora.ruim : pessoal?.hora), custoKm = Number(auto?.custoKm) || 0;   // aceita o formato novo (km/hora/min) e o antigo
-  const minimo = ruim || auto.minimo;
-  let boa = boaP || auto.boa; if (boa <= minimo) boa = r2(minimo + 0.2);
+  // Os números de km saem de faixasDasMedidas: a mesma conta do Leitor de corridas, do cartão da oferta e da bolinha.
+  const km = faixasDasMedidas(auto, pessoal).km, minimo = km.ruim, boa = km.otima;
   let aviso = null;
   if (custoKm > 0 && ruim > 0 && ruim < custoKm) aviso = { nivel: "prejuizo", texto: `Seu mínimo (${brlP(ruim)} por km) está abaixo do que o carro custa (${brlP(custoKm)} por km). Nessas corridas você paga para rodar.` };
   else if (custoKm > 0 && ruim > 0 && ruim < r2(custoKm + 0.3)) aviso = { nivel: "apertado", texto: `Seu mínimo sobra só ${brlP(r2(ruim - custoKm))} por km depois do custo do carro (${brlP(custoKm)}). Vale subir um pouco.` };
   return { ...auto, minimo, boa: r2(boa), minimoHora: hora, pessoal: !!(ruim || boaP || hora), sugestao: { minimo: auto.minimo, boa: auto.boa }, aviso };
 }
 const brlP = (v) => `R$ ${Number(v).toFixed(2).replace(".", ",")}`;
+/** As medidas da corrida, na ordem em que aparecem no Leitor de corridas. */
+export const MEDIDAS_DA_CORRIDA = [["km", "por km"], ["hora", "por hora"], ["min", "por minuto"]];
+/**
+ * As faixas em palavras simples, para mostrar (sem editar) em qualquer tela: "Boa: a partir de R$ 2,00 por km" e "Ruim: até R$ 1,76 por km".
+ * Recebe o resultado de faixasDasMedidas. `curto` é a linha de uma tela que só mostra o valor e leva ao Leitor de corridas.
+ */
+export function faixasEmTexto(fx) {
+  const out = {};
+  for (const [k, por] of MEDIDAS_DA_CORRIDA) out[k] = { boa: `a partir de ${brlP(fx[k].otima)} ${por}`, ruim: `até ${brlP(fx[k].ruim)} ${por}` };
+  return { ...out, curto: `Boa a partir de ${brlP(fx.km.otima)} por km, ruim até ${brlP(fx.km.ruim)}` };
+}
 
 /**
  * As peças que o motorista acompanha pelo km do painel, com o intervalo de troca mais comum em carro de passeio.

@@ -89,6 +89,18 @@ await teste("Os números do Início batem com o Planejar", "#demo", async ({ pg,
   const porDia = dinheiro((plan.match(/Cabe por dia[\s\S]{0,40}/) || [""])[0]);
   confere(!cabeHoje || !porDia || cabeHoje === porDia || /Passou/.test(plan), `Cabem hoje (${cabeHoje}) diferente de Cabe por dia (${porDia})`);
 });
+await teste("Falta pagar: o mesmo valor no Início, no Extrato e em Contas do mês", "#demo", async ({ pg, w, clica }) => {
+  const valor = async (sel) => pg.locator(sel).first().getAttribute("data-falta-pagar", { timeout: 5000 }).catch(() => null);
+  const ini = await valor('#app [data-fn="contas"] [data-falta-pagar]');
+  confere(ini && Number(ini) > 0, `o Início não mostrou o falta pagar (${ini})`);
+  const iniTxt = dinheiro(await pg.locator('#app [data-fn="contas"] [data-falta-pagar]').first().innerText());
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const ext = await valor("#pane-l [data-falta-pagar], #app .ext-num[data-falta-pagar]"), extTxt = dinheiro(await pg.locator(".ext-num[data-falta-pagar]").first().innerText().catch(() => ""));
+  await clica('#bnav [data-nav="inicio"]'); await w(700); await clica('[data-fn="contas"]'); await w(900);
+  const cts = await valor(".venc-falta[data-falta-pagar]"), ctsTxt = dinheiro(await pg.locator(".venc-falta[data-falta-pagar]").first().innerText().catch(() => ""));
+  confere(ini === ext && ext === cts, `falta pagar diferente: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
+  confere(iniTxt && iniTxt === extTxt && extTxt === ctsTxt, `o texto do falta pagar não bate: Início ${iniTxt}, Extrato ${extTxt}, Contas ${ctsTxt}`);
+});
 await teste("Escanear explica o que dá para ler", "#demo", async ({ pg, w, clica }) => {
   await clica('.acoes-ini [data-acao="ler"]'); await w(600);
   confere((await pg.locator(".esc-ex li").count()) >= 3, "sem os exemplos do escanear");
@@ -223,6 +235,32 @@ await teste("Motorista: Lançar por prints só abre pelo Lançar o dia (saiu do 
   await clica('[data-mot-sub="dia"]'); await w(700);
   await clica("#mdPrints"); await w(700);
   confere(await pg.locator("#lpEscolhe").count(), "o atalho Lançar por prints não abriu pelo Lançar o dia");
+});
+await teste("Motorista: faixas de corrida só se ajustam no Leitor, com os mesmos números em todo lugar; busca por salário acha a Reserva do carro", "#motorista", async ({ pg, w, clica, fecha }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  confere(!(await pg.locator('[data-antes="leitor"]').count()), "a linha Corridas boas › Ajustar voltou na aba Hoje");
+  confere((await pg.locator("#pane-mot [data-leitor]").count()) === 1, "a aba Hoje tem mais de um caminho para o Leitor de corridas");
+  const hojeTx = limpa(await pg.locator("#pane-mot [data-leitor]").first().innerText());
+  await clica("#pane-mot [data-leitor]"); await w(700);
+  const lt = limpa(await pg.locator("#dlgBody").innerText());
+  confere(/Que corrida eu aceito/.test(lt.slice(0, 80)), "o Leitor não abre com o bloco Que corrida eu aceito: " + lt.slice(0, 80));
+  const boa = (lt.match(/Boa: a partir de (R\$ ?[\d.]+,\d{2}) por km/) || [])[1], ruim = (lt.match(/Ruim: até (R\$ ?[\d.]+,\d{2}) por km/) || [])[1];
+  confere(boa && ruim && hojeTx.includes(boa) && hojeTx.includes(ruim), `a linha da aba Hoje (${hojeTx}) não bate com o Leitor (boa ${boa}, ruim ${ruim})`);
+  await clica("#ltFiltros"); await w(600);
+  confere(await pg.locator("#fx-km-r").count(), "o botão de ajustar não abriu as faixas");
+  await fecha(); await clica('[data-mot-aba="carro"]'); await w(800);
+  confere(!(await pg.locator("#mabFaixas").count()), "a aba Carro ainda edita as faixas");
+  const carroTx = limpa(await pg.locator("#pane-mot [data-leitor]").first().innerText().catch(() => ""));
+  confere(carroTx.includes(boa) && carroTx.includes(ruim), `a aba Carro (${carroTx}) não bate com o Leitor`);
+  await clica("#mabCusto"); await w(700);
+  const custo = limpa(await pg.locator("#dlgBody").innerText());
+  confere(custo.includes(boa) && custo.includes(ruim) && !(await pg.locator("#dlgBody input").count()), "Custo por km mostra outro número ou deixa editar a faixa");
+  await fecha(); await clica('[data-mot-aba="resumo"]'); await w(700);
+  const gan = limpa(await pg.locator("#pane-mot").innerText());
+  confere(!/Salário de autônomo/.test(gan) && /Reserva do carro/.test(gan), "a aba Ganhos ainda chama a Reserva do carro de Salário de autônomo");
+  await pg.evaluate(() => document.getElementById("btnBuscarM")?.click() || document.getElementById("btnBuscar")?.click()); await w(500);
+  await pg.locator("#bgQ").fill("salário"); await w(400);
+  confere(/Reserva do carro/.test(await pg.locator("#bgRes").innerText()), "a busca por salário não achou a Reserva do carro");
 });
 await teste("Motorista: resumo do ano soma os ganhos e baixa o PDF", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);

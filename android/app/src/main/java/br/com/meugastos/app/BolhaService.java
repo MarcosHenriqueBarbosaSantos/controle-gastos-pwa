@@ -62,7 +62,7 @@ public class BolhaService extends Service {
     static void textoDaTela(String texto, String topo, String app) {
         BolhaService b = eu; if (b == null) return;
         if (!jaAvisou.equals(app + b.ini)) { jaAvisou = app + b.ini; b.h.post(() -> Toast.makeText(b, "Lendo o " + app + " ✓", Toast.LENGTH_SHORT).show()); }
-        b.h.post(() -> b.trataTexto(texto, topo, app, null));
+        b.h.post(() -> b.trataTexto(texto, topo, app, true, null));   // o app vem do pacote da janela (LeitorService)
     }
     private boolean guardar = false;   // true: o print vai para a galeria (Imagens/Meus Gastos), não para o app
     private String marca = "#bolha";   // #oferta: o app responde se a corrida vale; #bolha: lê os ganhos
@@ -688,7 +688,7 @@ public class BolhaService extends Service {
         if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
         final Bitmap alvo = peq;
         leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
-            .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, alvo); alvo.recycle(); })
+            .addOnSuccessListener(t -> { olhando = false; trataTexto(t.getText(), null, appCor, false, alvo); alvo.recycle(); })   // app pela cor: o texto pode corrigir
             .addOnFailureListener(e -> { olhando = false; alvo.recycle(); });
     }
     private final java.util.Map<String, Long> textoAchouEm = new java.util.HashMap<>();
@@ -712,7 +712,7 @@ public class BolhaService extends Service {
             try {
                 if (leitorTexto == null) leitorTexto = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
                 final int[] faltam = {0};
-                java.util.List<Bitmap> cortes = new java.util.ArrayList<>(); java.util.List<String> nomes = new java.util.ArrayList<>();
+                java.util.List<Bitmap> cortes = new java.util.ArrayList<>(); java.util.List<String> nomes = new java.util.ArrayList<>(); java.util.List<Boolean> daJanela = new java.util.ArrayList<>();
                 for (int k = 0; k < areas.size() && k < 3; k++) {
                     android.graphics.Rect r = new android.graphics.Rect(areas.get(k));
                     if (!r.intersect(0, 0, tela.getWidth(), tela.getHeight()) || r.width() < 100 || r.height() < 100) continue;
@@ -720,17 +720,17 @@ public class BolhaService extends Service {
                     float e = Math.min(1f, 1100f / Math.max(c.getWidth(), c.getHeight()));
                     Bitmap p = e < 1f ? Bitmap.createScaledBitmap(c, Math.round(c.getWidth() * e), Math.round(c.getHeight() * e), true) : c;
                     if (p != c) c.recycle();
-                    cortes.add(p); nomes.add(apps.get(k) != null ? apps.get(k) : corDoApp(p));
+                    cortes.add(p); nomes.add(apps.get(k) != null ? apps.get(k) : corDoApp(p)); daJanela.add(apps.get(k) != null);   // sem pacote: o nome vem da cor
                 }
                 tela.recycle();
                 if (cortes.isEmpty()) { lendoImagem = false; return; }
                 faltam[0] = cortes.size();
                 for (int k = 0; k < cortes.size(); k++) {
-                    final Bitmap alvo = cortes.get(k); final String app = nomes.get(k);
+                    final Bitmap alvo = cortes.get(k); final String app = nomes.get(k); final boolean doPacote = daJanela.get(k);
                     leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
                         .addOnSuccessListener(t -> {
                             String tx = t.getText();
-                            if (Oferta.PAR.matcher(tx).find() && tx.contains("R$")) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, alvo); }
+                            if (Oferta.PAR.matcher(tx).find() && tx.contains("R$")) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, doPacote, alvo); }
                             else if (ini > 0 && app != null && menu == null) {
                                 // sem oferta: os ganhos do dia ficam no alto do mapa ("R$22,80" no 99). Lê só o terço de cima da foto.
                                 StringBuilder alto = new StringBuilder();
@@ -745,10 +745,15 @@ public class BolhaService extends Service {
         });
     }
     private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
-    /** Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print. */
-    private void trataTexto(String texto, String topo, String app, Bitmap foto) {
+    /**
+     * Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print.
+     * daJanela: o app veio do pacote da janela (vale ele); false quando veio da cor da foto (aí o texto da oferta corrige o nome).
+     */
+    private void trataTexto(String texto, String topo, String app, boolean daJanela, Bitmap foto) {
         if (pausaIni > 0) return;
-        Oferta o = leituraSozinha() ? Oferta.le(texto, app, fk, fh, fm) : null;
+        Oferta o = leituraSozinha() ? Oferta.le(texto, app, daJanela, fk, fh, fm) : null;
+        // app adivinhado pela cor (amarelo = 99, senão Uber): se o texto da oferta disser outro, vale o texto (no cartão, no histórico e na coleta)
+        if (o != null && !daJanela && o.app != null && !o.app.isEmpty()) app = o.app;
         // a leitura pelo texto é exata; a da foto erra às vezes. Se o texto achou oferta deste app há pouco, a foto não manda
         if (o != null && foto == null && app != null) textoAchouEm.put(app, System.currentTimeMillis());
         if (o != null && foto != null && app != null && System.currentTimeMillis() - textoAchouEm.getOrDefault(app, 0L) < 5000) o = null;

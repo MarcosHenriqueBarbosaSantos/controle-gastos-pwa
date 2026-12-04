@@ -287,6 +287,16 @@ export function calcMes(st, m, hoje) {
     fat, fatT, fatAberta, custo, saldo, fase, dias, n, proj };
 }
 
+/**
+ * "Falta pagar" do mês (recebe o resultado de calcMes): as contas fixas pagas fora do cartão que ainda não foram marcadas
+ * como pagas, mais as faturas do mês ainda em aberto. Conta deixada fora do mês e conta fixa no cartão (já está na fatura) não entram.
+ * É o mesmo número, com o mesmo nome, no Início, no Extrato, em Contas do mês, no calendário e na Jornada.
+ */
+export function faltaPagarNoMes(c) {
+  const fat = (c?.fat || []).filter((f) => f.status !== "Paga" && Number(f.valor) > 0).reduce((t, f) => t + Number(f.valor), 0);
+  return round2((Number(c?.fxPend) || 0) + fat);
+}
+
 /* ===================== Entender o mês ===================== */
 /**
  * Para onde vai o dinheiro do mês: as partes do que sai, o que foi guardado e o que sobra (ou falta).
@@ -644,7 +654,7 @@ export function planoDoMes(st, m, hoje, { desde = null, inicial = 0, viradas = [
   // O que repor: o buraco do acumulado; se o mês foi virado, o que faltou nele (a pessoa ainda pode querer repor).
   const sobraMedia = fechados.length ? round2(fechados.reduce((t, x) => t + x.saldo, 0) / fechados.length) : 0;
   const devido = virado ? round2(Math.max(0, -c.saldo)) : round2(Math.max(0, -acumulado));
-  return { mes: m, fase: c.fase, virado, entradas: c.rec, contasDoMes: round2(c.fxCusto + c.fatT), aPagar: round2(c.fxPend + c.fatAberta), diaADia: c.vari, guardadoNoMes: c.res,
+  return { mes: m, fase: c.fase, virado, entradas: c.rec, contasDoMes: round2(c.fxCusto + c.fatT), aPagar: faltaPagarNoMes(c), diaADia: c.vari, guardadoNoMes: c.res,
     saldoDoMes: c.saldo, acumulado, previsto, faltaNoMes: round2(falta), faltaAcumulado: round2(Math.max(0, -acumulado)), diasRestantes, mediaDia, corteMaximo,
     porDiaParaFechar: soCortarResolve ? round2(falta / diasRestantes) : 0, soCortarResolve, faltaEntrar: round2(Math.max(0, falta - (diasRestantes > 0 ? corteMaximo : 0))),
     atraso: { total: at.total, n: at.itens.length }, reserva: round2(reserva), gastoPorDia, diasDeReserva: gastoPorDia > 0 ? Math.floor(reserva / gastoPorDia) : 0,
