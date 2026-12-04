@@ -901,11 +901,11 @@ public class BolhaService extends Service {
         l.addView(t1); l.addView(t2);
         String pt = Oferta.perto(endereco);
         if (!pt.isEmpty()) { TextView t3 = new TextView(this); t3.setText("📍 " + pt); t3.setTextColor(Color.parseColor("#ffd166")); t3.setTextSize(13 * esc); t3.setTypeface(null, android.graphics.Typeface.BOLD); l.addView(t3); }
-        TextView t4 = new TextView(this); t4.setText("Ver no mapa ›"); t4.setTextColor(Color.parseColor("#5fd4ff")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
+        TextView t4 = new TextView(this); t4.setText("Ver a rua (Street View) ›"); t4.setTextColor(Color.parseColor("#5fd4ff")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
         // tocar: abre um mapa pequeno aqui mesmo (Waze, com o trânsito), sem sair; tocar de novo fecha
         l.setOnClickListener(v -> {
             View ja = l.findViewWithTag("mapa");
-            if (ja != null) { l.removeView(ja); t4.setText("Ver no mapa ›"); return; }
+            if (ja != null) { l.removeView(ja); t4.setText("Ver a rua (Street View) ›"); return; }
             t4.setText("Fechar o mapa ˄");
             l.addView(miniMapa(endereco));
         });
@@ -926,7 +926,27 @@ public class BolhaService extends Service {
                 return true;
             }
         });
-        android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (230 * d)); pw.topMargin = (int) (8 * d);
+        // Street View (a frente do endereço: se a rua é sem saída, onde parar) ou o mapa com o trânsito
+        android.widget.LinearLayout modos = new android.widget.LinearLayout(this);
+        final TextView bSv = texto("Street View", 13, Color.parseColor("#0b2545"), true), bMp = texto("Mapa", 13, Color.WHITE, true);
+        for (TextView b2 : new TextView[]{bSv, bMp}) { b2.setGravity(Gravity.CENTER); modos.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f)); }
+        final double[] ponto = {0, 0};
+        final Runnable[] pinta = new Runnable[1];
+        final boolean[] sv = {true};
+        pinta[0] = () -> {
+            for (TextView b2 : new TextView[]{bSv, bMp}) { boolean on = (b2 == bSv) == sv[0]; b2.setTextColor(on ? Color.parseColor("#0b2545") : Color.WHITE); android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? Color.parseColor("#5fd4ff") : Color.parseColor("#16233b")); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
+            String alvo2 = Oferta.paraWaze(endereco);
+            String url = sv[0] && ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1])
+                    : ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=16&lat=%.6f&lon=%.6f&pin=1", ponto[0], ponto[1])
+                    : "https://maps.google.com/maps?q=" + Uri.encode(alvo2) + "&z=16&output=embed";
+            String pagina = "<html><body style='margin:0;background:#16233b'><iframe src='" + url + "' style='border:0;width:100%;height:100%' allowfullscreen></iframe></body></html>";
+            try { w.loadDataWithBaseURL("https://meugastos.com.br/", pagina, "text/html", "utf-8", null); } catch (Exception ignorado) { }
+        };
+        bSv.setOnClickListener(v -> { sv[0] = true; pinta[0].run(); });
+        bMp.setOnClickListener(v -> { sv[0] = false; pinta[0].run(); });
+        android.widget.LinearLayout.LayoutParams pmo = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pmo.topMargin = (int) (8 * d);
+        c.addView(modos, pmo);
+        android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (240 * d)); pw.topMargin = (int) (6 * d);
         c.addView(w, pw);
         TextView ab = new TextView(this); ab.setText("Abrir no Waze"); ab.setTextColor(Color.parseColor("#0b2545")); ab.setTextSize(14); ab.setTypeface(null, android.graphics.Typeface.BOLD); ab.setGravity(Gravity.CENTER);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#5fd4ff")); g.setCornerRadius(99 * d); ab.setBackground(g);
@@ -943,10 +963,9 @@ public class BolhaService extends Service {
                     if (r != null && !r.isEmpty()) { la = r.get(0).getLatitude(); lo = r.get(0).getLongitude(); }
                 }
             } catch (Exception ignorado) { }
-            final String url = la != 0 ? String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=15&lat=%.6f&lon=%.6f&pin=1", la, lo)
-                    : "https://maps.google.com/maps?q=" + Uri.encode(alvo) + "&z=15&output=embed";
-            final String pagina = "<html><body style='margin:0;background:#16233b'><iframe src='" + url + "' style='border:0;width:100%;height:100%' allowfullscreen></iframe></body></html>";
-            h.post(() -> { try { w.loadDataWithBaseURL("https://meugastos.com.br/", pagina, "text/html", "utf-8", null); } catch (Exception ignorado) { } });
+            ponto[0] = la; ponto[1] = lo;
+            if (la == 0) sv[0] = false;   // sem o ponto não há Street View: mostra o mapa pela rua
+            h.post(pinta[0]);
         }).start();
         return c;
     }
