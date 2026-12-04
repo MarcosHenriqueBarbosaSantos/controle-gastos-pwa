@@ -333,7 +333,7 @@ async function boot() {
   if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
   S.iniChegada = Number(chegada.get("ini")) || 0;
   if (chegada.has("tr")) { S.trilhaBolha = { ini: Number(chegada.get("ini")) || 0, tr: chegada.get("tr") || "", bz: (() => { try { return JSON.parse(chegada.get("bz") || "{}"); } catch { return {}; } })() }; }   // o trajeto da jornada (app Android)
-  if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0 }; }   // o que a bolinha leu na tela dos apps
+  if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0, liq: chegada.get("gliq") === "1" }; }   // o que a bolinha leu na tela dos apps
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
   if (!configured()) {
@@ -10618,18 +10618,18 @@ async function ofertaDoPrint(arquivo) {
 }
 
 /** Os ganhos salvos pela bolinha entram na jornada em andamento (a mesma que a bolinha estava contando), como "quanto fez até agora". */
-function aplicaGanhosDaBolha({ texto, ini }) {
+function aplicaGanhosDaBolha({ texto, ini, liq }) {
   const mm = motDados(), a = mm.ativo;
   if (!a || (ini && ini !== a.ini)) {   // jornada já encerrada (o trajeto chegou depois): os ganhos ficam prontos no formulário dela
     const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0)); if (!t) return;
     const dia = isoLocal(t.ini), antes = Object.fromEntries(ganhoPorApp(mm.turnos.filter((x) => x.id !== t.id && x.ini < t.ini), dia, dia).map((x) => [x.app, x.ganho]));
-    const r = ganhosDaBolha(texto, antes); if (!r) return;
+    const r = ganhosDaBolha(texto, liq ? {} : antes); if (!r) return;   // liq: a bolinha (v326+) já manda só o desta jornada
     t.parcialApps = r.apps; t.parcial = r.total; t.bolha = true; gravaMot(mm); return;
   }
-  const hj = hoje(), r = ganhosDaBolha(texto, Object.fromEntries(ganhoPorApp(mm.turnos, hj, hj).map((x) => [x.app, x.ganho]))); if (!r) return;
+  const hj = hoje(), r = ganhosDaBolha(texto, liq ? {} : Object.fromEntries(ganhoPorApp(mm.turnos, hj, hj).map((x) => [x.app, x.ganho]))); if (!r) return;
   if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
   mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps }; mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now();
-  gravaMot(mm); render(); toast(`Ganhos da bolinha salvos: ${brl(mm.ativo.parcial)} nesta jornada.`);
+  gravaMot(mm); render(); toast(`A bolinha leu ${brl(mm.ativo.parcial)} nesta jornada. Você confere antes de salvar, ao encerrar.`);
 }
 
 /* ---------- Histórico de ofertas: as que tocaram, pegas ou não, com a nota, os números e o embarque e destino no Maps ---------- */

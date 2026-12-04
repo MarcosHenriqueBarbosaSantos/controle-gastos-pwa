@@ -593,6 +593,12 @@ public class BolhaService extends Service {
                 boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
                 Toast.makeText(this, novo ? "A leitura das ofertas voltou a ser sozinha" : "Leitura desligada", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
+            bts.add(acao("Zerar ganhos lidos", () -> {
+                android.content.SharedPreferences.Editor e = prefs().edit();
+                for (String ap : APPS_LIDOS) { e.remove(ap); e.remove("base_" + ap); e.remove("ult_" + ap); e.remove("acum_" + ap); }
+                e.apply(); salvos.clear(); oferecidos.clear();
+                Toast.makeText(this, "Ganhos lidos zerados. A jornada volta a contar a partir da próxima leitura", Toast.LENGTH_LONG).show(); reabrePainel();
+            }));
             bts.add(acao("Cartão menor", () -> { float t2 = Math.max(0.6f, prefs().getFloat("cartaoTam", 1f) - 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao("Cartão maior", () -> { float t2 = Math.min(1.8f, prefs().getFloat("cartaoTam", 1f) + 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao("Ver o cartão", () -> { fechaMenu(); Oferta ex = Oferta.le("UberX\nR$ 22,40\n4 min (1,2 km)\nRua A, 10\n18 min (8,2 km)\nRua B, 20\nAceitar", "Uber", fk, fh, fm); if (ex != null) { appDaVez = "Uber"; mostraCartao(ex); } }));
@@ -997,7 +1003,7 @@ public class BolhaService extends Service {
         if (ini <= 0 || salvos.isEmpty()) return "";
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) { if (b.length() > 0) b.append(";"); b.append(e.getKey()).append(":").append(String.format(java.util.Locale.ROOT, "%.2f", e.getValue())); }
-        return "&ganhos=" + Uri.encode(b.toString());
+        return "&ganhos=" + Uri.encode(b.toString()) + "&gliq=1";   // gliq: os valores já são só desta jornada
     }
     private void olhaGanhos() {
         if (ini <= 0 || pausaIni > 0 || olhando || leitor == null || menu != null || aviso != null || LeitorService.ativo) return;
@@ -1037,6 +1043,9 @@ public class BolhaService extends Service {
         double v; try { v = Double.parseDouble(m.group(1).replace(".", "").replace(",", ".")); } catch (Exception e) { return; }
         String app = texto.toLowerCase(java.util.Locale.ROOT).contains("indrive") ? "inDrive" : appCor;
         if (v < 0 || v > 20000 || app == null) return;
+        // ganhos da semana ou do mês (o 99 e o Uber deixam trocar o período) não são o ganho do dia: fica de fora
+        String baixo = texto.toLowerCase(java.util.Locale.ROOT);
+        if (baixo.contains("semana") || baixo.contains("semanal") || baixo.contains("mês") || baixo.contains("mensal") || baixo.contains("período") || baixo.contains("periodo")) return;
         // o valor só vale depois de lido duas vezes igual (a foto às vezes lê um número errado)
         Double pend = oferecidos.get(app);
         if (pend == null || Math.abs(pend - v) > 0.01) { oferecidos.put(app, v); return; }
@@ -1051,6 +1060,7 @@ public class BolhaService extends Service {
         double base = p.getFloat(kb, 0), ult = p.getFloat(ku, 0), acum = p.getFloat(ka, 0);
         if (v <= 1.0 && ult > 1.0) { acum += ult - base; base = 0; ult = v; }   // o app de corrida zerou o dia (passou da meia-noite)
         else if (v <= ult + 0.5) return;   // nada novo (ou leitura menor por engano)
+        else if (v - ult > 300) return;   // pulo grande demais para uma corrida: leitura de outra tela (semana, promoção) ou erro da foto
         else ult = v;
         double daJornada = Math.max(0, acum + ult - base);
         p.edit().putLong("ini", ini).putFloat(kb, (float) base).putFloat(ku, (float) ult).putFloat(ka, (float) acum).putFloat(app, (float) daJornada).apply();
