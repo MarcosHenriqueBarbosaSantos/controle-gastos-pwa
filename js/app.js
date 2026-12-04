@@ -649,6 +649,7 @@ async function startApp(store, quem) {
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     render(); avisoDeRenovacao();
+    setTimeout(religaBolhaSeJornada, 1500);
     if (daCopia) showBanner("Sem internet: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.");
     else sincroniza();
     if (S.recuperando) pedirNovaSenha();
@@ -10271,6 +10272,16 @@ function bolhaAvisa(liga) {
   const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
   if (!liga) q.set("so", "atualiza"); else try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
   location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
+}
+/** Abriu o app com uma jornada rodando (e não pausada): religa o botão flutuante sozinho, sem perguntar e sem sair do app.
+ *  Serve para depois de atualizar o app ou de o Android fechar o botão. Uma vez por abertura. */
+function religaBolhaSeJornada() {
+  if (!ehAppAndroid() || S.store?.kind !== "supabase" || religaBolhaSeJornada.feito) return;
+  const a = motDados().ativo;
+  if (!a?.ini || a.pausaIni) return;
+  religaBolhaSeJornada.feito = true;
+  const q = new URLSearchParams({ ini: String(a.ini), pausado: String(Math.round(a.pausado || 0)), pausaIni: "0", ...faixasParaBolha() });
+  location.href = `intent://religa?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-agenda-trab]")) agendaTela(); });
 const DIAS_CURTOS = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];

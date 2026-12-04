@@ -117,7 +117,11 @@ public class BolhaService extends Service {
             projecao.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { stopSelf(); } }, h);
             preparaTela();
         }
-        if (bolha == null) mostraBolha();
+        // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
+        prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
+        // pausou: a bolinha sai da tela (e o cartão e a leitura param); voltou: aparece de novo
+        if (ini > 0 && pausaIni > 0) { fechaMenu(); escondeCartao(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } }
+        else if (bolha == null) mostraBolha();
         h.removeCallbacks(relogio); h.post(relogio);
         carregaSalvos();
         h.removeCallbacks(olhar); if (ini > 0) h.postDelayed(olhar, 20000);
@@ -1042,7 +1046,7 @@ public class BolhaService extends Service {
         WindowManager.LayoutParams ap = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         ap.gravity = Gravity.TOP | Gravity.START;
         boolean aDireita = lp.x > medidas().widthPixels / 2;
-        ap.x = aDireita ? Math.max(0, lp.x - (int) (250 * getResources().getDisplayMetrics().density)) : lp.x + bolha.getWidth() + 8;
+        ap.x = aDireita ? Math.max(0, lp.x - (int) (250 * getResources().getDisplayMetrics().density)) : lp.x + (bolha != null ? bolha.getWidth() : 0) + 8;
         ap.y = lp.y + 4;
         aviso = t;
         wm().addView(t, ap);
@@ -1057,7 +1061,7 @@ public class BolhaService extends Service {
         }
         fechaMenu();
         acompanhaGiro();
-        bolha.setVisibility(View.INVISIBLE);
+        if (bolha != null) bolha.setVisibility(View.INVISIBLE);
         // limpa o que ficou guardado, espera a tela redesenhar sem o botão e pega a imagem
         Image velha = leitor.acquireLatestImage(); if (velha != null) velha.close();
         h.postDelayed(() -> pega(0), 350);
@@ -1068,7 +1072,7 @@ public class BolhaService extends Service {
         try { img = leitor.acquireLatestImage(); } catch (Exception ignorado) { }
         if (img == null) {
             if (tentativa < 5) { h.postDelayed(() -> pega(tentativa + 1), 200); return; }
-            bolha.setVisibility(View.VISIBLE);
+            if (bolha != null) bolha.setVisibility(View.VISIBLE);
             Toast.makeText(this, "Não consegui tirar o print. Tente de novo.", Toast.LENGTH_SHORT).show();
             return;
         }

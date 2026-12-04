@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "322", itens: ["Android: com uma jornada rodando, a aba do lado volta sozinha quando você abre o app de novo ou depois de atualizar o app.", "Pausou a jornada: a aba sai da tela e a leitura para. Continuou: ela volta no mesmo lugar."] },
   { versao: "321", itens: ["Android: os ganhos do dia do 99 (o valor no alto do mapa) agora são lidos pela foto da tela e lançados na jornada, como os do Uber."] },
   { versao: "320", itens: ["Android: um cartão só e sempre no mesmo lugar. Se tocar Uber e 99, a oferta nova troca a anterior.", "Arraste o cartão para onde quiser: ele passa a aparecer sempre ali.", "Cartão mais simples: o app e BOA, MÉDIA ou RUIM no alto, o valor grande, o R$ por km do lado e, embaixo, R$ por hora, km e minutos.", "Em Mais opções: Cartão menor, Cartão maior, Ver o cartão e Cartão no lugar inicial."] },
   { versao: "319", itens: ["Android: a corrida em andamento não aparece mais como oferta. Só vira cartão a tela que tem cara de oferta (botão Aceitar, Est. de R$/km, corridas, incluído...).", "Quando a leitura do texto acha a oferta, ela vale mais que a da foto (que erra às vezes).", "Testado com as 700 leituras reais que chegaram hoje."] },

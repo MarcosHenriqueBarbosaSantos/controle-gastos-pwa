@@ -58,6 +58,16 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        // "religa": o app abriu com uma jornada rodando e a bolinha não estava ligada (atualizou o app, o Android fechou…). Liga sem perguntar nada e sem sair do app.
+        if ("religa".equals(o)) {
+            if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
+            else if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
+                Intent s = comEstado(new Intent(this, BolhaService.class), u);
+                try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); } catch (Exception ignorado) { }
+            }
+            finish();
+            return;
+        }
         // "estado" (ou so=atualiza): só avisa o botão que já está ligado do relógio da jornada; nunca pede permissão
         if (BolhaService.ligado || "estado".equals(o) || "atualiza".equals(u == null ? null : u.getQueryParameter("so"))) {
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
