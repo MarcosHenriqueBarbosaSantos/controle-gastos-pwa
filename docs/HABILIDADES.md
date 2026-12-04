@@ -54,3 +54,6 @@ Os números de estrelas vêm da página de cada repositório no dia da consulta.
 - Design mobile: `design-mobile-apps` (designed-by-ai), `mobile-native` (Emil Kowalski: o PWA parecer app instalado), `frontend-design` (Anthropic), `design-taste-frontend` (taste-skill: para o site de venda; traz muitos componentes em JS, use só no site).
 - Qualidade: `accessibility` (Addy Osmani, WCAG 2.2), `playwright-cli` (Microsoft, testes no navegador), já existiam `web-design-guidelines`, `ui-ux-pro-max` e `webapp-testing`.
 - Venda e divulgação: `copywriting`, `marketing-psychology`, `seo-audit`, `community-marketing` (Corey Haines) e `landing-page-conversion-audit` (autonnel).
+
+## Instaladas no projeto em 04/12/2026 (`.claude/skills/`, valem em qualquer conversa nesta pasta)
+33 habilidades oficiais da Anthropic (knowledge-work-plugins e skills, Apache-2.0) e o **impeccable** (Apache-2.0), separadas por cargo da empresa (docs/empresa/README.md). Lista completa, fontes e versões em `.claude/skills/NOTICE.md`.

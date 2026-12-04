@@ -8,6 +8,10 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **04/12/2026 (v324 no ar):** o trabalho passou a ser feito como uma empresa, um agente por cargo (docs/empresa/README.md; cargos em `.claude/agents/`, 33 habilidades instaladas por projeto em `.claude/skills/`). Rodada 1 em andamento: pesquisa da Rydex, enxugar o app, crítica e sistema escuro de design, dados da leitura, jurídico, QA e teste com a persona motorista (relatórios em docs/empresa/rodadas/).
+  - Decisão pendente da pessoa dona: cor de destaque do redesenho (recomendada verde-menta #2ee59d sobre preto; barra de baixo atual fica).
+  - Android de 03/12 (v306 a v323): leitura por Acessibilidade e por foto da tela (sem transmitir), cartão único arrastável, aba lateral como a Rydex (em andamento, Print/Embarque/Destino, Street View, lucro, histórico 10/25/50/100), ganhos do 99 pela foto, aba volta sozinha com jornada rodando e some na pausa. Duas versões do APK: completa (precisa desligar o Play Protect) e simples (sem Acessibilidade).
+  - Coleta "Ajudar a leitura" grava em `leituras_oferta` (Supabase), ligada no APK de teste.
 - **No ar:** v253 em meugastos.com.br. Site de venda em meugastos.com.br/site/.
 - **Últimas mudanças (14/11):**
   - O app abre no Início.
