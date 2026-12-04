@@ -3203,9 +3203,10 @@ body.tc-aberta{overflow:hidden}
 .mot-relogio.pausa .mot-cron{color:#0b2545}.mot-relogio.pausa .mr-bt{background:#1f5fbf;color:#fff}
 .mot-jornada .mot-relogio .mot-cron{color:inherit}
 /* v296: mapa escuro com o trajeto em azul; prévia das cores da corrida */
-.mapa-box{background:#0b1220}
-.mapa-box .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6)}
-.mapa-box .leaflet-container{background:#0b1220}
+.mapa-box{background:#0a0c10}
+/* v324: mapa escuro em tons de cinza, só com as ruas em linhas claras (o trajeto colorido é o que aparece) */
+.mapa-box .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(1.45) contrast(1.05)}
+.mapa-box .leaflet-container{background:#0a0c10}
 .fx-ver-tit{margin:14px 0 6px;font-weight:700}
 .fx-ver{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .fx-ver .fv{display:grid;gap:2px;justify-items:center;padding:14px 6px;border-radius:14px;color:#fff;text-align:center}
@@ -3307,7 +3308,7 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 
 /* v312: mapa do turno como a Rydex: timelapse, destaques e paradas mais longas */
 .mapa-tl{width:100%;margin:8px 0 0;font-weight:800}
-.mapa-relogio{background:#0b1424;color:#c8ff3d;font-weight:800;font-size:18px;padding:6px 10px;border-radius:10px;box-shadow:0 2px 8px #0006}
+.mapa-relogio{background:#0b1424;color:#3db8ff;font-weight:800;font-size:18px;padding:6px 10px;border-radius:10px;box-shadow:0 2px 8px #0006}
 .mapa-dq{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mapa-dq li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card,#111c30);border-left:4px solid #1f5fbf}
 .mapa-dq li small{grid-column:1/-1;color:var(--muted,#8fa3bd);font-size:12px}
@@ -3326,3 +3327,4 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .mapa-placa .mp-of b{font-size:18px}.mapa-placa .mp-of b.otima{color:#6dffa0}.mapa-placa .mp-of b.mediana{color:#ffd166}.mapa-placa .mp-of b.ruim{color:#ff8a80}
 .mapa-placa .mp-tot{display:flex;gap:8px}.mapa-placa .mp-tot span{flex:1;background:#16233b;border-radius:8px;padding:4px 8px;display:grid}
 .mapa-placa .mp-tot small{color:#8fa3bd;font-size:10px;font-weight:800}.mapa-placa .mp-tot b{color:#6dffa0;font-size:15px}
+.lt-liga{width:100%;margin:10px 0 2px;font-weight:800}

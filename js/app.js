@@ -6800,13 +6800,13 @@ function paneMot() {
     <span class="sg-ver">Ver o detalhe ${ico("chev")}</span></button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? "Faltaram" : "Sobraram"} ${brl0(Math.abs(fech.sobra))}. Ver o fechamento</b></button>` : "";
   const ag = S.prefs.agendaTrabalho, cartaoAgenda = ehAppAndroid() ? `<button type="button" class="mot-aba-linha" data-agenda-trab><span><b>Meus horários de trabalho</b><small>${ag?.hora && ag.dias?.length ? `${diasEmTexto(ag.dias)}, às ${ag.hora}. O app avisa na hora de rodar.` : "O app avisa (e pode pôr o despertador) na hora de começar a rodar"}</small></span>${ico("chev")}</button>` : "";
-  const cartaoBolha = ehAppAndroid() ? `<button type="button" class="ds-chat-abre mot-bolha" data-liga-bolha><span class="ds-chat-ic" aria-hidden="true">R$</span><span class="tx"><b>Botão flutuante: lançar com um toque</b><span>Liga um botão por cima do Uber e do 99. Na tela de ganhos, toque nele e o app lê e lança.</span></span><span class="ir" aria-hidden="true">›</span></button>` : "";
+  // o botão flutuante liga sozinho com a jornada (e volta sozinho ao abrir o app); o ajuste fica só em Leitor de corridas
   const tileC = (attr, ic, rot) => `<button type="button" class="mot-tile" ${attr}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
     ${htmlAbasMot("agora", true)}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
-    ${cartaoBolha}${cartaoAgenda}
+    ${cartaoAgenda}
     <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
     <div class="com-par"><button type="button" class="com-c" data-mot-sub="salas"><span class="ic-box">${ico("balao")}</span><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos</span></button><button type="button" class="com-c" data-mot-sub="desafios"><span class="ic-box">${ico("medalha")}</span><b>Desafios</b><span id="motDsResumo">${esc(resumoGuardadoDosDesafios() || "Compare os seus ganhos com os amigos")}</span></button></div>
     ${cartaoFech}
@@ -10372,6 +10372,7 @@ function leitorTela() {
   const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
   openDlg(`<h3>Leitor de corridas</h3><p class="hint">Quando a corrida toca, a bolinha lê a oferta e mostra um cartão colorido. Aqui você deixa do seu jeito.</p>
     ${htmlPreviaCartao(cv)}
+    ${ehAppAndroid() ? `<button type="button" class="btn lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Ele já liga sozinho quando você inicia a jornada.</p>` : ""}
     <div class="lt-lista">${b("ltFiltros", "alvo", "Filtros", `Ótima a partir de ${brl(fx.km.otima)}/km`)}${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
     ${b("ltBairros", "rumo", "Bairros evitados", be.length ? `${be.length} ${be.length === 1 ? "bairro" : "bairros"}` : "Nenhum ainda")}${b("ltMsgs", "balao", "Mensagens prontas", `${mp.length} ${mp.length === 1 ? "mensagem" : "mensagens"} para o passageiro`)}
     ${b("ltHist", "agenda", "Histórico de ofertas", "As corridas que tocaram, com o mapa")}</div>
@@ -10678,6 +10679,8 @@ function trilhaDeExemplo(ini) {
   const ofertas = of.map(([i, valor, km, min, app]) => ({ t: p(i).t + 30000, valor, km, min, app, acao: "vista", lat: p(i).lat, lng: p(i).lng, emb: "", dest: "" }));
   return { ini, tr: codificaTrilha(pts, ini), bz, ofertas, exemplo: true };
 }
+/** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
+const COR_TRAJETO = "#3db8ff";
 let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
@@ -10750,7 +10753,8 @@ function paneMapa(host) {
     const tudo = [], corCalor = { boa: "#1b7f3b", media: "#e0a100", ruim: "#c62828" }, maxCalor = Math.max(1, ...calor.map((q) => q.n));
     calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
       .bindTooltip(`${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map));
-    segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: "#4db3ff", weight: 5, opacity: 0.95 }).addTo(map); } });
+    // o trajeto do dia: a cor do app com um brilho em volta, que aparece bem no mapa escuro (e num vídeo)
+    segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: COR_TRAJETO, weight: 14, opacity: 0.22, interactive: false }).addTo(map); L.polyline(ll, { color: COR_TRAJETO, weight: 4.5, opacity: 1 }).addTo(map); } });
     const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
     paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: "#a86b00", weight: 2, fillColor: "#e0a100", fillOpacity: 0.4 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
     const cor = { otima: "#1b7f3b", mediana: "#e0a100", ruim: "#c62828" }, nome = { otima: "Ótima", mediana: "Mediana", ruim: "Ruim" };
@@ -10766,7 +10770,8 @@ function paneMapa(host) {
       const linha = pts.filter((x) => x.lat && x.lng).sort((a, b) => a.t - b.t); if (linha.length < 2) return;
       const camada = L.layerGroup().addTo(map), corO = { otima: "#6dffa0", mediana: "#ffd166", ruim: "#ff6b6b" };
       const t0 = linha[0].t, t1 = linha.at(-1).t, dura = Math.min(30000, Math.max(12000, ofertas.length * 1200)), ofs = ofertas.filter((o) => o.lat && o.lng).sort((a, b) => a.t - b.t);
-      const traco = L.polyline([], { color: "#c8ff3d", weight: 6, opacity: 1 }).addTo(camada), ponta = L.circleMarker([linha[0].lat, linha[0].lng], { radius: 9, color: "#fff", weight: 3, fillColor: "#c8ff3d", fillOpacity: 1 }).addTo(camada);
+      const brilho = L.polyline([], { color: COR_TRAJETO, weight: 16, opacity: 0.25, interactive: false }).addTo(camada);
+      const traco = L.polyline([], { color: COR_TRAJETO, weight: 5, opacity: 1 }).addTo(camada), ponta = L.circleMarker([linha[0].lat, linha[0].lng], { radius: 9, color: "#fff", weight: 3, fillColor: COR_TRAJETO, fillOpacity: 1 }).addTo(camada);
       const relogio = L.control({ position: "topright" }); relogio.onAdd = () => { const d = document.createElement("div"); d.className = "mapa-relogio"; return d; }; relogio.addTo(map);
       // embaixo, como no vídeo do dia: a corrida da vez (app, hora, valor, destino) e o faturado e as corridas até ali
       const placa = L.control({ position: "bottomleft" }); placa.onAdd = () => { const d = document.createElement("div"); d.className = "mapa-placa"; d.innerHTML = `<p class="mp-of">Começando o turno…</p><div class="mp-tot"><span><small>FATURADO</small><b>R$ 0,00</b></span><span><small>CORRIDAS</small><b>0</b></span></div>`; return d; }; placa.addTo(map);
@@ -10782,7 +10787,7 @@ function paneMapa(host) {
       const passo = (agoraMs) => {
         if (!$("mapaBox")) return;
         comeco ??= agoraMs; const tt = t0 + Math.min(1, (agoraMs - comeco) / dura) * (t1 - t0);
-        while (i < linha.length && linha[i].t <= tt) { traco.addLatLng([linha[i].lat, linha[i].lng]); ponta.setLatLng([linha[i].lat, linha[i].lng]); i++; }
+        while (i < linha.length && linha[i].t <= tt) { traco.addLatLng([linha[i].lat, linha[i].lng]); brilho.addLatLng([linha[i].lat, linha[i].lng]); ponta.setLatLng([linha[i].lat, linha[i].lng]); i++; }
         while (k < ofs.length && ofs[k].t <= tt) { const n = nota(ofs[k]); L.circleMarker([ofs[k].lat, ofs[k].lng], { radius: 7, color: "#fff", weight: 2, fillColor: corO[n] || "#8fa3bd", fillOpacity: 1 }).addTo(camada); mostraOferta(ofs[k], n); k++; }
         const c = relogio.getContainer(); if (c) c.textContent = hhmm(tt);
         if (tt < t1) requestAnimationFrame(passo);

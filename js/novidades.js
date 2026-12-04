@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "324", itens: ["Mapa do turno escuro, só com as ruas em linhas cinza, e o trajeto do dia em azul com brilho (fica bonito para gravar o timelapse).", "Na Jornada saiu o aviso do botão flutuante: ele liga sozinho com a jornada. Para ligar na mão, fica em Leitor de corridas."] },
   { versao: "323", itens: ["Android: na aba do lado, Embarque e Destino abrem o Street View da frente do endereço, para ver se a rua é sem saída e onde parar. Do lado, o botão Mapa mostra o trânsito."] },
   { versao: "322", itens: ["Android: com uma jornada rodando, a aba do lado volta sozinha quando você abre o app de novo ou depois de atualizar o app.", "Pausou a jornada: a aba sai da tela e a leitura para. Continuou: ela volta no mesmo lugar."] },
   { versao: "321", itens: ["Android: os ganhos do dia do 99 (o valor no alto do mapa) agora são lidos pela foto da tela e lançados na jornada, como os do Uber."] },
