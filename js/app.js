@@ -5552,15 +5552,15 @@ function motoristaTela() { motSub = null; abrirSub("mot"); if (!noCelular()) $("
 function desenhaResultadoMot(titulo, r, semValores) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
-  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0b3a8f"); fundo.addColorStop(1, "#060e1d");
+  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(95,212,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(46,229,157,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Modo motorista", 90, 130); g.globalAlpha = 1;
   g.font = fonte(700, 66); g.fillText(titulo, 90, 240);
   const pct = r.ganho > 0 ? Math.round((r.lucro / r.ganho) * 100) : 0;
   g.font = fonte(600, 50); g.globalAlpha = 0.9; g.fillText(semValores ? "Do que entrou, sobrou" : "Lucro", 90, 370); g.globalAlpha = 1;
-  g.fillStyle = "#5fd4ff"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.lucro), 84, 530); g.fillStyle = "#fff";
+  g.fillStyle = "#2ee59d"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.lucro), 84, 530); g.fillStyle = "#fff";
   const linhas = semValores
     ? [["Horas rodadas", horasCurtas(r.ms)], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]]
     : [["Ganho", brl0(r.ganho)], ["Horas rodadas", horasCurtas(r.ms)], ["Lucro por hora", r.lucroPorHora !== null ? brl(r.lucroPorHora) : "—"], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]];
@@ -5591,9 +5591,9 @@ function compartilharResultadoMot(titulo, r) {
 function desenhaPlacar(nome, criterio, linhas) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
-  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0b3a8f"); fundo.addColorStop(1, "#060e1d");
+  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(95,212,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(46,229,157,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Desafio", 90, 130); g.globalAlpha = 1;
   let tam = 74; g.font = fonte(700, tam); while (g.measureText(nome).width > W - 180 && tam > 40) { tam -= 4; g.font = fonte(700, tam); }
@@ -5601,7 +5601,7 @@ function desenhaPlacar(nome, criterio, linhas) {
   g.font = fonte(600, 44); g.globalAlpha = 0.85; g.fillText(`Quem vence: ${criterio}`, 90, 325); g.globalAlpha = 1;
   const medalha = ["#ffd24a", "#d6dde6", "#e0975a"]; let y = 460;
   linhas.slice(0, 6).forEach((l) => {
-    if (l.eu) { g.fillStyle = "rgba(95,212,255,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
+    if (l.eu) { g.fillStyle = "rgba(46,229,157,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
     g.fillStyle = medalha[l.pos - 1] || "rgba(255,255,255,.7)"; g.font = fonte(800, 72); g.textAlign = "left"; g.fillText(String(l.pos), 96, y);
     g.fillStyle = "#fff"; g.font = fonte(700, 52); g.fillText(l.apelido.length > 16 ? l.apelido.slice(0, 15) + "…" : l.apelido, 196, y - 6);
     g.font = fonte(500, 32); g.globalAlpha = 0.75; g.fillText(l.sub || "", 196, y + 30); g.globalAlpha = 1;
@@ -6807,7 +6807,7 @@ function paneMot() {
     ${htmlAbasMot("agora", true)}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     ${cartaoAgenda}
-    <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('data-mot-sub="prints"', "imagem", "Por prints")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
+    <div class="mot-tiles mot-tiles-comecar">${tileC('data-mot-sub="dia"', "agenda", "Lançar outro dia")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
     <div class="com-par"><button type="button" class="com-c" data-mot-sub="salas"><span class="ic-box">${ico("balao")}</span><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos</span></button><button type="button" class="com-c" data-mot-sub="desafios"><span class="ic-box">${ico("medalha")}</span><b>Desafios</b><span id="motDsResumo">${esc(resumoGuardadoDosDesafios() || "Compare os seus ganhos com os amigos")}</span></button></div>
     ${cartaoFech}
     </div>`;
@@ -7339,7 +7339,7 @@ function corDaBarra(escura) {
   const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
   if (!m.dataset.orig) m.dataset.orig = m.getAttribute("content") || "";
   const claro = document.documentElement.dataset.tema === "claro";   // no claro a Jornada também é clara: a barra fica no azul do app
-  m.setAttribute("content", claro ? "#0b2545" : escura ? "#060e1d" : m.dataset.orig);
+  m.setAttribute("content", claro ? "#0b2545" : escura ? "#000000" : m.dataset.orig);
 }
 /** Os jeitos de chamar a pessoa da conta casal (para reconhecer o dinheiro que passa de um para o outro); vazio sem conta de casal. */
 const nomesDoParceiro = () => (casalAtivo() ? [nomeDoOutro(), nomeDoEmail(S.casal.outro)].filter(Boolean) : []);
@@ -9237,7 +9237,7 @@ function ajustes() {
     const claro = e.target.value === "claro";
     if (claro) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema;
     try { localStorage.setItem("cg-tema", claro ? "claro" : "escuro"); } catch { /* sem armazenamento: vale só agora */ }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", claro ? "#0b2545" : "#060e1d");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", claro ? "#0b2545" : "#000000");
   };
   $("ajLetra").onchange = (e) => {
     const v = e.target.value; if (v) document.documentElement.dataset.letra = v; else delete document.documentElement.dataset.letra;
@@ -10680,7 +10680,7 @@ function trilhaDeExemplo(ini) {
   return { ini, tr: codificaTrilha(pts, ini), bz, ofertas, exemplo: true };
 }
 /** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
-const COR_TRAJETO = "#3db8ff";
+const COR_TRAJETO = "#2ee59d";
 let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
@@ -10788,7 +10788,7 @@ function paneMapa(host) {
         if (!$("mapaBox")) return;
         comeco ??= agoraMs; const tt = t0 + Math.min(1, (agoraMs - comeco) / dura) * (t1 - t0);
         while (i < linha.length && linha[i].t <= tt) { traco.addLatLng([linha[i].lat, linha[i].lng]); brilho.addLatLng([linha[i].lat, linha[i].lng]); ponta.setLatLng([linha[i].lat, linha[i].lng]); i++; }
-        while (k < ofs.length && ofs[k].t <= tt) { const n = nota(ofs[k]); L.circleMarker([ofs[k].lat, ofs[k].lng], { radius: 7, color: "#fff", weight: 2, fillColor: corO[n] || "#8fa3bd", fillOpacity: 1 }).addTo(camada); mostraOferta(ofs[k], n); k++; }
+        while (k < ofs.length && ofs[k].t <= tt) { const n = nota(ofs[k]); L.circleMarker([ofs[k].lat, ofs[k].lng], { radius: 7, color: "#fff", weight: 2, fillColor: corO[n] || "#8b9099", fillOpacity: 1 }).addTo(camada); mostraOferta(ofs[k], n); k++; }
         const c = relogio.getContainer(); if (c) c.textContent = hhmm(tt);
         if (tt < t1) requestAnimationFrame(passo);
         else setTimeout(() => { try { map.removeLayer(camada); relogio.remove(); placa.remove(); } catch { /* saiu */ } if ($("mapaTimelapse")) $("mapaTimelapse").disabled = false; }, 6000);

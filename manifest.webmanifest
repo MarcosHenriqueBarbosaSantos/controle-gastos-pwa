@@ -16,8 +16,8 @@
     "client_mode": "navigate-existing"
   },
   "prefer_related_applications": false,
-  "background_color": "#060e1d",
-  "theme_color": "#060e1d",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icons/icon-192.png",

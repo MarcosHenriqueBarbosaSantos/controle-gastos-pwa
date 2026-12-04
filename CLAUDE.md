@@ -15,7 +15,7 @@ App de controle de gastos (PWA, JavaScript puro, sem framework) com um **modo mo
 1. **Publicar só depois de um "sim" explícito** ("Sim, publicar"). Fim de cada rodada: relatório em linguagem simples e a pergunta "Posso publicar a vNNN?".
 2. **Perguntar antes** de preço, Hotmart, função grande nova, mudança no banco e apagar coisas.
 3. **Nunca digitar senha ou credencial.** A pessoa entra nos painéis; você só opera depois.
-4. **Cores do app e do site mudam sempre juntas.** Desde a v256 os dois são claros, com cara de banco: fundo `#f2f5fa`, cartões brancos, azul-marinho `#0b2545` e destaque `#1f5fbf`. O escuro azul neon (`#060e1d` / `#5fd4ff`) é opção em Ajustes. Use o nosso azul, nunca a cor de outra marca.
+4. **Cores do app e do site mudam sempre juntas.** Desde a v325 (04/12/2026, escolha da pessoa dona) o padrão é escuro: fundo preto `#000`, cartões `#121315`/`#1a1b1e`, borda `#26272b` e destaque verde-menta `#2ee59d` (texto escuro `#03140c` em cima dele). O tema claro azul-marinho continua como opção em Ajustes. Nunca use a cor de outra marca (o verde-limão da Rydex, por exemplo).
 5. **Ideias novas devem ser da tela mexida na rodada**, não soltas.
 6. **Texto simples, para quem não é técnico.** Número que aparece em duas telas tem que bater. Se uma frase pode ser lida de dois jeitos, reescreva.
 7. "Ajustar antes" sem detalhe = mais melhorias da mesma tela; se repetir, diga que não vê mais nada certo e peça uma frase.

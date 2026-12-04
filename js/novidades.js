@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "325", itens: ["Cara nova: fundo preto, cartões cinza escuros e verde-menta no app e no site.", "Saiu da Jornada o atalho Por prints: os ganhos são lidos sozinhos pelo app Android.", "Android: o cartão da oferta mostra grande o que a corrida paga por km e por hora; o valor da corrida fica embaixo.", "Android: os ganhos que já estavam no Uber ou no 99 antes de iniciar a jornada não entram de novo; a jornada conta só o que você faz dali para a frente, mesmo passando da meia-noite."] },
   { versao: "324", itens: ["Mapa do turno escuro, só com as ruas em linhas cinza, e o trajeto do dia em azul com brilho (fica bonito para gravar o timelapse).", "Na Jornada saiu o aviso do botão flutuante: ele liga sozinho com a jornada. Para ligar na mão, fica em Leitor de corridas."] },
   { versao: "323", itens: ["Android: na aba do lado, Embarque e Destino abrem o Street View da frente do endereço, para ver se a rua é sem saída e onde parar. Do lado, o botão Mapa mostra o trânsito."] },
   { versao: "322", itens: ["Android: com uma jornada rodando, a aba do lado volta sozinha quando você abre o app de novo ou depois de atualizar o app.", "Pausou a jornada: a aba sai da tela e a leitura para. Continuou: ela volta no mesmo lugar."] },

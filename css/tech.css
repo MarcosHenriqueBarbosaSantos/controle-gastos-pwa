@@ -3,13 +3,13 @@
 :root{
   --display:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;
   --mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,monospace;
-  --ciano:#5fd4ff;
+  --ciano:#2ee59d;
 }
 :root:not([data-tema="claro"]){
   /* Azul de painel: fundo marinho, ciano como sinal e o cartão principal em azul forte. */
-  --bg:#060e1d; --surface:#0e1b32; --surface-2:#13233f; --sunk:#0a1528; --border:#1f3254; --ink:#e8f0fb; --ink-2:#b3c3d9; --muted:#8fa3bd;
-  --series:#5fd4ff; --series-soft:rgba(95,212,255,.13); --on-series:#04121f; --brand:#9fe0ff; --glow:rgba(60,140,255,.2);
-  --hero:linear-gradient(135deg,#0b3a8f 0%,#1550c8 55%,#2a6cf0 100%); --hero-ink:#fff; --btn:linear-gradient(180deg,#6ddcff,#3aa7f0); --on-btn:#04121f; --glass:rgba(6,14,29,.92);
+  --bg:#000000; --surface:#121315; --surface-2:#1a1b1e; --sunk:#0a0a0b; --border:#26272b; --ink:#e8f0fb; --ink-2:#c3c6cc; --muted:#8b9099;
+  --series:#2ee59d; --series-soft:rgba(46,229,157,.13); --on-series:#03140c; --brand:#8ef0c4; --glow:rgba(46,229,157,.2);
+  --hero:linear-gradient(135deg,#0b3a8f 0%,#1550c8 55%,#2a6cf0 100%); --hero-ink:#fff; --btn:linear-gradient(180deg,#5ff0b4,#1fcf86); --on-btn:#03140c; --glass:rgba(0,0,0,.92);
   --shadow:0 12px 28px rgba(0,0,0,.4); --shadow-sm:0 2px 8px rgba(0,0,0,.25);
 }
 :root[data-tema="claro"]{
@@ -35,15 +35,15 @@ h1,h2,h3{letter-spacing:-.03em}
 :root .hero.est-estourado .estado b{background:#ffc2bd;color:#5a0f12;border-color:transparent} :root .hero.est-estourado .estado b::before{background:#b3261e}
 :root .hero .hstat{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
 :root .hero .ln,:root .hero .entenda{color:inherit}
-:root:not([data-tema="claro"]) .btn.primary{box-shadow:0 0 0 1px rgba(95,212,255,.45),0 10px 28px rgba(95,212,255,.22);color:#04121f}
-.wrap[data-tab="mot"] #listas{background:#060e1d;border-color:#1f3254;--surface:#0e1b32;--surface-2:#13233f;--sunk:#0a1528;--ink:#e8f0fb;--ink-2:#b3c3d9;--muted:#8fa3bd;--border:#1f3254;--grid:#1f3254;--axis:rgba(255,255,255,.2);--good:#3ecf74;--good-soft:rgba(62,207,116,.15);--bad:#f37373;--bad-soft:rgba(243,115,115,.14);--warn:#f2b94b;--warn-soft:rgba(242,185,75,.15);--series:#5fd4ff;--series-soft:rgba(95,212,255,.13);--on-series:#04121f;color:var(--ink)}   /* a Jornada é sempre escura: as cores de aviso também (antes, no tema claro, letra clara sobre fundo claro) */
-.wrap[data-tab="mot"] #listas .in{background:#0a1528}
+:root:not([data-tema="claro"]) .btn.primary{box-shadow:0 0 0 1px rgba(46,229,157,.45),0 10px 28px rgba(46,229,157,.22);color:#03140c}
+.wrap[data-tab="mot"] #listas{background:#000000;border-color:#26272b;--surface:#121315;--surface-2:#1a1b1e;--sunk:#0a0a0b;--ink:#e8f0fb;--ink-2:#c3c6cc;--muted:#8b9099;--border:#26272b;--grid:#26272b;--axis:rgba(255,255,255,.2);--good:#3ecf74;--good-soft:rgba(62,207,116,.15);--bad:#f37373;--bad-soft:rgba(243,115,115,.14);--warn:#f2b94b;--warn-soft:rgba(242,185,75,.15);--series:#2ee59d;--series-soft:rgba(46,229,157,.13);--on-series:#03140c;color:var(--ink)}   /* a Jornada é sempre escura: as cores de aviso também (antes, no tema claro, letra clara sobre fundo claro) */
+.wrap[data-tab="mot"] #listas .in{background:#0a0a0b}
 /* a aba Motorista mantém a barra de baixo, com a jornada rodando ou não: dá para ver as outras telas sem encerrar */
 @media (max-width:900px){#app[data-view="listas"][data-tab="mot"] #listas{bottom:var(--bnav-h,69px)}}
-#app[data-view="listas"][data-tab="mot"] #listas,body:has(#app[data-view="listas"][data-tab="mot"]){background:#060e1d}
+#app[data-view="listas"][data-tab="mot"] #listas,body:has(#app[data-view="listas"][data-tab="mot"]){background:#000000}
 :root:not([data-tema="claro"]) .fech-card,:root:not([data-tema="claro"]) .fech-card.neg{background:var(--surface-2);color:var(--ink)}
 :root[data-tema="claro"] .fech-card,:root[data-tema="claro"] .fech-card.neg{background:#0b2545;color:#fff}
-:root:not([data-tema="claro"]) .inst-card .ava{color:#04121f}
+:root:not([data-tema="claro"]) .inst-card .ava{color:#03140c}
 
 /* barra de baixo: vidro, cinco lugares, brilho no que está aberto */
 /* ciano só no que importa: a ação principal e o número da tela */
@@ -385,7 +385,7 @@ button,a,summary,.btn{touch-action:manipulation}
 @media (min-width:700px){.mot-caixas{grid-template-columns:repeat(3,minmax(0,1fr))} .mot-caixa{min-height:128px}}
 /* quadradinhos: nome mais escuro e maior, para ler no sol */
 .mot-tile{color:var(--ink);font-size:14px;font-weight:600}
-:root[data-tema="escuro"] .mot-caixa .ic-c{background:rgba(95,212,255,.12);color:#5fd4ff}
+:root[data-tema="escuro"] .mot-caixa .ic-c{background:rgba(46,229,157,.12);color:#2ee59d}
 
 
 /* v261: leitura em primeiro lugar. Texto na Atkinson Hyperlegible Next (feita para ler fácil: 0/O, 1/l, 6/8 bem diferentes),
@@ -438,7 +438,7 @@ body{font-size:15px;line-height:1.5}
 /* cartões do Início: uma seta redonda diz que eles abrem algo */
 .agora-c{position:relative;padding-right:46px}
 .agora-c::after{content:"›";position:absolute;right:12px;bottom:12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e8f0fc;color:#1f5fbf;font-size:20px;font-weight:700;line-height:1}
-:root[data-tema="escuro"] .agora-c::after{background:rgba(95,212,255,.14);color:#5fd4ff}
+:root[data-tema="escuro"] .agora-c::after{background:rgba(46,229,157,.14);color:#2ee59d}
 .saudacao{margin:6px 20px 12px}
 .hero.banco .hero-valor .v{font-family:var(--display);letter-spacing:-.02em;font-size:clamp(34px,11vw,44px)}
 .agora-c>span{padding-right:4px}
@@ -483,8 +483,8 @@ table.lanc td.num{font-family:var(--sans);letter-spacing:0;font-weight:700}
 :root[data-tema="escuro"] .ext-num.falta b{color:#ffc56b}
 :root[data-tema="escuro"] .ext-num.ruim b{color:#ff8a8a}
 :root[data-tema="escuro"] #lFiltros .seg{background:rgba(255,255,255,.06)}
-:root[data-tema="escuro"] #lFiltros .seg button[aria-pressed="true"]{background:#5fd4ff;color:#06203a}
-:root[data-tema="escuro"] table.lanc tr:not(.dia)::after{background:rgba(95,212,255,.14);color:#5fd4ff}
+:root[data-tema="escuro"] #lFiltros .seg button[aria-pressed="true"]{background:#2ee59d;color:#06203a}
+:root[data-tema="escuro"] table.lanc tr:not(.dia)::after{background:rgba(46,229,157,.14);color:#2ee59d}
 
 /* v267: o bom-dia é um botão (toque para mudar o nome), mas continua com cara de título */
 button.saudacao{display:block;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-height:32px}
@@ -512,3 +512,36 @@ button.saudacao{display:block;border:0;background:none;padding:0;text-align:left
 @media (max-width:700px){:root[data-tema="claro"] dialog,:root[data-tema="claro"] dialog::backdrop{background:#f2f5fa}}
 :root[data-tema="claro"] #bnav{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top-color:rgba(255,255,255,.9)}
 :root[data-tema="claro"] .wrap[data-tab="mot"] #listas,:root[data-tema="claro"] #app[data-view="listas"][data-tab="mot"] #listas,:root[data-tema="claro"] body:has(#app[data-view="listas"][data-tab="mot"]){background:transparent}
+
+/* v325: identidade nova no escuro: preto, cartões cinza bem escuros e verde-menta como destaque (app e site juntos).
+   O cartão principal deixa de ser azul: fundo escuro com um leve verde e borda verde fina. */
+:root:not([data-tema="claro"]){
+  --hero:linear-gradient(160deg,#10261c 0%,#0d0f0e 55%,#0a0a0b 100%); --glow:transparent;
+  --surface:#121315; --surface-2:#1a1b1e; --sunk:#0a0a0b; --border:#26272b; --brand:#2ee59d;
+}
+:root:not([data-tema="claro"]) .hero{box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 1px rgba(46,229,157,.28)}
+:root:not([data-tema="claro"]) .bnav{background:rgba(0,0,0,.94)}
+/* v325: o que ainda era azul-marinho ou pastel vira preto, cinza escuro e verde-menta no tema escuro */
+:root:not([data-tema="claro"]) .mot-iniciar{background:var(--series);color:#03140c;box-shadow:0 10px 26px rgba(46,229,157,.18)}
+:root:not([data-tema="claro"]) .mot-iniciar svg{background:rgba(0,0,0,.16);color:#03140c}
+:root:not([data-tema="claro"]) .mot-iniciar small{opacity:.8}
+:root:not([data-tema="claro"]) .mot-relogio,:root:not([data-tema="claro"]) .mot-aba-topo,:root:not([data-tema="claro"]) .mapa-ganho,:root:not([data-tema="claro"]) .fim-jor{background:#121315;color:#fff;box-shadow:inset 0 0 0 1px #26272b}
+:root:not([data-tema="claro"]) .mot-relogio .mr-bt,:root:not([data-tema="claro"]) .hero-jornada,:root:not([data-tema="claro"]) .hero-nota .hn-num{background:var(--series);color:#03140c}
+:root:not([data-tema="claro"]) .mot-relogio.pausa{background:rgba(46,229,157,.08);color:#fff;box-shadow:inset 0 0 0 2px var(--series)}
+:root:not([data-tema="claro"]) .mot-relogio.pausa .mot-cron{color:#fff}
+:root:not([data-tema="claro"]) .mot-relogio.pausa .mr-bt{background:var(--series);color:#03140c}
+:root:not([data-tema="claro"]) .mot-para{background:#1a1b1e;color:#fff}
+:root:not([data-tema="claro"]) .mb-ganho.melhor{background:var(--series)}
+:root:not([data-tema="claro"]) .nota-dica{color:var(--ink)}
+:root:not([data-tema="claro"]) .trava{background:#000}
+:root:not([data-tema="claro"]) .trava .btn.primary{background:var(--series);color:#03140c}
+:root:not([data-tema="claro"]) .fx-regua input::-webkit-slider-thumb{border-color:var(--series)}
+:root:not([data-tema="claro"]) .mot-tile .ic-box,:root:not([data-tema="claro"]) .mot-tiles-comecar .mot-tile .ic-box{background:#1a1b1e;color:var(--series);box-shadow:none}
+:root:not([data-tema="claro"]) .mot-aba-linha{border-color:#26272b}
+:root:not([data-tema="claro"]) .ci-contas .ava{background:rgba(46,229,157,.12);color:var(--series)}
+:root:not([data-tema="claro"]) .mot-tiles-comecar #motVerMais .ic-box,:root:not([data-tema="claro"]) .mot-tiles-comecar [data-mot-sub] .ic-box{background:#1a1b1e;color:var(--series)}
+:root:not([data-tema="claro"]) .mot-dia{box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 0 1px rgba(46,229,157,.18)}
+:root:not([data-tema="claro"]) .sg-col i{background:#2a6b51}:root:not([data-tema="claro"]) .sg-col.hoje i{background:var(--series)}
+:root:not([data-tema="claro"]) .acoes-ini button[data-acao] .ic,:root:not([data-tema="claro"]) .mot-caixa .ic-c{background:#1a1b1e;color:var(--series)}
+:root:not([data-tema="claro"]) .acoes-ini button[data-acao="lancar"].ai-forte .ic{background:var(--series);color:#03140c}
+:root:not([data-tema="claro"]) .agora-c::after,:root:not([data-tema="claro"]) table.lanc tr:not(.dia)::after{background:#1a1b1e;color:var(--series)}
