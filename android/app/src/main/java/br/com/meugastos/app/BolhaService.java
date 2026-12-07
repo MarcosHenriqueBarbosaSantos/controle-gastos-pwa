@@ -595,7 +595,8 @@ public class BolhaService extends Service {
             }));
             bts.add(acao("Zerar ganhos lidos", () -> {
                 android.content.SharedPreferences.Editor e = prefs().edit();
-                for (String ap : APPS_LIDOS) { e.remove(ap); e.remove("base_" + ap); e.remove("ult_" + ap); e.remove("acum_" + ap); }
+                for (String ap : APPS_LIDOS) { e.remove(ap); e.remove("base_" + ap); e.remove("ult_" + ap); e.remove("acum_" + ap); e.remove("ultEm_" + ap); }
+                e.putBoolean("zerou", true);   // na próxima abertura o app limpa o valor que mostrava
                 e.apply(); salvos.clear(); oferecidos.clear();
                 Toast.makeText(this, "Ganhos lidos zerados. A jornada volta a contar a partir da próxima leitura", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
@@ -1000,7 +1001,8 @@ public class BolhaService extends Service {
     }
     /** "&ini=…&ganhos=Uber:223.48;99:27.04": o que foi salvo nesta jornada, para o app pôr na jornada certa. */
     private String textoDosGanhos() {
-        if (ini <= 0 || salvos.isEmpty()) return "";
+        if (ini <= 0) return "";
+        if (salvos.isEmpty()) return prefs().getBoolean("zerou", false) ? "&ganhos=&gliq=1" : "";
         StringBuilder b = new StringBuilder();
         for (java.util.Map.Entry<String, Double> e : salvos.entrySet()) { if (b.length() > 0) b.append(";"); b.append(e.getKey()).append(":").append(String.format(java.util.Locale.ROOT, "%.2f", e.getValue())); }
         return "&ganhos=" + Uri.encode(b.toString()) + "&gliq=1";   // gliq: os valores já são só desta jornada
@@ -1053,18 +1055,24 @@ public class BolhaService extends Service {
         android.content.SharedPreferences p = prefs();
         String kb = "base_" + app, ku = "ult_" + app, ka = "acum_" + app;
         if (!p.contains(kb)) {
-            p.edit().putLong("ini", ini).putFloat(kb, (float) v).putFloat(ku, (float) v).apply();
+            p.edit().putLong("ini", ini).putFloat(kb, (float) v).putFloat(ku, (float) v).putLong("ultEm_" + app, System.currentTimeMillis()).apply();
             if (v > 0) Toast.makeText(this, nomeDoApp(app.toLowerCase(java.util.Locale.ROOT)) + ": os " + reais(v) + " de antes não entram. A jornada conta daqui para a frente", Toast.LENGTH_LONG).show();
             return;
         }
         double base = p.getFloat(kb, 0), ult = p.getFloat(ku, 0), acum = p.getFloat(ka, 0);
         if (v <= 1.0 && ult > 1.0) { acum += ult - base; base = 0; ult = v; }   // o app de corrida zerou o dia (passou da meia-noite)
         else if (v <= ult + 0.5) return;   // nada novo (ou leitura menor por engano)
-        else if (v - ult > 300) return;   // pulo grande demais para uma corrida: leitura de outra tela (semana, promoção) ou erro da foto
-        else ult = v;
+        else {
+            // pulo grande demais para o tempo que passou: leitura de outra tela (semana, promoção) ou erro da foto.
+            // O limite cresce com o tempo desde a última leitura boa (R$ 100 por hora, mínimo R$ 200), para não travar se a bolinha ficou horas sem ver os ganhos.
+            long desde = p.getLong("ultEm_" + app, System.currentTimeMillis());
+            double limite = Math.max(200, 100 * (System.currentTimeMillis() - desde) / 3600000.0 + 100);
+            if (v - ult > limite) return;
+            ult = v;
+        }
         double daJornada = Math.max(0, acum + ult - base);
-        p.edit().putLong("ini", ini).putFloat(kb, (float) base).putFloat(ku, (float) ult).putFloat(ka, (float) acum).putFloat(app, (float) daJornada).apply();
-        salvos.put(app, daJornada);
+        p.edit().putLong("ini", ini).putFloat(kb, (float) base).putFloat(ku, (float) ult).putFloat(ka, (float) acum).putFloat(app, (float) daJornada).putLong("ultEm_" + app, System.currentTimeMillis()).apply();
+        salvos.put(app, daJornada); p.edit().remove("zerou").apply();
         if (bolha != null) { bolha.setText("✓"); h.postDelayed(this::mostraRelogio, 1500); }
         double total = 0; for (double x : salvos.values()) total += x;
         Toast.makeText(this, nomeDoApp(app.toLowerCase(java.util.Locale.ROOT)) + ": " + reais(daJornada) + " nesta jornada · total " + reais(total), Toast.LENGTH_SHORT).show();

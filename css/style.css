@@ -3338,3 +3338,7 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .lt-aceito .lt-boa{color:var(--good)}.lt-aceito .lt-ruim{color:var(--bad)}
 .lt-aceito .hint{margin:10px 0 0}.lt-ajusta{width:100%;margin-top:10px}
 .ci-contas .tx .ci-falta{margin-top:4px;padding-top:6px;border-top:1px solid var(--border);color:var(--ink-2)}.ci-contas .ci-falta em{font-style:normal;font-weight:800;color:var(--ink)}
+/* v328: ganho lido ao encerrar, com Salvar / Corrigir / Não salvar */
+.mapa-ganho.gl .hint{margin:0;font-size:13px;opacity:.85;color:inherit}
+.mapa-ganho.gl .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.mapa-ganho.gl .actions .btn{flex:1 1 auto;min-height:44px}

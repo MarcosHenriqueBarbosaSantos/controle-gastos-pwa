@@ -5548,7 +5548,7 @@ function meuVeiculo() {
    gastos do turno (combustível, pedágio...) viram gastos no extrato, então o saldo do mês já conta tudo. Os turnos ficam nas preferências da conta. */
 const motDados = () => {
   const m = S.prefs.motorista || {}, a = m.ativo;
-  return { ativo: a?.ini ? { ini: Number(a.ini), parcial: Math.max(0, Number(a.parcial) || 0), antes: Array.isArray(a.antes) ? a.antes : [], pausado: Math.max(0, Number(a.pausado) || 0), pausaIni: Number(a.pausaIni) > 0 ? Number(a.pausaIni) : null, categoria: String(a.categoria || ""), odoIni: Number(a.odoIni) > 0 ? Number(a.odoIni) : null, parcialEm: Number(a.parcialEm) > 0 ? Number(a.parcialEm) : null, parcialApps: limpaGanhosPorApp(a.parcialApps), kmAgora: Number(a.kmAgora) > 0 && Number(a.kmAgora) <= 3000 ? Number(a.kmAgora) : null, kmAgoraEm: Number(a.kmAgoraEm) > 0 ? Number(a.kmAgoraEm) : null } : null,
+  return { ativo: a?.ini ? { ini: Number(a.ini), parcial: Math.max(0, Number(a.parcial) || 0), antes: Array.isArray(a.antes) ? a.antes : [], pausado: Math.max(0, Number(a.pausado) || 0), pausaIni: Number(a.pausaIni) > 0 ? Number(a.pausaIni) : null, categoria: String(a.categoria || ""), odoIni: Number(a.odoIni) > 0 ? Number(a.odoIni) : null, parcialEm: Number(a.parcialEm) > 0 ? Number(a.parcialEm) : null, parcialApps: limpaGanhosPorApp(a.parcialApps), parcialBolha: a.parcialBolha === true, kmAgora: Number(a.kmAgora) > 0 && Number(a.kmAgora) <= 3000 ? Number(a.kmAgora) : null, kmAgoraEm: Number(a.kmAgoraEm) > 0 ? Number(a.kmAgoraEm) : null } : null,
     turnos: Array.isArray(m.turnos) ? m.turnos : [], diasSemana: Math.min(7, Math.max(1, Math.round(Number(m.diasSemana)) || 6)),
     horasDia: Math.min(16, Math.max(1, Math.round(Number(m.horasDia)) || 8)), extra: Math.max(0, Number(m.extra) || 0), perfil: m.perfil?.veiculo ? m.perfil : null, painel: m.painel && typeof m.painel === "object" ? m.painel : null, metaDia: Number(m.metaDia) > 0 ? Math.round(Number(m.metaDia) * 100) / 100 : null };
 };
@@ -6555,7 +6555,7 @@ function guardaGanhoAgora(host, { exigeGanho }) {
   if (r.total > VALOR_MAX) { toast(ALTO_DEMAIS); return false; }
   if (r.km > 3000) { toast("Esse km está alto demais. Confira o número."); $("agKm").focus(); return false; }
   const mm = motDados(), t = Date.now();
-  mm.ativo.parcialApps = r.apps; mm.ativo.parcial = r.total; mm.ativo.parcialEm = t;
+  mm.ativo.parcialApps = r.apps; mm.ativo.parcial = r.total; mm.ativo.parcialEm = t; mm.ativo.parcialBolha = false;
   mm.ativo.kmAgora = r.km > 0 ? r.km : null; mm.ativo.kmAgoraEm = r.km > 0 ? t : null;
   gravaMot(mm); vibra(15); return true;
 }
@@ -6889,6 +6889,7 @@ function encerraJornada() {
   const turno = { id: crypto.randomUUID(), categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb: gastosDaJornada(a), rid: null, cids: [], semGanho: true };
   if (a.parcial > 0) turno.parcial = a.parcial;   // o que a pessoa anotou durante a jornada aparece como sugestão na hora de lançar
   if (Object.keys(a.parcialApps || {}).length) turno.parcialApps = a.parcialApps;   // por app (inclusive o que a bolinha leu): já vem no formulário
+  if (a.parcialBolha && turno.parcialApps) turno.bolha = true;   // ao encerrar a pessoa escolhe: Salvar, Corrigir ou Não salvar
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
   const saiu = pedeTrilha(a.ini); if (!saiu) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
@@ -6897,17 +6898,48 @@ function encerraJornada() {
   else resumoDoEncerrar(turno);
   return turno.id;
 }
+/** Ganho lido numa jornada encerrada: Salvar como está, Corrigir no formulário ou Não salvar. */
+function blocoGanhoLido(t) {
+  const tot = somaValores(t.parcialApps), por = Object.entries(t.parcialApps).map(([k, v]) => `${esc(nomeDoApp(k))} ${brl(v)}`).join(" · ");
+  return `<div class="mapa-ganho gl"><p><small>${t.bolha ? "A bolinha leu nesta jornada" : "Você anotou nesta jornada"}</small><b class="ocultavel">${brl(tot)}</b><span>${por}</span></p>
+    <p class="hint">${t.bolha ? "Confira com o que o Uber e o 99 mostram. Só salve se bater." : "Confira antes de salvar."}</p>
+    <div class="actions"><button class="btn primary" type="button" data-gl="salva">Salvar ${brl(tot)}</button><button class="btn" type="button" data-gl="corrige">Corrigir</button><button class="btn" type="button" data-gl="nao">Não salvar</button></div></div>`;
+}
+function ligaGanhoLido(host, t, antes) {
+  host.querySelectorAll("[data-gl]").forEach((b) => (b.onclick = async () => {
+    const o = b.dataset.gl; antes?.();
+    if (o === "corrige") return motEntra("edit-" + t.id);
+    if (o === "nao") {
+      const mm = motDados(); gravaMot({ ...mm, turnos: mm.turnos.map((x) => { if (x.id !== t.id) return x; const { parcialApps, parcial, bolha, ...resto } = x; return resto; }) });
+      render(); return toast("Não salvei. Se quiser, lance os ganhos depois, em Ganhos.");
+    }
+    if (await salvaGanhoDoTurno(t.id, t.parcialApps)) { render(); toast(`Ganhos salvos: ${brl(somaValores(t.parcialApps))}. Já estão no extrato.`); }
+  }));
+}
+/** Salva o ganho de uma jornada encerrada sem ganho: entrada no extrato e os valores por app no turno. */
+async function salvaGanhoDoTurno(id, apps) {
+  const t = motDados().turnos.find((x) => x.id === id); if (!t || somaValores(t.apps || {}) > 0) return false;
+  const ganho = somaValores(apps || {}); if (!(ganho > 0)) return false;
+  if (ganho > VALOR_MAX) { toast(ALTO_DEMAIS); return false; }
+  const dia = isoLocal(t.ini), catR = cats("Receita").find((x) => /extra|app|motor/i.test(x)) || cats("Receita")[0], desc = "Ganhos: " + APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + ");
+  let criados = []; if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: desc, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return false;
+  criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
+  const mm = motDados(); gravaMot({ ...mm, turnos: mm.turnos.map((x) => (x.id === id ? { ...x, apps: { ...apps }, rid: criados[0]?.id || null } : x)) });
+  enviaPlacar([dia]); return true;
+}
 /** Logo depois de encerrar: o turno num cartão só (horas, o ganho já anotado e a meta de hoje) e o atalho para lançar os ganhos. */
 function resumoDoEncerrar(turno) {
   const d = painelDoMotorista(), trab = turno.fim - turno.ini - (turno.pausado || 0);
   const ganhoJa = round2(Object.values(turno.parcialApps || {}).reduce((t, v) => t + (Number(v) || 0), 0) || Number(turno.parcial) || 0);
-  const hojeTotal = round2((d.doDia?.ganho || 0) + ganhoJa), alvo = d.meta.coberto ? 0 : d.meta.brutoDia, pct = alvo > 0 ? Math.min(100, Math.round((hojeTotal / alvo) * 100)) : null;
+  const lido = ganhoJa > 0 && !!turno.parcialApps, hojeTotal = round2((d.doDia?.ganho || 0) + ganhoJa), alvo = d.meta.coberto ? 0 : d.meta.brutoDia, pct = alvo > 0 ? Math.min(100, Math.round((hojeTotal / alvo) * 100)) : null;
   openDlg(`<div class="fim-jor"><small>Jornada encerrada</small><b class="fj-h">${horasCurtas(trab)}</b><span>trabalhadas${turno.pausado >= 300000 ? `, com ${horasCurtas(turno.pausado)} de pausa` : ""}</span>
-    <div class="fj-n"><p><small>Ganho já anotado</small><b class="ocultavel">${ganhoJa > 0 ? brl(ganhoJa) : "Falta lançar"}</b></p><p><small>${d.meta.propria ? "Sua meta de hoje" : "Meta de hoje"}</small><b class="ocultavel">${alvo > 0 ? brl(alvo) : "Coberta"}</b></p></div>
-    ${pct !== null ? `<div class="fj-bar ocultavel" role="img" aria-label="${pct}% da meta de hoje"><i style="width:${pct}%"></i></div><p class="fj-f ocultavel">${pct >= 100 ? "Meta de hoje batida." : ganhoJa > 0 ? `Com o que já anotou, faltam ${brl(round2(alvo - hojeTotal))} para a meta.` : "Lance os ganhos dos apps para ver como ficou a meta."}</p>` : ""}</div>
-    <div class="actions"><button class="btn primary" type="button" id="fjLanca">${ganhoJa > 0 ? "Conferir e salvar os ganhos" : "Lançar os ganhos agora"}</button><button class="btn" type="button" data-close>Depois</button><button class="link mot-descartar" type="button" id="fjDescarta">Foi teste: descartar</button></div>`);
+    <div class="fj-n">${lido ? "" : `<p><small>Ganho já anotado</small><b class="ocultavel">${ganhoJa > 0 ? brl(ganhoJa) : "Falta lançar"}</b></p>`}<p><small>${d.meta.propria ? "Sua meta de hoje" : "Meta de hoje"}</small><b class="ocultavel">${alvo > 0 ? brl(alvo) : "Coberta"}</b></p></div>
+    ${pct !== null ? `<div class="fj-bar ocultavel" role="img" aria-label="${pct}% da meta de hoje"><i style="width:${pct}%"></i></div><p class="fj-f ocultavel">${pct >= 100 ? "Meta de hoje batida." : ganhoJa > 0 ? `${lido ? "Se salvar o que foi lido, faltam" : "Com o que já anotou, faltam"} ${brl(round2(alvo - hojeTotal))} para a meta.` : "Lance os ganhos dos apps para ver como ficou a meta."}</p>` : ""}</div>
+    ${lido ? blocoGanhoLido(turno) : `<div class="actions"><button class="btn primary" type="button" id="fjLanca">Lançar os ganhos agora</button><button class="btn" type="button" data-close>Depois</button></div>`}
+    <div class="actions"><button class="link mot-descartar" type="button" id="fjDescarta">Foi teste: descartar</button></div>`);
   armDelete($("fjDescarta"), () => { $("dlg").close(); descartaTurno(turno.id, true); }, "Toque de novo para descartar");
-  $("fjLanca").onclick = () => { $("dlg").close(); motEntra("edit-" + turno.id); };
+  if ($("fjLanca")) $("fjLanca").onclick = () => { $("dlg").close(); motEntra("edit-" + turno.id); };
+  ligaGanhoLido($("dlg"), turno, () => $("dlg").close());
 }
 /** Descarta a jornada que está rodando (começou sem querer, ou não vale registrar): nada é guardado, e dá para desfazer. */
 function descartaJornadaAtiva() {
@@ -10618,7 +10650,7 @@ async function ofertaDoPrint(arquivo) {
 }
 
 /** Os ganhos salvos pela bolinha entram na jornada em andamento (a mesma que a bolinha estava contando), como "quanto fez até agora". */
-function aplicaGanhosDaBolha({ texto, ini, liq }) {
+function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
   const mm = motDados(), a = mm.ativo;
   if (!a || (ini && ini !== a.ini)) {   // jornada já encerrada (o trajeto chegou depois): os ganhos ficam prontos no formulário dela
     const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0)); if (!t) return;
@@ -10626,10 +10658,20 @@ function aplicaGanhosDaBolha({ texto, ini, liq }) {
     const r = ganhosDaBolha(texto, liq ? {} : antes); if (!r) return;   // liq: a bolinha (v326+) já manda só o desta jornada
     t.parcialApps = r.apps; t.parcial = r.total; t.bolha = true; gravaMot(mm); return;
   }
+  const daBolha = a.parcialBolha || !(Number(a.parcial) > 0);   // ainda não tem nada digitado à mão por cima
+  if (liq && !texto) {   // "Zerar ganhos lidos" no Android: some o que a bolinha tinha lido
+    if (!a.parcialBolha) return;
+    mm.ativo.parcialApps = {}; mm.ativo.parcial = 0; mm.ativo.parcialBolha = false; mm.ativo.parcialEm = Date.now();
+    gravaMot(mm); render(); return toast("Ganhos lidos pela bolinha zerados nesta jornada.");
+  }
   const hj = hoje(), r = ganhosDaBolha(texto, liq ? {} : Object.fromEntries(ganhoPorApp(mm.turnos, hj, hj).map((x) => [x.app, x.ganho]))); if (!r) return;
-  if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
-  mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps }; mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now();
-  gravaMot(mm); render(); toast(`A bolinha leu ${brl(mm.ativo.parcial)} nesta jornada. Você confere antes de salvar, ao encerrar.`);
+  if (liq && daBolha) mm.ativo.parcialApps = { ...r.apps };   // a bolinha manda o total desta jornada: substitui, inclusive para menos (corrige leitura errada)
+  else {
+    if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
+    mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps };
+  }
+  mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now(); mm.ativo.parcialBolha = true;
+  gravaMot(mm); render(); toast(`A bolinha leu ${brl(mm.ativo.parcial)} nesta jornada. Ao encerrar, você escolhe se salva.`);
 }
 
 /* ---------- Histórico de ofertas: as que tocaram, pegas ou não, com a nota, os números e o embarque e destino no Maps ---------- */
@@ -10764,7 +10806,7 @@ function paneMapa(host) {
     ${pts.length > 1 ? `<button class="btn mapa-tl" type="button" id="mapaTimelapse">▶ Ver timelapse do turno</button>` : ""}
     ${destaques.length ? `<section class="mapa-sec"><h3>Destaques ${sel === "tudo" ? "dos 30 dias" : "do turno"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}
     ${longas.length && sel !== "tudo" ? `<section class="mapa-sec"><h3>Suas paradas mais longas</h3><p class="hint">Cada risquinho é uma oferta que chegou enquanto você estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
-    ${turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? `<div class="mapa-ganho"><p><small>${turno.bolha ? "A bolinha leu nesta jornada" : "Você anotou nesta jornada"}</small><b>${brl(somaValores(turno.parcialApps))}</b><span>${Object.entries(turno.parcialApps).map(([k, v]) => `${esc(nomeDoApp(k))} ${brl(v)}`).join(" · ")}</span></p><button class="btn primary" type="button" id="mapaLanca">Conferir e salvar os ganhos</button></div>` : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : ""}`}
+    ${turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : ""}`}
     <section class="mapa-sec"><h3>Melhor horário para ofertas</h3>
       ${ph.total >= 3 ? `<p class="mapa-dest">${ph.melhor ? `Mais ofertas boas: <b>${faixaHora(ph.melhor.h)}</b>` : ""}${phTurno?.melhor ? `<br><small>Nesta jornada: ${faixaHora(phTurno.melhor.h)}.</small>` : ""}</p>${barrasOfertas}<p class="mapa-leg"><i class="lg-boa"></i> ótimas <i class="lg-tot"></i> todas · últimos 30 dias, de dia e de noite</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
     <section class="mapa-sec"><h3>Quanto você ganha por hora, em cada horário</h3>
@@ -10778,6 +10820,7 @@ function paneMapa(host) {
   if ($("mapaSelJ")) $("mapaSelJ").onchange = (e) => { mapaSel = e.target.value === "tudo" ? "tudo" : Number(e.target.value); render(); };
   host.querySelectorAll("[data-mapa-f]").forEach((b) => (b.onclick = () => { mapaFiltro = b.dataset.mapaF; render(); }));
   if ($("mapaLanca")) $("mapaLanca").onclick = () => motEntra(`edit-${turno.id}`);
+  if (turno) ligaGanhoLido(host, turno);
   $("mapaDemanda").innerHTML = htmlDemanda(); ligaDemanda($("mapaDemanda"));
   if (semNada) return;
   carregaMapa().then((L) => {
