@@ -56,6 +56,8 @@ public class BolhaService extends Service {
     static boolean ligado = false;
     private static BolhaService eu;
     /** O leitor de acessibilidade só manda texto quando a jornada está rodando e a leitura sozinha está ligada. */
+    /** Tem cartão de corrida na tela: o leitor continua olhando a tela, mesmo sem mudança, para o cartão ficar enquanto a corrida toca. */
+    static boolean temCartao() { BolhaService b = eu; return b != null && b.cartao != null; }
     static boolean querTexto() { BolhaService b = eu; return b != null && b.pausaIni <= 0 && b.leituraSozinha(); }
     /** Texto da tela do Uber, 99 ou inDrive, vindo de LeitorService (sem transmitir a tela). */
     private static String jaAvisou = "";
@@ -777,8 +779,13 @@ public class BolhaService extends Service {
             return;
         }
         semOferta = 0; ofertaVistaEm = System.currentTimeMillis(); appDaVez = app == null ? o.app : app;
-        if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) return;
-        ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false;
+        if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) {
+            // a mesma corrida continua tocando: o cartão fica (ou volta, se tinha sumido pelo tempo) enquanto ela estiver na tela
+            ultimaOfertaEm = System.currentTimeMillis();
+            if (cartao == null && ofertaNaTela != null && !o.assinatura().equals(fechouNoX)) mostraCartao(ofertaNaTela);
+            return;
+        }
+        ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false; ofertaNaTela = o; fechouNoX = "";
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
         if (foto != null) guardaFotoDaOferta(foto, o.t);
         else { final long tf = o.t; LeitorService.foto(b -> { if (b != null) { guardaFotoDaOferta(b, tf); b.recycle(); } }); }   // a foto pela acessibilidade (Android 11+)
@@ -854,7 +861,7 @@ public class BolhaService extends Service {
         TextView tVer = new TextView(this); tVer.setText("  " + nome); tVer.setTextColor(pintado ? Color.WHITE : cor); tVer.setTextSize(15 * esc); tVer.setTypeface(null, android.graphics.Typeface.BOLD);
         l1.addView(tVer, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
-        x.setOnClickListener(v -> escondeCartao());
+        x.setOnClickListener(v -> { fechouNoX = ultimaOferta == null ? "" : ultimaOferta; escondeCartao(); });   // fechou no X: não volta para esta corrida
         l1.addView(x, new android.widget.LinearLayout.LayoutParams((int) (40 * d), (int) (32 * d)));
         c.addView(l1);
         // grande: o que a corrida paga por km e por hora (o valor da corrida o motorista já vê no app)
@@ -901,7 +908,10 @@ public class BolhaService extends Service {
         try { wm().addView(c, cp); } catch (Exception e) { cartao = null; return; }
         h.removeCallbacks(someCartao); h.postDelayed(someCartao, 15000);
     }
-    private final Runnable someCartao = this::escondeCartao;
+    private final Runnable someCartao = this::someSeSaiu;
+    private Oferta ofertaNaTela; private String fechouNoX = "";
+    /** O cartão some sozinho só quando a corrida não aparece há 4 segundos; enquanto ela toca, ele fica. */
+    private void someSeSaiu() { if (System.currentTimeMillis() - ofertaVistaEm < 4000) h.postDelayed(someCartao, 3000); else escondeCartao(); }
     /** "EMBARQUE · 6 min · 3,0 km" e, embaixo, "Rua das Violetas, 158, Hortolândia". Toque: Waze. */
     private View linhaDoEndereco(String rotulo, int cor, double min, double km, String endereco, float esc) {
         float d = getResources().getDisplayMetrics().density;

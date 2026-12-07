@@ -43,6 +43,9 @@ public class LeitorService extends AccessibilityService {
     private final Handler h = new Handler(Looper.getMainLooper());
     private long ultimaLeitura = 0; private boolean marcada = false;
     private final Runnable le = () -> { marcada = false; leAgora(); };
+    /** Com o cartão na tela, lê de novo a cada 2 s (a corrida parada não manda evento): o cartão fica enquanto ela toca e some quando ela sai. */
+    private final Runnable vigia = () -> { if (BolhaService.temCartao() && BolhaService.querTexto() && !marcada) { marcada = true; h.post(le); } };
+    private final java.util.Map<String, Long> enviadoEm = new java.util.HashMap<>();
 
     @Override protected void onServiceConnected() { ativo = true; eu = this; }
     @Override public void onInterrupt() { }
@@ -126,12 +129,15 @@ public class LeitorService extends AccessibilityService {
         if (!areas.isEmpty()) BolhaService.lePorImagem(areas, appsDasAreas);
         // janela ainda sem conteúdo (a oferta acabou de abrir): tenta de novo em 0,15 s, até 3 vezes
         if (semRaiz && tentativas < 3) { tentativas++; h.postDelayed(le, 150); } else tentativas = 0;
+        h.removeCallbacks(vigia); if (BolhaService.temCartao()) h.postDelayed(vigia, 2000);
         for (java.util.Map.Entry<String, StringBuilder[]> e : porApp.entrySet()) {
             String app = e.getKey(), texto = e.getValue()[0].toString();
             leituras++; ultimaLeituraEm = System.currentTimeMillis(); ultimoApp = app;
             if (texto.contains("R$") || ultimoLido.isEmpty()) ultimoLido = texto;
-            if (texto.equals(ultimoPorApp.get(app))) continue;
-            ultimoPorApp.put(app, texto);
+            // o mesmo texto não é mandado de novo, a não ser a corrida que continua tocando (a cada 2 s), para o cartão ficar
+            long agora = System.currentTimeMillis();
+            if (texto.equals(ultimoPorApp.get(app)) && !(texto.contains("R$") && agora - enviadoEm.getOrDefault(app, 0L) >= 1800)) continue;
+            ultimoPorApp.put(app, texto); enviadoEm.put(app, agora);
             BolhaService.textoDaTela(texto, e.getValue()[1].toString(), app);
         }
     }
