@@ -13,7 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * A foto da tela de uma oferta, aberta pelo Histórico de ofertas do app (meusgastos://foto?t=...).
+ * A foto da tela de uma oferta, aberta pelo histórico de corridas da bolinha (BolhaService) ou pelo Histórico de ofertas do app (meusgastos://foto?t=...).
  * O app roda no Chrome (Trusted Web Activity) e não enxerga os arquivos do celular; por isso a foto abre aqui.
  * A foto nunca sai do celular: é lida de getFilesDir()/ofertas/<t>.jpg, onde o BolhaService guardou (as 60 mais novas).
  */
@@ -54,6 +54,15 @@ public class FotoActivity extends Activity {
         fechar.setOnClickListener(v -> finish());
         topo.addView(fechar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (int) (44 * d)));
         tela.addView(topo);
+        String resumo = getIntent().getStringExtra("resumo");   // app, valor e R$/km, quando vem do histórico da bolinha
+        if (resumo != null && !resumo.isEmpty()) {
+            TextView r = new TextView(this);
+            r.setText(resumo);
+            r.setTextColor(cinza);
+            r.setTextSize(14);
+            r.setPadding(0, (int) (6 * d), 0, 0);
+            tela.addView(r);
+        }
 
         java.io.File f = new java.io.File(new java.io.File(getFilesDir(), "ofertas"), t + ".jpg");
         Bitmap foto = null;
