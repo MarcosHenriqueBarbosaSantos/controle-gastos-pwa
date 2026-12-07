@@ -790,26 +790,135 @@ export const PECAS_DO_CARRO = [
   { id: "velas", nome: "Velas e bobinas", cada: 40000 },
   { id: "amortecedores", nome: "Amortecedores", cada: 60000 },
   { id: "correia", nome: "Correia dentada", cada: 60000 },
+  { id: "filtroComb", nome: "Filtro de combustível", cada: 10000 },
+  { id: "filtroCabine", nome: "Filtro do ar-condicionado", cada: 15000 },
 ];
+/** Os combustíveis da ficha do carro, na ordem em que aparecem para escolher. */
+export const COMBUSTIVEIS = [["flex", "Flex"], ["gasolina", "Gasolina"], ["etanol", "Etanol"], ["gnv", "GNV"], ["hibrido", "Híbrido"], ["eletrico", "Elétrico"]];
+/** Carro elétrico não tem motor a combustão: sem óleo do motor, filtro de ar do motor, velas, correia dentada nem filtro de combustível. */
+const SO_COMBUSTAO = ["oleo", "filtroAr", "velas", "correia", "filtroComb"];
+/** As peças que fazem sentido para o combustível do carro (sem combustível escolhido, todas). */
+export const pecasDoVeiculo = (combustivel = "") => (combustivel === "eletrico" ? PECAS_DO_CARRO.filter((p) => !SO_COMBUSTAO.includes(p.id)) : PECAS_DO_CARRO);
+/**
+ * A ficha do carro limpa: marca, modelo, ano (de 1950 ao ano que vem) e combustível (um dos COMBUSTIVEIS).
+ * O que vier errado fica vazio. `anoAtual` serve para o teste não depender do relógio.
+ */
+export function fichaDoCarro(f = {}, anoAtual = new Date().getFullYear()) {
+  const txt = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 30), ano = Math.round(Number(f?.ano)) || 0;
+  return { marca: txt(f?.marca), modelo: txt(f?.modelo), ano: ano >= 1950 && ano <= anoAtual + 1 ? ano : null, combustivel: COMBUSTIVEIS.some(([k]) => k === f?.combustivel) ? f.combustivel : "" };
+}
+/** A ficha numa linha: "Fiat Argo 2021 · Flex". Sem nada preenchido, "". */
+export function fichaEmTexto(f = {}) {
+  const x = fichaDoCarro(f, 9999), nome = [x.marca, x.modelo, x.ano].filter(Boolean).join(" "), comb = (COMBUSTIVEIS.find(([k]) => k === x.combustivel) || [])[1] || "";
+  return [nome, comb].filter(Boolean).join(" · ");
+}
 /**
  * A saúde do carro pelo km do painel: para cada peça anotada, quanto já rodou desde a troca, quanto falta e a parte
  * da vida útil que ainda sobra (de 100% logo após a troca a 0% no km da próxima). "perto" com 10% ou menos (ou 1.000 km),
  * "passou" quando já passou. O óleo usa o que já estava anotado na troca de óleo (oleoKm / oleoCada).
  * Geral = a média do que sobra nas peças anotadas (null sem nenhuma).
- * @returns {{itens:{id:string,nome:string,cada:number,km:number|null,falta:number|null,resta:number|null,nivel:"ok"|"perto"|"passou"|"sem"}[], geral:number|null, atencao:number}}
+ * rodou = os km andados desde a troca; usado = rodou / intervalo (de 0 logo após a troca a 1 no km da próxima, para a barra).
+ * `combustivel` tira as peças que o carro não tem (elétrico: sem óleo, velas, correia...).
+ * @returns {{itens:{id:string,nome:string,cada:number,km:number|null,rodou:number|null,usado:number|null,falta:number|null,resta:number|null,nivel:"ok"|"perto"|"passou"|"sem"}[], geral:number|null, atencao:number, emDia:number, perto:number, passou:number}}
  */
-export function saudeDoCarro(odo, painel = {}) {
+export function saudeDoCarro(odo, painel = {}, combustivel = "") {
   odo = Number(odo) || 0;
   const anot = painel?.pecas || {};
-  const itens = PECAS_DO_CARRO.map((p) => {
+  const itens = pecasDoVeiculo(combustivel).map((p) => {
     const a = p.id === "oleo" ? { km: painel?.oleoKm, cada: painel?.oleoCada } : anot[p.id] || {};
     const km = Number(a.km) || 0, cada = Number(a.cada) || p.cada;
-    if (!(km > 0) || !(odo > 0)) return { id: p.id, nome: p.nome, cada, km: km || null, falta: null, resta: null, nivel: "sem" };
-    const falta = km + cada - odo, resta = Math.max(0, Math.min(1, falta / cada));
-    return { id: p.id, nome: p.nome, cada, km, falta, resta: r2(resta), nivel: falta <= 0 ? "passou" : falta <= Math.max(1000, cada * 0.1) ? "perto" : "ok" };
+    if (!(km > 0) || !(odo > 0)) return { id: p.id, nome: p.nome, cada, km: km || null, rodou: null, usado: null, falta: null, resta: null, nivel: "sem" };
+    const falta = km + cada - odo, resta = Math.max(0, Math.min(1, falta / cada)), rodou = Math.max(0, odo - km);
+    return { id: p.id, nome: p.nome, cada, km, rodou, usado: r2(Math.min(1, rodou / cada)), falta, resta: r2(resta), nivel: falta <= 0 ? "passou" : falta <= Math.max(1000, cada * 0.1) ? "perto" : "ok" };
   });
-  const com = itens.filter((x) => x.resta !== null);
-  return { itens, geral: com.length ? Math.round((com.reduce((t, x) => t + x.resta, 0) / com.length) * 100) : null, atencao: itens.filter((x) => x.nivel === "perto" || x.nivel === "passou").length };
+  const com = itens.filter((x) => x.resta !== null), conta = (n) => itens.filter((x) => x.nivel === n).length;
+  return { itens, geral: com.length ? Math.round((com.reduce((t, x) => t + x.resta, 0) / com.length) * 100) : null, atencao: conta("perto") + conta("passou"), emDia: conta("ok"), perto: conta("perto"), passou: conta("passou") };
+}
+
+/* ======================= metas do dia, da semana, do mês e do ano =======================
+   A meta do dia é a de sempre (a recomendada pelas contas ou a que o motorista escolheu). As da semana, do mês e do ano
+   são do motorista; enquanto ele não escolhe, o app calcula todas do mesmo jeito:
+   o que já fez no período até ontem + a meta do dia × os dias de trabalho que faltam (contando hoje).
+   Assim, quem cumpre a meta do dia cumpre a da semana, a do mês e a do ano, e o "por dia" que falta é a própria meta do dia.
+   "Feito" é o que caiu nos apps (jornadas encerradas) mais o que foi lançado na jornada aberta (`parcial`), que conta hoje. */
+export const PERIODOS_DA_META = [["dia", "Diária"], ["semana", "Semanal"], ["mes", "Mensal"]];
+/** Dias de trabalho num trecho de `dias` corridos para quem roda `diasSemana` por semana (pelo menos 1). Mesma conta da meta do dia. */
+export const diasDeTrabalho = (dias, diasSemana = 6) => Math.max(1, Math.ceil((Math.max(1, dias) * Math.max(1, Math.min(7, diasSemana))) / 7));
+const diasEntreIso = (a, b) => Math.round((data(b) - data(a)) / 864e5) + 1;   // contando as duas pontas
+/**
+ * @param {{turnos:object[], hoje:string, metaDia?:number, metaDiaPropria?:boolean, parcial?:number, diasSemana?:number, proprias?:{semana?:number, mes?:number, ano?:number}}} o
+ * @returns {{dia:object, semana:object, mes:object, ano:object}} cada um com
+ *   { per, de, ate, feito, antes, meta, propria, pct, barra, falta, bateu, diasFaltam, porDia }.
+ *   antes = o feito até ontem; meta = 0 quando não há meta (contas cobertas sem meta escolhida).
+ */
+export function metasDoMotorista({ turnos = [], hoje, metaDia = 0, metaDiaPropria = false, parcial = 0, diasSemana = 6, proprias = {} } = {}) {
+  const ds = Math.max(1, Math.min(7, Math.round(Number(diasSemana)) || 6)), md = r2(Math.max(0, Number(metaDia) || 0)), pr = (k) => (Number(proprias?.[k]) > 0 ? r2(Number(proprias[k])) : 0);
+  const ontem = andaPeriodo("dia", hoje, -1), feitoHoje = r2(resumoTurnos(turnos, hoje, hoje).ganho + Math.max(0, Number(parcial) || 0));
+  const um = (per) => {
+    const { de, ate } = periodoDe(per, hoje), antes = per === "dia" || de > ontem ? 0 : resumoTurnos(turnos, de, ontem).ganho, feito = r2(antes + feitoHoje);
+    const diasFaltam = per === "dia" ? 1 : diasDeTrabalho(diasEntreIso(hoje, ate), ds), propria = per === "dia" ? Boolean(metaDiaPropria) && md > 0 : pr(per) > 0;
+    const meta = per === "dia" ? md : pr(per) || (md > 0 ? r2(antes + md * diasFaltam) : 0);
+    const falta = r2(Math.max(0, meta - feito)), pct = meta > 0 ? Math.round((feito / meta) * 100) : null;
+    return { per, de, ate, feito, antes, meta, propria, pct, barra: pct === null ? 0 : Math.min(100, pct), falta, bateu: meta > 0 && feito >= meta, diasFaltam, porDia: meta > 0 && falta > 0 ? r2(falta / diasFaltam) : 0 };
+  };
+  return { dia: um("dia"), semana: um("semana"), mes: um("mes"), ano: um("ano") };
+}
+/** Anota o dia em que a meta do dia foi batida (uma vez por dia, só com meta de verdade). Devolve a mesma lista se nada mudou. */
+export function anotaMetaBatida(batidas = [], iso, feito, meta) {
+  const l = Array.isArray(batidas) ? batidas : [];
+  if (!(Number(meta) > 0) || !(Number(feito) >= Number(meta)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso)) || l.includes(iso)) return l;
+  return [...l, iso].sort().slice(-1000);
+}
+
+/* ======================= nível e medalhas do motorista =======================
+   Os pontos vêm do trabalho que o app já conhece: dias rodados, metas do dia batidas e km rodados.
+   Nada é cobrança: o nível só sobe. Nomes próprios do app (marchas do carro). */
+export const PONTOS_DO_NIVEL = { dia: 10, meta: 20, kmPorPonto: 50 };
+export const NIVEIS_MOTORISTA = [
+  { n: 1, nome: "Primeira marcha", de: 0 },
+  { n: 2, nome: "Segunda marcha", de: 100 },
+  { n: 3, nome: "Terceira marcha", de: 400 },
+  { n: 4, nome: "Quarta marcha", de: 1200 },
+  { n: 5, nome: "Quinta marcha", de: 3000 },
+  { n: 6, nome: "Estrada aberta", de: 6000 },
+  { n: 7, nome: "Lenda da estrada", de: 10000 },
+];
+/** Os números do trabalho: dias rodados (com ganho ou km), km somados, metas batidas e a maior sequência de dias seguidos rodando. */
+export function trabalhoDoMotorista(turnos = [], batidas = []) {
+  const dias = [...new Set((turnos || []).filter((t) => t.fim && (ganhoDoTurno(t) > 0 || Number(t.km) > 0)).map((t) => isoLocal(t.ini)))].sort();
+  let seq = 0, atual = 0, ant = null;
+  for (const d of dias) { atual = ant && diasEntreIso(ant, d) === 2 ? atual + 1 : 1; seq = Math.max(seq, atual); ant = d; }
+  const km = Math.round((turnos || []).filter((t) => t.fim).reduce((s, t) => s + (Number(t.km) > 0 ? Number(t.km) : 0), 0));
+  return { dias: dias.length, km, metas: new Set(Array.isArray(batidas) ? batidas : []).size, seq };
+}
+/** O nível pelos pontos: em que nível está, quanto falta para o próximo e a barra (0 a 100). No último nível, falta = 0. */
+export function nivelDoMotorista(turnos = [], batidas = []) {
+  const t = trabalhoDoMotorista(turnos, batidas), P = PONTOS_DO_NIVEL;
+  const partes = { dias: t.dias * P.dia, metas: t.metas * P.meta, km: Math.floor(t.km / P.kmPorPonto) }, pontos = partes.dias + partes.metas + partes.km;
+  const i = NIVEIS_MOTORISTA.reduce((k, x, j) => (pontos >= x.de ? j : k), 0), atual = NIVEIS_MOTORISTA[i], prox = NIVEIS_MOTORISTA[i + 1] || null;
+  return { ...atual, pontos, partes, trabalho: t, proximo: prox, falta: prox ? prox.de - pontos : 0, barra: prox ? Math.round(((pontos - atual.de) / (prox.de - atual.de)) * 100) : 100 };
+}
+/**
+ * As medalhas do motorista, no mesmo formato das conquistas do dinheiro (extras.js): { id, icone, titulo, texto, n, de, feita, unidade? }.
+ * `saude` é o resultado de saudeDoCarro: "Carro em dia" pede 3 peças acompanhadas e nenhuma perto ou passada da troca.
+ */
+export function medalhasDoMotorista(turnos = [], batidas = [], saude = null) {
+  const t = trabalhoDoMotorista(turnos, batidas), anotadas = saude ? saude.itens.filter((x) => x.nivel !== "sem").length : 0;
+  const K = (id, icone, titulo, texto, n, de, unidade) => ({ id, icone, titulo, texto, n: Math.min(Math.max(0, n), de), de, feita: n >= de, ...(unidade ? { unidade } : {}) });
+  return [
+    K("mot-jornada1", "carro", "Primeira jornada", "Você rodou e o app contou o seu primeiro dia.", t.dias, 1),
+    K("mot-dias30", "carro", "30 dias rodados", "Trinta dias de trabalho anotados no app.", t.dias, 30),
+    K("mot-dias100", "carro", "100 dias rodados", "Cem dias de trabalho anotados. Isso é constância.", t.dias, 100),
+    K("mot-seq3", "fogo", "3 dias seguidos rodando", "Três dias seguidos de jornada.", t.seq, 3),
+    K("mot-seq6", "fogo", "6 dias seguidos rodando", "Uma semana de trabalho inteira, sem falhar um dia.", t.seq, 6),
+    K("mot-meta1", "alvo", "Primeira meta do dia batida", "Você fez a meta do dia pela primeira vez.", t.metas, 1),
+    K("mot-meta10", "alvo", "10 metas do dia batidas", "Dez dias com a meta do dia cumprida.", t.metas, 10),
+    K("mot-meta50", "alvo", "50 metas do dia batidas", "Cinquenta dias com a meta cumprida.", t.metas, 50),
+    K("mot-km1k", "rumo", "1.000 km rodados", "Mil quilômetros de jornada anotados.", t.km, 1000, "km"),
+    K("mot-km10k", "rumo", "10.000 km rodados", "Dez mil quilômetros de jornada anotados.", t.km, 10000, "km"),
+    K("mot-km50k", "rumo", "50.000 km rodados", "Cinquenta mil quilômetros de jornada anotados.", t.km, 50000, "km"),
+    K("mot-carro", "ok", "Carro em dia", "Três peças ou mais acompanhadas e nenhuma perto ou passada da troca.", anotadas >= 3 && saude.atencao === 0 ? 1 : 0, 1),
+  ];
 }
 
 /**

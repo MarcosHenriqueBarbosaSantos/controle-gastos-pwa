@@ -47,6 +47,11 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        if ("foto".equals(o)) {   // o Histórico de ofertas do app pede a foto de uma oferta (pelo horário t): abre aqui no celular, a foto não sai dele
+            startActivity(new Intent(this, FotoActivity.class).putExtra("t", num(u.getQueryParameter("t"))));
+            finish();
+            return;
+        }
         if ("trilha".equals(o)) {   // o app pede o trajeto e as ofertas de uma jornada (pelo começo dela): abre o site com tudo no endereço
             long iniT = num(u.getQueryParameter("ini"));
             String ganhos = ganhosDaJornada(iniT);   // o que a bolinha guardou nesta jornada (antes de zerar)

@@ -214,7 +214,7 @@ await teste("Motorista: com a jornada rodando, lança os dias da semana que falt
   confere((await pg.locator("#mdHoras").inputValue()) === "6:00", "o botão 6h não preencheu as horas");
   await pg.locator("[data-app]").first().fill("150");
   await clica("#mdForm button[type=submit]"); await w(900);
-  confere(/salvo/i.test(await aviso()), "não avisou que o dia foi salvo");
+  { const av = await aviso(); confere(/salvo/i.test(av), "não avisou que o dia foi salvo: " + av); }
   if (dias > 1) confere((await pg.locator("[data-md-dia]").count()) === dias - 1, "depois de salvar, não foi para o próximo dia que faltava");
   else confere(!(await pg.locator("#motFaltam").count()), "o dia salvo continuou como dia sem ganho na jornada");
 });
@@ -296,6 +296,46 @@ await teste("Motorista: Comunidade abre sala, manda texto e cria sala privada co
   await clica("#slVolta"); await w(700);
   await pg.locator("#slNome").fill("Amigos"); await clica("#slCria button"); await w(900);
   confere(/^[A-Z0-9]{6}$/.test((await pg.locator(".sala-convite b").innerText()).trim()), "a sala privada não mostrou o código de 6 letras");
+});
+
+await teste("Motorista: Minhas metas com abas; semana igual ao Nesta semana e meta de hoje igual à da aba Hoje; editar a da semana", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  const hojeMeta = dinheiro((limpa(await pg.locator(".antes-sair").innerText().catch(() => "")).match(/Meta de hoje[^R]*(R\$ ?[\d.]+,\d{2})/) || [])[1] || "");
+  await clica('[data-mot-aba="resumo"]'); await w(800);
+  confere(await pg.locator("#mmCard").count(), "a aba Ganhos não mostrou Minhas metas");
+  const dia = limpa(await pg.locator("#mmCard .mm-num").innerText());
+  confere(!hojeMeta || dia.includes(hojeMeta), `a meta diária (${dia}) não bate com a meta de hoje da aba Hoje (${hojeMeta})`);
+  const sem = dinheiro(await pg.locator("#motGanhos .sg-topo b").innerText());
+  await clica('[data-mm-per="semana"]'); await w(300);
+  confere(dinheiro(await pg.locator("#mmCard .mm-num b").innerText()) === sem, `o feito da semana nas metas não bate com o Nesta semana (${sem})`);
+  confere(/Calculada pelo app/.test(await pg.locator("#mmCard").innerText()), "a meta da semana calculada não explica a conta");
+  await clica('[data-mm-per="mes"]'); await w(300);
+  confere(/Mensal/.test(await pg.locator('#mmCard [aria-pressed="true"]').innerText()), "a aba Mensal não ficou marcada");
+  await clica("#mmEditar"); await w(500); await pg.locator("#mmSem").fill("1.800,00"); await clica("#mmForm button[type=submit]"); await w(800);
+  await clica('[data-mm-per="semana"]'); await w(300);
+  const txt = limpa(await pg.locator("#mmCard").innerText());
+  confere(/de R\$ ?1\.800,00/.test(txt) && /escolhida por você/.test(txt), "a meta da semana escolhida não apareceu: " + txt.slice(0, 120));
+  confere(/Em 2026/.test(txt), "o ano não aparece embaixo das metas");
+});
+await teste("Motorista: aba Carro com km do painel grande, ficha do carro e Troquei hoje; elétrico sem óleo", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="carro"]'); await w(800);
+  await clica("#mabOdo"); await w(500); await pg.locator("#odoAg").fill("84120"); await clica("#odoAgForm button[type=submit]"); await w(700);
+  confere(/84\.120 km/.test(limpa(await pg.locator(".car-odo b").innerText())), "o km do painel não aparece em destaque");
+  await clica("#mabFicha"); await w(500);
+  await pg.locator("#fcMarca").fill("Fiat"); await pg.locator("#fcModelo").fill("Argo"); await pg.locator("#fcAno").fill("2021"); await clica('[data-fc-comb="flex"]');
+  await clica("#fcForm button[type=submit]"); await w(700);
+  confere(/Fiat Argo 2021 · Flex/.test(await pg.locator(".car-ficha").innerText()), "a ficha do carro não foi salva");
+  await clica('[data-peca="pastilhas"]'); await w(500); await clica("#pecaHoje"); await w(800);
+  confere(/Rodou 0 de 30\.000 km/.test(limpa(await pg.locator('[data-peca="pastilhas"]').innerText())), "Troquei hoje não zerou a peça no km do painel");
+  await clica("#mabFicha"); await w(500); await clica('[data-fc-comb="eletrico"]'); await clica("#fcForm button[type=submit]"); await w(700);
+  confere(!(await pg.locator('[data-peca="oleo"]').count()), "carro elétrico ainda mostra troca de óleo");
+});
+await teste("Motorista: nível e medalhas da jornada nas Conquistas", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="resumo"]'); await w(800);
+  confere(/Nível 1: Primeira marcha/.test(await pg.locator("#motNivel").innerText()), "o cartão do nível não apareceu na aba Ganhos");
+  await clica("#motNivel"); await w(600);
+  const dlg = limpa(await pg.locator("#dlgBody").innerText());
+  confere(/Nível 1/.test(dlg) && /Como ganho pontos/.test(dlg) && /Primeira jornada/.test(dlg) && /1\.000 km rodados/.test(dlg), "as Conquistas não mostram o nível e as medalhas da jornada");
 });
 
 await teste("Motorista no tema claro: jornada pausada com texto legível", "#motorista", async ({ pg, w, clica }) => {

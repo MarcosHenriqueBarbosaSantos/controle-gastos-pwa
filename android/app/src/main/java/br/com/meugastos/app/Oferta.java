@@ -328,13 +328,20 @@ final class Oferta {
             p.edit().putString("ofertas", a.toString()).apply();
         } catch (Exception ignorado) { }
     }
-    /** "&of=[…]": as ofertas ainda não entregues ao app (até 25). */
+    /** "&of=[…]": as ofertas ainda não entregues ao app (até 25). "fo":1 = a foto da tela dela está guardada neste celular (só o aviso; a foto não vai). */
     static String texto(android.content.Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("bolha", android.content.Context.MODE_PRIVATE);
         try {
             org.json.JSONArray a = new org.json.JSONArray(p.getString("ofertas", "[]")), novas = new org.json.JSONArray();
             long ate = p.getLong("ofertasEntregues", 0);
-            for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).getLong("t") > ate) novas.put(a.getJSONObject(i));
+            java.io.File fotos = new java.io.File(c.getFilesDir(), "ofertas");
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject x = a.getJSONObject(i);
+                if (x.getLong("t") <= ate) continue;
+                org.json.JSONObject y = new org.json.JSONObject(x.toString());   // cópia: o "fo" não fica guardado no histórico da bolinha
+                if (new java.io.File(fotos, y.getLong("t") + ".jpg").exists()) y.put("fo", 1);
+                novas.put(y);
+            }
             if (novas.length() == 0) return "";
             while (novas.length() > 25) novas.remove(0);
             p.edit().putLong("ofertasEntregues", novas.getJSONObject(novas.length() - 1).getLong("t")).apply();

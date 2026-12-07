@@ -1,6 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { saudeDoCarro, PECAS_DO_CARRO } from "../js/motorista.js";
+import { saudeDoCarro, PECAS_DO_CARRO, pecasDoVeiculo, fichaDoCarro, fichaEmTexto, COMBUSTIVEIS } from "../js/motorista.js";
+
+test("barra de quanto já rodou: rodou e usado desde a troca; contagem de em dia, perto e passou", () => {
+  const s = saudeDoCarro(85000, { oleoKm: 80000, oleoCada: 10000, pecas: { pneus: { km: 30000 }, filtroCabine: { km: 84000 } } });
+  const oleo = s.itens.find((x) => x.id === "oleo"), pneus = s.itens.find((x) => x.id === "pneus"), cab = s.itens.find((x) => x.id === "filtroCabine");
+  assert.deepEqual([oleo.rodou, oleo.usado], [5000, 0.5]);
+  assert.deepEqual([pneus.rodou, pneus.usado, pneus.nivel], [55000, 1, "passou"]);
+  assert.deepEqual([cab.rodou, cab.falta, cab.nivel], [1000, 14000, "ok"]);
+  assert.deepEqual([s.emDia, s.perto, s.passou, s.atencao], [2, 0, 1, 1]);
+  // troca anotada num km acima do painel (painel velho): rodou não fica negativo
+  assert.equal(saudeDoCarro(85000, { oleoKm: 85500 }).itens.find((x) => x.id === "oleo").rodou, 0);
+});
+test("carro elétrico não acompanha óleo, velas, correia nem filtros do motor", () => {
+  const ids = pecasDoVeiculo("eletrico").map((p) => p.id);
+  assert.ok(!ids.includes("oleo") && !ids.includes("velas") && !ids.includes("correia") && !ids.includes("filtroComb") && !ids.includes("filtroAr"));
+  assert.ok(ids.includes("pneus") && ids.includes("pastilhas") && ids.includes("filtroCabine"));
+  assert.equal(pecasDoVeiculo("flex").length, PECAS_DO_CARRO.length);
+  const s = saudeDoCarro(85000, { oleoKm: 80000 }, "eletrico");
+  assert.equal(s.itens.length, ids.length); assert.equal(s.geral, null);
+});
+test("ficha do carro: limpa o que veio errado e vira uma linha", () => {
+  assert.deepEqual(fichaDoCarro({ marca: "  Fiat ", modelo: "Argo   Drive", ano: "2021", combustivel: "flex" }, 2026), { marca: "Fiat", modelo: "Argo Drive", ano: 2021, combustivel: "flex" });
+  assert.deepEqual(fichaDoCarro({ ano: 1890, combustivel: "diesel" }, 2026), { marca: "", modelo: "", ano: null, combustivel: "" });
+  assert.equal(fichaDoCarro({ ano: 2028 }, 2026).ano, null);
+  assert.equal(fichaDoCarro({ ano: 2027 }, 2026).ano, 2027);
+  assert.equal(fichaEmTexto({ marca: "Fiat", modelo: "Argo", ano: 2021, combustivel: "flex" }), "Fiat Argo 2021 · Flex");
+  assert.equal(fichaEmTexto({ combustivel: "eletrico" }), "Elétrico");
+  assert.equal(fichaEmTexto({}), "");
+  assert.deepEqual(COMBUSTIVEIS.map(([, n]) => n), ["Flex", "Gasolina", "Etanol", "GNV", "Híbrido", "Elétrico"]);
+});
 
 test("sem km do painel ou sem nada anotado, nenhuma peça tem conta e a saúde geral fica vazia", () => {
   const s = saudeDoCarro(0, {});

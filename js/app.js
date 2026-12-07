@@ -1,4 +1,5 @@
 // Tela do app: entrada, lançamento rápido, indicadores, gráficos e abas.
+import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
 import { notaDoDinheiro, fixosDoMes, agendaDaRota, CATS_PADRAO, RETIRADA, JA_TINHA, FORMAS, MESES, MES3, pad, toISO, mKey, addM, parseMoney, round2, VALOR_MAX, calcMes, catMap, custoAcumulado,
   categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
@@ -26,7 +27,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes } from "./motorista.js";
+import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -826,6 +827,7 @@ async function aoChegar() {
   if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
     const ja = new Set((S.prefs.ofertas || []).map((o) => o.t)), validas = S.ofertasBolha.filter((o) => o && Number(o.t) > 0 && Number(o.valor) > 0);
     guardaExtrasDeOfertas(validas.map((o) => ({ t: Number(o.t), emb: o.emb, dest: o.dest, lat: o.lat, lng: o.lng })));
+    guardaFotosDasOfertas(validas);   // só a marca de que este celular tem a foto (a foto não sai do aparelho)
     const novas = validas.filter((o) => !ja.has(Number(o.t))).map((o) => ({ t: Number(o.t), valor: Number(o.valor), km: Number(o.km) || 0, min: Number(o.min) || 0, acao: "vista", v: { otima: "boa", mediana: "limite", ruim: "nao" }[o.g] || "", app: String(o.app || ""), ...(o.ac === true ? { ac: true } : {}) }));
     const aceitas = new Set(validas.filter((o) => o.ac === true).map((o) => Number(o.t)));
     if (aceitas.size) (S.prefs.ofertas || []).forEach((o) => { if (aceitas.has(o.t)) o.ac = true; });
@@ -1419,7 +1421,7 @@ function renderKpis(c) {
     ${Reconhecedor ? `<button type="button" data-acao="voz">${ico("mic")}<span>Falar</span></button>` : ""}</nav>` : ""}
   ${atualM && !semEnt || atualM && dMot ? htmlFuncoesIni(dMot) : ""}
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = isoLocal(t.ini), qd = d === hoje() ? "de hoje" : d === isoLocal(Date.now() - 864e5) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
-  ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. A troca de óleo e as peças contam por ele. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
+  ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel, mm.ficha.combustivel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. A troca de óleo e as peças contam por ele. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
   ${""/* os cartões "Meta de hoje / Meus planos" saíram: o topo e os blocos de funções já levam até lá */}
   ${""/* Compartilhar a semana: fica em Jornada › Ganhos (Início mais curto) */}
   ${atualM ? htmlDiarios() : ""}
@@ -2665,7 +2667,7 @@ function metaTela() {
     ${semContas ? `<p class="hint">Sem as suas contas, o app não sabe quanto você precisa fazer. Cadastre o que paga todo mês e a meta aparece aqui.</p>` : meta.coberto ? `<p class="hint">As contas do mês estão cobertas. Hoje, o que entrar é sobra.</p>` : `<ul class="ct-soma">${linhaCt("Falta ganhar no mês", brl(meta.falta))}${linhaCt(`Dias para rodar, em ${m.diasSemana} por semana`, `÷ ${meta.dias}`)}${linhaCt("Para cobrir por dia", brl(meta.liquidoDia))}${meta.custoDia > 0 ? linhaCt("Custo do veículo no dia", `+ ${brl(meta.custoDia)}`) : ""}${linhaCt("Meta de hoje", brl(meta.brutoDia), "tot")}</ul>
     <div class="tbar gan-tbar"><i style="width:${pct}%"></i></div><p class="hint ocultavel">Hoje: ${brl(doDia.ganho)} de ${brl(meta.brutoDia)} (${pct}%).${meta.custoDia > 0 ? " O custo do dia usa a sua média de km, contando os km sem passageiro." : ""}</p>
     ${blocoRealidade(alc, ritmo, meta)}`}
-    <div class="actions"><button class="btn" type="button" id="ctContas">Ver as contas do mês</button><button class="btn" type="button" id="ctAjusta">Ajustar a meta</button><button class="btn" type="button" data-close>Fechar</button></div>`);
+    <div class="actions"><button class="btn" type="button" id="ctContas">Ver as contas do mês</button><button class="btn" type="button" id="ctAjusta">Mudar dias e horas</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("ctContas").onclick = () => (semContas ? guiaPasso("contas") : contaDoMesTela());
   $("ctAjusta").onclick = () => { $("dlg").close(); motoristaTela(); motEntra("ajustes"); };
 }
@@ -5550,9 +5552,10 @@ const motDados = () => {
   const m = S.prefs.motorista || {}, a = m.ativo;
   return { ativo: a?.ini ? { ini: Number(a.ini), parcial: Math.max(0, Number(a.parcial) || 0), antes: Array.isArray(a.antes) ? a.antes : [], pausado: Math.max(0, Number(a.pausado) || 0), pausaIni: Number(a.pausaIni) > 0 ? Number(a.pausaIni) : null, categoria: String(a.categoria || ""), odoIni: Number(a.odoIni) > 0 ? Number(a.odoIni) : null, parcialEm: Number(a.parcialEm) > 0 ? Number(a.parcialEm) : null, parcialApps: limpaGanhosPorApp(a.parcialApps), parcialBolha: a.parcialBolha === true, kmAgora: Number(a.kmAgora) > 0 && Number(a.kmAgora) <= 3000 ? Number(a.kmAgora) : null, kmAgoraEm: Number(a.kmAgoraEm) > 0 ? Number(a.kmAgoraEm) : null } : null,
     turnos: Array.isArray(m.turnos) ? m.turnos : [], diasSemana: Math.min(7, Math.max(1, Math.round(Number(m.diasSemana)) || 6)),
-    horasDia: Math.min(16, Math.max(1, Math.round(Number(m.horasDia)) || 8)), extra: Math.max(0, Number(m.extra) || 0), perfil: m.perfil?.veiculo ? m.perfil : null, painel: m.painel && typeof m.painel === "object" ? m.painel : null, metaDia: Number(m.metaDia) > 0 ? Math.round(Number(m.metaDia) * 100) / 100 : null };
+    horasDia: Math.min(16, Math.max(1, Math.round(Number(m.horasDia)) || 8)), extra: Math.max(0, Number(m.extra) || 0), perfil: m.perfil?.veiculo ? m.perfil : null, painel: m.painel && typeof m.painel === "object" ? m.painel : null, metaDia: Number(m.metaDia) > 0 ? Math.round(Number(m.metaDia) * 100) / 100 : null,
+    metas: m.metas && typeof m.metas === "object" ? m.metas : {}, ficha: fichaDoCarro(m.ficha), batidas: Array.isArray(m.batidas) ? m.batidas : [] };
 };
-const gravaMot = (m) => { S.prefs.motorista = { usa: true, ativo: m.ativo || null, turnos: m.turnos.slice(-MAX_TURNOS), diasSemana: m.diasSemana, horasDia: m.horasDia, extra: m.extra, perfil: m.perfil || null, painel: m.painel || null, metaDia: Number(m.metaDia) > 0 ? m.metaDia : null }; salvaPrefs(); };
+const gravaMot = (m) => { S.prefs.motorista = { ...(S.prefs.motorista || {}), usa: true, ativo: m.ativo || null, turnos: m.turnos.slice(-MAX_TURNOS), diasSemana: m.diasSemana, horasDia: m.horasDia, extra: m.extra, perfil: m.perfil || null, painel: m.painel || null, metaDia: Number(m.metaDia) > 0 ? m.metaDia : null, metas: m.metas || {}, ficha: m.ficha || null, batidas: (m.batidas || []).slice(-1000) }; salvaPrefs(); };
 /** O que foi gasto durante a jornada: as despesas lançadas no app (Lançar, escanear nota ou QR) depois que ela começou. Nada é digitado duas vezes. */
 const gastosDaJornada = (a) => round2(S.data.lancamentos.filter((x) => x.tipo === "Despesa" && x.data >= isoLocal(a.ini) && x.data <= hoje() && !a.antes.includes(x.id)).reduce((t, x) => t + Number(x.valor), 0));
 const hhmm = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -5816,11 +5819,12 @@ function htmlSemanaMot(m, hj, meta) {
   // O melhor dia para rodar, pelos últimos 60 dias (o que mais rende por hora). Só com dois dias diferentes ou mais.
   const melhor = melhorDiaDaSemana(m.turnos, toISO(new Date(Date.now() - 60 * 864e5)), hj);
   // A meta da semana que vem: a meta de hoje por dia vezes os dias que a pessoa roda. Com as contas cobertas, não tem meta a cumprir.
-  const dias = Number(m.diasSemana) || 6, proxima = meta && !meta.coberto && meta.brutoDia > 0 ? round2(meta.brutoDia * dias) : 0;
+  // Se o motorista escolheu a meta da semana (Minhas metas), é ela que aparece.
+  const dias = Number(m.diasSemana) || 6, propriaSem = Number(m.metas?.semana) > 0 ? round2(Number(m.metas.semana)) : 0, proxima = propriaSem || (meta && !meta.coberto && meta.brutoDia > 0 ? round2(meta.brutoDia * dias) : 0);
   const r = s.r, comp = s.dif === null ? "" : Math.abs(s.dif) < 1 ? "Igual à semana passada." : s.dif > 0 ? `${brl(s.dif)} a mais que na semana passada.` : `${brl(-s.dif)} a menos que na semana passada.`;
   return `<button type="button" class="mot-semana" id="motSemana" data-ref="${s.ref}"><span class="tt"><b>${s.acabou ? "Sua semana" : "Sua semana até agora"}</b><small>${ddmm(s.de)} a ${ddmm(s.ate)} · ${r.n} ${r.n === 1 ? "jornada" : "jornadas"}</small></span>
     <span class="nums ocultavel"><span><small>Ganhou</small><b>${brl(r.ganho)}</b></span><span><small>${r.comCarro ? "Carro" : "Combustível"}</small><b>− ${brl(r.custo)}</b></span><span><small>Sobrou</small><b class="${r.lucro < 0 ? "neg" : "ok"}">${brl(r.lucro)}</b></span></span>
-    <span class="pe ocultavel">${r.lucroPorHora !== null ? `<b>${brl(r.lucroPorHora)} por hora</b> depois dos custos. ` : ""}${comp}</span>${cobre(s, meta)}${proxima ? `<span class="melhor ocultavel">${ico("alvo")}Meta da próxima semana: <b>${brl(proxima)}</b>, ${brl(meta.brutoDia)} por dia em ${dias} dias.</span>` : ""}${melhor ? `<span class="melhor ocultavel">${ico("raio")}Seu melhor dia para rodar: <b>${DIAS_SEMANA[melhor.dia]}</b>, ${brl(melhor.ganhoPorHora)} por hora.</span>` : ""}</button>`;
+    <span class="pe ocultavel">${r.lucroPorHora !== null ? `<b>${brl(r.lucroPorHora)} por hora</b> depois dos custos. ` : ""}${comp}</span>${cobre(s, meta)}${proxima ? `<span class="melhor ocultavel">${ico("alvo")}Meta da próxima semana: <b>${brl(proxima)}</b>${propriaSem ? ", a que você escolheu" : `, ${brl(meta.brutoDia)} por dia em ${dias} dias`}.</span>` : ""}${melhor ? `<span class="melhor ocultavel">${ico("raio")}Seu melhor dia para rodar: <b>${DIAS_SEMANA[melhor.dia]}</b>, ${brl(melhor.ganhoPorHora)} por hora.</span>` : ""}</button>`;
 }
 /**
  * Dia sem jornada nos últimos 3 dias (do mais recente para trás): o app pergunta se a pessoa rodou.
@@ -5878,9 +5882,9 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
   const pct = Math.min(100, Math.round((doDia.ganho / (meta.brutoDia || 1)) * 100));
   const f = fraseDoDia({ meta, ganhoHoje: doDia.ganho, brl, semContas }), acima = alc.nivel === "fora" && ritmo;
   const comemora = !meta.coberto && doDia.ganho >= meta.brutoDia && S.metaBatida !== hj, cats_ = categoriasDoPerfil(motDados().perfil), catAtual = categoriaAtual();
-  const catFixa = cats_.includes(motDados().perfil?.categoria), pn = painelAtual(m.painel, m.turnos), oleo = avisoOleo(pn?.odo, m.painel);
+  const catFixa = cats_.includes(motDados().perfil?.categoria), pn = painelAtual(m.painel, m.turnos), semOleo = motDados().ficha.combustivel === "eletrico", oleo = semOleo ? null : avisoOleo(pn?.odo, m.painel);
   const catsVis = [catAtual, ...cats_.filter((k) => k !== catAtual)].filter(Boolean).slice(0, 3), catsResto = cats_.filter((k) => !catsVis.includes(k));
-  const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Antes de sair, zere o hodômetro parcial (o &quot;trip&quot;) do carro. No fim do dia, ele mostra quantos km você rodou.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
+  const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Antes de sair, zere o hodômetro parcial (o &quot;trip&quot;) do carro. No fim do dia, ele mostra quantos km você rodou.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : semOleo ? "" : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
   const precisaPergunta = (cats_.length >= 2 && !catFixa) || !pn;   // primeira jornada: categoria e km do painel são perguntados ao tocar em Iniciar
   if (comemora) { S.metaBatida = hj; vibra(40); }
   return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small></div>${ativa ? "" : htmlPerguntaDia(m)}${compacto ? (semContas && !meta.propria ? `<p class="mot-meta-linha">Cadastre as contas do mês para ter a meta de hoje.</p>` : meta.coberto ? `<p class="mot-meta-linha">As contas do mês estão cobertas: hoje é sobra.</p>` : "") : `<h2 class="ocultavel">${f.titulo}</h2>`}
@@ -6620,13 +6624,19 @@ function paneAbaMot(host, aba) {
       <div class="actions"><button class="btn primary" type="button" id="mabNova">${d.semContas ? "Cadastrar minhas contas" : "Cadastrar outra conta"}</button><button class="btn" type="button" id="mabCal">Ver no calendário</button></div></section>`;
     host.__contas = lista;
   } else {
-    const pn = painelAtual(m.painel, m.turnos), custoKm = custoTotalPorKm(d.veicD), c = custoDoVeiculo(d.veicD), sd = saudeDoCarro(pn?.odo, m.painel);
+    const pn = painelAtual(m.painel, m.turnos), custoKm = custoTotalPorKm(d.veicD), c = custoDoVeiculo(d.veicD), sd = saudeDoCarro(pn?.odo, m.painel, m.ficha.combustivel);
     const cor = (n) => (n === "passou" ? "ruim" : n === "perto" ? "atencao" : n === "ok" ? "bom" : "sem");
-    const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Toque para anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span><span class="sc-barra" aria-hidden="true"><i style="width:${x.resta === null ? 0 : Math.max(3, Math.round(x.resta * 100))}%"></i></span></button>`;
-    const anotados = sd.itens.filter((x) => x.nivel !== "sem").sort((a, b) => a.resta - b.resta), faltam = sd.itens.filter((x) => x.nivel === "sem");
+    // A barra mostra quanto já rodou desde a troca: vazia logo depois de trocar, cheia no km da próxima.
+    const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Toque para anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span>${x.nivel === "sem" ? "" : `<span class="sc-rodou">Rodou ${odoTxt(x.rodou) || 0} de ${odoTxt(x.cada)} km desde a troca</span><span class="sc-barra" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x.usado * 100))}%"></i></span>`}</button>`;
+    const anotados = sd.itens.filter((x) => x.nivel !== "sem").sort((a, b) => a.falta - b.falta), faltam = sd.itens.filter((x) => x.nivel === "sem");
+    const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3, ficha = fichaEmTexto(m.ficha);
+    const contagem = [[sd.emDia, "em dia"], [sd.perto, "perto da troca"], [sd.passou, "já passou da troca"]].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`).join(" · ");
     corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo sc-topo ${sd.atencao ? "ruim" : ""}"><small>Saúde do carro</small><b>${sd.geral === null ? "—" : `${sd.geral}%`}</b><span>${!pn ? "Anote o km do painel para o app acompanhar as peças." : sd.geral === null ? "Anote a última troca de cada peça abaixo." : sd.atencao ? `${sd.atencao} ${sd.atencao > 1 ? "peças pedem" : "peça pede"} atenção. Veja abaixo.` : "Tudo em dia pelo km do painel."}</span>
-        <button type="button" class="sc-odo${(S.prefs.lembraOdoDias ?? 3) > 0 && (diasSemKmDoPainel(pn) ?? 0) >= (S.prefs.lembraOdoDias ?? 3) ? " velho" : ""}" id="mabOdo">${pn ? `Painel: ${odoTxt(pn.odo)} km${diasSemKmDoPainel(pn) >= 1 ? ` · há ${diasSemKmDoPainel(pn)} dia${diasSemKmDoPainel(pn) > 1 ? "s" : ""}` : " · hoje"} · atualizar` : "Anotar o km do painel"}</button></div>
+      <div class="mot-aba-topo car-odo"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} km` : "Não anotado"}</b><span>${!pn ? "Anote o número do painel: as peças contam por ele." : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
+        <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${pn ? "Atualizar o km" : "Anotar o km do painel"}</button></div>
+      <button type="button" class="mot-aba-linha car-ficha" id="mabFicha"><span><b>${ficha ? esc(ficha) : "Ficha do carro"}</b><small>${ficha ? "Marca, modelo, ano e combustível. Toque para mudar" : "Marca, modelo, ano e combustível"}</small></span>${ico("chev")}</button>
+      <h4 class="mot-h sc-tit">Saúde do carro</h4>
+      <p class="sc-resumo${sd.atencao ? " atencao" : ""}">${!pn ? "Anote o km do painel para o app acompanhar as peças." : !anotados.length ? "Anote a última troca de cada peça abaixo." : `Peças: ${contagem}.`}</p>
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
       ${faltam.length ? `<details class="sc-mais"${anotados.length ? "" : " open"}><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : "Escolha as peças para acompanhar"}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}
       <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Custo por km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}</small></span>${ico("chev")}</button>
@@ -6640,13 +6650,118 @@ function paneAbaMot(host, aba) {
   const on = (id, f) => { if ($(id)) $(id).onclick = f; };
   on("mabCusto", () => custoKmTela()); on("mabLanca", () => abrirLancar()); on("mabExtrato", () => abrirSub("l"));
   on("mabNova", () => guiaPasso("contas")); on("mabCal", () => calendario(mKey(hj)));
-  on("mabOdo", () => anotaOdoAgora());
+  on("mabOdo", () => anotaOdoAgora()); on("mabFicha", () => fichaCarroTela());
   host.querySelectorAll("[data-peca]").forEach((b) => (b.onclick = () => pecaTela(b.dataset.peca))); on("mabReserva", () => motEntra("reservas")); on("mabVeic", () => meuVeiculo());
   host.querySelectorAll("[data-mab-pg]").forEach((b) => (b.onclick = async () => { b.disabled = true; await pagarConta(host.__contas[Number(b.dataset.mabPg)]); render(); }));
 }
 function ligaAbasMot(host) {
   host.querySelectorAll("[data-mot-aba]").forEach((b) => (b.onclick = () => { if (motAba === b.dataset.motAba) return; motAba = b.dataset.motAba; render(); scrollTo(0, 0); }));
 }
+/* ---------- Minhas metas (dia, semana, mês e ano), nível do motorista e ficha do carro ----------
+   As contas ficam em js/motorista.js (metasDoMotorista, nivelDoMotorista, medalhasDoMotorista, fichaDoCarro). */
+let metaPer = "dia";   // a aba aberta no cartão Minhas metas
+/** As metas com os mesmos números da meta de hoje das outras telas. O feito conta a jornada aberta, como o "Feito hoje". */
+function metasMot(d = painelDoMotorista()) {
+  const { m, meta, semContas } = d, semMeta = (semContas && !meta.propria) || meta.coberto;
+  return metasDoMotorista({ turnos: m.turnos, hoje: d.hj, metaDia: semMeta ? 0 : meta.brutoDia, metaDiaPropria: meta.propria, parcial: m.ativo?.parcial || 0, diasSemana: m.diasSemana, proprias: m.metas });
+}
+const NOME_DA_META = { dia: "de hoje", semana: "da semana", mes: "do mês", ano: "do ano" };
+function htmlMetaPer(x, d, md) {
+  if (!(x.meta > 0)) return `<p class="mm-vazio">${x.per !== "dia" ? `Sem meta ${NOME_DA_META[x.per]}. Toque em Editar para escolher a sua.` : d.semContas && !d.meta.propria ? "Sem meta para hoje. Cadastre as suas contas ou toque em Editar para escolher a sua." : "As contas do mês estão cobertas: hoje não há meta a cumprir. Quer uma? Toque em Editar."}</p>`;
+  // Meta escolhida: quanto por dia falta. Meta calculada: a conta dela, com a meta do dia (o "por dia" é a própria meta do dia).
+  const dias = `${x.diasFaltam} ${x.diasFaltam === 1 ? "dia" : "dias"} de trabalho que ${x.diasFaltam === 1 ? "sobra" : "sobram"}, com hoje`;
+  const pe = x.bateu ? `Meta ${NOME_DA_META[x.per]} batida.${x.feito > x.meta ? ` Passou ${brl(round2(x.feito - x.meta))}.` : ""}`
+    : x.propria && x.per !== "dia" ? `Faltam ${brl(x.falta)}: ${brl(x.porDia)} por dia nos ${dias}.` : `Faltam ${brl(x.falta)}.`;
+  const como = x.propria ? "Meta escolhida por você." : x.per === "dia" ? "Recomendada pelas suas contas do mês." : `Calculada pelo app: ${x.antes > 0 ? `${brl(x.antes)} que você já fez + ` : ""}${brl(md)} por dia × ${dias}.`;
+  return `<p class="mm-num ocultavel"><b>${brl(x.feito)}</b><span>de ${brl(x.meta)}</span></p>
+    <div class="mm-bar${x.bateu ? " ok" : ""}" role="img" aria-label="${x.pct}% da meta ${NOME_DA_META[x.per]}"><i style="width:${x.barra}%"></i></div>
+    <p class="mm-pe ocultavel"><b>${x.pct}%</b> ${pe}</p><small class="mm-como">${como}</small>`;
+}
+/** O cartão Minhas metas: abas Diária, Semanal e Mensal, e o ano embaixo. */
+function htmlMetasMot(d) {
+  const r = metasMot(d), x = r[metaPer] || r.dia, ano = r.ano, parcial = d.m.ativo?.parcial || 0;
+  return `<section class="mm-card" id="mmCard" aria-label="Minhas metas">
+    <div class="mm-topo"><h3>Minhas metas</h3><button class="btn sm" type="button" id="mmEditar">Editar</button></div>
+    <div class="mm-abas" role="group" aria-label="Período da meta">${PERIODOS_DA_META.map(([k, n]) => `<button type="button" data-mm-per="${k}" aria-pressed="${k === x.per}">${n}</button>`).join("")}</div>
+    <div class="mm-corpo">${htmlMetaPer(x, d, r.dia.meta)}${parcial > 0 ? `<small class="mm-como ocultavel">Já conta os ${brl(parcial)} da jornada em andamento.</small>` : ""}</div>
+    <div class="mm-ano"><p class="ocultavel"><span>Em ${d.hj.slice(0, 4)}</span><b>${brl(ano.feito)}</b>${ano.meta > 0 ? `<span>de ${brl(ano.meta)} (${ano.pct}%)</span>` : ""}</p>${ano.meta > 0 ? `<div class="mm-bar fino" role="img" aria-label="${ano.pct}% da meta do ano"><i style="width:${ano.barra}%"></i></div>` : ""}</div>
+  </section>`;
+}
+function ligaMetasMot(host) {
+  const card = host.querySelector("#mmCard"); if (!card) return;
+  card.querySelectorAll("[data-mm-per]").forEach((b) => (b.onclick = () => { metaPer = b.dataset.mmPer; card.outerHTML = htmlMetasMot(painelDoMotorista()); ligaMetasMot(host); host.querySelector(`[data-mm-per="${metaPer}"]`)?.focus(); }));
+  card.querySelector("#mmEditar").onclick = metasEditarTela;
+}
+/** Editar as metas: em branco, o dia vale a recomendada pelas contas e o resto é calculado pela meta do dia. */
+function metasEditarTela() {
+  const d = painelDoMotorista(), m = d.m, p = m.metas || {}, r = metasMot(d);
+  const calc = metasDoMotorista({ turnos: m.turnos, hoje: d.hj, metaDia: r.dia.meta, diasSemana: m.diasSemana });
+  const val = (v) => (Number(v) > 0 ? esc(Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : "");
+  const campo = (id, rot, valor, ph) => `<label class="f wide">${rot}<input class="in money" id="${id}" inputmode="decimal" placeholder="${ph}" value="${valor}"></label>`;
+  const ph = (x, ex) => (x.meta > 0 ? `Em branco: ${brl(x.meta)}` : `Ex.: ${ex}`);
+  openDlg(`<h3>Minhas metas</h3><p class="hint">Quanto você quer fazer nos apps, antes dos gastos. Deixe em branco para o app calcular.</p>
+    <form id="mmForm" class="dlg-form" autocomplete="off">
+      ${campo("mmDia", "Por dia (R$)", d.meta.propria ? val(d.meta.brutoDia) : "", d.meta.recomendada > 0 ? `Em branco: ${brl(d.meta.recomendada)}, pelas contas` : "Ex.: 250,00")}
+      ${campo("mmSem", "Por semana (R$)", val(p.semana), ph(calc.semana, "1.500,00"))}
+      ${campo("mmMes", "Por mês (R$)", val(p.mes), ph(calc.mes, "6.000,00"))}
+      ${campo("mmAno", "No ano (R$)", val(p.ano), ph(calc.ano, "72.000,00"))}
+      <p class="hint wide">Em branco, o app soma o que você já fez no período com a meta do dia vezes os dias de trabalho que sobram (você roda ${m.diasSemana} por semana). Assim, cumprindo a meta do dia, você cumpre a da semana, a do mês e a do ano.</p>
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+  $("mmForm").onsubmit = (e) => {
+    e.preventDefault();
+    const v = (id) => { const n = parseMoney($(id).value); return n > 0 ? round2(n) : null; }, dia = v("mmDia"), metas = { semana: v("mmSem"), mes: v("mmMes"), ano: v("mmAno") };
+    if ([dia, ...Object.values(metas)].some((n) => n > VALOR_MAX)) { toast(ALTO_DEMAIS); return; }
+    gravaMot({ ...motDados(), metaDia: dia, metas: Object.fromEntries(Object.entries(metas).filter(([, n]) => n)) }); fechaDlg(); render(); toast("Metas salvas.");
+  };
+}
+/** Guarda o dia em que a meta do dia foi batida (vale pontos no nível e medalhas). */
+function guardaMetaBatida(d = painelDoMotorista()) {
+  const x = metasMot(d).dia, m = motDados(), l = anotaMetaBatida(m.batidas, d.hj, x.feito, x.meta);
+  if (l !== m.batidas) gravaMot({ ...m, batidas: l });
+}
+const nivelMot = () => { const m = motDados(); return nivelDoMotorista(m.turnos, m.batidas); };
+const pontosTxt = (n) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "ponto" : "pontos"}`;
+function htmlNivelMot() {
+  const n = nivelMot();
+  return `<button type="button" class="mm-nivel" id="motNivel"><span class="ic-box">${ico("medalha")}</span><span class="tx"><small>Seu nível</small><b>Nível ${n.n}: ${esc(n.nome)}</b><span class="mm-bar fino" aria-hidden="true"><i style="width:${n.barra}%"></i></span><small>${n.proximo ? `${pontosTxt(n.pontos)}. Faltam ${pontosTxt(n.falta)} para ${esc(n.proximo.nome)}.` : `${pontosTxt(n.pontos)}. Você chegou ao último nível.`} Ver as medalhas</small></span>${ico("chev")}</button>`;
+}
+/** O nível no alto das Conquistas: quantos pontos, quanto falta e de onde vêm os pontos. */
+function htmlNivelNasConquistas() {
+  if (!S.prefs.motorista?.usa) return "";
+  const n = nivelMot(), P = PONTOS_DO_NIVEL, t = n.trabalho;
+  return `<div class="mm-nivel-dlg"><b>Nível ${n.n}: ${esc(n.nome)}</b><span class="conq-barra"><i style="width:${Math.max(2, n.barra)}%"></i></span>
+    <span class="t">${n.proximo ? `${pontosTxt(n.pontos)}. Faltam ${pontosTxt(n.falta)} para ${esc(n.proximo.nome)}.` : `${pontosTxt(n.pontos)}. Último nível.`}</span>
+    <details><summary>Como ganho pontos</summary><p class="hint">Cada dia rodado vale ${P.dia} pontos, cada meta do dia batida vale ${P.meta} e cada ${P.kmPorPonto} km rodados valem 1 ponto. Até agora: ${t.dias} ${t.dias === 1 ? "dia rodado" : "dias rodados"} (${pontosTxt(n.partes.dias)}), ${t.metas} ${t.metas === 1 ? "meta batida" : "metas batidas"} (${pontosTxt(n.partes.metas)}) e ${t.km.toLocaleString("pt-BR")} km (${pontosTxt(n.partes.km)}).</p></details></div>`;
+}
+/** Subiu de nível desde a última vez? Na primeira vez só anota (e marca as medalhas da jornada já ganhas como vistas, sem festa por coisa antiga). */
+function nivelNovo() {
+  if (!S.prefs.motorista?.usa) return null;
+  const n = nivelMot(), visto = Number(S.prefs.nivelMotVisto) || 0;
+  if (n.n === visto) return null;
+  if (!visto && Array.isArray(S.prefs.conquistas)) S.prefs.conquistas = [...new Set([...S.prefs.conquistas, ...medalhasMot().filter((x) => x.feita).map((x) => x.id)])];
+  S.prefs.nivelMotVisto = n.n; salvaPrefs();
+  return visto && n.n > visto ? n : null;
+}
+/** Ficha do carro: marca, modelo, ano e combustível. O combustível decide as peças da saúde do carro. */
+function fichaCarroTela() {
+  const f = motDados().ficha; let comb = f.combustivel;
+  openDlg(`<h3>Ficha do carro</h3><p class="hint">O combustível decide as peças que o app acompanha: carro elétrico, por exemplo, não tem troca de óleo.</p>
+    <form id="fcForm" class="dlg-form" autocomplete="off">
+      <label class="f">Marca<input class="in" id="fcMarca" maxlength="30" placeholder="Ex.: Chevrolet" value="${esc(f.marca)}"></label>
+      <label class="f">Modelo<input class="in" id="fcModelo" maxlength="30" placeholder="Ex.: Onix" value="${esc(f.modelo)}"></label>
+      <label class="f wide">Ano<input class="in" id="fcAno" inputmode="numeric" maxlength="4" placeholder="Ex.: 2021" value="${f.ano || ""}"></label>
+      <div class="wide fc-comb"><p class="fc-rot" id="fcCombRot">Combustível</p><div class="ds-chips" role="group" aria-labelledby="fcCombRot">${COMBUSTIVEIS.map(([k, n]) => `<button type="button" data-fc-comb="${k}" aria-pressed="${comb === k}">${n}</button>`).join("")}</div></div>
+      <p class="auth-msg err wide" id="fcMsg" role="alert"></p>
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+  $("dlgBody").querySelectorAll("[data-fc-comb]").forEach((b) => (b.onclick = () => { comb = comb === b.dataset.fcComb ? "" : b.dataset.fcComb; $("dlgBody").querySelectorAll("[data-fc-comb]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fcComb === comb)); }));
+  $("fcForm").onsubmit = (e) => {
+    e.preventDefault();
+    const anoTx = $("fcAno").value.trim(), ficha = fichaDoCarro({ marca: $("fcMarca").value, modelo: $("fcModelo").value, ano: anoTx, combustivel: comb });
+    if (anoTx && !ficha.ano) { $("fcMsg").textContent = "Confira o ano: use 4 números, por exemplo 2021."; return $("fcAno").focus(); }
+    gravaMot({ ...motDados(), ficha }); fechaDlg(); render(); toast("Ficha do carro salva.");
+  };
+}
+
 /** Como a meta do dia é montada, em palavras: o que entra, o que não aumenta (abastecer) e o que o app confere com os km do carro. */
 function htmlMetaExplicada(d) {
   const { m, meta, veicD, ajuste: aj, semContas } = d;
@@ -6801,7 +6916,7 @@ function paneMot() {
     motRelogio = setInterval(() => { const el = $("motCron"); if (!el || S.view !== "listas" || S.tab !== "mot") return clearInterval(motRelogio); const ag = motDados().ativo; if (!ag) return clearInterval(motRelogio); el.textContent = relogio(msAndamento(ag)); $("motVivo").innerHTML = vivo(); }, 1000);
     return;
   }
-  atualizaResumoDosDesafios();
+  atualizaResumoDosDesafios(); guardaMetaBatida();
   const comecar = !m.ativo && motAba !== "resumo";
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}`;
@@ -6828,17 +6943,17 @@ function paneMot() {
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
     ${htmlAbasMot("resumo", !m.ativo)}
-    ${turno.replace("<!--ganhos-->", cartaoGanhos)}
+    ${turno.replace("<!--ganhos-->", cartaoGanhos + htmlMetasMot(painelDoMotorista()) + htmlNivelMot())}
     <button type="button" class="mot-aba-linha mapa-entra" data-mot-sub="mapa"><span><b>Mapa do turno e melhores horários</b><small>Por onde rodou, onde foi bom ou ruim, tempo parado por bairro e o horário que mais paga</small></span>${ico("chev")}</button>
     ${(() => { const n = (S.prefs.ofertas || []).length; return `<button type="button" class="mot-aba-linha" data-hist-ofertas><span><b>Histórico de ofertas</b><small>${n ? `${n} oferta${n > 1 ? "s" : ""}: as que você pegou e as que deixou passar` : "As ofertas lidas pela bolinha e as que você conferir aparecem aqui"}</small></span>${ico("chev")}</button>`; })()}
     ${extrasGanhos}
     ${cartaoFech}
     ${htmlMetaExplicada(painelDoMotorista())}
-    <section class="mot-ajustes" aria-label="Ajustes da jornada"><h3>Ajustes da jornada</h3><button type="button" data-mot-sub="ajustes"><span><b>Minha meta</b><small>Dias, horas e quanto quero sobrar</small></span>${ico("chev")}</button><button type="button" data-mot-sub="perfil"><span><b>Meu trabalho</b><small>${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}</small></span>${ico("chev")}</button></section>
+    <section class="mot-ajustes" aria-label="Ajustes da jornada"><h3>Ajustes da jornada</h3><button type="button" data-mot-sub="ajustes"><span><b>Dias e horas de trabalho</b><small>Usados na meta recomendada, com quanto quero sobrar no mês</small></span>${ico("chev")}</button><button type="button" data-mot-sub="perfil"><span><b>Meu trabalho</b><small>${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}</small></span>${ico("chev")}</button></section>
   </div>`;
   host.querySelectorAll("[data-mot-acao]").forEach((b) => (b.onclick = () => acaoRapida(b.dataset.motAcao)));
   host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
-  ligaAbasMot(host); if ($("motIrComecar")) $("motIrComecar").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
+  ligaAbasMot(host); ligaMetasMot(host); if ($("motNivel")) $("motNivel").onclick = conquistasTela; if ($("motIrComecar")) $("motIrComecar").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
 
   if ($("motVoltaJornada")) $("motVoltaJornada").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
   if ($("motExMeta")) $("motExMeta").onclick = () => metaTela();
@@ -7033,7 +7148,7 @@ function paneMotSub(host) {
     return;
   }
   if (motSub === "ajustes" || !m.ativo) {
-    host.innerHTML = topo("Minha meta", "O app usa isso para dizer quanto você precisa rodar por dia e quanto precisa render por hora.") +
+    host.innerHTML = topo("Dias e horas de trabalho", "O app usa isso para recomendar a meta de hoje e dizer quanto você precisa render por hora.") +
       `<form id="motAjForm" class="dlg-form" autocomplete="off"><label class="f">Dias rodando por semana<select class="in" id="motDias">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<option${n === m.diasSemana ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="f">Horas por dia<select class="in" id="motHoras">${[4, 5, 6, 7, 8, 9, 10, 11, 12, 14].map((n) => `<option${n === m.horasDia ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="f wide">Quero sobrar a mais no mês (R$)<input class="in money" id="motExtra" inputmode="decimal" placeholder="0,00" value="${m.extra ? esc(virg(m.extra)) : ""}"></label>
@@ -7312,8 +7427,10 @@ function dicasTela() {
 }
 
 /* ---------- Conquistas ---------- */
-const dadosDeConquistas = () => conquistas(S.data, hoje(), { semGasto: S.prefs.semGasto || [], metas: S.prefs.metas, desafios: S.prefs.desafios });
-const nConq = (c, v) => (c.de >= 1000 ? brl0(v) : String(Math.floor(v)));
+/** As medalhas da jornada (dias rodados, metas do dia batidas, km e carro em dia), só para quem usa o modo motorista. */
+const medalhasMot = () => { if (!S.prefs.motorista?.usa) return []; const m = motDados(), pn = painelAtual(m.painel, m.turnos); return medalhasDoMotorista(m.turnos, m.batidas, saudeDoCarro(pn?.odo, m.painel, m.ficha.combustivel)); };
+const dadosDeConquistas = () => [...conquistas(S.data, hoje(), { semGasto: S.prefs.semGasto || [], metas: S.prefs.metas, desafios: S.prefs.desafios }), ...medalhasMot()];
+const nConq = (c, v) => (c.unidade === "km" ? `${Math.floor(v).toLocaleString("pt-BR")} km` : c.de >= 1000 ? brl0(v) : String(Math.floor(v)));
 function renderConqIni(c) {
   const host = $("conqIni");
   if (!S.loaded || c.fase === "futuro" || !S.data.lancamentos.length) { host.hidden = true; host.innerHTML = ""; return; }
@@ -7327,7 +7444,7 @@ function renderConqIni(c) {
 function conquistasTela() {
   const l = dadosDeConquistas(), item = (c) => `<li class="${c.feita ? "feita" : ""}"><span class="medalha">${ico(c.feita ? c.icone : "medalha")}</span><span><b>${esc(c.titulo)}</b><span class="t">${esc(c.texto)}</span>${c.feita ? "" : `<span class="conq-barra"><i style="width:${Math.max(2, Math.round((c.n / c.de) * 100))}%"></i></span><span class="t">${nConq(c, c.n)} de ${nConq(c, c.de)}</span>`}</span></li>`;
   const ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
-  openDlg(`<h3>Conquistas (${ganhas.length} de ${l.length})</h3>
+  openDlg(`<h3>Conquistas (${ganhas.length} de ${l.length})</h3>${htmlNivelNasConquistas()}
     ${ganhas.length ? `<ul class="conq-lista">${ganhas.map(item).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
     ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="conq-lista">${falta.map(item).join("")}</ul>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
@@ -7601,11 +7718,15 @@ function arrumarOutros() {
   }));
 }
 /** Avisa das medalhas novas. Na primeira vez que o app olha, só anota o que já estava ganho (sem festa por coisa antiga). */
+let conqEspera = 0;
 function avisaConquistas() {
   if (!S.loaded || $("app").hidden) return;
-  const l = dadosDeConquistas(), vistas = S.prefs.conquistas;
+  // Um aviso na tela ("Dia salvo", "Lançado"...) vem antes da festa: a medalha espera ele sumir para não apagar a confirmação.
+  if (!$("toast").hidden) { clearTimeout(conqEspera); conqEspera = setTimeout(avisaConquistas, 4000); return; }
+  const subiu = nivelNovo(), l = dadosDeConquistas(), vistas = S.prefs.conquistas;
   if (!Array.isArray(vistas)) { S.prefs.conquistas = l.filter((x) => x.feita).map((x) => x.id); salvaPrefs(); return; }
-  const novas = novasConquistas(l, vistas); if (!novas.length) return;
+  const novas = novasConquistas(l, vistas);
+  if (!novas.length) { if (subiu) { comemora(); toastAcao(`Você subiu para o nível ${subiu.n}: ${subiu.nome}`, "Ver", conquistasTela, 9000); } return; }
   S.prefs.conquistas = [...vistas, ...novas.map((x) => x.id)]; salvaPrefs();
   comemora();
   toastAcao(`Conquista nova: ${novas[0].titulo}${novas.length > 1 ? ` e mais ${novas.length - 1}` : ""}`, "Ver", conquistasTela, 9000);
@@ -10544,11 +10665,11 @@ function pecaTela(id) {
   openDlg(`<h3>${esc(peca.nome)}</h3><p class="hint">O app avisa quando faltar 10% (ou 1.000 km) para a próxima troca. O intervalo vem do manual do seu carro; ${odoTxt(peca.cada)} km é o mais comum.</p>
     <form id="pecaForm" class="dlg-form" autocomplete="off">
       <label class="f wide">Em que km do painel você trocou?<input class="in" id="pecaKm" inputmode="numeric" maxlength="9" placeholder="ex.: ${odoTxt(pn?.odo) || "80.000"}" value="${odoTxt(atual.km)}"></label>
-      ${pn ? `<button type="button" class="link wide" id="pecaHoje">Troquei agora (${odoTxt(pn.odo)} km)</button>` : ""}
+      ${pn ? `<button type="button" class="btn wide peca-hoje" id="pecaHoje">Troquei hoje: zerar no km ${odoTxt(pn.odo)}</button><p class="hint wide">Ou digite o km de uma troca antiga e toque em Registrar serviço.</p>` : ""}
       <label class="f wide">Trocar a cada (km)<input class="in" id="pecaCada" inputmode="numeric" maxlength="7" value="${odoTxt(cada)}"></label>
       <label class="f wide">Quanto pagou (opcional)<input class="in" id="pecaValor" inputmode="decimal" placeholder="entra no extrato como gasto do carro"></label>
       <div class="actions wide"><button class="btn primary" type="submit">Registrar serviço</button>${atual.km ? '<button class="btn" type="button" id="pecaTira">Parar de acompanhar</button>' : '<button class="btn" type="button" data-close>Fechar</button>'}</div></form>`);
-  if ($("pecaHoje")) $("pecaHoje").onclick = () => { $("pecaKm").value = odoTxt(pn.odo); };
+  if ($("pecaHoje")) $("pecaHoje").onclick = () => { $("pecaKm").value = odoTxt(pn.odo); $("pecaForm").requestSubmit(); };   // um toque: a peça volta a zero no km atual (o valor pago, se digitado, vai junto)
   const salva = (painel) => { const mm = motDados(); gravaMot({ ...mm, painel }); $("dlg").close(); render(); };
   $("pecaForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -10685,7 +10806,7 @@ function historicoDeOfertas(filtro = "todas") {
   const item = ({ o, a }) => `<li class="ho-item ho-${a.geral}"><div class="ho-topo"><b>${nome[a.geral]}</b><span>${esc(o.app || "")} · ${hora(o.t)} · ${acao[o.acao] || ""}</span></div>
       <div class="ho-nums"><span class="of-${a.cores.km}">${brl(a.porKm)}/km</span>${a.porHora !== null ? `<span class="of-${a.cores.hora}">${brl(a.porHora)}/h</span>` : ""}${a.porMin !== null ? `<span class="of-${a.cores.min}">${brl(a.porMin)}/min</span>` : ""}</div>
       <small>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}</small>
-      ${o.embarque || o.destino ? `<div class="ho-mapas">${o.embarque ? `<a href="${linkDoDestino(o.embarque)}" target="_blank" rel="noopener">Embarque no Maps</a>` : ""}${o.destino ? `<a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</div>` : ""}</li>`;
+      ${o.embarque || o.destino ? `<div class="ho-mapas">${o.embarque ? `<a href="${linkDoDestino(o.embarque)}" target="_blank" rel="noopener">Embarque no Maps</a>` : ""}${o.destino ? `<a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</div>` : ""}${linkDaFoto(o.t)}</li>`;
   const chip = (k, t) => `<button type="button" class="chip" data-ho="${k}" aria-pressed="${filtro === k}">${t}</button>`;
   const boasPerdidas = todas.filter(({ o, a }) => a.geral === "otima" && o.acao !== "aceitei").length;
   openDlg(`<h3>Histórico de ofertas</h3>

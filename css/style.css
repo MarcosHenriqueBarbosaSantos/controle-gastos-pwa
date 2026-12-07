@@ -3342,3 +3342,44 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .mapa-ganho.gl .hint{margin:0;font-size:13px;opacity:.85;color:inherit}
 .mapa-ganho.gl .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .mapa-ganho.gl .actions .btn{flex:1 1 auto;min-height:44px}
+
+/* 07/12: Minhas metas (dia, semana, mês e ano), nível do motorista e km do painel com a ficha do carro. Só tokens do tema. */
+.mm-card{display:grid;gap:10px;margin:12px 0;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--ink)}
+.mm-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mm-topo h3{margin:0;font-size:17px}
+.mm-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface-2)}
+.mm-abas button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.mm-abas button[aria-pressed=true]{background:var(--series);color:var(--on-series)}
+.mm-corpo{display:grid;gap:8px}
+.mm-num{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 0}
+.mm-num b{font-size:28px;letter-spacing:-.02em}
+.mm-num span{color:var(--ink-2);font-size:15px}
+.mm-bar{display:block;height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.mm-bar i{display:block;height:100%;border-radius:99px;background:var(--series)}
+.mm-bar.ok i{background:var(--good)}
+.mm-bar.fino{height:6px}
+.mm-pe{margin:0;font-size:14px}
+.mm-como,.mm-vazio{font-size:13.5px;color:var(--ink-2)}
+.mm-vazio{margin:0}
+.mm-ano{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--border)}
+.mm-ano p{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0;font-size:14px;color:var(--ink-2)}
+.mm-ano b{color:var(--ink);font-size:16px}
+.mm-nivel{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mm-nivel .ic-box{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--series-soft);color:var(--series)}
+.mm-nivel .ic-box svg{width:24px;height:24px}
+.mm-nivel .tx{flex:1;display:grid;gap:4px}
+.mm-nivel small{font-size:13px;color:var(--ink-2)}
+.mm-nivel b{font-size:16px}
+.mm-nivel-dlg{display:grid;gap:6px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2)}
+.mm-nivel-dlg .t{font-size:13.5px;color:var(--ink-2)}
+.mm-nivel-dlg summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--series)}
+.mm-nivel-dlg .hint{margin:6px 0 0}
+.car-odo b{font-size:34px}
+.sc-tit{margin:6px 2px 0}
+.sc-resumo{margin:0 2px;font-size:14px;color:var(--ink-2)}
+.sc-resumo.atencao{color:var(--warn);font-weight:600}
+.sc-rodou{grid-column:1/-1;font-size:12.5px;color:var(--ink-2)}
+.fc-rot{margin:0 0 6px;font-size:14px;font-weight:600}
+.peca-hoje{font-weight:700}
+.sc-barra i{background:var(--good)} .sc-peca.atencao .sc-barra i{background:var(--warn)} .sc-peca.atencao .sc-info{color:var(--warn)}
+.sc-peca.ruim{border-color:var(--bad)} .sc-peca.ruim .sc-barra i{background:var(--bad)} .sc-peca.ruim .sc-info{color:var(--bad)}

@@ -59,6 +59,9 @@
             </intent-filter>
         </activity>
 
+        <!-- A foto da tela de uma oferta, pedida pelo Histórico de ofertas do app (meusgastos://foto?t=...). Só abre por dentro (BolhaActivity). -->
+        <activity android:name=".FotoActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:excludeFromRecents="true" android:noHistory="true" />
+
         <receiver android:name=".Agenda" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
