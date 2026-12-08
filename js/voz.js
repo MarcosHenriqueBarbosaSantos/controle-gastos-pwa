@@ -444,3 +444,26 @@ export function fraseDaJornada({ ganho = 0, gasto = 0, ms = 0, ativo = false, pa
   if (ganho > 0) partes.push(sobra >= 0 ? `lucro de ${realFalado(sobra)}` : `prejuízo de ${realFalado(-sobra)}`);
   return partes.join(", ") + ".";
 }
+
+/**
+ * "guardei 200 na caixinha da viagem" · "tirei 50 da caixinha do carro": o valor, a caixinha e se é para tirar.
+ * Só vale se a fala diz o nome de uma caixinha que existe (inteiro, ou a primeira palavra dele quando só uma caixinha tem essa palavra).
+ * Sem nome de caixinha devolve null, e a fala segue o caminho de sempre (o formulário de Guardar).
+ * @param {string} fala
+ * @param {string[]} nomes  as caixinhas da pessoa
+ * @returns {null | {nome:string, valor:number, retirada:boolean, data?:string}}
+ */
+export function entendeCaixinha(fala, nomes = [], hoje) {
+  const f = entendeFala(fala, hoje);
+  if (f.tipo !== "Reserva" || !(f.valor > 0)) return null;
+  const t = semAcento(fala).replace(/[^a-z0-9]+/g, " ").trim();
+  const tem = (palavra) => new RegExp(`(^| )${palavra.replace(/[^a-z0-9 ]/g, "")}( |$)`).test(t);
+  const lista = nomes.map((n) => ({ nome: n, norm: semAcento(n).replace(/[^a-z0-9]+/g, " ").trim() })).filter((x) => x.norm);
+  let achados = lista.filter((x) => tem(x.norm)).sort((a, b) => b.norm.length - a.norm.length);
+  if (!achados.length) {   // "guardei 100 na reserva" para a caixinha "Reserva de emergência"
+    const porPalavra = lista.filter((x) => { const p = x.norm.split(" ").find((w) => w.length >= 4); return p && tem(p) && lista.filter((y) => y.norm.split(" ").includes(p)).length === 1; });
+    if (porPalavra.length === 1) achados = porPalavra;
+  }
+  if (!achados.length) return null;
+  return { nome: achados[0].nome, valor: f.valor, retirada: Boolean(f.retirada), ...(f.data ? { data: f.data } : {}) };
+}

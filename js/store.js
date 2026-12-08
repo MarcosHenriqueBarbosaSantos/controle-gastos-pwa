@@ -506,6 +506,6 @@ export function demoSeed(hojeISO) {
     const pagaEm = (mm, valor) => ({ id: uuid(), cartao_id: roxo.id, cartao: roxo.nome, vencimento: `${mm}-08`, valor, status: "Paga", valor_fixo: false });
     const C = [pagaEm(mes(-3), 0), pagaEm(prev2, 0), pagaEm(prev, 0), ...(d >= 8 ? [pagaEm(cur, 300.9)] : [])];
     return { lancamentos: L, fixos: [...F, salario], pagos: P, faturas: C, cartoes: [roxo],
-      prefs: { limites: { Mercado: 700, Lazer: 150, Transporte: 100, "Alimentação": 60 } } };   // três estados de limite para a demonstração: cabe, falta pouco e passou
+      prefs: { limites: { Mercado: 700, Lazer: 150, Transporte: 100, "Alimentação": 60 }, metas: { Viagem: { valor: 2500, ate: mes(8) } } } };   // a caixinha Viagem já vem com meta e prazo, para a demonstração mostrar "guarde R$ X por mês"   // três estados de limite para a demonstração: cabe, falta pouco e passou
   };
 }

@@ -19,7 +19,7 @@ import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtrato
 import { saldosDoCasal } from "./casalvisao.js";
 import { paraOndeFoi, nomeDoMes, metaSugerida, limiteViavel } from "./paraondefoi.js";
 import { entreMinhasContas, pixComoCartao, gruposEmOutros, nomeDoLancamento, movimentosJaLancados, repetidosDeImportacao, movimentosDeContasFixas, contasQueSeRepetem, proximasRepetidas } from "./arrumar.js";
-import { entendeFala, entendeVarios, entendeMeses, entendeCorrida, entendeComando, acharPeloNome, fixoDeLancamento, fimDeFixa, fraseDaJornada } from "./voz.js";
+import { entendeFala, entendeVarios, entendeMeses, entendeCorrida, entendeComando, entendeCaixinha, acharPeloNome, fixoDeLancamento, fimDeFixa, fraseDaJornada } from "./voz.js";
 import { leAvisos, novosAvisos, linhaParaGravar, fraseDaFila } from "./aviso-banco.js";
 import { NOVIDADES } from "./novidades.js";
 import { ganhoContraGasto } from "./ganhogasto.js";
@@ -556,6 +556,8 @@ function demoMotorista() {
     d.fixos = d.fixos.filter((f) => !["Salário", "Faculdade", "Terapia"].includes(f.descricao));
     d.fixos.push({ id: uuid(), tipo: "Despesa", descricao: "Parcela do carro", categoria: "Transporte", dia: 20, valor: 650, forma: "Boleto", desde, ate: null, cartao_id: null });
     d.lancamentos = d.lancamentos.filter((l) => l.tipo === "Despesa" && Number(l.valor) <= 100);
+    // Uma caixinha de exemplo, para o motorista ver como guardar para a troca de pneus (com meta e prazo).
+    d.lancamentos.push({ id: uuid(), data: addM(mKey(hoje()), 0) + "-02", descricao: "Guardado na caixinha", tipo: "Reserva", categoria: "Troca de pneus", forma: "", valor: 150, import_key: null, cartao_id: null, parcelas: 1 });
     // O mês atual fica em aberto, para a meta do dia ter o que cobrir; os meses que passaram seguem pagos.
     const mesDemo = mKey(hoje()); d.pagos = d.pagos.filter((p) => p.mes.slice(0, 7) < mesDemo); d.faturas = d.faturas.filter((f) => mKey(f.vencimento) < mesDemo);
     [-2, -1].forEach((k) => d.pagos.push({ fixo_id: d.fixos.at(-1).id, mes: `${addM(mesDemo, k)}-01` }));   // a parcela do carro entra aqui e não vem paga do exemplo
@@ -573,7 +575,7 @@ function demoMotorista() {
       });
     // dois eventos de hoje, para o chip Eventos do mapa ter o que mostrar
     const hjD = hoje(), evDemo = (nome, local, ini, fim) => ({ nome, local, data: hjD, ini, fim, fimDia: fim < ini ? isoLocal(new Date(`${hjD}T12:00:00`).getTime() + 864e5) : hjD });
-    d.prefs = { tourVisto: true, eventos: [evDemo("Show de exemplo", "Allianz Parque", "21:00", "23:30"), evDemo("Jogo de exemplo", "Neo Química Arena", "19:00", "21:00")],
+    d.prefs = { tourVisto: true, metas: { "Troca de pneus": { valor: 1200, ate: addM(mKey(hoje()), 4) } }, eventos: [evDemo("Show de exemplo", "Allianz Parque", "21:00", "23:30"), evDemo("Jogo de exemplo", "Neo Química Arena", "19:00", "21:00")],
       motorista: { usa: true, ativo: null, turnos, diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] } },
       veiculo: { kmMes: 3200, consumo: 13, precoLitro: 6.2, manutAno: 2400, seguroAno: 2400, ipvaAno: 1200, licAno: 180, outrosMes: 120, valor: 40000, desvalPct: 8 } };
     return d;
@@ -584,6 +586,7 @@ function startDemo() {
   let mot = false; try { mot = sessionStorage.getItem("cg-demo-mot") === "1"; } catch { /* nada */ }
   const store = mot ? createLocalStore("cg-demo-mot-v2", demoMotorista()) : createLocalStore("cg-demo-v12", demoSeed(hoje()));
   startApp(store, "Demonstração");
+  window.__falar = (t) => aplicaFala(t);   // só na demonstração: permite testar a fala sem microfone
   showBanner("Demonstração",
     [...(S.semLogin ? [] : [["Criar conta", contaAPartirDaDemo]]), ["Recomeçar", () => { store.reset(); startDemo(); }]], "fina");
 }
@@ -1777,7 +1780,7 @@ function textoDaMeta(a) {
   if (a.concluida) return `Meta completa: você juntou ${brl(a.guardado)}.`;
   if (a.prazoPassou) return `A data que você escolheu já passou e ainda faltam ${brl(a.falta)}. Se quiser, escolha uma data nova.`;
   if (a.ate) {
-    const base = `Para chegar em ${mesAno(a.ate)}: ${brl(a.porMes)} por mês.`;
+    const base = `Para chegar em ${mesAno(a.ate)}: ${brl(a.porMes)} por mês${a.porDiaNec > 0 && !(a.porDia > 0) ? `, ou ${brl(a.porDiaNec)} por dia` : ""}.`;
     const com = a.plano > 0 ? `Com os ${brlc(a.plano)} do seu combinado` : a.ritmo > 0 ? `No seu ritmo (${brl0(a.ritmo)} por mês)` : "";
     return base + (!com ? "" : a.noPrazo ? ` ${com} dá tempo.` : a.previsao ? ` ${com}, ela fica pronta em ${mesAno(a.previsao)}.` : "");
   }
@@ -8316,14 +8319,61 @@ function htmlMovimentosCaixa(nome) {
   const rot = (x) => (x.forma === RETIRADA ? "Retirou" : x.forma === JA_TINHA ? "Já tinha guardado" : x.descricao === "Combinado da meta" ? "Combinado da meta" : "Guardou");
   return `<h4 class="meta-h">Movimentos</h4><ul class="cx-movs">${l.slice(0, 8).map((x) => `<li><button type="button" data-cx-mov="${esc(x.id)}"><span class="d">${ddmm(x.data)}</span><span class="t">${rot(x)}${quemTag(x)}</span><b class="ocultavel ${x.forma === RETIRADA ? "menos" : "mais"}">${x.forma === RETIRADA ? "−" : "+"} ${brl(Number(x.valor))}</b></button></li>`).join("")}</ul>${l.length > 8 ? `<p class="hint" style="margin:6px 0 0">Mostrando os 8 mais recentes de ${l.length}. Os outros estão no Extrato, em Guardado.</p>` : ""}`;
 }
+/** Guarda (ou tira) um valor de uma caixinha, direto, sem passar pelo formulário de lançar. É um lançamento de "Reserva", como qualquer outro: o saldo do mês, o "cabe por dia" e a meta já contam com ele. */
+async function guardaNaCaixinha(nome, valor, retirar = false, data = hoje()) {
+  valor = round2(valor);
+  if (!(valor > 0)) { toast("Digite quanto."); return false; }
+  if (valor > VALOR_MAX) { toast(ALTO_DEMAIS); return false; }
+  const hj = hoje(), tem = (guardadoPorDestino(S.data, mKey(hj)).find(([k]) => k === nome) || [0, 0])[1];
+  if (retirar && valor > tem) { toast(tem > 0 ? `Na caixinha ${nome} só tem ${brl(tem)}.` : `A caixinha ${nome} está vazia.`); return false; }
+  const antes = andamentoDaMeta(S.data, nome, S.prefs.metas?.[nome], hj);
+  const row = { data, descricao: retirar ? "Tirado da caixinha" : "Guardado na caixinha", tipo: "Reserva", categoria: nome, forma: retirar ? RETIRADA : "", valor, import_key: null };
+  let novos; if (!(await grava(async () => { novos = await S.store.addLancamentos([row]); }))) return false;
+  S.data.lancamentos.push(...novos); render();
+  const recado = recadoDaMeta(antes, andamentoDaMeta(S.data, nome, S.prefs.metas?.[nome], hj), retirar);
+  toastDesfazer(`${retirar ? "Tirado" : "Guardado"}: ${brl(valor)} ${retirar ? "da" : "na"} caixinha ${nome}.${recado}`, async () => { for (const x of novos) await apagaLancamento(x.id); });
+  return true;
+}
+/** A tela de guardar: um valor, um botão grande. Os botões de + R$ 20, 50, 100 e 200 só preenchem o valor. */
+function guardarRapido(nome, retirar = false, valor = 0) {
+  const hj = hoje(), tem = (guardadoPorDestino(S.data, mKey(hj)).find(([k]) => k === nome) || [0, 0])[1];
+  const a = !retirar ? andamentoDaMeta(S.data, nome, S.prefs.metas?.[nome], hj) : null;
+  const faz = a && !a.concluida && a.ate && !a.prazoPassou && a.porMes > 0 ? `Para chegar em ${mesAno(a.ate)}: ${brl(a.porMes)} por mês${a.porDiaNec > 0 ? `, ou ${brl(a.porDiaNec)} por dia` : ""}.` : "";
+  const dinheiro = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+  openDlg(`<h3>${retirar ? "Tirar da" : "Guardar na"} caixinha ${esc(nome)}</h3>
+    <form id="gqForm" class="dlg-form" autocomplete="off">
+      <label class="f wide">Quanto?<input class="in money" id="gqValor" inputmode="decimal" placeholder="0,00" value="${valor > 0 ? esc(dinheiro(valor)) : ""}" aria-describedby="gqDica"></label>
+      <div class="cx-rapido wide" role="group" aria-label="Valores rápidos">${[20, 50, 100, 200].map((v) => `<button type="button" class="chip" data-gq="${v}">${brl0(v)}</button>`).join("")}</div>
+      <p class="hint wide" id="gqDica" aria-live="polite">${retirar ? `Tem ${brl(tem)} na caixinha.` : faz || `Tem ${brl(tem)} na caixinha.`}</p>
+      <p class="auth-msg err wide" id="gqMsg" role="alert"></p>
+      <div class="actions wide"><button class="btn primary grande" type="submit" id="gqOk">${retirar ? "Tirar" : "Guardar"}</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+  $("gqValor").focus();
+  $("dlgBody").querySelectorAll("[data-gq]").forEach((b) => (b.onclick = () => { $("gqValor").value = dinheiro(Number(b.dataset.gq)); $("gqOk").textContent = `${retirar ? "Tirar" : "Guardar"} ${brl(Number(b.dataset.gq))}`; }));
+  $("gqValor").addEventListener("input", () => { const v = parseMoney($("gqValor").value); $("gqOk").textContent = v > 0 ? `${retirar ? "Tirar" : "Guardar"} ${brl(v)}` : retirar ? "Tirar" : "Guardar"; });
+  if (valor > 0) $("gqOk").textContent = `${retirar ? "Tirar" : "Guardar"} ${brl(valor)}`;
+  $("gqForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const v = parseMoney($("gqValor").value);
+    if (!(v > 0)) { $("gqMsg").textContent = "Digite quanto."; return $("gqValor").focus(); }
+    if (v > VALOR_MAX) { $("gqMsg").textContent = ALTO_DEMAIS; return $("gqValor").focus(); }
+    if (retirar && v > tem) { $("gqMsg").textContent = tem > 0 ? `Só tem ${brl(tem)} na caixinha.` : "A caixinha está vazia."; return $("gqValor").focus(); }
+    $("gqOk").disabled = true; $("dlg").close();
+    await guardaNaCaixinha(nome, v, retirar);
+  });
+}
+/** Falou "guardei 200 na caixinha da viagem": o app repete o que entendeu e só grava depois do Sim. */
+function confirmaCaixinhaFalada(x) {
+  const hj = hoje(), tem = (guardadoPorDestino(S.data, mKey(hj)).find(([k]) => k === x.nome) || [0, 0])[1];
+  if (x.retirada && x.valor > tem) { toast(tem > 0 ? `Na caixinha ${x.nome} só tem ${brl(tem)}.` : `A caixinha ${x.nome} está vazia.`); return; }
+  const dia = x.data && x.data !== hj ? ` em ${ddmm(x.data)}` : "";
+  confirmaComando(`${x.retirada ? "Tirar" : "Guardar"} ${brl(x.valor)} ${x.retirada ? "da" : "na"} caixinha ${x.nome}${dia}?`, `Vai ficar ${brl(round2(tem + (x.retirada ? -x.valor : x.valor)))} na caixinha.`, x.retirada ? "Sim, tirar" : "Sim, guardar", () => guardaNaCaixinha(x.nome, x.valor, x.retirada, x.data || hj));
+}
 function abrirCaixa(nome) {
   const v = (guardadoPorDestino(S.data, mKey(hoje())).find(([k]) => k === nome) || [0, 0])[1], foto = fotoDe("dest", nome);
   const guardar = (mov, valor = 0) => { $("dlg").close(); S.tipo = "Reserva"; renderForm(); $("fCat").value = nome; $("fForma").value = mov; S.catManual = true; renderForm(); if (valor) $("fValor").value = valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }); mostraEfeito();
     setTimeout(() => { if (noCelular() || comMenuLateral()) abrirLancar(); else { $("fValor").scrollIntoView({ block: "center" }); $("fValor").focus(); } }, 200); };
   openDlg(`<div class="caixa-capa${foto ? " com" : ""}" style="${foto ? `background-image:url('${foto}')` : ""}"><h3>${esc(nome)}</h3></div>
     <p class="caixa-valor ocultavel">${brl(v)}</p><p class="hint" style="margin:0 0 12px">guardados nesta caixinha</p>
-    <div class="caixa-acoes"><button class="btn primary" type="button" id="cxGuardar">Guardar</button><button class="btn" type="button" id="cxRetirar">Retirar</button></div>
-    <div class="cx-rapido" role="group" aria-label="Guardar um valor rápido">${[20, 50, 100, 200].map((v) => `<button type="button" class="chip" data-cx-v="${v}">+ ${brl0(v)}</button>`).join("")}</div>
+    <div class="caixa-acoes"><button class="btn primary" type="button" id="cxGuardar">Guardar</button>${v > 0 ? `<button class="btn" type="button" id="cxRetirar">Tirar</button>` : ""}</div>
     <button class="link" type="button" id="cxJaTinha" style="margin:-4px 0 12px">Já tinha dinheiro aqui? Informe o valor</button>
     ${(() => { const a = andamentoDaMeta(S.data, nome, metasDe()[nome], hoje()); return a ? `<div class="teto meta parado cx-meta${a.concluida ? " ok" : ""}">${cartaoDaMeta(a, "")}</div>` : ""; })()}
     ${htmlGraficoCaixa(nome)}
@@ -8335,9 +8385,8 @@ function abrirCaixa(nome) {
     </div>
     ${htmlMovimentosCaixa(nome)}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
-  $("dlgBody").querySelectorAll("[data-cx-v]").forEach((b) => (b.onclick = () => guardar("Guardar", Number(b.dataset.cxV))));
   $("dlgBody").querySelectorAll("[data-cx-mov]").forEach((b) => (b.onclick = () => { const id = b.dataset.cxMov; $("dlg").close(); setTimeout(() => editarLancamento(id), 0); }));
-  $("cxGuardar").onclick = () => guardar("Guardar"); $("cxRetirar").onclick = () => guardar("Retirar"); $("cxJaTinha").onclick = () => guardar("Já tinha guardado");
+  $("cxGuardar").onclick = () => guardarRapido(nome, false); if ($("cxRetirar")) $("cxRetirar").onclick = () => guardarRapido(nome, true); $("cxJaTinha").onclick = () => guardar("Já tinha guardado");
   $("cxMeta").onclick = () => detalheMeta(nome);
   $("cxFoto").onclick = () => trocaFoto("dest", nome, () => abrirCaixa(nome));
   if ($("cxSemFoto")) $("cxSemFoto").onclick = () => tiraFoto("dest", nome, () => abrirCaixa(nome));
@@ -8539,6 +8588,8 @@ function aplicaFala(txt) {
   uso("voz");
   const cmd = entendeComando(txt, hoje());
   if (cmd) { uso("voz_comando", { a: cmd.acao }); return executaComando(cmd); }
+  const cx = S.loaded ? entendeCaixinha(txt, [...new Set([...cats("Reserva"), ...Object.keys(metasDe())])], hoje()) : null;
+  if (cx) return confirmaCaixinhaFalada(cx);
   const meses = entendeMeses(txt, hoje());
   if (meses) return previaMeses(meses);
   const varios = entendeVarios(txt, hoje());

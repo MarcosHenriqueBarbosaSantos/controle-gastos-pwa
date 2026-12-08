@@ -2348,6 +2348,9 @@ button.ct-linha:not(:disabled){cursor:pointer}
 .caixa small.sem-meta{color:var(--series)}
 .cx-rapido{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0 4px} .cx-rapido::-webkit-scrollbar{display:none}
 .cx-rapido .chip,.meta-sug .chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.caixa-acoes .btn:only-child{grid-column:1/-1} .caixa-acoes .btn{min-height:52px;font-size:17px}
+.btn.grande{min-height:56px;font-size:18px;font-weight:700}
+.dlg-form .cx-rapido{margin:0}
 .cx-movs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .cx-movs button{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;padding:6px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .cx-movs .d{font-size:12.5px;font-weight:700;color:var(--ink-2)} .cx-movs .t{font-size:14px} .cx-movs b{font-variant-numeric:tabular-nums} .cx-movs b.mais{color:var(--good)} .cx-movs b.menos{color:var(--warn)}

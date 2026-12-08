@@ -451,6 +451,70 @@ await teste("Avisos do banco: 3 chegam pela URL, abrem a lista e nada é lançad
   confere(await pg.locator("#bancoAbre").count() === 0, "os mesmos avisos voltaram para a fila");
 });
 
+// ---------- Caixinha: guardar e tirar com um valor e um botão; o guardado sai do "cabe por dia"; fala com Sim/Não ----------
+const reais = (t) => { const m = limpa(t).match(/R\$ ?([\d.]+),(\d{2})/); return m ? Number(m[1].replace(/\./g, "") + "." + m[2]) : null; };
+for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral"], ["motorista", "#motorista", "Troca de pneus", "motorista"]]) {
+  await teste(`Caixinha (${nome}): Guardar e Tirar somam e voltam, o "cabe por dia" acompanha, e a fala pede Sim antes de guardar`, hash, async ({ pg, w, clica, aviso, fecha }) => {
+    const abreCaixinhas = async () => {
+      if (tipoTela === "geral") await clica('#bnav [data-nav="m"]');
+      else { await clica('#bnav [data-nav="menu"]'); await w(500); await clica('[data-mais="m"]'); }
+      await w(800);
+    };
+    // O número do Início que a caixinha mexe: no geral, "Livre para gastar" (cai); no motorista, "falta ganhar" (sobe). Lido sempre no Início.
+    const livre = async () => { await clica('#bnav [data-nav="inicio"]'); await w(600);
+      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/falta ganhar R\$\s*[\d.]+,\d{2}/) || [""])[0]); };
+    const sinal = tipoTela === "geral" ? -1 : 1, saldoCaixa = async () => {
+      await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400);
+      const v = reais(await pg.locator(".caixa-valor").innerText()); return v;
+    };
+    const cabe = async () => { await abreCaixinhas(); return reais(await pg.evaluate(() => document.querySelector("#pane-m .sobra-dia")?.innerText || "")); };
+    const guarda = async (botao, valor) => {
+      await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400);
+      await clica(botao); await w(300);
+      await pg.locator("#gqValor").fill(valor); await clica("#gqOk"); await w(900);
+    };
+    await abreCaixinhas();
+    confere(await pg.locator(`#pane-m [data-caixa="${caixa}"]`).count(), `a caixinha ${caixa} não aparece na demonstração`);
+    const livre0 = reais(await livre()), cabe0 = tipoTela === "geral" ? await cabe() : null, caixa0 = await saldoCaixa(); await fecha();
+    confere(livre0 > 0 && caixa0 > 0, `sem números de partida (livre ${livre0}, caixinha ${caixa0})`);
+    // A tela de guardar tem um valor, atalhos de valor e um botão grande; mostra quanto guardar por mês e por dia
+    await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400); await clica("#cxGuardar"); await w(300);
+    const tela = limpa(await pg.locator("#dlgBody").innerText());
+    confere(/por mês, ou R\$ [\d.,]+ por dia/.test(tela), "a tela de guardar não diz quanto guardar por mês e por dia: " + tela.slice(0, 200));
+    confere(await pg.locator("[data-gq]").count() === 4, "faltam os valores rápidos");
+    await pg.locator("[data-gq='50']").evaluate((e) => e.click()); await w(200);
+    confere(/Guardar R\$ 50,00/.test(limpa(await pg.locator("#gqOk").innerText())), "o botão não mostrou o valor escolhido");
+    await fecha();
+    // Guardar R$ 100: a caixinha cresce 100 e o que sobra para gastar cai 100 (o mesmo número no Início, e por dia no Planejar)
+    await guarda("#cxGuardar", "100");
+    confere(/Guardado: R\$ 100,00 na caixinha/.test(limpa(await aviso())), "sem o aviso de guardado: " + await aviso());
+    const livre1 = reais(await livre()), caixa1 = await saldoCaixa(); await fecha();
+    confere(Math.abs((caixa1 - caixa0) - 100) < 0.01, `a caixinha devia subir 100 (${caixa0} para ${caixa1})`);
+    confere(Math.abs(sinal * (livre1 - livre0) - 100) < 0.01, `o número do Início devia mudar 100 (${livre0} para ${livre1})`);
+    if (tipoTela === "geral") { const cabe1 = await cabe(); confere(Math.abs((cabe0 - cabe1) - 100 / 17) < 0.02, `o "cabe por dia" devia cair 100/17 (${cabe0} para ${cabe1})`); }
+    // Tirar mais do que tem: avisa e não grava
+    await guarda("#cxRetirar", "5000");
+    confere(/só tem/i.test(limpa(await pg.locator("#gqMsg").innerText())), "tirar mais do que tem devia avisar");
+    await fecha();
+    // Tirar R$ 100: tudo volta ao que era
+    await guarda("#cxRetirar", "100");
+    confere(/Tirado: R\$ 100,00 da caixinha/.test(limpa(await aviso())), "sem o aviso de tirado: " + await aviso());
+    const livre2 = reais(await livre()), caixa2 = await saldoCaixa(); await fecha();
+    confere(livre2 === livre0 && caixa2 === caixa0, `tirar devia voltar ao começo (livre ${livre0}/${livre2}, caixinha ${caixa0}/${caixa2})`);
+    // Fala: "guardei 50 na caixinha ..." mostra Sim/Não; Não não grava, Sim grava
+    const fala = `guardei 50 na caixinha ${caixa.toLowerCase()}`;
+    confere(await pg.evaluate(() => typeof window.__falar === "function"), "sem o gancho de fala da demonstração");
+    await pg.evaluate((t) => window.__falar(t), fala); await w(500);
+    confere(new RegExp(`Guardar R\\$ 50,00 na caixinha ${caixa}\\?`).test(limpa(await pg.locator("#dlgBody").innerText())), "a pergunta da fala não apareceu: " + limpa(await pg.locator("#dlgBody").innerText()).slice(0, 150));
+    await pg.evaluate(() => document.querySelector("#dlgBody [data-close]").click()); await w(400);
+    confere(reais(await livre()) === livre0, "o Não da fala gravou mesmo assim");
+    await pg.evaluate((t) => window.__falar(t), fala); await w(500); await clica("#cmdSim"); await w(900);
+    confere(Math.abs(sinal * (reais(await livre()) - livre0) - 50) < 0.01, "o Sim da fala não guardou os 50");
+    await pg.evaluate((t) => window.__falar(t), `tirei 50 da caixinha ${caixa.toLowerCase()}`); await w(500); await clica("#cmdSim"); await w(900);
+    confere(reais(await livre()) === livre0, "tirar pela fala não devolveu os 50");
+  });
+}
+
 // ---------- Acessibilidade das telas principais ----------
 for (const [nome, hash, aba] of [["Início", "#demo", "inicio"], ["Extrato", "#demo", "l"], ["Planejar", "#demo", "m"], ["Mais", "#demo", "menu"], ["Jornada", "#motorista", "mot"]]) {
   await teste(`Acessibilidade sem problema grave: ${nome}`, hash, async ({ pg, w, clica }) => {
