@@ -693,6 +693,62 @@ public class BolhaService extends Service {
             // uma faixa de botões embaixo: "Salvar foto" (um toque, grava na galeria) e, com a corrida fechada, "Embarque" e "Destino" (abrem o Street View)
             if (temFoto || (abertaT != t && (!emb.isEmpty() || !dest.isEmpty()))) {
                 android.widget.LinearLayout rs = new android.widget.LinearLayout(this);
+                if (temFoto) {
+                    TextView sv = texto("Salvar foto", 13, Color.parseColor("#031820"), true); sv.setGravity(Gravity.CENTER);
+                    android.graphics.drawable.GradientDrawable gs = new android.graphics.drawable.GradientDrawable(); gs.setColor(azul); gs.setCornerRadius(99 * d); sv.setBackground(gs);
+                    sv.setContentDescription("Salvar a foto desta corrida na galeria");
+                    sv.setOnClickListener(x -> salvaFoto(t));
+                    android.widget.LinearLayout.LayoutParams psv = new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f); psv.rightMargin = (int) (6 * d);
+                    rs.addView(sv, psv);
+                }
+                if (abertaT != t) for (String[] q : new String[][]{{"emb", "Ver embarque", emb}, {"dest", "Ver destino", dest}}) {
+                    if (q[2].isEmpty()) continue;
+                    TextView bq = texto(q[1] + " ›", 13, azul, true); bq.setGravity(Gravity.CENTER);
+                    android.graphics.drawable.GradientDrawable gq = new android.graphics.drawable.GradientDrawable(); gq.setStroke((int) d, azul); gq.setCornerRadius(99 * d); bq.setBackground(gq);
+                    bq.setContentDescription(("emb".equals(q[0]) ? "Ver a rua do embarque" : "Ver a rua do destino") + " no Street View");
+                    bq.setOnClickListener(x -> { abertaT = t; abaItem = q[0]; reabrePainel(); });
+                    android.widget.LinearLayout.LayoutParams pq0 = new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f); pq0.rightMargin = (int) (6 * d);
+                    rs.addView(bq, pq0);
+                }
+                android.widget.LinearLayout.LayoutParams prs = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); prs.topMargin = (int) (8 * d);
+                linha.addView(rs, prs);
+            }
+            if (abertaT == t) {   // aberta: se compensou, embarque e destino em abas, Marcar, Não aceitei e Leitura errada
+                linha.addView(blocoDeCompensou(o, g, nota), lpTopo(10));
+                final android.widget.FrameLayout quadro = new android.widget.FrameLayout(this);
+                android.widget.LinearLayout.LayoutParams pq = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pq.topMargin = (int) (8 * d);
+                java.util.List<String[]> abas2 = new java.util.ArrayList<>();
+                if (!emb.isEmpty()) abas2.add(new String[]{"emb", "Embarque"});
+                if (!dest.isEmpty()) abas2.add(new String[]{"dest", "Destino"});
+                if (abaItem.isEmpty() || abaItem.equals("print")) abaItem = abas2.isEmpty() ? "" : abas2.get(0)[0];
+                if (abas2.size() > 1) {
+                    android.widget.LinearLayout ab = caixa(Color.parseColor("#000000"), 99 * d); ab.setPadding((int) (3 * d), (int) (3 * d), (int) (3 * d), (int) (3 * d));
+                    for (String[] a2 : abas2) {
+                        boolean on = abaItem.equals(a2[0]);
+                        TextView b2 = texto(a2[1], 13, on ? Color.parseColor("#031820") : claro, true); b2.setGravity(Gravity.CENTER);
+                        if (on) { android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(azul); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
+                        b2.setOnClickListener(x -> { abaItem = a2[0]; reabrePainel(); });
+                        ab.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f));
+                    }
+                    linha.addView(ab, pq);
+                }
+                if ("emb".equals(abaItem)) {
+                    View le = linhaDoEndereco("Embarque", Color.parseColor("#6dffa0"), o.optDouble("bm", 0), o.optDouble("bk", 0), emb, 1f); le.performClick(); quadro.addView(le);
+                } else if ("dest".equals(abaItem)) {
+                    View ld = linhaDoEndereco("Destino", Color.parseColor("#a5ecfa"), o.optDouble("vm", 0), o.optDouble("vk", 0), dest, 1f); ld.performClick(); quadro.addView(ld);
+                }
+                android.widget.LinearLayout.LayoutParams pq2 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pq2.topMargin = (int) (6 * d);
+                linha.addView(quadro, pq2);
+                android.widget.LinearLayout bb = new android.widget.LinearLayout(this); bb.setGravity(Gravity.CENTER_VERTICAL);
+                TextView mk = texto(o.optLong("fim") > 0 ? "Desmarcar feita" : ac ? "Marcar como feita" : "Marcar como aceita", 14, Color.parseColor("#6dffa0"), true);
+                mk.setPadding(0, (int) (10 * d), 0, (int) (4 * d));
+                mk.setOnClickListener(x -> {
+                    if (o.optLong("fim") > 0) Oferta.muda(this, t, "fim", 0L);
+                    else if (ac) Oferta.muda(this, t, "fim", System.currentTimeMillis());
+                    else { Oferta.marcaAceita(this, t, true); Oferta.muda(this, t, "acEm", System.currentTimeMillis()); Oferta.muda(this, t, "kmAc", kmDaJornada()); }
+                    reabrePainel();
+                });
+                bb.addView(mk, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 if (ac) { TextView dz = texto("Não aceitei", 13, Color.parseColor("#ff8a80"), true); dz.setPadding((int) (12 * d), 0, 0, 0); dz.setOnClickListener(x -> { Oferta.marcaAceita(this, t, false); reabrePainel(); }); bb.addView(dz); }
                 linha.addView(bb);
                 TextView le = texto(errada ? "Leitura errada ✓  (tocar para desmarcar)" : "Leitura errada", 13, vermelho, true); le.setGravity(Gravity.CENTER);
