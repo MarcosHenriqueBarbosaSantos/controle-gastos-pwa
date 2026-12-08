@@ -255,9 +255,9 @@ await teste("Motorista: faixas de corrida só se ajustam no Leitor, com os mesmo
   await clica("#mabCusto"); await w(700);
   const custo = limpa(await pg.locator("#dlgBody").innerText());
   confere(custo.includes(boa) && custo.includes(ruim) && !(await pg.locator("#dlgBody input").count()), "Custo por km mostra outro número ou deixa editar a faixa");
-  await fecha(); await clica('[data-mot-aba="resumo"]'); await w(700);
-  const gan = limpa(await pg.locator("#pane-mot").innerText());
-  confere(!/Salário de autônomo/.test(gan) && /Reserva do carro/.test(gan), "a aba Ganhos ainda chama a Reserva do carro de Salário de autônomo");
+  await fecha(); await clica('[data-mot-aba="contas"]'); await w(700);
+  const fin = limpa(await pg.locator("#pane-mot").innerText());
+  confere(!/Salário de autônomo/.test(fin) && /Reserva do carro/.test(fin), "a aba Finanças não mostra a Reserva do carro (ou ainda a chama de Salário de autônomo)");
   await pg.evaluate(() => document.getElementById("btnBuscarM")?.click() || document.getElementById("btnBuscar")?.click()); await w(500);
   await pg.locator("#bgQ").fill("salário"); await w(400);
   confere(/Reserva do carro/.test(await pg.locator("#bgRes").innerText()), "a busca por salário não achou a Reserva do carro");
@@ -324,11 +324,38 @@ await teste("Motorista: aba Carro com km do painel grande, ficha do carro e Troq
   await clica("#mabFicha"); await w(500);
   await pg.locator("#fcMarca").fill("Fiat"); await pg.locator("#fcModelo").fill("Argo"); await pg.locator("#fcAno").fill("2021"); await clica('[data-fc-comb="flex"]');
   await clica("#fcForm button[type=submit]"); await w(700);
-  confere(/Fiat Argo 2021 · Flex/.test(await pg.locator(".car-ficha").innerText()), "a ficha do carro não foi salva");
+  const ficha = limpa(await pg.locator(".car-ficha").innerText());
+  confere(/Marca Fiat/i.test(ficha) && /Modelo Argo/i.test(ficha) && /Ano 2021/i.test(ficha), "a ficha técnica não mostra marca, modelo e ano: " + ficha);
+  confere((await pg.locator(".car-comb .on").allInnerTexts()).join() === "Flex", "o combustível escolhido não ficou marcado na ficha");
   await clica('[data-peca="pastilhas"]'); await w(500); await clica("#pecaHoje"); await w(800);
   confere(/Rodou 0 de 30\.000 km/.test(limpa(await pg.locator('[data-peca="pastilhas"]').innerText())), "Troquei hoje não zerou a peça no km do painel");
   await clica("#mabFicha"); await w(500); await clica('[data-fc-comb="eletrico"]'); await clica("#fcForm button[type=submit]"); await w(700);
   confere(!(await pg.locator('[data-peca="oleo"]').count()), "carro elétrico ainda mostra troca de óleo");
+});
+await teste("Motorista: abas Hoje, Ganhos, Mapa, Finanças e Carro; painel Hoje/Semana/Mês bate com o Nesta semana", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  const abas = await pg.evaluate(() => [...document.querySelectorAll("[data-mot-aba]")].map((b) => b.firstChild.textContent.trim()));
+  confere(abas.join(",") === "Hoje,Ganhos,Mapa,Finanças,Carro", "abas da Jornada: " + abas.join(","));
+  confere(/Faturamento hoje/i.test(await pg.locator("#pnTopo .pn-rot").innerText()), "o painel não abriu em Hoje");
+  await clica('[data-pn-per="semana"]'); await w(400);
+  confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o chip Semana não ficou marcado");
+  const fat = dinheiro(await pg.locator("#pnTopo .pn-valor").innerText()), luc = dinheiro(await pg.locator("#pnTopo [data-pn-lucro]").innerText());
+  await clica('[data-mot-aba="resumo"]'); await w(700);
+  const sem = limpa(await pg.locator("#motGanhos .sg-topo").innerText());
+  confere(fat && sem.includes(fat), `faturamento da semana no painel (${fat}) diferente do Nesta semana (${sem})`);
+  confere(luc && sem.includes(luc), `lucro da semana no painel (${luc}) diferente do "Depois dos custos do carro" (${sem})`);
+  await clica('[data-mot-aba="contas"]'); await w(700);
+  const fin = limpa(await pg.locator("#pane-mot").innerText());
+  confere(/Suas contas custam por dia de trabalho R\$/.test(fin) && /Gastos de novembro/i.test(fin) && /Já paguei/.test(fin), "Finanças sem contas, custo por dia ou gastos do mês");
+  await clica('[data-mot-aba="agora"]'); await w(600);
+  confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o painel esqueceu o período escolhido ao voltar para Hoje");
+});
+await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucro, e Pausar e Encerrar lado a lado", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await inicia(pg, w, "84120");
+  confere(await pg.locator(".pn-relogio #motCirc").count() && await pg.locator(".pn-relogio #motParar").count(), "Pausar e Encerrar não estão junto do relógio");
+  const v = limpa(await pg.locator("#motVivo").innerText());
+  confere(/Faturamento nesta jornada/i.test(v) && /Gastos/i.test(v) && /Lucro/i.test(v) && /Meta de hoje/.test(v), "o quadro da jornada não mostra faturamento, gastos, lucro e meta: " + v.slice(0, 160));
 });
 await teste("Motorista: nível e medalhas da jornada nas Conquistas", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="resumo"]'); await w(800);

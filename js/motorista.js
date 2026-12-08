@@ -988,3 +988,23 @@ export function kmDoPainelNoTexto(linhas = [], ultimo = 0) {
 }
 /** Há quantos dias o km do painel não é anotado (null sem nenhum). Lembrar a cada 3 dias mantém a saúde do carro certa. */
 export const diasSemKmDoPainel = (pn, agora = Date.now()) => (pn?.em ? Math.floor((agora - Number(pn.em)) / 864e5) : null);
+
+/* ---------- Painel do topo da Jornada (Hoje, Semana, Mês) e custo das contas por dia de trabalho ---------- */
+export const PERIODOS_DO_PAINEL = [["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"]];
+/**
+ * O número grande do topo: faturamento do período, o custo do carro e o lucro (faturamento − custo do carro).
+ * Usa a mesma conta (resumoTurnos) do cartão "Nesta semana" e da tela Ganhos, para os números baterem.
+ * @returns {{per:string, de:string, ate:string, faturamento:number, custo:number, lucro:number, n:number, km:number, viagens:number, porHora:number|null, porKm:number|null, comCarro:boolean}}
+ */
+export function painelDoPeriodo(turnos, per, hoje, veic) {
+  const p = ["dia", "semana", "mes"].includes(per) ? per : "dia", { de, ate } = periodoDe(p, hoje), r = resumoTurnos(turnos, de, ate, veic);
+  return { per: p, de, ate, faturamento: r.ganho, custo: r.custo, lucro: r.lucro, n: r.n, km: r.km, viagens: r.viagens, porHora: r.ganhoPorHora, porKm: r.ganhoPorKm, comCarro: r.comCarro };
+}
+/**
+ * Quanto as contas do mês custam por dia de trabalho: o total das contas dividido pelos dias que a pessoa roda no mês
+ * (os dias do mês na proporção dos dias por semana, como na meta).
+ */
+export function custoPorDiaDeTrabalho({ contasMes = 0, diasNoMes = 30, diasSemana = 6 } = {}) {
+  const dias = diasDeTrabalho(diasNoMes, diasSemana), total = Number(contasMes) > 0 ? r2(Number(contasMes)) : 0;
+  return { total, dias, porDia: total > 0 ? r2(total / dias) : 0 };
+}

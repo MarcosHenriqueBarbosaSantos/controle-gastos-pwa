@@ -27,7 +27,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto } from "./motorista.js";
+import { painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -5884,10 +5884,10 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
   const comemora = !meta.coberto && doDia.ganho >= meta.brutoDia && S.metaBatida !== hj, cats_ = categoriasDoPerfil(motDados().perfil), catAtual = categoriaAtual();
   const catFixa = cats_.includes(motDados().perfil?.categoria), pn = painelAtual(m.painel, m.turnos), semOleo = motDados().ficha.combustivel === "eletrico", oleo = semOleo ? null : avisoOleo(pn?.odo, m.painel);
   const catsVis = [catAtual, ...cats_.filter((k) => k !== catAtual)].filter(Boolean).slice(0, 3), catsResto = cats_.filter((k) => !catsVis.includes(k));
-  const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Antes de sair, zere o hodômetro parcial (o &quot;trip&quot;) do carro. No fim do dia, ele mostra quantos km você rodou.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : semOleo ? "" : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
+  const catHtml = `${cats_.length < 2 ? "" : catFixa ? `<details class="mot-cat-det"><summary>Categoria: <b>${esc(catAtual)}</b><span>Trocar</span></summary>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}<small>Troque só se mudar de carro ou de categoria.</small></details>` : `<p class="mot-cat-dica">Em qual categoria o seu carro roda? Escolha uma vez: o app lembra.</p>${`<div class="ds-chips" role="group" aria-label="Categoria do seu carro">${catsVis.map((k) => `<button type="button" data-mot-cat="${esc(k)}" aria-pressed="${k === catAtual}">${esc(k)}</button>`).join("")}${catsResto.length ? `<select class="mot-cat-mais" data-mot-cat-mais aria-label="Outra categoria"><option value="">Outra</option>${catsResto.map((k) => `<option>${esc(k)}</option>`).join("")}</select>` : ""}</div>`}`}`, pnHtml = `${pn ? `<div class="mot-painel"><p>Painel do carro: <b>${odoTxt(pn.odo)} km</b><button type="button" class="link" id="motPainelMuda">Mudou? Atualizar</button></p><label class="mot-dia-odo" id="motOdoWrap" hidden>Km no painel agora<input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: ${odoTxt(pn.odo)}"></label><p class="mot-trip">Zere o &quot;trip&quot; do carro antes de sair: no fim do dia ele mostra os km rodados.</p>${oleo ? `<button type="button" class="mot-oleo ${oleo.nivel}" id="motOleo">${oleo.nivel === "passou" ? `Troca de óleo passou ${odoTxt(-oleo.falta) || 0} km. Trocou? Toque aqui.` : `Troca de óleo em ${odoTxt(oleo.falta)} km`}</button>` : semOleo ? "" : `<button type="button" class="link mot-oleo-novo" id="motOleo">Avisar a troca de óleo</button>`}</div>` : `<label class="mot-dia-odo">Km no painel do carro <small>(só desta vez: depois o app lembra)</small><input id="motOdoIni" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="ex.: 84.120"></label>`}`;
   const precisaPergunta = (cats_.length >= 2 && !catFixa) || !pn;   // primeira jornada: categoria e km do painel são perguntados ao tocar em Iniciar
   if (comemora) { S.metaBatida = hj; vibra(40); }
-  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}" aria-label="Seu dia como motorista"><div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small></div>${ativa ? "" : htmlPerguntaDia(m)}${compacto ? (semContas && !meta.propria ? `<p class="mot-meta-linha">Cadastre as contas do mês para ter a meta de hoje.</p>` : meta.coberto ? `<p class="mot-meta-linha">As contas do mês estão cobertas: hoje é sobra.</p>` : "") : `<h2 class="ocultavel">${f.titulo}</h2>`}
+  return `<section class="mot-dia cheia${comemora ? " comemora" : ""}${compacto ? " pn-dia" : ""}" aria-label="Seu dia como motorista">${compacto ? "" : `<div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small></div>`}${ativa ? "" : htmlPerguntaDia(m)}${compacto ? (semContas && !meta.propria ? `<p class="mot-meta-linha">Cadastre as contas do mês para ter a meta de hoje.</p>` : meta.coberto ? `<p class="mot-meta-linha">As contas do mês estão cobertas: hoje é sobra.</p>` : "") : `<h2 class="ocultavel">${f.titulo}</h2>`}
     ${compacto || (!acima && !doDia.ganho) ? "" : `<p class="ocultavel">${acima ? `Acima do seu ritmo normal, de ${brl(ritmo.ganhoMedioDia)} por dia. Faça o que der: o app mostra o caminho.` : f.sub}</p>`}
     ${compacto ? "" : !m.turnos.length ? `<p class="mot-dia-como"><b>Como funciona:</b> inicie a jornada, lance o que gastou e veja quanto sobrou.</p>` : ""}
     ${regra && !compacto ? `<p class="mot-dia-regra">Corrida boa: <b>${faixasEmTexto(faixasDoMotorista(regra)).km.boa}</b>.</p><p class="mot-dia-minimo">Ruim: ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}. <button type="button" class="link" data-leitor="1">Leitor de corridas</button></p>` : ""}
@@ -5895,7 +5895,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
     : `<button class="mot-dia-prog" type="button" id="motProg"><span class="t ocultavel"><b>Hoje: ${brl(doDia.ganho)}</b>${meta.coberto ? "" : `<span>de ${brl(meta.brutoDia)}</span>`}</span>${meta.coberto ? "" : `<span class="tbar"><i style="width:${pct}%"></i></span>`}</button>`}
     ${compacto ? "" : htmlSemanaMot(m, hj, meta)}
     ${compacto ? "" : htmlContasMot(semContas)}
-    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}${htmlLinhaLeitor(regra, "jn-entra")}<button type="button" class="mot-aba-linha jn-entra" data-mot-sub="jornadas"><span><b>Minhas jornadas</b><small>Ver, corrigir ou descartar as jornadas</small></span>${ico("chev")}</button>${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
+    <div class="mot-dia-base">${semIniciar ? `<button class="mot-dia-bt" type="button" id="motIrComecar">Começar a jornada</button>` : ativa ? `<button class="mot-dia-bt" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : compacto ? `<button class="mot-iniciar" type="button" id="motIniciar"${precisaPergunta ? ' data-pergunta="1"' : ""}>${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>${htmlAntesDeSair({ meta, regra, semContas, pn })}<div class="pn-lista">${htmlLinhaLeitor(regra, "jn-entra")}<button type="button" class="mot-aba-linha jn-entra" data-mot-sub="jornadas"><span><b>Minhas jornadas</b><small>Ver, corrigir ou descartar</small></span>${ico("chev")}</button></div>${catFixa ? catHtml : ""}${pn ? pnHtml : ""}
     ` : `${catHtml}
     ${pnHtml}
     <button class="mot-iniciar" type="button" id="motIniciar">${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>
@@ -6590,63 +6590,97 @@ function iniciarJornada(odoIni = null) {
   vibra(30);
 }
 /** Com a jornada rodando, duas telas na mesma aba: a de andamento (para dirigir) e o resumo (para entender a meta, o carro e as contas). */
-/** As abas do modo motorista: Hoje (a jornada), Ganhos (resumo e meta), Gastos, Contas e Carro. */
-const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["mapa", "Mapa"], ["gastos", "Gastos"], ["contas", "Contas"], ["carro", "Carro"]];
+/** As abas do modo motorista: Hoje (a jornada), Ganhos (resumo e meta), Mapa, Finanças (contas, custos e gastos) e Carro. */
+/** Gastos e Contas viraram uma aba só, Finanças (a chave continua "contas", para os atalhos antigos). */
+const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["mapa", "Mapa"], ["contas", "Finanças"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
   const atrasadas = contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length;
   return `<div class="mot-abas cinco" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}${k === "contas" && atrasadas ? `<span class="mot-aba-alerta" aria-label="${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}">${atrasadas}</span>` : ""}</button>`).join("")}</div>`;
 }
-/** Gastos do mês (o que saiu, por categoria), Contas (o que deve e o que vence) e Carro (painel, óleo, custo do km, reserva). */
+/* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
+let painelPer = "dia";
+const NOME_DO_PAINEL = { dia: "hoje", semana: "nesta semana", mes: "neste mês" };
+/** Faturamento grande no centro, custo do carro e lucro lado a lado e quatro números menores (as contas ficam em painelDoPeriodo). */
+function htmlPainelTopo(d) {
+  const p = painelDoPeriodo(d.m.turnos, painelPer, d.hj, d.veicD), tr = (v, f) => (v === null || v === undefined ? "—" : f(v));
+  return `<section class="pn-topo" id="pnTopo" aria-label="Seus números ${NOME_DO_PAINEL[p.per]}">
+    <div class="pn-cab"><small>${dataPorExtenso(d.hj)}</small><div class="pn-chips" role="group" aria-label="Período">${PERIODOS_DO_PAINEL.map(([k, n]) => `<button type="button" data-pn-per="${k}" aria-pressed="${k === p.per}">${n}</button>`).join("")}</div></div>
+    <p class="pn-rot">Faturamento ${NOME_DO_PAINEL[p.per]}</p>
+    <b class="pn-valor ocultavel" data-pn-fat="${p.faturamento}">${brl(p.faturamento)}</b>
+    <div class="pn-dois ocultavel"><p class="neg"><small>${p.comCarro ? "Custo do carro" : "Combustível"}</small><b>${p.custo > 0 ? "− " : ""}${brl(p.custo)}</b></p><p class="${p.lucro < 0 ? "neg" : "pos"}"><small>Lucro</small><b data-pn-lucro="${p.lucro}">${brl(p.lucro)}</b></p></div>
+    <div class="pn-quatro ocultavel"><p><b>${p.viagens || "—"}</b><small>Corridas</small></p><p><b>${p.km > 0 ? `${Math.round(p.km).toLocaleString("pt-BR")} km` : "—"}</b><small>Rodados</small></p><p><b>${tr(p.porHora, brl)}</b><small>Por hora</small></p><p><b>${tr(p.porKm, brl)}</b><small>Por km</small></p></div>
+    <button type="button" class="pn-ver" id="motVerMais">Ver o detalhe ${ico("chev")}</button>
+  </section>`;
+}
+function ligaPainelTopo(host) {
+  const sec = host.querySelector("#pnTopo"); if (!sec) return;
+  sec.querySelectorAll("[data-pn-per]").forEach((b) => (b.onclick = () => { painelPer = b.dataset.pnPer; sec.outerHTML = htmlPainelTopo(painelDoMotorista()); ligaPainelTopo(host); host.querySelector(`[data-pn-per="${painelPer}"]`)?.focus(); }));
+  sec.querySelector("#motVerMais").onclick = () => abrirGanhos(painelPer, hoje());
+}
+/** Ganhos da semana por app: nome, valor e a parte de cada um, numa barra. Com um app só, não aparece (repetiria o total). */
+function htmlPorAppMot(turnos, de, ate) {
+  const l = ganhoPorApp(turnos, de, ate); if (l.length < 2) return "";
+  const nome = (k) => (APPS.find(([x]) => x === k) || [k, k])[1];
+  return `<section class="pn-grupo" aria-label="Por app nesta semana"><h4 class="pn-h">Por app nesta semana</h4><ul class="mot-barras pn-apps">${l.map((x) => `<li><span class="n">${esc(nome(x.app))}</span><span class="v ocultavel">${brl(x.ganho)} <small>${x.pct}%</small></span><span class="b" aria-hidden="true"><i style="width:${Math.max(3, x.pct)}%"></i></span></li>`).join("")}</ul></section>`;
+}
+/** Uma lista com título, no jeito de lista de ajustes: cada linha leva a uma tela. */
+const htmlGrupoMot = (tit, linhas) => (linhas.filter(Boolean).length ? `<section class="pn-grupo" aria-label="${tit}"><h4 class="pn-h">${tit}</h4><div class="pn-lista">${linhas.filter(Boolean).join("")}</div></section>` : "");
+const linhaMot = (attr, tit, sub = "") => `<button type="button" class="mot-aba-linha" ${attr}><span><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${ico("chev")}</button>`;
+/** Finanças (contas, quanto custam por dia de trabalho e os gastos do mês) e Carro (km do painel, ficha, saúde, custos). */
 function paneAbaMot(host, aba) {
   const hj = hoje(), mes = mKey(hj), m = motDados(), d = painelDoMotorista();
   let corpo = "";
-  if (aba === "gastos") {
-    const des = S.data.lancamentos.filter((x) => x.tipo === "Despesa" && mKey(x.data) === mes);
-    const por = new Map(); des.forEach((x) => por.set(x.categoria || "Outros", round2((por.get(x.categoria || "Outros") || 0) + Number(x.valor))));
-    const cats = [...por].sort((a, b) => b[1] - a[1]), total = round2(cats.reduce((t, [, v]) => t + v, 0)), maior = cats[0]?.[1] || 1;
-    const comb = round2(m.turnos.filter((t) => t.fim && mKey(isoLocal(t.ini)) === mes).reduce((t, x) => t + (Number(x.comb) || 0), 0));
-    const custoKm = custoTotalPorKm(d.veicD);
-    corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo"><small>Saiu em ${nomeMes(mes)}</small><b class="ocultavel">${brl(total)}</b>${comb > 0 ? `<span class="ocultavel">${brl(comb)} foi combustível e pedágio das jornadas</span>` : ""}</div>
-      ${cats.length ? `<ul class="mot-barras">${cats.slice(0, 8).map(([c, v]) => `<li><span class="n">${esc(c)}</span><span class="v ocultavel">${brl(v)}</span><span class="b" aria-hidden="true"><i style="width:${Math.max(3, Math.round((v / maior) * 100))}%"></i></span></li>`).join("")}</ul>` : `<p class="hint">Nenhum gasto lançado neste mês ainda.</p>`}
-      <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Quanto custa cada km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km, com combustível, manutenção e o resto` : "Preencha o seu carro para saber"}</small></span>${ico("chev")}</button>
-      <div class="actions"><button class="btn primary" type="button" id="mabLanca">Lançar um gasto</button><button class="btn" type="button" id="mabExtrato">Ver no extrato</button></div></section>`;
-  } else if (aba === "contas") {
+  if (aba === "contas") {   // Finanças: o que deve e o que vence, quanto as contas custam por dia de trabalho e os gastos do mês
     const at = contasEmAtraso(S.data, hj, S.prefs.saldoDesde), chave = (x) => `${x.tipo}|${x.id || x.cartao_id}|${x.data}`, ja = new Set(at.itens.map(chave));
     const prox = proximosVencimentos(S.data, hj, 30).filter((x) => x.dias >= 0 && x.valor > 0 && !ja.has(chave(x)));
     const tot = (l) => round2(l.reduce((t, x) => t + Number(x.valor), 0)), logo = prox.filter((x) => x.dias <= 7), depois = prox.filter((x) => x.dias > 7);
     const item = (x, i, tom) => `<li class="${tom}"><span><b>${esc(x.titulo)}</b><small>${tom === "atrasada" ? `venceu ${ddmm(x.data)}` : quandoVence(x.dias)}</small></span><b class="ocultavel">${brl(x.valor)}</b><button class="btn sm" type="button" data-mab-pg="${i}">Já paguei</button></li>`;
     const lista = [...at.itens, ...logo, ...depois];
     let i = 0; const bloco = (tit, l, tom) => (l.length ? `<h4 class="mot-contas-h ${tom}">${tit} <span class="ocultavel">${brl(tot(l))}</span></h4><ul class="itens atras-lista mot-contas">${l.map((x) => item(x, i++, tom)).join("")}</ul>` : "");
+    // Custos: as contas do mês (fixas fora do cartão e faturas) divididas pelos dias de trabalho do mês
+    const c = calcMes(S.data, mes, hj), cd = custoPorDiaDeTrabalho({ contasMes: round2(c.fxCusto + c.fatT), diasNoMes: c.n, diasSemana: m.diasSemana }), custoKm = custoTotalPorKm(d.veicD);
+    // Gastos do mês por categoria
+    const des = S.data.lancamentos.filter((x) => x.tipo === "Despesa" && mKey(x.data) === mes);
+    const por = new Map(); des.forEach((x) => por.set(x.categoria || "Outros", round2((por.get(x.categoria || "Outros") || 0) + Number(x.valor))));
+    const cats = [...por].sort((a, b) => b[1] - a[1]), totalG = round2(cats.reduce((t, [, v]) => t + v, 0)), maior = cats[0]?.[1] || 1;
     corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo ${at.itens.length ? "ruim" : ""}"${at.itens.length ? "" : ` data-falta-pagar="${faltaPagarHoje()}"`}><small>${at.itens.length ? "Você está devendo" : `Falta pagar em ${nomeMes(mes)}`}</small><b class="ocultavel">${brl(at.itens.length ? tot(at.itens) : faltaPagarHoje())}</b><span>${at.itens.length ? `${at.itens.length} conta${at.itens.length > 1 ? "s" : ""} atrasada${at.itens.length > 1 ? "s" : ""}. Pague primeiro estas.` : !prox.length ? "Nada a pagar nos próximos 30 dias." : d.meta.coberto ? "O que entrou já cobre o mês." : `Para pagar tudo em dia, sua meta de hoje é ${brl(d.meta.brutoDia)}.`}</span></div>
-      ${at.itens.length ? htmlFaltaPagar("mot-falta") : ""}${bloco("Atrasadas", at.itens, "atrasada")}${bloco("Vence nesta semana", logo, "logo")}${bloco("Depois", depois, "depois")}
-      <div class="actions"><button class="btn primary" type="button" id="mabNova">${d.semContas ? "Cadastrar minhas contas" : "Cadastrar outra conta"}</button><button class="btn" type="button" id="mabCal">Ver no calendário</button></div></section>`;
+      <div class="mot-aba-topo pn-num ${at.itens.length ? "ruim" : ""}"${at.itens.length ? "" : ` data-falta-pagar="${faltaPagarHoje()}"`}><small>${at.itens.length ? "Você está devendo" : `Falta pagar em ${nomeMes(mes)}`}</small><b class="ocultavel">${brl(at.itens.length ? tot(at.itens) : faltaPagarHoje())}</b><span>${at.itens.length ? `${at.itens.length} conta${at.itens.length > 1 ? "s" : ""} atrasada${at.itens.length > 1 ? "s" : ""}: pague primeiro.` : !prox.length ? "Nada a pagar nos próximos 30 dias." : d.meta.coberto ? "O que entrou já cobre o mês." : `Meta de hoje para pagar em dia: ${brl(d.meta.brutoDia)}.`}</span></div>
+      ${at.itens.length ? htmlFaltaPagar("mot-falta") : ""}
+      <section class="pn-grupo" aria-label="Contas"><div class="pn-h-linha"><h4 class="pn-h">Contas</h4><button class="btn sm" type="button" id="mabCal">Calendário</button></div>
+        ${bloco("Atrasadas", at.itens, "atrasada")}${bloco("Vence nesta semana", logo, "logo")}${bloco("Depois", depois, "depois")}
+        <button class="mot-aba-linha pn-add" type="button" id="mabNova"><span><b>${d.semContas ? "Cadastrar minhas contas" : "Cadastrar outra conta"}</b></span>${ico("mais")}</button></section>
+      <section class="pn-grupo" aria-label="Custos"><h4 class="pn-h">Custos</h4>
+        ${d.semContas ? `<p class="hint">Cadastre as contas do mês para ver quanto elas custam por dia de trabalho.</p>` : `<div class="pn-custo"><small>Suas contas custam por dia de trabalho</small><b class="ocultavel">${brl(cd.porDia)}</b><span class="ocultavel">${brl(cd.total)} de contas em ${nomeMes(mes).toLowerCase()} ÷ ${cd.dias} dias de trabalho</span></div>`}
+        <div class="pn-lista">${linhaMot('id="mabCusto"', "Quanto custa cada km", custoKm > 0 ? `${brl(custoKm)} por km, com combustível e manutenção` : "Preencha o seu carro para saber")}</div></section>
+      <section class="pn-grupo" aria-label="Gastos do mês"><div class="pn-h-linha"><h4 class="pn-h">Gastos de ${nomeMes(mes).toLowerCase()}</h4><b class="pn-h-v ocultavel">${brl(totalG)}</b></div>
+        ${cats.length ? `<ul class="mot-barras">${cats.slice(0, 5).map(([cat, v]) => `<li><span class="n">${esc(cat)}</span><span class="v ocultavel">${brl(v)}</span><span class="b" aria-hidden="true"><i style="width:${Math.max(3, Math.round((v / maior) * 100))}%"></i></span></li>`).join("")}</ul>` : `<p class="hint">Nenhum gasto lançado neste mês ainda.</p>`}
+        <div class="actions"><button class="btn primary" type="button" id="mabLanca">Lançar um gasto</button><button class="btn" type="button" id="mabExtrato">Ver no extrato</button></div></section>
+      ${htmlGrupoMot("Reservas", [linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, "Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia")])}</section>`;
     host.__contas = lista;
-  } else {
+  } else {   // Carro: km do painel grande, ficha técnica, saúde das peças e os custos
     const pn = painelAtual(m.painel, m.turnos), custoKm = custoTotalPorKm(d.veicD), c = custoDoVeiculo(d.veicD), sd = saudeDoCarro(pn?.odo, m.painel, m.ficha.combustivel);
     const cor = (n) => (n === "passou" ? "ruim" : n === "perto" ? "atencao" : n === "ok" ? "bom" : "sem");
     // A barra mostra quanto já rodou desde a troca: vazia logo depois de trocar, cheia no km da próxima.
-    const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Toque para anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span>${x.nivel === "sem" ? "" : `<span class="sc-rodou">Rodou ${odoTxt(x.rodou) || 0} de ${odoTxt(x.cada)} km desde a troca</span><span class="sc-barra" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x.usado * 100))}%"></i></span>`}</button>`;
+    const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span>${x.nivel === "sem" ? "" : `<span class="sc-rodou">Rodou ${odoTxt(x.rodou) || 0} de ${odoTxt(x.cada)} km desde a troca</span><span class="sc-barra" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x.usado * 100))}%"></i></span>`}</button>`;
     const anotados = sd.itens.filter((x) => x.nivel !== "sem").sort((a, b) => a.falta - b.falta), faltam = sd.itens.filter((x) => x.nivel === "sem");
-    const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3, ficha = fichaEmTexto(m.ficha);
+    const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3, f = fichaDoCarro(m.ficha, 9999);
     const contagem = [[sd.emDia, "em dia"], [sd.perto, "perto da troca"], [sd.passou, "já passou da troca"]].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`).join(" · ");
+    const campo = (rot, v) => `<div><dt>${rot}</dt><dd>${v ? esc(String(v)) : "—"}</dd></div>`;
     corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo car-odo"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} km` : "Não anotado"}</b><span>${!pn ? "Anote o número do painel: as peças contam por ele." : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
+      <div class="mot-aba-topo car-odo pn-num"><small>Km atual do painel</small><b>${pn ? `${odoTxt(pn.odo)} <small>km</small>` : "—"}</b><span>${!pn ? "Anote o número do painel: as peças contam por ele." : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
         <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${pn ? "Atualizar o km" : "Anotar o km do painel"}</button></div>
-      <button type="button" class="mot-aba-linha car-ficha" id="mabFicha"><span><b>${ficha ? esc(ficha) : "Ficha do carro"}</b><small>${ficha ? "Marca, modelo, ano e combustível. Toque para mudar" : "Marca, modelo, ano e combustível"}</small></span>${ico("chev")}</button>
-      <h4 class="mot-h sc-tit">Saúde do carro</h4>
+      <section class="pn-grupo" aria-label="Ficha técnica"><div class="pn-h-linha"><h4 class="pn-h">Ficha técnica</h4><button class="btn sm" type="button" id="mabFicha">${fichaEmTexto(m.ficha) ? "Editar" : "Preencher"}</button></div>
+        <dl class="car-ficha">${campo("Marca", f.marca)}${campo("Modelo", f.modelo)}${campo("Ano", f.ano)}</dl>
+        <p class="car-comb" aria-label="Combustível">${COMBUSTIVEIS.map(([k, n]) => `<span class="${f.combustivel === k ? "on" : ""}">${n}</span>`).join("")}</p></section>
+      <section class="pn-grupo" aria-label="Saúde do carro"><h4 class="pn-h">Saúde do carro</h4>
       <p class="sc-resumo${sd.atencao ? " atencao" : ""}">${!pn ? "Anote o km do painel para o app acompanhar as peças." : !anotados.length ? "Anote a última troca de cada peça abaixo." : `Peças: ${contagem}.`}</p>
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
-      ${faltam.length ? `<details class="sc-mais"${anotados.length ? "" : " open"}><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : "Escolha as peças para acompanhar"}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}
-      <button type="button" class="mot-aba-linha" id="mabCusto"><span><b>Custo por km</b><small>${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}</small></span>${ico("chev")}</button>
-      ${htmlLinhaLeitor(d.regra)}
-      ${naoEMotorista() ? "" : `<button type="button" class="mot-aba-linha" id="motRodizio"><span><b>Rodízio de São Paulo</b><small>${S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}. O app avisa quando você iniciar a jornada num dia de rodízio` : "Informe o final da placa uma vez e o app avisa no dia"}</small></span>${ico("chev")}</button>`}
-      <button type="button" class="mot-aba-linha" id="mabReserva"><span><b>Reserva do carro</b><small>Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia</small></span>${ico("chev")}</button>
-      <button type="button" class="mot-aba-linha" id="mabVeic"><span><b>Meu carro ou moto</b><small>Consumo, km por mês, parcela, seguro e manutenção</small></span>${ico("chev")}</button></section>`;
+      ${faltam.length ? `<details class="sc-mais"${anotados.length ? "" : " open"}><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : "Escolha as peças para acompanhar"}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}</section>
+      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`), htmlLinhaLeitor(d.regra), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa"), linhaMot('id="mabVeic"', "Meu carro ou moto", "Consumo, km por mês, parcela e seguro")])}</section>`;
   }
   host.innerHTML = `<div id="motRoot" class="mot-comecar">${htmlAbasMot(aba, !m.ativo)}${corpo}</div>`;
   ligaAbasMot(host);
+  host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
   const on = (id, f) => { if ($(id)) $(id).onclick = f; };
   on("mabCusto", () => custoKmTela()); on("mabLanca", () => abrirLancar()); on("mabExtrato", () => abrirSub("l"));
   on("mabNova", () => guiaPasso("contas")); on("mabCal", () => calendario(mKey(hj)));
@@ -6802,7 +6836,8 @@ function paneMot() {
     host.querySelectorAll("[data-mot-aba]").forEach((b) => (b.onclick = () => { if (motAba === b.dataset.motAba) return; motAba = b.dataset.motAba; render(); scrollTo(0, 0); }));
     return;
   }
-  if (["gastos", "contas", "carro"].includes(motAba)) return paneAbaMot(host, motAba);
+  if (motAba === "gastos") motAba = "contas";   // a antiga aba Gastos agora fica dentro de Finanças
+  if (["contas", "carro"].includes(motAba)) return paneAbaMot(host, motAba);
   const { m, hj, veicD, doDia, meta, ritmo, alc, liqRef, refNormal, regra, semContas } = painelDoMotorista(), tracos = (v, f) => (v === null ? "—" : f(v));
   // O quadro do turno em andamento: refeito a cada segundo, sem mexer nos campos de digitar.
   const vivo = () => {
@@ -6811,33 +6846,33 @@ function paneMot() {
     // Ganho de mais de 2 horas atrás contra todas as horas rodadas dá um "abaixo" que não é verdade: aí o app só pede para atualizar.
     if (ganho > 0 && Date.now() - (Number(m.ativo.parcialEm) || Number(m.ativo.ini)) >= 2 * 3600000) { v.veredito = null; v.desatualizado = true; }
     const alvo = refNormal ? "do seu ritmo normal" : "do que você precisa";
-    const frase = v.veredito === "bom" ? `Acima ${alvo}: ${brl(v.minimo)} por hora.`
-      : v.veredito === "abaixo" ? `Você precisa de ${brl(v.minimo)} por hora. Vale olhar horário e região.`
-      : v.minimo > 0 ? `${refNormal ? "Seu ritmo normal" : "Meta do dia"}: ${brl(v.minimo)} líquidos por hora, rodando ${m.horasDia}h. Depois de 15 minutos o app diz se está valendo a pena.` : semContas ? "Cadastre suas contas para ter uma meta." : "Suas contas do mês estão cobertas: o que entrar agora é sobra.";
-    const totalHoje = round2(doDia.ganho + ganho), bateu = meta.brutoDia > 0 && totalHoje >= meta.brutoDia && v.veredito !== "abaixo", cobriu = ganho > 0 && ganho >= gastos && gastos > 0;
-    const aviso = bateu ? `<p class="mot-ver bom"><b>Meta do dia batida:</b> você fez ${brl(totalHoje)} e a meta era ${brl(meta.brutoDia)}. O que passar disso adianta os próximos dias.</p>`
-      : ganho > 0 && gastos > 0 && ganho < gastos ? `<p class="mot-ver">As corridas já pagaram <b>${Math.round((ganho / gastos) * 100)}%</b> dos gastos de hoje (${brl(gastos)} em combustível e pedágio). Faltam ${brl(round2(gastos - ganho))} para empatar.</p>`
-      : cobriu ? `<p class="mot-ver bom"><b>Os gastos de hoje já estão pagos.</b> Daqui para a frente é lucro.${meta.brutoDia > 0 ? ` Faltam ${brl(round2(meta.brutoDia - totalHoje))} para a meta do dia.` : ""}</p>` : "";
-    const titulo = v.desatualizado ? "Atualize o ganho para ver o ritmo." : v.veredito === "bom" ? "Está valendo a pena." : v.veredito === "abaixo" ? `Abaixo ${alvo}.` : ganho > 0 ? "Jornada em andamento." : "";   // sem ganho lançado, o círculo do relógio já diz que a jornada está rodando
-    const pctGastos = ganho > 0 ? Math.min(100, Math.round((gastos / ganho) * 100)) : 0, sobra = round2(ganho - gastos);
-    const txtSobra = sobra < 0 ? `Faltam ${brl(-sobra)}` : `Sobram ${brl(sobra)}`, apertado = pctGastos > 50;   // sem espaço na parte amarela, o valor desce para a legenda
-    return `${titulo ? `<h2 class="mot-frase">${titulo}</h2>` : ""}
-      ${ganho > 0 && !v.desatualizado ? `${v.liquidoPorHora === null || v.liquidoPorHora === undefined ? `<p class="mot-ver">Depois de 15 minutos de jornada o app mostra quanto você faz por hora.</p>` : `<p class="mot-hora ocultavel${v.liquidoPorHora < 0 ? " neg" : ""}" aria-label="${tracos(v.liquidoPorHora, brl)} líquidos por hora"><b>${tracos(v.liquidoPorHora, brl)}</b> por hora</p>`}
-      <div class="mot-barra ocultavel" role="img" aria-label="De ${brl(ganho)} ganhos, ${brl(gastos)} foram gastos e ${sobra < 0 ? `faltam ${brl(-sobra)}` : `sobram ${brl(sobra)}`}">${pctGastos ? `<i style="width:${pctGastos}%">${sobra < 0 ? txtSobra : pctGastos >= 18 ? "Gastos" : ""}</i>` : ""}${sobra < 0 ? "" : `<span>${apertado ? "" : txtSobra}</span>`}</div>
-      <small class="mot-barra-leg ocultavel">${apertado && sobra >= 0 ? `${txtSobra} de` : "De"} ${brl(ganho)} ganhos ${doDia.n ? "nesta jornada" : "hoje"}</small>` : ""}
-      ${aviso || (v.veredito ? `<p class="mot-ver ${v.veredito}">${frase}</p>` : "")}
-      ${(() => {   // ganho por km contra o mínimo: com folga, vale uma corrida boa que pague abaixo do mínimo por km
-        const km = m.ativo.kmAgora; if (ganho > 0 && !(km > 0) && !v.desatualizado) return `<button type="button" class="link link-toque" data-mot-lembra>Somar os km rodados para ver quanto você faz por km</button>`;
-        if (!(km > 0) || !(ganho > 0)) return "";
-        if (Date.now() - (Number(m.ativo.kmAgoraEm) || 0) >= 2 * 3600000) return `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>O km de antes está velho. <b>Atualizar o km</b></span></button>`;
-        const g = ganhoPorKmAgora({ ganho, km, minimoKm: regra.minimo }); if (!g) return "";
-        if (g.veredito === "acima") return `<p class="mot-ver bom">Você faz <b class="ocultavel">${brl(g.porKm)}</b> por km, ${g.folga > 0 ? "acima" : "no"} do seu mínimo de ${brl(g.minimo)}.${g.folga > 0 ? ` Folga de <b class="ocultavel">${brl(g.folga)}</b>: uma corrida boa pode pagar até esse valor abaixo do mínimo por km sem a sua média cair do mínimo.` : ""}</p>`;
-        if (g.veredito === "abaixo") return `<p class="mot-ver abaixo">Você faz <b class="ocultavel">${brl(g.porKm)}</b> por km, abaixo do seu mínimo de ${brl(g.minimo)}. Faltam <b class="ocultavel">${brl(g.falta)}</b> para a média chegar no mínimo: prefira corridas que paguem mais por km.</p>`;
-        return `<p class="mot-ver">Você faz <b class="ocultavel">${brl(g.porKm)}</b> por km nesta jornada.</p>`;
-      })()}
-      <div class="gan-stats mot-vivo-st"><p><b class="ocultavel">${semContas && !meta.propria ? "Sem meta" : meta.coberto ? "Coberta" : brl(meta.brutoDia)}</b><small>Meta de hoje</small></p><p><b class="ocultavel">${brl(totalHoje)}</b><small>Feito hoje</small></p><p><b class="ocultavel">${brl(regra.minimo)}</b><small>Mínimo por km</small></p></div>
-      ${(!semContas || meta.propria) && meta.brutoDia > 0 ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${Math.min(100, Math.round((totalHoje / meta.brutoDia) * 100))}% da meta de hoje"><i style="width:${Math.min(100, Math.round((totalHoje / meta.brutoDia) * 100))}%"></i></div><small class="mot-meta-leg ocultavel">${totalHoje >= meta.brutoDia ? "Meta de hoje batida." : `Faltam ${brl(round2(meta.brutoDia - totalHoje))} para a meta de hoje.`}</small>` : ""}
-      ${lembraGanho(m.ativo)}`;
+    const totalHoje = round2(doDia.ganho + ganho), sobra = round2(ganho - gastos), temMeta = (!semContas || meta.propria) && meta.brutoDia > 0;
+    const bateu = temMeta && totalHoje >= meta.brutoDia && v.veredito !== "abaixo", pctMeta = temMeta ? Math.min(100, Math.round((totalHoje / meta.brutoDia) * 100)) : 0;
+    const km = m.ativo.kmAgora, kmVelho = km > 0 && Date.now() - (Number(m.ativo.kmAgoraEm) || 0) >= 2 * 3600000;
+    const g = ganho > 0 && km > 0 && !kmVelho ? ganhoPorKmAgora({ ganho, km, minimoKm: regra.minimo }) : null;
+    // Uma frase só: a mais importante agora. Os números ficam nos quadros.
+    const frase = v.desatualizado ? ""
+      : bateu ? `<p class="mot-ver bom"><b>Meta de hoje batida.</b> O que passar adianta os próximos dias.</p>`
+      : ganho > 0 && gastos > 0 && ganho < gastos ? `<p class="mot-ver">Faltam <b class="ocultavel">${brl(round2(gastos - ganho))}</b> para pagar os gastos de hoje.</p>`
+      : v.veredito === "bom" ? `<p class="mot-ver bom">Valendo a pena: acima ${alvo} (${brl(v.minimo)} por hora).</p>`
+      : v.veredito === "abaixo" ? `<p class="mot-ver abaixo">Abaixo ${alvo}: você precisa de ${brl(v.minimo)} por hora.</p>`
+      : g?.veredito === "abaixo" ? `<p class="mot-ver abaixo">Abaixo do seu mínimo de ${brl(g.minimo)} por km: prefira corridas que paguem mais por km.</p>`
+      : ganho > 0 && v.liquidoPorHora === null ? `<p class="mot-ver">Com 15 minutos de jornada o app mostra quanto você faz por hora.</p>`
+      : !(ganho > 0) ? `<p class="mot-ver">Lance quanto fez para ver se está valendo a pena.</p>`
+      : semContas && !meta.propria ? `<p class="mot-ver">Cadastre suas contas para ter uma meta.</p>` : "";
+    const kmLembra = v.desatualizado || !(ganho > 0) ? "" : kmVelho ? `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>O km de antes está velho. <b>Atualizar o km</b></span></button>`
+      : !(km > 0) ? `<button type="button" class="link link-toque" data-mot-lembra>Somar os km rodados para ver quanto você faz por km</button>` : "";
+    const lg = lembraGanho(m.ativo);
+    return `<section class="pn-topo pn-vivo" aria-label="Nesta jornada">
+        <p class="pn-rot">Faturamento nesta jornada</p>
+        <b class="pn-valor ocultavel">${brl(ganho)}</b>
+        <div class="pn-dois ocultavel"><p class="neg"><small>Gastos</small><b>${gastos > 0 ? "− " : ""}${brl(gastos)}</b></p><p class="${sobra < 0 ? "neg" : "pos"}"><small>Lucro</small><b>${brl(sobra)}</b></p></div>
+        <div class="pn-quatro ocultavel"><p><b>${temMeta ? brl(meta.brutoDia) : semContas && !meta.propria ? "Sem meta" : "Coberta"}</b><small>Meta de hoje</small></p><p><b>${brl(totalHoje)}</b><small>Feito hoje</small></p><p class="${v.veredito || ""}"><b>${v.desatualizado ? "—" : tracos(v.liquidoPorHora, brl)}</b><small>Lucro por hora</small></p><p class="${g?.veredito === "abaixo" ? "abaixo" : g?.veredito === "acima" ? "bom" : ""}"><b>${g ? brl(g.porKm) : "—"}</b><small>Por km (mín. ${brl(regra.minimo)})</small></p></div>
+        ${temMeta ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${pctMeta}% da meta de hoje"><i style="width:${pctMeta}%"></i></div><small class="mot-meta-leg ocultavel">${totalHoje >= meta.brutoDia ? "Meta de hoje batida." : `${pctMeta}% da meta. Faltam ${brl(round2(meta.brutoDia - totalHoje))}.`}</small>` : ""}
+      </section>
+      ${v.desatualizado ? (lg ? "" : `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>Faz tempo que o ganho não é atualizado. <b>Atualizar o ganho</b></span></button>`) : frase}
+      ${kmLembra}
+      ${lg}`;
   };
   if (m.ativo && motAba !== "resumo") {   // jornada em andamento: uma tela só com o cronômetro, no estilo "dirigindo"
     const a = m.ativo, pausada = Boolean(a.pausaIni), gastosTot = gastosDaJornada(a);
@@ -6852,10 +6887,9 @@ function paneMot() {
       <div class="mot-topo"><span class="mot-estado">${pausada ? "" : `<i class="mot-pulso" aria-hidden="true"></i>`}${pausada ? "Jornada pausada" : "Jornada ativa"}</span></div>
       ${htmlAbasMot("agora")}
       ${esq ? `<div class="mot-esquecida" role="alert"><b>Esqueceu a jornada aberta?</b><p>Ela começou ${quando} e está ${esq.tipo === "pausada" ? `pausada há ${esq.horas} horas. As horas de pausa não contam como trabalho.` : `rodando há ${esq.horas} horas. Ao encerrar, você acerta o horário em que parou.`}</p><div class="mot-esq-bts"><button class="btn primary" type="button" id="motEsqEncerra">Encerrar e lançar os ganhos</button><button class="btn" type="button" id="motEsqSegue">${esq.tipo === "pausada" ? "Continuar rodando" : "Ainda estou rodando"}</button></div></div>` : ""}
-      <div class="mot-relogio${pausada ? " pausa" : ""}"><span class="mr-t"><small>${pausada ? "Pausada. O relógio está parado" : "Rodando há"}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b></span>
-        <button type="button" class="mr-bt" id="motCirc">${pausada ? "Continuar" : "Pausar"}</button></div>
+      <section class="pn-relogio${pausada ? " pausa" : ""}" aria-label="Relógio da jornada"><small>${pausada ? "Pausada: o relógio parou" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b>
+        <div class="pn-bts"><button type="button" class="pn-bt" id="motCirc">${pausada ? "Continuar" : "Pausar"}</button><button type="button" id="motParar" class="pn-bt fim">Encerrar</button></div></section>
       <div id="motVivo" class="mot-vivo-box">${vivo()}</div>
-      <button type="button" class="tc-abre" id="motTelaCarro"><span aria-hidden="true">▣</span> Tela do carro <small>números grandes, tela sempre acesa</small></button>
       <button class="btn primary mot-lanca-ganho" type="button" data-mot-sub="ganho">${a.parcial ? "Atualizar quanto fez até agora" : "Lançar quanto fez até agora"}</button>
       ${faltam.length ? `<button type="button" class="ganho-falta mot-faltam" id="motFaltam"><span class="tx"><b>${faltam.length === 1 ? "1 dia desta semana sem ganho" : `${faltam.length} dias desta semana sem ganho`}</b><span>Rodou e não lançou? Toque e lance um dia de cada vez.</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""}
       <div class="mot-comandos" role="group" aria-label="Controle da jornada">
@@ -6865,7 +6899,7 @@ function paneMot() {
           ${tile('id="motComunidade"', "balao", "Comunidade")}
           ${tile('id="motMais"', "pontos", "Mais", tSemKm ? ` aria-label="Mais: faltou o km de ${rotSemKm}"` : "")}
         </div>
-        <button type="button" id="motParar" class="encerrar mot-encerrar">Encerrar jornada</button>
+        <button type="button" class="tc-abre" id="motTelaCarro"><span aria-hidden="true">▣</span> Tela do carro <small>números grandes</small></button>
         <button type="button" id="motDescarta" class="link link-toque mot-descarta">Descartar esta jornada</button>
       </div></div>`;
     motEntrou = false; ligaAbasMot(host);
@@ -6905,7 +6939,7 @@ function paneMot() {
     $("motCirc").onclick = alternaPausa; if ($("motContinuar")) $("motContinuar").onclick = alternaPausa;
     if ($("motEsqEncerra")) $("motEsqEncerra").onclick = () => { const id = encerraJornada(); if (id) motEntra("edit-" + id); };
     if ($("motEsqSegue")) $("motEsqSegue").onclick = () => { if (esq.tipo === "pausada") alternaPausa(); else $("motEsqSegue").closest(".mot-esquecida").remove(); };
-    armDelete($("motParar"), () => encerraJornada(), "Toque de novo para encerrar");
+    armDelete($("motParar"), () => encerraJornada(), "Toque de novo");
     armDelete($("motDescarta"), () => descartaJornadaAtiva(), "Toque de novo: a jornada some");
     $("motVivo").onclick = (e) => { if (e.target.closest("[data-mot-lembra]")) motEntra("ganho"); };   // o quadro se refaz a cada segundo: o toque é pego aqui
     // Ganho direto na tela, sem abrir outra: com ele o app já diz se está valendo a pena.
@@ -6920,9 +6954,8 @@ function paneMot() {
   const comecar = !m.ativo && motAba !== "resumo";
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}`;
-  const extrasGanhos = `<button class="mot-desafios" type="button" data-mot-sub="jornadas"><b>Minhas jornadas</b><span>Ver, corrigir ou descartar</span></button>
-    <button class="mot-desafios" type="button" data-mot-sub="anual"><b>Resumo do ano (IR)</b><span>Ganhos e gastos do carro para o contador, em PDF</span></button>
-    <button class="mot-desafios" type="button" data-mot-sub="reservas"><b>Reserva do carro</b><span>Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia</span></button>`;
+  const nOf = (S.prefs.ofertas || []).length;
+  const extrasGanhos = htmlGrupoMot("Relatórios", [linhaMot('data-mot-sub="jornadas"', "Minhas jornadas", "Ver, corrigir ou descartar"), linhaMot("data-hist-ofertas", "Histórico de corridas", nOf ? `${nOf} oferta${nOf > 1 ? "s" : ""} lidas: as que pegou e as que deixou passar` : "As ofertas lidas pela bolinha aparecem aqui"), linhaMot('data-mot-sub="anual"', "Resumo do ano (IR)", "Para o contador, em PDF")]);
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const lucroSem = resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD).lucro;
   const cartaoGanhos = `<button class="sem-grande" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
@@ -6935,25 +6968,26 @@ function paneMot() {
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
     ${htmlAbasMot("agora", true)}
+    ${htmlPainelTopo(painelDoMotorista())}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     ${cartaoAgenda}
-    <div class="mot-tiles mot-tiles-comecar">${diaSemJornada(m) ? "" : tileC('data-mot-sub="dia"', "agenda", "Lançar o dia")}${tileC('id="motVerMais"', "grafico", "Meus ganhos")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
+    <div class="mot-tiles mot-tiles-comecar">${diaSemJornada(m) ? "" : tileC('data-mot-sub="dia"', "agenda", "Lançar o dia")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}</div>
     <div class="com-par"><button type="button" class="com-c" data-mot-sub="salas"><span class="ic-box">${ico("balao")}</span><b>Comunidade</b><span>Salas por ponto de demanda e com os amigos</span></button><button type="button" class="com-c" data-mot-sub="desafios"><span class="ic-box">${ico("medalha")}</span><b>Desafios</b><span id="motDsResumo">${esc(resumoGuardadoDosDesafios() || "Compare os seus ganhos com os amigos")}</span></button></div>
     ${cartaoFech}
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
     ${htmlAbasMot("resumo", !m.ativo)}
-    ${turno.replace("<!--ganhos-->", cartaoGanhos + htmlMetasMot(painelDoMotorista()) + htmlNivelMot())}
-    <button type="button" class="mot-aba-linha mapa-entra" data-mot-sub="mapa"><span><b>Mapa do turno e melhores horários</b><small>Por onde rodou, onde foi bom ou ruim, tempo parado por bairro e o horário que mais paga</small></span>${ico("chev")}</button>
-    ${(() => { const n = (S.prefs.ofertas || []).length; return `<button type="button" class="mot-aba-linha" data-hist-ofertas><span><b>Histórico de ofertas</b><small>${n ? `${n} oferta${n > 1 ? "s" : ""}: as que você pegou e as que deixou passar` : "As ofertas lidas pela bolinha e as que você conferir aparecem aqui"}</small></span>${ico("chev")}</button>`; })()}
-    ${extrasGanhos}
+    ${turno.replace("<!--ganhos-->", cartaoGanhos + htmlPorAppMot(m.turnos, semana[0].de, semana[6].ate))}
+    ${htmlMetasMot(painelDoMotorista())}
+    ${htmlNivelMot()}
     ${cartaoFech}
+    ${extrasGanhos}
     ${htmlMetaExplicada(painelDoMotorista())}
-    <section class="mot-ajustes" aria-label="Ajustes da jornada"><h3>Ajustes da jornada</h3><button type="button" data-mot-sub="ajustes"><span><b>Dias e horas de trabalho</b><small>Usados na meta recomendada, com quanto quero sobrar no mês</small></span>${ico("chev")}</button><button type="button" data-mot-sub="perfil"><span><b>Meu trabalho</b><small>${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}</small></span>${ico("chev")}</button></section>
+    ${htmlGrupoMot("Ajustes da jornada", [linhaMot('data-mot-sub="ajustes"', "Dias e horas de trabalho", "Usados na meta recomendada"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`)])}
   </div>`;
   host.querySelectorAll("[data-mot-acao]").forEach((b) => (b.onclick = () => acaoRapida(b.dataset.motAcao)));
   host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
-  ligaAbasMot(host); ligaMetasMot(host); if ($("motNivel")) $("motNivel").onclick = conquistasTela; if ($("motIrComecar")) $("motIrComecar").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
+  ligaAbasMot(host); ligaMetasMot(host); ligaPainelTopo(host); if ($("motNivel")) $("motNivel").onclick = conquistasTela; if ($("motIrComecar")) $("motIrComecar").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
 
   if ($("motVoltaJornada")) $("motVoltaJornada").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
   if ($("motExMeta")) $("motExMeta").onclick = () => metaTela();
@@ -6970,7 +7004,6 @@ function paneMot() {
   };
   if ($("motPainelMuda")) $("motPainelMuda").onclick = () => { $("motOdoWrap").hidden = false; $("motPainelMuda").hidden = true; $("motOdoIni").focus(); };
   if ($("motOleo")) $("motOleo").onclick = () => pecaTela("oleo");
-  if ($("motVerMais")) $("motVerMais").onclick = () => abrirGanhos("dia", hj);
   if ($("motProg")) $("motProg").onclick = () => abrirGanhos("dia", hj);
   if ($("motVale")) $("motVale").onclick = corridaValeTela;
   if ($("motSemana")) $("motSemana").onclick = () => abrirGanhos("semana", $("motSemana").dataset.ref);

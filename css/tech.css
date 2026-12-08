@@ -545,3 +545,58 @@ button.saudacao{display:block;border:0;background:none;padding:0;text-align:left
 :root:not([data-tema="claro"]) .acoes-ini button[data-acao] .ic,:root:not([data-tema="claro"]) .mot-caixa .ic-c{background:#1a1b1e;color:var(--series)}
 :root:not([data-tema="claro"]) .acoes-ini button[data-acao="lancar"].ai-forte .ic{background:var(--series);color:#03140c}
 :root:not([data-tema="claro"]) .agora-c::after,:root:not([data-tema="claro"]) table.lanc tr:not(.dia)::after{background:#1a1b1e;color:var(--series)}
+/* v332: Jornada organizada por blocos (número grande em cima, lista embaixo, chips). A Jornada é sempre escura. */
+.mot-abas.cinco{grid-template-columns:repeat(5,1fr)} .mot-abas.cinco button{font-size:13px}
+.pn-topo{display:grid;justify-items:center;gap:4px;text-align:center;padding:14px 14px 10px;margin:0 0 12px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);color:var(--ink)}
+.pn-cab{display:grid;justify-items:center;gap:8px;width:100%} .pn-cab>small{font-size:13px;color:var(--muted)}
+.pn-chips{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--border)}
+.pn-chips button{min-height:36px;min-width:72px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--ink-2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pn-chips button[aria-pressed="true"]{background:var(--series);color:var(--on-series)}
+.pn-rot{margin:8px 0 0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pn-valor{font-family:var(--display);font-size:clamp(38px,11vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--series)}
+.pn-dois{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:6px}
+.pn-dois p{margin:0;display:grid;gap:1px;padding:8px 6px;border-radius:12px;background:var(--sunk)}
+.pn-dois small{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pn-dois b{font-family:var(--display);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.pn-dois .neg b{color:var(--bad)} .pn-dois .pos b{color:var(--good)}
+.pn-quatro{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)}
+.pn-quatro p{margin:0;display:grid;gap:2px;min-width:0}
+.pn-quatro b{font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn-quatro small{font-size:11.5px;color:var(--muted);line-height:1.2}
+.pn-quatro .bom b{color:var(--good)} .pn-quatro .abaixo b{color:var(--bad)}
+.pn-ver{display:inline-flex;align-items:center;gap:4px;min-height:40px;margin-top:2px;padding:0 10px;border:0;background:none;color:var(--series);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pn-ver svg{width:16px;height:16px}
+.pn-vivo{margin-top:10px} .pn-vivo .mot-meta-bar{width:100%;margin-top:10px} .pn-vivo .mot-meta-leg{justify-self:start}
+.pn-relogio{display:grid;justify-items:center;gap:2px;padding:14px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:center}
+.pn-relogio>small{font-size:13px;font-weight:700;color:var(--muted)} .pn-relogio.pausa>small{color:var(--warn)}
+.pn-relogio .mot-cron{font-size:clamp(46px,14vw,60px);line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+.pn-relogio.pausa .mot-cron{color:var(--muted)}
+.pn-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px}
+.pn-bt{min-height:48px;border-radius:999px;border:0;background:var(--series);color:var(--on-series);font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.pn-bt.fim{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.pn-bt.fim.arm{background:var(--bad);color:#fff}
+.pn-grupo{margin:16px 0 0}
+.pn-h{margin:0 2px 8px;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pn-h-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px} .pn-h-linha .pn-h{margin-bottom:0}
+.pn-h-v{font-variant-numeric:tabular-nums}
+.pn-lista{display:grid;border-radius:16px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.pn-lista>.mot-aba-linha{margin:0;border-radius:0;border:0;border-bottom:1px solid var(--border);background:none}
+.pn-lista>.mot-aba-linha:last-child{border-bottom:0}
+.pn-custo{display:grid;justify-items:center;gap:2px;padding:14px;margin-bottom:8px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:center}
+.pn-custo small{font-size:13px;color:var(--muted)} .pn-custo b{font-family:var(--display);font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .pn-custo span{font-size:13px;color:var(--ink-2)}
+.pn-add{margin-top:8px} .pn-add svg{color:var(--series)}
+.pn-num{text-align:center;justify-items:center}
+.car-odo.pn-num b{font-variant-numeric:tabular-nums;letter-spacing:.02em} .car-odo.pn-num b small{font-size:.45em;color:var(--muted);letter-spacing:.08em}
+.car-ficha{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:12px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.car-ficha div{min-width:0} .car-ficha dt{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} .car-ficha dd{margin:2px 0 0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.car-comb{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.car-comb span{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);box-shadow:inset 0 0 0 1px var(--border)}
+.car-comb span.on{background:var(--series);color:var(--on-series);box-shadow:none;font-weight:800}
+.pn-apps small{font-weight:600;color:var(--muted);margin-left:4px}
+.pn-dia{padding-top:0}
+#listas .mot-dia.cheia.pn-dia,.mot-dia.cheia.pn-dia{margin:0 0 12px;padding:0;min-height:0;background:none;box-shadow:none;border-radius:0}
+.mot-abas.cinco .mot-aba-alerta{top:5px;right:5px;min-width:9px;width:9px;height:9px;padding:0;font-size:0;line-height:0;box-shadow:0 0 0 2px var(--surface-2)}
+.pn-grupo+.mot-tres,.sem-grande+.mot-tres{margin-top:12px}
+.pn-grupo .actions{margin-top:10px}
+.mot-aba-topo.pn-num{justify-items:center}
+.mot-aba-topo.pn-num .sc-odo{justify-self:center}
