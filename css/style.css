@@ -3402,3 +3402,13 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .mapa-wrap .mapa-chips .chip{background:#121315e6;color:#fff;border-color:#26272b;min-height:36px;backdrop-filter:blur(4px)}
 .mapa-wrap .mapa-chips .chip[aria-pressed=true]{background:#3dd5f3;color:#031820;border-color:#3dd5f3}
 .mapa-wrap .mapa-replay{z-index:1002}
+/* Início: cartão à vista (o principal grande, os outros em uma linha) */
+.cart-main{min-height:0;padding:14px 16px}
+.cart-main .cart-nome small{margin-left:auto;font-weight:400}
+.cart-main>b{font-size:26px}
+.cart-prox{color:var(--ink-2)}
+.cart-outros{margin:6px 16px 0;font-size:13px;color:var(--muted)}
+/* Início: aviso discreto dos gastos que o banco mandou para conferir */
+.banco-aviso{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:10px 16px 0;padding:10px 14px;border:1px dashed var(--border);border-radius:14px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer;min-height:44px}
+.banco-aviso span{flex:1}
+.banco-aviso .ic{width:18px;height:18px}

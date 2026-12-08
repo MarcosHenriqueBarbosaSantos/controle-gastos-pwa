@@ -217,6 +217,30 @@ export function usoDoLimite(st, cartao, limite, hoje) {
 }
 
 /**
+ * O cartão à vista no Início: para cada cartão ativo, a fatura aberta (os mesmos números da tela Cartões), o dia em que fecha e vence,
+ * a fatura já fechada que ainda não venceu (a que se paga agora), o limite usado e o que já está lançado para os próximos meses.
+ * O primeiro da lista é o principal: o de maior fatura aberta (empate fica na ordem de cadastro).
+ * @param {object} st       dados (lancamentos, fixos, faturas, cartoes)
+ * @param {object} limites  { idDoCartao: limite } (as preferências da pessoa)
+ * @param {string} hoje     "AAAA-MM-DD"
+ * @param {number} meses    quantos meses depois da fatura aberta entram em "Próximos meses"
+ * @returns {{id:string, nome:string, valor:number, mes:string, fecha:string, dias:number, vencimento:string, paga:boolean, perto:boolean,
+ *   fechada:{valor:number, vencimento:string}|null, limite:{limite:number, usado:number, livre:number, pct:number}|null, proximos:{m:string, valor:number}[]}[]}
+ */
+export function cartoesAVista(st, limites, hoje, meses = 2) {
+  const ks = (st.cartoes || []).filter((c) => c.ativo !== false);
+  const lista = ks.map((c, ordem) => {
+    const p = proximaFatura(st, c, hoje), daqui = (m) => faturasDoMes(st, m).find((f) => f.cartao_id === c.id) || null;
+    const ant = daqui(addM(p.mes, -1)), fechada = ant && ant.status !== "Paga" && ant.vencimento >= hoje && ant.valor > 0 ? { valor: round2(ant.valor), vencimento: ant.vencimento } : null;
+    const proximos = [];
+    for (let i = 1; i <= meses; i++) { const m = addM(p.mes, i), f = daqui(m); if (f && f.status !== "Paga" && f.valor > 0) proximos.push({ m, valor: round2(f.valor) }); }
+    return { id: c.id, nome: c.nome, valor: round2(p.valor), mes: p.mes, fecha: p.fecha, dias: p.dias, vencimento: p.vencimento, paga: p.paga,
+      perto: p.dias <= 5 && p.valor > 0 && !p.paga, fechada, limite: usoDoLimite(st, c, limites?.[c.id], hoje), proximos, ordem };
+  });
+  return lista.sort((a, b) => b.valor - a.valor || a.ordem - b.ordem).map(({ ordem, ...x }) => x);
+}
+
+/**
  * Compras e fixos no cartão, feitos no mês m, que não estão ligados a nenhum cartão cadastrado.
  * Esses valores não entram em fatura calculada: só contam se a pessoa lançar a fatura à mão.
  */

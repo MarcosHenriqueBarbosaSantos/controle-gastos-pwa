@@ -2,7 +2,7 @@
 import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
 import { notaDoDinheiro, fixosDoMes, agendaDaRota, CATS_PADRAO, RETIRADA, JA_TINHA, FORMAS, MESES, MES3, pad, toISO, mKey, addM, parseMoney, round2, VALOR_MAX, calcMes, catMap, custoAcumulado,
-  categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
+  categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, cartoesAVista, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
   faturasAte, faturasDoMes, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
   andamentoDaMeta, metasEmAndamento, sugestaoDaMeta, situacaoDaMeta, metasAGuardarNoMes, combinadosDoMes , buscaLancamentos, maisUsados, categoriaAprendida, ultimoParecido, descricoesParecidas, ultimosMeses, comparaCategorias , calendarioDoMes, agendaDoMes, estadoDoMes, sobraDoMes, sobraDiaADia, mesDaVez, lancamentoRepetido, fixoRepetido, repetidosDoMes, chaveDoPar,
   comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
@@ -19,7 +19,8 @@ import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtrato
 import { saldosDoCasal } from "./casalvisao.js";
 import { paraOndeFoi, nomeDoMes, metaSugerida, limiteViavel } from "./paraondefoi.js";
 import { entreMinhasContas, pixComoCartao, gruposEmOutros, nomeDoLancamento, movimentosJaLancados, repetidosDeImportacao, movimentosDeContasFixas, contasQueSeRepetem, proximasRepetidas } from "./arrumar.js";
-import { entendeFala, entendeVarios, entendeMeses, entendeCorrida } from "./voz.js";
+import { entendeFala, entendeVarios, entendeMeses, entendeCorrida, entendeComando, acharPeloNome, fixoDeLancamento, fimDeFixa, fraseDaJornada } from "./voz.js";
+import { leAvisos, novosAvisos, linhaParaGravar, fraseDaFila } from "./aviso-banco.js";
 import { NOVIDADES } from "./novidades.js";
 import { ganhoContraGasto } from "./ganhogasto.js";
 import { ligaCapturaDeErros } from "./erros.js";
@@ -333,6 +334,7 @@ async function boot() {
   const chegada = new URLSearchParams(location.search);
   if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
   if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
+  if (chegada.has("nb")) { S.avisosBanco = leAvisos(chegada.get("nb")); const q = new URLSearchParams(location.search); q.delete("nb"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }   // os avisos do banco que o app Android leu: vão para a fila de conferir
   S.iniChegada = Number(chegada.get("ini")) || 0;
   if (chegada.has("tr")) { S.trilhaBolha = { ini: Number(chegada.get("ini")) || 0, tr: chegada.get("tr") || "", bz: (() => { try { return JSON.parse(chegada.get("bz") || "{}"); } catch { return {}; } })() }; }   // o trajeto da jornada (app Android)
   if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0, liq: chegada.get("gliq") === "1" }; }   // o que a bolinha leu na tela dos apps
@@ -653,7 +655,7 @@ async function startApp(store, quem) {
     uso("aberto", { d: diasDeUso() });
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
-    render(); avisoDeRenovacao();
+    render(); avisoDeRenovacao(); recebeAvisosBanco();
     setTimeout(religaBolhaSeJornada, 1500);
     if (daCopia) showBanner("Sem internet: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.");
     else sincroniza();
@@ -820,14 +822,99 @@ function render() {
   $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = S.tab === "f" || S.tab === "r";
   $("listaVoltar").hidden = !sub;
-  renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
+  renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderCartaoIni(); renderBancoIni(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
   avisoDaFila();
+}
+
+
+/* ---------- avisos do banco (app Android): uma fila para conferir; nada é lançado sem um toque ---------- */
+const lsJson = (k, pad) => { try { return JSON.parse(localStorage.getItem(k)) ?? pad; } catch { return pad; } };
+const lsGrava = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+const bancoFila = () => lsJson("cg-banco-fila", []), bancoVistos = () => lsJson("cg-banco-vistos", []);
+const gravaFilaBanco = (f) => lsGrava("cg-banco-fila", f.slice(-60));
+/** Lançado ou ignorado: a chave fica guardada para o mesmo aviso não voltar se o Android mandar de novo. */
+const vistoNoBanco = (chaves) => lsGrava("cg-banco-vistos", [...new Set([...bancoVistos(), ...chaves])].slice(-400));
+const contextoBanco = () => ({ categorias: { Despesa: cats("Despesa"), Receita: cats("Receita") }, cartoes: S.data.cartoes, finais: lsJson("cg-banco-finais", {}), aprendida: (d, t) => categoriaAprendida(S.data.lancamentos, d, t) });
+function recebeAvisosBanco() {
+  const crus = S.avisosBanco; S.avisosBanco = null;
+  if (crus?.length && S.loaded && S.data) {
+    const novos = novosAvisos(crus, { lancamentos: S.data.lancamentos, fila: bancoFila(), vistos: bancoVistos() }, contextoBanco());
+    if (novos.length) { gravaFilaBanco([...bancoFila(), ...novos]); uso("aviso_banco", { n: novos.length }); }
+  }
+  if (S.loaded) renderBancoIni();
+}
+/** A fila de agora: o que já foi lançado por outro caminho (mesma chave) sai sozinho. */
+function filaDoBanco() {
+  const feitos = new Set(S.data.lancamentos.map((x) => x.import_key).filter(Boolean));
+  return bancoFila().filter((x) => !feitos.has(x.chave));
+}
+function renderBancoIni() {
+  const host = $("bancoIni"); if (!host) return;
+  const fila = S.loaded ? filaDoBanco() : [];
+  host.hidden = !fila.length;
+  host.innerHTML = fila.length ? `<button type="button" class="banco-aviso" id="bancoAbre">${ico("cartao")}<span>${esc(fraseDaFila(fila))}</span>${ico("chev")}</button>` : "";
+  if ($("bancoAbre")) $("bancoAbre").onclick = listaBanco;
+}
+function listaBanco(editando = "") {
+  const fila = filaDoBanco(), cartoes = cartoesAtivos(), formas = FORMAS.filter((f) => f !== CARTAO || cartoes.length);
+  if (!fila.length) { if ($("dlg").open) $("dlg").close(); renderBancoIni(); return; }
+  const nomeK = (id) => cartoes.find((k) => k.id === id)?.nome || "";
+  const linha = (x) => {
+    if (x.chave === editando) {
+      const lista = cats(x.tipo);
+      return `<li class="pv-item" data-k="${esc(x.chave)}"><div class="pv-topo"><input class="in" data-e="desc" value="${esc(x.descricao)}" maxlength="60" aria-label="Descrição"><input class="in money" data-e="valor" inputmode="decimal" value="${esc(x.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }))}" aria-label="Valor"></div>
+        <div class="pv-baixo"><select class="in" data-e="cat" aria-label="Categoria">${opts(lista, lista.includes(x.categoria) ? x.categoria : lista[0])}</select>${x.tipo === "Despesa" ? `<select class="in" data-e="forma" aria-label="Forma de pagamento">${opts(formas, formas.includes(x.forma) ? x.forma : formas[0])}</select>` : ""}${x.tipo === "Despesa" && cartoes.length > 1 ? `<select class="in" data-e="cartao" aria-label="Cartão">${cartoes.map((k) => `<option value="${esc(k.id)}"${k.id === x.cartao_id ? " selected" : ""}>${esc(k.nome)}</option>`).join("")}</select>` : ""}</div>
+        <div class="pv-baixo"><button type="button" class="btn sm primary" data-b="lanca-e">Lançar</button><button type="button" class="btn sm" data-b="cancela">Voltar</button></div></li>`;
+    }
+    const sub = [x.banco, x.forma ? x.forma + (x.parcelas > 1 ? ` em ${x.parcelas}x` : "") : "", x.forma === CARTAO && x.cartao_id && cartoes.length > 1 ? nomeK(x.cartao_id) : "", x.categoria, ddmm(x.data)].filter(Boolean).join(" · ");
+    return `<li class="pv-item" data-k="${esc(x.chave)}"><div class="pv-topo"><b>${esc(x.descricao)}</b><b class="${x.tipo === "Receita" ? "bom" : ""}">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</b></div>
+      <small class="hint">${esc(sub)}${x.talvezJaLancado ? " · <b>parece já lançado</b>" : ""}${x.cartaoSemPista ? " · <b>qual cartão?</b>" : ""}</small>
+      <div class="pv-baixo"><button type="button" class="btn sm primary" data-b="lanca">Lançar</button><button type="button" class="btn sm" data-b="corrige">Corrigir</button><button type="button" class="btn sm" data-b="ignora">Ignorar</button></div></li>`;
+  };
+  const prontos = fila.filter((x) => !x.talvezJaLancado && !x.cartaoSemPista);
+  openDlg(`<h3>${esc(fraseDaFila(fila))}</h3><p class="hint" style="margin:0 0 8px">Vieram dos avisos do seu banco. Nada foi lançado ainda.</p>
+    <ul class="pv-lista">${fila.map(linha).join("")}</ul>
+    <div class="actions">${prontos.length ? `<button class="btn primary" type="button" id="bancoTodos">Lançar ${prontos.length === 1 ? "o que está pronto" : `todos (${prontos.length})`}</button>` : ""}<button class="btn" type="button" data-close>Fechar</button></div>`);
+  const gravaLinhas = async (itens) => {
+    const rows = itens.map(linhaParaGravar); let novos;
+    if (!(await grava(async () => { novos = await S.store.addLancamentos(rows); }))) return null;
+    S.data.lancamentos.push(...novos.map((g) => ({ ...g, valor: Number(g.valor) })));
+    gravaFilaBanco(bancoFila().filter((f) => !itens.some((i) => i.chave === f.chave))); vistoNoBanco(itens.map((i) => i.chave));
+    const finais = lsJson("cg-banco-finais", {}); itens.forEach((i) => { if (i.final && i.cartao_id) finais[i.final] = i.cartao_id; }); lsGrava("cg-banco-finais", finais);
+    render(); return novos;
+  };
+    const de = (b) => fila.find((x) => x.chave === b.closest("[data-k]").dataset.k);
+  $("dlgBody").onclick = async (e) => {
+    const b = e.target.closest("[data-b]"); if (!b) return; const x = de(b);
+    if (b.dataset.b === "corrige") return listaBanco(x.chave);
+    if (b.dataset.b === "cancela") return listaBanco();
+    if (b.dataset.b === "ignora") { gravaFilaBanco(bancoFila().filter((f) => f.chave !== x.chave)); vistoNoBanco([x.chave]); renderBancoIni(); return listaBanco(); }
+    b.disabled = true;
+    let item = x;
+    if (b.dataset.b === "lanca-e") {
+      const li = b.closest("[data-k]"), q = (n) => li.querySelector(`[data-e=${n}]`), valor = round2(parseMoney(q("valor").value));
+      if (!(valor > 0) || valor > VALOR_MAX) { toast(valor > VALOR_MAX ? ALTO_DEMAIS : "Confira o valor."); b.disabled = false; return; }
+      const forma = q("forma")?.value || x.forma, cartao_id = forma === CARTAO ? (q("cartao")?.value || cartoes[0]?.id || null) : null;
+      item = { ...x, descricao: q("desc").value.trim() || x.descricao, valor, categoria: q("cat").value, forma, cartao_id, parcelas: forma === CARTAO ? x.parcelas : 1 };
+    }
+    const novos = await gravaLinhas([item]); if (!novos) { b.disabled = false; return; }
+    toastDesfazer("Lançado.", async () => { for (const g of novos) await apagaLancamento(g.id); });
+    listaBanco();
+  };
+  if ($("bancoTodos")) $("bancoTodos").onclick = async () => {
+    $("bancoTodos").disabled = true;
+    const novos = await gravaLinhas(prontos); if (!novos) { $("bancoTodos").disabled = false; return; }
+    const faltam = fila.length - prontos.length;
+    toastDesfazer(`${novos.length} ${novos.length === 1 ? "lançado" : "lançados"}.${faltam ? ` Faltam ${faltam} para você conferir.` : ""}`, async () => { for (const g of novos) await apagaLancamento(g.id); });
+    listaBanco();
+  };
 }
 
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
+  recebeAvisosBanco();   // os avisos do banco: só entram numa fila para conferir (nada é lançado sem um toque)
   if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
     const ja = new Set((S.prefs.ofertas || []).map((o) => o.t)), validas = S.ofertasBolha.filter((o) => o && Number(o.t) > 0 && Number(o.valor) > 0);
     guardaExtrasDeOfertas(validas.map((o) => ({ t: Number(o.t), emb: o.emb, dest: o.dest, lat: o.lat, lng: o.lng })));
@@ -1446,11 +1533,10 @@ function renderKpis(c) {
     ${celIni ? `<button type="button" data-atalho="graficos">${ico("grafico")}<span>Gráficos</span></button>` : ""}
     <button type="button" data-atalho="cal">${ico("agenda")}<span>Calendário</span></button>
   </nav>`;
-  if ($("atalhosIni")) $("atalhosIni").innerHTML = celIni ? `${atualM && dMot ? cartoesMot(dMot) : ""}${navIr}${htmlCartoesIni()}` : "";
+  if ($("atalhosIni")) $("atalhosIni").innerHTML = celIni ? `${atualM && dMot ? cartoesMot(dMot) : ""}${navIr}` : "";
   { const sub = document.querySelector("#maisDoMes summary .tx span"); if (sub) sub.textContent = celIni ? "Casal, previsão e dicas" : "Atalhos, casal, cartões, previsão e dicas"; }
   $("resumo2").innerHTML = `${htmlMotoristaIni()}
-  ${celIni ? "" : `${navIr}
-  ${htmlCartoesIni()}`}
+  ${celIni ? "" : navIr}
   ${htmlMercadoIni()}
   <div class="resumo3 proj ocultavel">${projecaoDoMes(c, est, rx, acum)}
     <div class="resumo3-links">${c.fase === "passado" ? `<button type="button" class="link" id="verFech">Fechamento para compartilhar</button>` : ""}<button type="button" class="link" id="entenda">Entenda essa conta</button></div>
@@ -1463,7 +1549,6 @@ function renderKpis(c) {
   ligaHoje(); ligaMotoristaIni(); ligaPrevisaoFuturo();
   ligaMercadoIni();
   if ($("usaMetaIni")) $("usaMetaIni").onclick = () => usaMeta(Number($("usaMetaIni").dataset.valor), () => {});
-  inicioQ("[data-cartao-ini]").forEach((b) => (b.onclick = () => abrirSub("c")));
   inicioQ("[data-atalho]").forEach((b) => (b.onclick = () => ({ ext: () => abrirSub("l"), graficos: abrirAnalise, plan: () => abrirSub("m"), cart: () => abrirSub("c"), fixas: () => abrirSub("f"), merc: () => mercado(), cal: () => calendario(mKey(hoje())), motorista: motoristaTela, recibo: () => { motoristaTela(); motEntra("recibo"); }, anual: () => { motoristaTela(); motEntra("anual"); }, prints: () => { motoristaTela(); motEntra("prints"); }, ordem: () => equilibrioTela() })[b.dataset.atalho]()));
   $("entenda").onclick = () => entendaAConta(c);
   if ($("verFech")) $("verFech").onclick = () => abrirFechamento(S.mes);
@@ -2262,8 +2347,6 @@ function renderVenc() {
   const adiados = S.prefs.adiados || {}, hjA = hoje(), adiado = (x) => x.tipo === "fixo" && adiados[`${x.id}|${x.chave}`] > hjA;
   const l = [...reais, ...extras].filter((x) => !atrasadaPaga(x) && !adiado(x)).sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
   // Faturas que fecham nos próximos 5 dias: o que a pessoa comprar até lá ainda entra nelas, então o aviso vem antes.
-  const fechando = S.loaded && S.mes === mKey(hoje()) ? cartoesAtivos().map((k) => ({ k, p: proximaFatura(S.data, k, hoje()), u: usoDoLimite(S.data, k, limiteDe(k.id), hoje()) })).filter((x) => x.p.dias <= 5 && x.p.valor > 0 && !x.p.paga) : [];
-  const linhaFechando = fechando.map(({ k, p, u }) => `<li class="alerta warn fecha-cartao"><span class="quando">fatura fechando</span><span class="oque"><b class="ocultavel">${esc(k.nome)}: ${brl(p.valor)}, ${p.dias === 0 ? "fecha hoje" : p.dias === 1 ? "fecha amanhã" : `fecha em ${p.dias} dias`}</b><span class="ocultavel">${u ? `${textoDoLimite(u)}. ` : ""}O que você comprar no cartão até lá ainda entra nessa fatura.</span></span></li>`).join("");
   const linhaAtrasadas = !emAtraso.itens.length ? "" : `<li class="atras-grupo"><button type="button" data-atrasadas><span class="oque"><b>${emAtraso.itens.length === 1 ? "1 conta atrasada" : `${emAtraso.itens.length} contas atrasadas`}</b><span>Toque para resolver</span></span><b class="ocultavel">${brl(emAtraso.total)}</b>${ico("chev")}</button></li>`;
   const total = round2(reais.reduce((t, x) => t + x.valor, 0));
   const cab = (dir) => `<div class="sec-head"><h2>Próximos vencimentos</h2><span>${dir}</span></div>${htmlFaltaPagar("venc-falta")}${S.loaded ? `<button class="link venc-cal" type="button" id="vencCal">${ico("agenda")}Ver no calendário</button>` : ""}`;
@@ -2291,7 +2374,7 @@ function renderVenc() {
   };
   if (!l.length) {
     const temDados = S.data.lancamentos.length || S.data.fixos.length || S.data.faturas.length;
-    host.innerHTML = cab("Contagem calculada pela data de hoje.") + `<ul class="venc">${linhaAtrasadas}${linhaFechando}${alerta}${combHtml}<li class="vazio">${!S.loaded ? "Carregando…"
+    host.innerHTML = cab("Contagem calculada pela data de hoje.") + `<ul class="venc">${linhaAtrasadas}${alerta}${combHtml}<li class="vazio">${!S.loaded ? "Carregando…"
       : temDados ? "Nenhuma conta para os próximos 30 dias. Tudo em dia."
       : "Nenhuma conta para os próximos 30 dias. Cadastre as suas contas fixas e o cartão para ser avisado aqui."}</li></ul>`;
     ligaComb();
@@ -2306,7 +2389,7 @@ function renderVenc() {
     ? [atras.length ? `<b class="txt-bad">${atras.length} ${atras.length === 1 ? "atrasada" : "atrasadas"}: ${soma(atras)}</b>` : "", em7.length ? `${em7.length} ${em7.length === 1 ? "vence" : "vencem"} em 7 dias: <b>${soma(em7)}</b>` : ""].filter(Boolean).join(" · ")
     : `${l.length} ${l.length === 1 ? "conta" : "contas"} em 30 dias, somando <b>${brl(total)}</b>`;
   host.innerHTML = cab(resumo) +
-    `<ul class="venc">${linhaAtrasadas}${linhaFechando}${alerta}${mescla(vis.map((x, i) => ({ data: x.data, html: `<li class="toca" data-vd="${i}" data-u="${cls(x.dias)}">
+    `<ul class="venc">${linhaAtrasadas}${alerta}${mescla(vis.map((x, i) => ({ data: x.data, html: `<li class="toca" data-vd="${i}" data-u="${cls(x.dias)}">
       <span class="dt"><b>${x.data.slice(8, 10)}</b><span>${MES3[Number(x.data.slice(5, 7)) - 1]}</span></span>
       <span class="oque">${x.tipo === "fixo" && fotoDe("fixo", x.titulo) ? `<span class="mini-foto" style="background-image:url('${fotoDe("fixo", x.titulo)}')" aria-hidden="true"></span>` : ""}<button type="button" class="venc-tit" data-vda="${i}" aria-label="${esc(x.titulo)}: ver detalhes"><b>${esc(x.titulo)}</b></button><span>${x.semValor ? "Fatura de cartão · falta informar o valor" : x.tipo === "repetida" ? "Parece se repetir todo mês" : x.tipo === "fatura" ? "" : x.semanal ? "toda " + DIAS_SEMANA[diaDaSemana(x.data)] : ""}</span></span>
       <span class="quando ${cls(x.dias)}">${quandoVence(x.dias)}</span>
@@ -5110,18 +5193,23 @@ async function gravaLimite(id, valor) {
 }
 /** "R$ 1.240 livres de R$ 3.000", ou quanto passou do limite. */
 const textoDoLimite = (u) => (u.livre < 0 ? `Passou ${brl(-u.livre)} do limite de ${brl(u.limite)}` : `${brl(u.livre)} livres de ${brl(u.limite)}`);
-/** Carrossel de cartões no Início: a fatura aberta de cada um, quando fecha e quanto do limite está livre. Tocar abre Cartões. */
+/** Cartão sempre à vista no Início: o principal grande (fatura aberta, fecha e vence, limite usado e os próximos meses); os outros, uma linha cada. Tocar abre Cartões. */
+const MES_CURTO = (m) => MES3[Number(m.slice(5, 7)) - 1].toLowerCase();
 function htmlCartoesIni() {
-  const ks = S.loaded ? cartoesAtivos() : []; if (!ks.length) return "";
-  const hj = hoje(), atual = S.mes === mKey(hj), fats = new Map(faturasDoMes(S.data, S.mes).filter((f) => f.cartao_id).map((f) => [f.cartao_id, f]));
-  return `<section class="cart-ini" aria-label="Seus cartões"><ul class="cart-lista">${ks.map((k) => {
-    const p = proximaFatura(S.data, k, hj), n = p.dias, quando = n === 0 ? "fecha hoje" : n === 1 ? "fecha amanhã" : `fecha em ${n} dias`, u = usoDoLimite(S.data, k, limiteDe(k.id), hj);
-    // Nos 5 dias antes de fechar, o cartão ganha destaque: ainda dá tempo de segurar as compras.
-    const perto = atual && n <= 5 && p.valor > 0 && !p.paga, valor = atual ? p.valor : fats.get(k.id)?.valor || 0;
-    return `<li><button type="button" class="cart-card${perto ? " perto" : ""}${u && u.pct >= 80 ? " alto" : ""}" data-cartao-ini="${esc(k.id)}">
-      <span class="cart-nome">${ava("", "Cartao")}${esc(k.nome)}</span><b class="ocultavel">${brl(valor)}</b><small>${atual ? `Fatura aberta · ${quando}` : `Fatura de ${esc(nomeMes(S.mes))}`}</small>
-      ${u ? `<span class="cart-lim" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, u.pct))}%"></i></span><small class="ocultavel">${textoDoLimite(u)}</small>` : ""}</button></li>`;
-  }).join("")}</ul></section>`;
+  const l = S.loaded ? cartoesAVista(S.data, S.prefs.limiteCartao || {}, hoje()) : []; if (!l.length) return "";
+  const [k, ...outros] = l, u = k.limite, quando = k.dias <= 0 ? "fecha hoje" : k.dias === 1 ? "fecha amanhã" : `fecha dia ${pad(k.fecha.slice(8))}`;
+  const prox = k.proximos.length ? `<small class="cart-prox ocultavel">Próximos meses: ${k.proximos.map((x) => `${brl(x.valor)} em ${MES_CURTO(x.m)}`).join(", ")}</small>` : "";
+  return `<div class="cart-ini"><button type="button" class="cart-card cart-main${k.perto ? " perto" : ""}${u && u.pct >= 80 ? " alto" : ""}" data-cartao-ini="${esc(k.id)}">
+      <span class="cart-nome">${ava("", "Cartao")}${esc(k.nome)}<small>${quando} · vence dia ${pad(k.vencimento.slice(8))}</small></span>
+      <b class="ocultavel">${brl(k.valor)}</b><small>Fatura aberta · ${nomeMes(k.mes)}${k.fechada ? ` · a de ${MES_CURTO(k.fechada.vencimento)} (${brl(k.fechada.valor)}) vence ${ddmm(k.fechada.vencimento)}` : ""}</small>
+      ${u ? `<span class="cart-lim" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, u.pct))}%"></i></span><small class="ocultavel">${u.livre < 0 ? `Passou ${brl(-u.livre)} do limite` : `Limite: ${brl(u.usado)} usados de ${brl(u.limite)}`}</small>` : ""}${prox}</button>
+    ${outros.length ? `<p class="cart-outros ocultavel">${outros.map((o) => `<button type="button" class="link" data-cartao-ini="${esc(o.id)}">${esc(o.nome)} ${brl(o.valor)} · vence ${ddmm(o.vencimento)}</button>`).join(" · ")}</p>` : ""}</div>`;
+}
+/** O cartão à vista fica no Início (fora do bloco fechado e fora da tela Contas do mês): um lugar só. */
+function renderCartaoIni() {
+  const host = $("cartaoIni"); if (!host) return;
+  const h = htmlCartoesIni(); host.hidden = !h; host.innerHTML = h;
+  host.querySelectorAll("[data-cartao-ini]").forEach((b) => (b.onclick = () => abrirSub("c")));
 }
 /** Lista de mercado no Início: anota o item na hora e, no mercado, é só abrir a lista e colocar os valores. */
 function htmlMercadoIni() {
@@ -8379,18 +8467,98 @@ addEventListener("pagehide", () => escuta.cancelar());
 function ouvirGasto() {
   if (!Reconhecedor) return toast("Este navegador não entende fala. No Android, use o Chrome; no iPhone, o Safari.");
   if (escuta.ativa) return;
-  $("vozPainel").hidden = false; $("vozTitulo").textContent = "Ouvindo…"; $("vozTexto").textContent = "Fale o gasto, por exemplo: “gastei 32 no mercado no débito”. Pode falar vários de uma vez: “mercado 50, farmácia 30 e uber 20”. Ou a fatura do cartão em vários meses: “cartão esse mês 1000 e nos outros meses 600 até abril”. Ou contas de meses diferentes: “luz 180 em dezembro, internet 99 em janeiro”.";
+  $("vozPainel").hidden = false; $("vozTitulo").textContent = "Ouvindo…"; $("vozTexto").textContent = "Fale o gasto: “gastei 32 no mercado no débito”. Ou vários: “mercado 50, farmácia 30 e uber 20”. Também entendo: “iniciar jornada”, “a luz é fixa”, “como está a jornada?”.";
   $("btnVoz").classList.add("ativo"); $("btnVoz").querySelector("span").textContent = "Parar";
   escuta.iniciar();   // se não abrir, o aoFinalizar já limpa a tela e dá a mensagem
 }
 /** Preenche o formulário com o que foi entendido da fala e diz o que entendeu. */
 function aplicaFala(txt) {
   uso("voz");
+  const cmd = entendeComando(txt, hoje());
+  if (cmd) { uso("voz_comando", { a: cmd.acao }); return executaComando(cmd); }
   const meses = entendeMeses(txt, hoje());
   if (meses) return previaMeses(meses);
   const varios = entendeVarios(txt, hoje());
   if (varios) return previaVarios(varios);
   return aplicaEntendido(entendeFala(txt, hoje()), txt, "fala");
+}
+/* ---------- comandos falados: contas fixas, jornada e abrir telas. Mudar ou apagar algo sempre pede um "Sim" antes. ---------- */
+function falar(texto) {
+  try { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texto); u.lang = "pt-BR"; speechSynthesis.speak(u); } catch { /* sem voz: a resposta fica escrita */ }
+}
+function confirmaComando(titulo, sub, sim, aoSim) {
+  openDlg(`<h3>${esc(titulo)}</h3>${sub ? `<p class="hint">${esc(sub)}</p>` : ""}<div class="actions"><button class="btn primary" type="button" id="cmdSim">${esc(sim)}</button><button class="btn" type="button" data-close>Não</button></div>`);
+  $("cmdSim").onclick = async () => { $("cmdSim").disabled = true; $("dlg").close(); await aoSim(); };
+}
+function pausaOuContinua(quer) {
+  const mm = motDados(); if (!mm.ativo) return toast("Nenhuma jornada rodando.");
+  const pausada = Boolean(mm.ativo.pausaIni);
+  if (quer === "pausar" && pausada) return toast("A jornada já está pausada.");
+  if (quer === "continuar" && !pausada) return toast("A jornada já está rodando.");
+  const t = Date.now(); if (pausada) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t;
+  gravaMot(mm); render(); toast(pausada ? "Jornada continuando." : "Jornada pausada."); bolhaAvisa(false);
+}
+const ATIVA = (f, mesH) => !f.ate || mKey(f.ate) >= mesH;
+function executaComando(cmd) {
+  const hj = hoje(), mesH = mKey(hj), mot = Boolean(S.prefs.motorista?.usa);
+  if (cmd.acao === "abrir") {
+    if (["mapa", "ganhos", "jornada"].includes(cmd.destino) && !mot) return toast("Essa tela é do modo motorista. Ligue em Mais.");
+    return ({ inicio: () => $("bnav").querySelector('[data-nav="inicio"]')?.click(), mapa: () => { motoristaTela(); motEntra("mapa"); }, ganhos: () => { motoristaTela(); motEntra("ganhos"); }, jornada: motoristaTela,
+      cartoes: () => abrirSub("c"), fixas: () => abrirSub("f"), extrato: () => abrirSub("l"), planejar: () => abrirSub("m"), calendario: () => calendario(mesH), mercado: () => mercado() })[cmd.destino]?.();
+  }
+  if (cmd.acao === "jornada") {
+    const m = motDados(), a = m.ativo;
+    if (cmd.comando === "iniciar") { if (a) return toast("A jornada já está rodando."); motoristaTela(); return void setTimeout(() => $("motIniciar")?.click(), 400); }
+    if (cmd.comando === "pausar" || cmd.comando === "continuar") return pausaOuContinua(cmd.comando);
+    if (cmd.comando === "encerrar") { if (!a) return toast("Nenhuma jornada rodando."); return confirmaComando("Encerrar a jornada?", `${horasCurtas(msAndamento(a))} trabalhadas.`, "Sim, encerrar", encerraJornada); }
+    const r = resumoTurnos(m.turnos, hj, hj, S.prefs.veiculo || {});
+    const frase = fraseDaJornada({ ganho: round2(r.ganho + (a?.parcial || 0)), gasto: round2((r.n ? r.custo : 0) + (a ? gastosDaJornada(a) : 0)), ms: r.ms + (a ? msAndamento(a) : 0), ativo: Boolean(a), pausada: Boolean(a?.pausaIni) });
+    toast(frase); return falar(frase);
+  }
+  const fixos = S.data.fixos.filter((f) => ATIVA(f, mesH));
+  if (cmd.acao === "fixar") {
+    const ja = acharPeloNome(cmd.alvo, fixos.filter((f) => (f.tipo || "Despesa") === "Despesa"));
+    if (ja) return toast(`${ja.descricao} já é uma conta fixa.`);
+    let row;
+    if (cmd.valor) {
+      const u = ultimoParecido(S.data.lancamentos, cmd.alvo, "Despesa"), c = palpiteCat(cmd.alvo, "Despesa");
+      row = { tipo: "Despesa", descricao: cmd.alvo, categoria: u?.categoria || (cats("Despesa").includes(c) ? c : cats("Despesa")[0]), dia: cmd.dia || Number(hj.slice(8)), valor: cmd.valor, forma: u?.forma && u.forma !== CARTAO ? u.forma : "Pix", desde: mesH + "-01", ate: null };
+    } else {
+      const lancs = S.data.lancamentos.filter((x) => x.tipo === "Despesa").sort((x, y) => y.data.localeCompare(x.data)), l = acharPeloNome(cmd.alvo, lancs.map((x) => ({ ...x, nome: x.descricao || x.categoria })));
+      if (!l) return toast(`Não achei “${cmd.alvo}”. Diga o valor: “${cmd.alvo} 120 todo dia 10”.`);
+      row = fixoDeLancamento(l, hj, cmd.dia);
+    }
+    return confirmaComando(`Criar a conta fixa ${row.descricao}?`, `${brl(row.valor)}, todo dia ${row.dia}, a partir de ${nomeMes(mKey(row.desde))}.`, "Sim, criar", async () => {
+      let novo; if (!(await grava(async () => { novo = await S.store.addFixo(row); }))) return;
+      S.data.fixos.push(novo); render();
+      toastDesfazer(`${row.descricao} agora é conta fixa.`, async () => { if (await grava(() => S.store.deleteFixo(novo.id))) { S.data.fixos = S.data.fixos.filter((z) => z.id !== novo.id); render(); } });
+    });
+  }
+  if (cmd.acao === "desfixar") {
+    const f = acharPeloNome(cmd.alvo, fixos);
+    if (!f) return toast(`Não achei “${cmd.alvo}” nas contas fixas.`);
+    const fim = fimDeFixa(f, hj), antes = f.ate || null;
+    return confirmaComando(`Deixar ${f.descricao} de ser fixa a partir de ${fim.nomeMes}?`, "O que já foi pago continua nos meses anteriores. Nada é apagado.", "Sim", async () => {
+      if (!(await grava(() => S.store.updateFixo(f.id, { ate: fim.ate })))) return;
+      f.ate = fim.ate; render();
+      toastDesfazer(`${f.descricao} não é mais fixa a partir de ${fim.nomeMes}.`, async () => { if (await grava(() => S.store.updateFixo(f.id, { ate: antes }))) { f.ate = antes; render(); } });
+    });
+  }
+  if (cmd.acao === "apagar") {
+    // "tira a conta de luz deste mês": a conta fixa sai só deste mês (volta no seguinte).
+    if (cmd.quando === "mes" && cmd.alvo) {
+      const oc = ocorrencias(S.data.fixos, mesH).map((o) => ({ ...o, nome: o.descricao })), o = acharPeloNome(cmd.alvo, oc);
+      if (o) { const k = `${o.id}|${o.chave}`, mes = nomeMes(mesH); return confirmaComando(`Tirar ${o.descricao} de ${mes}?`, "Ela volta no mês seguinte. Nada é apagado.", "Sim, tirar", () => { mudaFora([k], true); toastDesfazer(`${o.descricao} ficou fora de ${mes}.`, () => mudaFora([k], false)); }); }
+    }
+    const dia = cmd.quando === "hoje" ? hj : cmd.quando === "ontem" ? isoLocal(Date.now() - 864e5) : "";
+    const lancs = S.data.lancamentos.map((x, i) => ({ ...x, i })).filter((x) => x.tipo !== "Reserva" && (!dia || x.data === dia) && (cmd.quando !== "mes" || mKey(x.data) === mesH)).sort((x, y) => y.data.localeCompare(x.data) || y.i - x.i);
+    const l = cmd.ultimo && !cmd.alvo ? lancs[0] : acharPeloNome(cmd.alvo, lancs.map((x) => ({ ...x, nome: x.descricao || x.categoria })));
+    if (!l) return toast(`Não achei ${cmd.alvo ? `“${cmd.alvo}”` : "nenhum gasto"}${dia ? (cmd.quando === "hoje" ? " de hoje" : " de ontem") : cmd.quando === "mes" ? " deste mês" : ""}.`);
+    return confirmaComando(`Apagar ${l.descricao || l.categoria}?`, `${brl(l.valor)} · ${ddmm(l.data)}${l.tipo === "Receita" ? " · entrada" : ""}`, "Sim, apagar", async () => {
+      if (!(await apagaLancamento(l.id, true))) return; render();
+      toastDesfazer("Apagado.", async () => { const { id, i, user_id, ...copia } = l; let novo; if (await grava(async () => { [novo] = await S.store.addLancamentos([copia]); })) { S.data.lancamentos.push({ ...(novo || copia), valor: Number(l.valor) }); render(); } });
+    });
+  }
 }
 /**
  * Falou a fatura do cartão em vários meses ("esse mês 1.000 e nos outros meses 600 até abril"): mostra mês a mês para conferir.
@@ -8462,7 +8630,7 @@ function previaVarios({ itens, texto }) {
   });
   const linhaHtml = (x, i) => `<li class="pv-item" data-i="${i}">
       <div class="pv-topo"><input class="in" data-pv="desc" value="${esc(x.descricao)}" maxlength="60" aria-label="Descrição do item ${i + 1}"><input class="in money" data-pv="valor" inputmode="decimal" value="${esc(x.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }))}" aria-label="Valor do item ${i + 1}"></div>
-      <div class="pv-baixo"><select class="in" data-pv="cat" aria-label="Categoria do item ${i + 1}">${opts(x.lista, x.cat)}</select>${x.tipo === "Despesa" ? `<select class="in" data-pv="forma" aria-label="Forma de pagamento do item ${i + 1}">${opts(formas, x.forma)}</select>` : `<span class="pv-tag">Entrada</span>`}<button type="button" class="btn sm" data-pv="tira" aria-label="Tirar o item ${i + 1}">Tirar</button></div>${datasDiferentes ? `<label class="pv-data">Data<input class="in" type="date" data-pv="data" value="${x.data || dataComum}" aria-label="Data do item ${i + 1}"></label>` : ""}</li>`;
+      <div class="pv-baixo"><select class="in" data-pv="cat" aria-label="Categoria do item ${i + 1}">${opts(x.lista, x.cat)}</select>${x.tipo === "Despesa" ? `<select class="in" data-pv="forma" aria-label="Forma de pagamento do item ${i + 1}">${opts(formas, x.forma)}</select>` : `<span class="pv-tag">Entrada</span>`}${x.parcelas > 1 ? `<span class="pv-tag">${x.parcelas}x</span>` : ""}<button type="button" class="btn sm" data-pv="tira" aria-label="Tirar o item ${i + 1}">Tirar</button></div>${datasDiferentes ? `<label class="pv-data">Data<input class="in" type="date" data-pv="data" value="${x.data || dataComum}" aria-label="Data do item ${i + 1}"></label>` : ""}</li>`;
   openDlg(`<h3>Entendi ${itens.length} itens</h3>
     <p class="hint" style="margin:0 0 8px">Você disse: “${esc(texto)}”. Confira e corrija o que precisar. Nada foi lançado ainda.</p>
     <ul class="pv-lista">${linhas.map(linhaHtml).join("")}</ul>
@@ -8484,7 +8652,7 @@ function previaVarios({ itens, texto }) {
     const ruim = ls.find((x) => !(x.valor > 0) || x.valor > VALOR_MAX);
     if (ruim) { toast(ruim.valor > VALOR_MAX ? ALTO_DEMAIS : "Confira o valor de cada item."); ruim.li.querySelector("[data-pv=valor]").focus(); return; }
     const cartao = cartoesAtivos()[0];
-    const rows = ls.map((x) => { const it = linhas[x.i]; return { data: x.data || data, descricao: x.descricao || it.descricao, tipo: it.tipo, categoria: x.cat, forma: formaDe(it.tipo, x.forma), valor: x.valor, import_key: null, ...(it.tipo === "Despesa" && x.forma === CARTAO && cartao ? { cartao_id: cartao.id, parcelas: 1 } : {}) }; });
+    const rows = ls.map((x) => { const it = linhas[x.i]; return { data: x.data || data, descricao: x.descricao || it.descricao, tipo: it.tipo, categoria: x.cat, forma: formaDe(it.tipo, x.forma), valor: x.valor, import_key: null, ...(it.tipo === "Despesa" && x.forma === CARTAO && cartao ? { cartao_id: cartao.id, parcelas: it.parcelas || 1 } : {}) }; });
     $("pvOk").disabled = true;
     let novos; if (!(await grava(async () => { novos = await S.store.addLancamentos(rows); }))) { $("pvOk").disabled = false; return; }
     $("dlg").close();

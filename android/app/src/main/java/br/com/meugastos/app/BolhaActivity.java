@@ -52,13 +52,19 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
+        if ("avisos".equals(o)) {   // o app pede os avisos do banco ainda não entregues: abre o site com eles no endereço (&nb=); sem avisos, abre igual
+            startActivity(new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=avisos" + AvisoBancoService.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return;
+        }
         if ("trilha".equals(o)) {   // o app pede o trajeto e as ofertas de uma jornada (pelo começo dela): abre o site com tudo no endereço
             long iniT = num(u.getQueryParameter("ini"));
             String ganhos = ganhosDaJornada(iniT);   // o que a bolinha guardou nesta jornada (antes de zerar)
             if ("1".equals(u.getQueryParameter("parar")) && BolhaService.ligado)   // a jornada acabou: a bolinha para o relógio, a leitura e o trajeto
                 startService(new Intent(this, BolhaService.class).putExtra("ini", 0L).putExtra("pausado", 0L).putExtra("pausaIni", 0L));
             Intent site = new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + ganhos + Trilha.texto(this, iniT) + Oferta.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + ganhos + Trilha.texto(this, iniT) + Oferta.texto(this) + AvisoBancoService.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(site);
             finish();
             return;

@@ -26,6 +26,7 @@ const dinheiro = (t) => { const m = limpa(t).match(/R\$ ?[\d.]+,\d{2}/); return 
 async function teste(nome, hash, fn) {
   if (process.env.SO && !nome.toLowerCase().includes(process.env.SO.toLowerCase())) return;   // SO="jornada" npm run telas: só os testes com essa palavra
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", isMobile: true, hasTouch: true });
+  await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());   // nada de fora do computador: sem internet o teste não trava esperando fonte ou biblioteca
   const pg = await ctx.newPage(), erros = [];
   pg.on("pageerror", (e) => erros.push(e.message));
   await pg.clock.install({ time: new Date("2026-11-14T10:00:00") });
@@ -390,6 +391,53 @@ await teste("Motorista no tema claro: jornada pausada com texto legível", "#mot
   await pg.addScriptTag({ content: AXE });
   const ruins = await pg.evaluate(async () => (await axe.run("#listas", { runOnly: ["color-contrast"] })).violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))));
   confere(!ruins.length, "texto sem contraste: " + ruins.slice(0, 3).join("; "));
+});
+
+
+// ---------- Cartão à vista no Início e avisos do banco ----------
+await teste("Início: cartão à vista com fatura, fecha e vence, e o mesmo valor da tela Cartões", "#demo", async ({ pg, w, clica, fecha }) => {
+  const bloco = limpa(await pg.locator(".cart-main").first().innerText());
+  confere(/Cartão roxo/.test(bloco) && /fecha/.test(bloco) && /vence dia/.test(bloco), "o cartão não mostra nome, fecha e vence: " + bloco);
+  const noInicio = dinheiro(await pg.locator(".cart-main > b").first().innerText());
+  confere(noInicio, "sem o valor da fatura no cartão do Início");
+  confere(await pg.locator("#venc .fecha-cartao").count() === 0, "o aviso de fatura fechando ficou repetido nos vencimentos");
+  await clica(".cart-main"); await w(900);
+  const lista = limpa(await pg.locator("#pane-c").innerText());
+  confere(lista.includes(noInicio), `a fatura do Início (${noInicio}) não bate com a tela Cartões`);
+});
+
+const AVISOS = encodeURIComponent(JSON.stringify([
+  { t: new Date("2026-11-14T09:10:00").getTime(), b: "Nubank", k: "compra_credito", v: 45.9, l: "MERCADO EXTRA*SP", p: 3 },
+  { t: new Date("2026-11-14T09:40:00").getTime(), b: "Nubank", k: "pix_enviado", v: 20, l: "JOAO DA PADARIA" },
+  { t: new Date("2026-11-14T08:00:00").getTime(), b: "Itaú", k: "pix_recebido", v: 150, l: "MARIA SILVA" },
+]));
+await teste("Avisos do banco: 3 chegam pela URL, abrem a lista e nada é lançado sem um toque", "#demo", async ({ pg, w, clica, fecha }) => {
+  await w(2500); await pg.goto(BASE + "?nb=" + AVISOS); await w(2200);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {}); await w(1800); await fecha();
+  const aviso = limpa(await pg.locator("#bancoAbre").innerText());
+  confere(/3 avisos do banco para conferir/.test(aviso), "aviso do Início errado: " + aviso);
+  const antes = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-v12")).lancamentos.length);
+  await pg.addScriptTag({ content: AXE });
+  const grav = () => pg.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id} (${v.nodes[0].target.join(" ")})`));
+  const g1 = await grav(); confere(!g1.length, "acessibilidade no Início com o cartão e o aviso do banco: " + g1.join("; "));
+  await clica("#bancoAbre"); await w(600);
+  const g2 = await grav(); confere(!g2.length, "acessibilidade na lista de avisos do banco: " + g2.join("; "));
+  const lista = limpa(await pg.locator("#dlgBody").innerText());
+  confere(/Mercado Extra/.test(lista) && /45,90/.test(lista) && /3x/.test(lista) && /Joao Da Padaria|Joao da Padaria/i.test(lista) && /Maria Silva/.test(lista), "a lista não mostra os 3 avisos preenchidos: " + lista);
+  confere(await pg.locator("#bancoTodos").count() && await pg.locator('[data-b="corrige"]').count() === 3 && await pg.locator('[data-b="ignora"]').count() === 3, "faltam os botões Lançar todos / Corrigir / Ignorar");
+  confere(await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-v12")).lancamentos.length) === antes, "algo foi lançado sem um toque");
+  if (process.env.PRINTS) await pg.screenshot({ path: process.env.PRINTS + "/aviso-banco-lista.png" });
+  // Ignorar um, Lançar outro, depois Lançar todos o que sobrou
+  await pg.evaluate(() => document.querySelector('[data-b="ignora"]').click()); await w(500);
+  await pg.evaluate(() => document.querySelector('[data-b="lanca"]').click()); await w(900);
+  await pg.evaluate(() => document.getElementById("bancoTodos")?.click()); await w(900);
+  const depois = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-v12")).lancamentos.length);
+  confere(depois >= antes + 2, `esperava ao menos 2 lançamentos novos, antes ${antes} depois ${depois}`);
+  confere(await pg.locator("#bancoAbre").count() === 0, "o aviso continuou no Início com a fila vazia");
+  // Mandar de novo os mesmos avisos não repete nada
+  await w(2500); await pg.goto(BASE + "?nb=" + AVISOS); await w(2200);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {}); await w(1800); await fecha();
+  confere(await pg.locator("#bancoAbre").count() === 0, "os mesmos avisos voltaram para a fila");
 });
 
 // ---------- Acessibilidade das telas principais ----------

@@ -51,3 +51,10 @@ test("meses: compra no cartão com um mês dito é um gasto, não a fatura", () 
   assert.deepEqual(lista("cartão 1500 em janeiro"), ["2027-01:1500"]);
   assert.deepEqual(lista("fatura 1500 em janeiro"), ["2027-01:1500"]);
 });
+
+test("meses: 'a fatura do meu cartão está 1.200' lança a fatura deste mês", () => {
+  assert.deepEqual(lista("a fatura do meu cartão está 1.200"), ["2026-11:1200"]);
+  assert.deepEqual(lista("fatura do cartão roxo mil e duzentos"), ["2026-11:1200"]);
+  assert.equal(entendeMeses("paguei 1200 da fatura", HOJE), null);   // pagar não é lançar a fatura
+  assert.equal(entendeMeses("gastei 50 no mercado", HOJE), null);
+});

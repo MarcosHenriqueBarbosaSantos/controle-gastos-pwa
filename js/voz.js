@@ -176,9 +176,10 @@ export const MAX_ITENS_FALA = 10;
  * Várias coisas numa fala só: "mercado 50, farmácia 30 e uber 20" → três itens.
  * Separa em vírgula, ponto e vírgula, "e", "depois" e "mais" (sem quebrar "1.250,50" nem "32 reais e 50 centavos") e entende cada pedaço como a fala de um gasto.
  * Data e forma de pagamento ditas no começo ou no fim ("... ontem no débito") valem para os itens que não disseram a sua.
- * Devolve null quando não são pelo menos dois itens com valor, quando algum pedaço fica sem valor (a frase está solta demais), quando há
- * parcelas ou "guardei": aí vale o caminho de um lançamento só.
- * @returns {{itens:{valor:number, descricao:string, forma?:string, data?:string, tipo:"Despesa"|"Receita"}[], texto:string}|null}
+ * Um item pode ter parcelas ("gastei 300 no mercado parcelado em 3 vezes e 150 no posto no débito"): ele vira crédito com `parcelas`.
+ * Devolve null quando não são pelo menos dois itens com valor, quando algum pedaço fica sem valor (a frase está solta demais)
+ * ou quando há "guardei": aí vale o caminho de um lançamento só.
+ * @returns {{itens:{valor:number, descricao:string, forma?:string, data?:string, parcelas?:number, tipo:"Despesa"|"Receita"}[], texto:string}|null}
  */
 export function entendeVarios(fala, hoje) {
   const original = String(fala || "").trim();
@@ -189,12 +190,14 @@ export function entendeVarios(fala, hoje) {
   const partes = pedacos.flatMap(divideNoNumero);
   if (partes.length < 2) return null;
   const lidos = partes.map((p) => entendeFala(p, hoje));
-  if (lidos.some((f) => !(f.valor > 0) || f.parcelas || f.tipo === "Reserva")) return null;
-  const primeiro = lidos[0], ultimo = lidos[lidos.length - 1];
+  if (lidos.some((f) => !(f.valor > 0) || f.tipo === "Reserva")) return null;
+  // A forma "Cartão de crédito" que veio só de "em 3 vezes" é daquele item: não vale como a forma dita para os outros.
+  const semParc = lidos.filter((f) => !f.parcelas), primeiro = semParc[0] || {}, ultimo = semParc[semParc.length - 1] || {};
   const comum = (campo) => ultimo[campo] ?? primeiro[campo];
   const itens = lidos.slice(0, MAX_ITENS_FALA).map((f) => ({
     valor: f.valor, tipo: f.tipo, descricao: f.descricao || (f.tipo === "Receita" ? "Entrada" : "Gasto"),
     ...((f.forma || (f.tipo === "Despesa" && comum("forma"))) ? { forma: f.forma || comum("forma") } : {}),
+    ...(f.parcelas ? { parcelas: f.parcelas } : {}),
     ...((f.data || comum("data")) ? { data: f.data || comum("data") } : {}),
   }));
   return { itens, texto: original };
@@ -248,7 +251,9 @@ export function entendeMeses(fala, hoje) {
     if (w === "ate") { it.push({ k: "ate" }); continue; }
     if (w === "a" && ult?.k === "mes" && (MESES_FALA[prox] !== undefined || (["o", "mes", "de"].includes(prox) && MESES_FALA[tk[i + 2]] !== undefined))) { it.push({ k: "ate" }); continue; }
   }
-  const nums = it.filter((x) => x.k === "num");
+  let nums = it.filter((x) => x.k === "num");
+  // "a fatura do meu cartão está 1.200": a palavra "fatura", um valor só e nenhum mês dito = a fatura deste mês. "paguei 100 da fatura" continua sendo um pagamento.
+  if (fatura && nums.length === 1 && !it.some((x) => !["num", "ate"].includes(x.k)) && !/\b(paguei|pago|pagar|pagamos|quitei|gastei|comprei|passei|parcelei|recebi)\b/.test(t)) it.push({ k: "esse" });
   if (!nums.length || !it.some((x) => !["num", "ate"].includes(x.k))) return null;
   // Cada valor com o seu "de quando": o mês pode vir antes do valor ("novembro 1200") ou depois ("1000 em novembro").
   const primeiroNum = it.findIndex((x) => x.k === "num"), escopoAntes = it.slice(0, primeiroNum).some((x) => x.k !== "ate");
@@ -309,4 +314,133 @@ export function entendeCorrida(fala) {
   const real = t.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|contos?|pilas?)\b(?:\s*e\s*(\d{1,2})\s*centavos?)?/) || t.match(/(\d+(?:[.,]\d{1,2})?)/);
   if (real) { let n = num(real[1]); if (real[2]) n += Number(real[2]) / 100; if (n > 0) out.valor = Math.round(n * 100) / 100; }
   return out;
+}
+
+/* ---------- comandos falados: mexer nas contas, controlar a jornada e abrir telas ---------- */
+const NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** O mesmo texto sem acentos e do mesmo tamanho, para achar um trecho sem perder as letras com acento do original. */
+const plano = (s) => [...String(s)].map((c) => semAcento(c) || c).join("");
+/** O que sobra de um trecho da fala como nome: sem as palavras de ligação, com a primeira letra grande ("de luz" → "Luz"). */
+const nomeDoAlvo = (trecho) => {
+  const p = String(trecho || "").split(/\s+/).filter(Boolean), ruido = /^(conta|contas|gasto|gastos|lancamento|lancamentos|compra|despesa|fixa|fixo|fixas|fixos|meu|minha|meus|minhas|a|o|as|os|de|do|da|dos|das|um|uma|no|na|nas|nos|como)$/;
+  while (p.length && ruido.test(semAcento(p[0]))) p.shift();
+  while (p.length && ruido.test(semAcento(p[p.length - 1]))) p.pop();
+  const n = p.join(" ").replace(/[.,!?]+$/, "");
+  return n ? n.charAt(0).toUpperCase() + n.slice(1) : "";
+};
+const DESTINOS = [[/\b(financas|inicio|tela inicial|resumo do mes)\b/, "inicio"], [/\bmapa\b/, "mapa"], [/\b(cartao|cartoes|fatura|faturas)\b/, "cartoes"], [/\b(contas fixas|fixas|fixos)\b/, "fixas"],
+  [/\bganhos\b/, "ganhos"], [/\b(jornada|motorista)\b/, "jornada"], [/\b(extrato|lancamentos)\b/, "extrato"], [/\b(planejar|planejamento|planos?)\b/, "planejar"], [/\b(calendario|agenda)\b/, "calendario"], [/\bmercado\b/, "mercado"]];
+
+/**
+ * Entende um COMANDO falado (não um gasto). Devolve null quando a frase não é comando: aí vale o caminho de lançar.
+ *   { acao: "fixar", alvo, valor?, dia? }      "a conta de luz é fixa" · "internet 120 todo dia 10"
+ *   { acao: "desfixar", alvo }                  "a academia não é mais fixa" · "tira a academia das contas fixas"
+ *   { acao: "apagar", alvo, tipo, quando?, ultimo? }  "apaga o gasto do mercado de hoje" · "tira a conta de luz deste mês" (quando: "hoje"|"ontem"|"mes")
+ *   { acao: "jornada", comando: "iniciar"|"pausar"|"continuar"|"encerrar"|"status" }  "iniciar jornada" · "como está a jornada?" · "quanto eu fiz hoje?"
+ *   { acao: "abrir", destino }                  "abrir finanças" · "abrir o mapa" · "abrir o cartão"
+ * O app sempre pede confirmação antes de mudar ou apagar conta e antes de encerrar a jornada.
+ */
+export function entendeComando(fala, hoje) {
+  const original = String(fala || "").trim().replace(/[?!.]+$/, "");
+  if (!original) return null;
+  const t = plano(semAcento(extensoParaNumero(original))).replace(/r\$\s*/g, " ").replace(/\s+/g, " ").trim(), texto = original;
+  const orig = (re) => { const m = t.match(re); return m ? { m, ini: m.index, fim: m.index + m[0].length } : null; };
+  // O trecho do original que bate com o regex (as letras com acento voltam).
+  const trecho = (m, i = 1) => { if (m[i] === undefined) return ""; const ini = t.indexOf(m[i], m.index); return ini < 0 ? m[i] : original.slice(ini, ini + m[i].length); };
+
+  // Jornada
+  if (/\b(como (esta|ta|anda|foi) (a |minha |o )?(jornada|dia|turno)|como (eu )?(estou|to|ando) (hoje|na jornada)|quanto (eu )?(fiz|faturei|ganhei|tirei|rendeu|lucrei)( hoje| ate agora| ate aqui| na jornada)?|resumo (da jornada|de hoje|do dia))\b/.test(t)) return { acao: "jornada", comando: "status", texto };
+  if (/^(vamos )?(iniciar|inicia|comecar|comeca) (a |minha |uma |nova |o )*(jornada|turno)$/.test(t)) return { acao: "jornada", comando: "iniciar", texto };
+  if (/^(pausar|pausa|pause)( a| minha)*( jornada| turno)?$/.test(t)) return { acao: "jornada", comando: "pausar", texto };
+  if (/^(continuar|continua|retomar|retoma)( a| minha)*( jornada| turno)?$/.test(t) || /^(voltar|volta) (para |pra |a |na )*(a )?(jornada|turno)$/.test(t)) return { acao: "jornada", comando: "continuar", texto };
+  if (/^(encerrar|encerra|terminar|termina|finalizar|finaliza|parar|para)( a| minha)* (jornada|turno)$/.test(t) || /^(encerrar|encerra|finalizar|finaliza)$/.test(t)) return { acao: "jornada", comando: "encerrar", texto };
+
+  // Abrir uma tela
+  const nav = t.match(/^(abrir|abre|abra|ir para|ir pra|vai para|vai pra|va para|mostrar|mostra|mostre|ver|veja)\b(.*)$/);
+  if (nav) { const d = DESTINOS.find(([re]) => re.test(nav[2])); return d ? { acao: "abrir", destino: d[1], texto } : null; }
+
+  // Deixar de ser fixa (antes de "tirar", que também apaga)
+  const DESFIXA = [/^(.+?) (?:nao (?:e|eh) mais|deixou de ser|nao sera mais|nao quero mais) (?:uma |um )?(?:conta |gasto )?fix[ao]s?$/, /^(?:tira|tirar|tire|retira|retirar|remove|remover|tira)\b(.+?) d[ao]s? (?:minhas |meus )?(?:contas |gastos )?fix[ao]s$/,
+    /^(?:para|parar|pare|chega) de repetir\b(.+)$/, /^(?:deixa|deixar|deixe)\b(.+?) de ser (?:uma |um )?(?:conta |gasto )?fix[ao]$/, /^(?:cancela|cancelar|encerra|encerrar)\b(.+?) d[ao]s? (?:minhas |meus )?(?:contas |gastos )?fix[ao]s$/];
+  for (const re of DESFIXA) { const m = t.match(re); if (m) { const alvo = nomeDoAlvo(trecho(m)); if (alvo) return { acao: "desfixar", alvo, texto }; } }
+
+  // Virar conta fixa
+  const eFixa = t.match(/^(.+?) (?:e|eh|fica|vira|passa a ser|tem que ser|deve ser) (?:uma |um )?(?:conta |gasto )?fix[ao]$/);
+  if (eFixa) { const alvo = nomeDoAlvo(trecho(eFixa)); if (alvo) return { acao: "fixar", alvo, texto }; }
+  const verboFixa = t.match(/^(?:fixa|fixar|fixe|torna|tornar|transforma|transformar|marca|marcar|deixa|deixar)\b(.+?)(?: como| em| numa| uma| um)* ?(?:conta |gasto )?fix[ao]$/);
+  if (verboFixa) { const alvo = nomeDoAlvo(trecho(verboFixa)); if (alvo) return { acao: "fixar", alvo, texto }; }
+  // "internet 120 todo dia 10", "luz 180 todo mês": só vale com "todo dia N", "dia N de cada mês" ou "todo mês" (sem número, "todo dia" é diário).
+  const todoDia = orig(/\b(?:todo dia|dia) (\d{1,2})(?: de (?:todo|cada) mes)?\b(?<!\bdia \d{1,2} de (?!todo|cada))/), todoMes = orig(/\b(?:todo(?:s os)? mes(?:es)?|cada mes|mensal(?:mente)?|por mes)\b/);
+  if ((todoDia && (/todo dia|de (todo|cada) mes/.test(todoDia.m[0]))) || todoMes) {
+    const dia = todoDia && Number(todoDia.m[1]) >= 1 && Number(todoDia.m[1]) <= 31 ? Number(todoDia.m[1]) : undefined;
+    let resto = original; [todoDia, todoMes].filter(Boolean).sort((a, b) => b.ini - a.ini).forEach((x) => { resto = resto.slice(0, x.ini) + " " + resto.slice(x.fim); });
+    const f = entendeFala(resto.replace(/\s+/g, " ").trim(), hoje), alvo = nomeDoAlvo(f.descricao);
+    if (alvo && f.tipo === "Despesa") return { acao: "fixar", alvo, ...(f.valor ? { valor: f.valor } : {}), ...(dia ? { dia } : {}), texto };
+  }
+
+  // Apagar
+  const ap = t.match(/^(apaga|apagar|apague|exclui|excluir|exclua|deleta|deletar|remove|remover|remova|tira|tirar|tire|cancela|cancelar)\b(.*)$/);
+  if (ap) {
+    let resto = ap[2], quando;
+    const q = resto.match(/\b(de hoje|hoje|de ontem|ontem|(?:d?e?s?[st]e|do|no|neste|nesse) mes)\b/);
+    if (q) { quando = /hoje/.test(q[1]) ? "hoje" : /ontem/.test(q[1]) ? "ontem" : "mes"; resto = resto.replace(q[0], " "); }
+    const ultimo = /\bultim[oa]\b/.test(resto); resto = resto.replace(/\bultim[oa]\b/, " ");
+    const tipo = /\bconta\b/.test(resto) ? "conta" : "gasto";
+    const m = { index: 0, 1: resto.replace(/\s+/g, " ").trim() };
+    const alvo = nomeDoAlvo(m[1]);
+    // O nome com acento: pega as mesmas letras na frase original.
+    const ini = alvo ? t.indexOf(alvo.toLowerCase()) : -1, alvoOrig = ini >= 0 ? nomeDoAlvo(original.slice(ini, ini + alvo.length)) : alvo;
+    if (alvo || ultimo) return { acao: "apagar", alvo: alvoOrig, tipo, ...(quando ? { quando } : {}), ...(ultimo ? { ultimo: true } : {}), texto };
+  }
+  return null;
+}
+
+/**
+ * A conta mais parecida com o nome dito: palavra igual vale 1, começo de palavra vale 0,7. Vale a partir de 0,6 (devolve null abaixo disso).
+ * @param {string} alvo
+ * @param {{nome:string}[]} lista  (cada item pode trazer outros campos, devolvidos como estão)
+ */
+export function acharPeloNome(alvo, lista) {
+  const toks = (s) => semAcento(s).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !PONTAS.test(w) && !/^(conta|contas|gasto|fixa|fixo)$/.test(w));
+  const a = toks(alvo); if (!a.length) return null;
+  let melhor = null, nota = 0;
+  for (const x of lista || []) {
+    const n = toks(x.nome || x.descricao || "");
+    const pts = a.reduce((s, w) => s + (n.includes(w) ? 1 : n.some((v) => w.length >= 3 && v.length >= 3 && (v.startsWith(w) || w.startsWith(v))) ? 0.7 : 0), 0) / a.length;
+    if (pts > nota || (pts === nota && melhor && n.length < toks(melhor.nome || melhor.descricao || "").length)) { melhor = x; nota = pts; }
+  }
+  return nota >= 0.6 ? melhor : null;
+}
+
+/** A conta fixa que sai de um lançamento: mesmo nome, valor, categoria e forma, no mesmo dia do mês. Começa no mês seguinte ao do lançamento (para não contar duas vezes) e nunca antes do mês de hoje. */
+export function fixoDeLancamento(l, hoje, dia) {
+  const mesL = String(l.data).slice(0, 7), mesH = String(hoje).slice(0, 7), prox = somaMes(mesL, 1);
+  return { tipo: l.tipo || "Despesa", descricao: l.descricao, categoria: l.categoria, dia: dia || Number(String(l.data).slice(8, 10)) || 1, valor: Number(l.valor), forma: l.forma || "Pix",
+    ...(l.cartao_id ? { cartao_id: l.cartao_id } : {}), desde: (prox > mesH ? prox : mesH) + "-01", ate: null };
+}
+/** Deixar de ser fixa: vale até o mês de hoje (o que já passou e foi pago fica) e some a partir do mês seguinte. */
+export function fimDeFixa(f, hoje) {
+  const mesH = String(hoje).slice(0, 7), desde = String(f.desde || "").slice(0, 7), ate = desde > mesH ? desde : mesH, aPartir = somaMes(ate, 1);
+  return { ate: ate + "-01", aPartir, nomeMes: NOMES_MES[Number(aPartir.slice(5, 7)) - 1] };
+}
+
+/** 45.9 → "45 reais e 90 centavos" (para falar em voz alta). */
+export function realFalado(v) {
+  const n = Math.round(Math.abs(Number(v) || 0) * 100), r = Math.floor(n / 100), c = n % 100;
+  const reais = `${r} ${r === 1 ? "real" : "reais"}`;
+  return c ? (r ? `${reais} e ${c} ${c === 1 ? "centavo" : "centavos"}` : `${c} ${c === 1 ? "centavo" : "centavos"}`) : reais;
+}
+const tempoFalado = (ms) => { const m = Math.round(Math.max(0, ms) / 60000), h = Math.floor(m / 60), mm = m % 60; return h ? `${h} ${h === 1 ? "hora" : "horas"}${mm ? ` e ${mm} ${mm === 1 ? "minuto" : "minutos"}` : ""}` : `${mm} ${mm === 1 ? "minuto" : "minutos"}`; };
+/**
+ * A resposta falada de "como está a jornada?": o que entrou, o que saiu, o que sobrou e há quanto tempo.
+ * @param {{ganho:number, gasto:number, ms:number, ativo:boolean, pausada?:boolean}} d
+ */
+export function fraseDaJornada({ ganho = 0, gasto = 0, ms = 0, ativo = false, pausada = false }) {
+  if (!ativo && !(ganho > 0) && !(ms > 0)) return "Você ainda não rodou hoje.";
+  const sobra = Math.round((ganho - gasto) * 100) / 100;
+  const partes = [`${ativo ? (pausada ? "A jornada está pausada" : "A jornada está rodando") : "Hoje"}, ${tempoFalado(ms)} trabalhados`];
+  partes.push(ganho > 0 ? `faturamento de ${realFalado(ganho)}` : "ainda sem ganhos anotados");
+  if (gasto > 0) partes.push(`gastos de ${realFalado(gasto)}`);
+  if (ganho > 0) partes.push(sobra >= 0 ? `lucro de ${realFalado(sobra)}` : `prejuízo de ${realFalado(-sobra)}`);
+  return partes.join(", ") + ".";
 }

@@ -730,6 +730,11 @@ public class BolhaService extends Service {
                 boolean novo = !Coleta.ligada(this); prefs().edit().putBoolean("ajudaLeitura", novo).apply();
                 Toast.makeText(this, novo ? "Obrigado! As ofertas lidas vão para o suporte estudar e melhorar a leitura" : "Pronto, as ofertas não são mais enviadas", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
+            if (temAvisosBanco()) bts.add(acao(AvisoBancoService.ligado(this) ? "Lançar sozinho pelo banco: ligado" : "Lançar sozinho pelo banco", () -> {
+                fechaMenu();
+                Toast.makeText(this, "O app só lê avisos de compra e Pix dos bancos. Nada sai do celular a não ser para o seu próprio app. Na tela que abre, toque em \"Meus Gastos\" e ligue a chave.", Toast.LENGTH_LONG).show();
+                try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Toast.makeText(this, "Não consegui abrir os ajustes de notificações deste celular.", Toast.LENGTH_LONG).show(); }
+            }));
             bts.add(acao(mostraDiag ? "Esconder diagnóstico" : "Diagnóstico da leitura", () -> { mostraDiag = !mostraDiag; reabrePainel(); }));
         }
         TextView mais = texto(maisAberto ? "Menos opções ˄" : "Mais opções ˅", 14, cinza2, true); mais.setGravity(Gravity.CENTER); mais.setPadding(0, (int) (12 * d), 0, (int) (12 * d));
@@ -775,12 +780,17 @@ public class BolhaService extends Service {
         if (painelAnimar) { sv.setTranslationX(aDireita ? largura : -largura); sv.animate().translationX(0).setDuration(220).start(); }
     }
 
+    /** A versão do APK sem o serviço de avisos do banco não mostra o botão. */
+    private boolean temAvisosBanco() {
+        try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, AvisoBancoService.class), 0); return true; } catch (Exception e) { return false; }
+    }
+
     private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
 
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + AvisoBancoService.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
     }
 

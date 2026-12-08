@@ -5,4 +5,5 @@
     <string name="share_target">{\"action\": \"https://meugastos.com.br/compartilhar\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"title\": \"titulo\", \"text\": \"texto\", \"files\": [{\"name\": \"arquivo\", \"accept\": [\"image/*\"]}]}}</string>
     <string name="leitor_nome">Meus Gastos: leitura das corridas</string>
     <string name="leitor_descricao">Durante a jornada, lê as ofertas do Uber, do 99 e do inDrive para mostrar na hora quanto a corrida paga por km, por hora e por minuto, e soma os ganhos do dia. Só lê esses apps, só com a jornada rodando, e nada sai do seu celular. Não precisa transmitir a tela.</string>
+    <string name="avisos_nome">Meus Gastos: lançar pelos avisos do banco</string>
 </resources>

@@ -1,4 +1,4 @@
-// Várias coisas numa fala só: "mercado 50, farmácia 30 e uber 20".
+// Várias coisas numa fala só: "mercado 50, farmácia 30 e uber 20" (agora também com parcelas).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { entendeVarios, entendeFala, MAX_ITENS_FALA } from "../js/voz.js";
@@ -36,7 +36,6 @@ test("vários itens: entrada e gasto na mesma fala", () => {
 test("vários itens: volta null quando não dá para ter certeza (um item só, pedaço sem valor, parcelas, guardar)", () => {
   assert.equal(entendeVarios("gastei 50 no mercado", HOJE), null);
   assert.equal(entendeVarios("mercado e farmácia 80", HOJE), null);               // um pedaço sem valor: solto demais
-  assert.equal(entendeVarios("tv em 3 vezes 900 e mercado 50", HOJE), null);        // parcelas: caminho de um item só
   assert.equal(entendeVarios("guardei 100 e gastei 50", HOJE), null);
   assert.equal(entendeVarios("", HOJE), null);
 });
@@ -76,4 +75,15 @@ test("mês dito num item só: futuro sem verbo no passado, o mais recente com 'p
   assert.deepEqual(um("luz 180 no mês que vem"), ["Luz", 180, "2026-12-04"]);
   assert.deepEqual(um("aluguel 1200 dia 5 de dezembro"), ["Aluguel", 1200, "2026-12-05"]);
   assert.deepEqual(um("paguei 50 pro marco"), ["Marco", 50, undefined]);
+});
+
+test("vários itens com parcelas: 300 no mercado em 3 vezes e 150 no posto no débito", () => {
+  const r = entendeVarios("gastei 300 no mercado parcelado em 3 vezes e 150 no posto no débito", HOJE).itens;
+  assert.deepEqual(r.map((x) => [x.descricao, x.valor, x.forma, x.parcelas]), [["Mercado", 300, "Cartão de crédito", 3], ["Posto", 150, "Débito", undefined]]);
+  const b = entendeVarios("tv em 3 vezes 900 e mercado 50", HOJE).itens;
+  assert.deepEqual(b.map((x) => [x.descricao, x.valor, x.parcelas]), [["Tv", 900, 3], ["Mercado", 50, undefined]]);
+  // o crédito que veio só das parcelas não vira a forma dos outros itens
+  const c = entendeVarios("mercado 300 em 3x e padaria 50", HOJE).itens;
+  assert.equal(c[1].forma, undefined);
+  assert.equal(entendeVarios("guardei 100 e comprei 50 em 2x", HOJE), null);
 });
