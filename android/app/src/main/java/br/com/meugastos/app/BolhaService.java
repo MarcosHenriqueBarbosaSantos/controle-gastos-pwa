@@ -108,7 +108,7 @@ public class BolhaService extends Service {
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
         if (i != null) {   // aparência do cartão, bairros evitados, mensagem pronta e custo por km: guardados para valer também depois de religar
             android.content.SharedPreferences.Editor e = prefs().edit();
-            for (String k : new String[]{"cv", "be", "mp", "ck", "cb"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"cv", "be", "mp", "mps", "ck", "cb"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
             e.apply();
         }
         if (projecao == null && i != null && i.hasExtra("dados")) {
@@ -122,7 +122,7 @@ public class BolhaService extends Service {
         // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
         prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
         // pausou: a bolinha sai da tela (e o cartão e a leitura param); voltou: aparece de novo
-        if (ini > 0 && pausaIni > 0) { fechaMenu(); escondeCartao(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } }
+        if (ini > 0 && pausaIni > 0) { fechaMenu(); escondeCartao(); escondeChips(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } }
         else if (bolha == null) mostraBolha();
         h.removeCallbacks(relogio); h.post(relogio);
         carregaSalvos();
@@ -396,6 +396,7 @@ public class BolhaService extends Service {
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
         l.setPadding((int) (16 * d), (int) (14 * d), (int) (16 * d), (int) (18 * d));
         java.util.List<org.json.JSONObject> cs = corridasDeHoje();
+        final double mediaKm = mediaViagemKm();
         int aceitas = 0; for (org.json.JSONObject o : cs) if (o.optBoolean("ac")) aceitas++;
         // 1. o resumo da jornada: data, faturado grande, lucro e corridas; km, por km e por hora; custo do carro. O que não tem número fica escondido.
         int cartaoCor = Color.parseColor("#121315"), bordaCor = Color.parseColor("#26272b"), vermelho = Color.parseColor("#ff8a80");
@@ -516,6 +517,14 @@ public class BolhaService extends Service {
             int dif = passou - est;
             TextView et = texto(passou + " min de " + est + " min" + (dif > 0 ? "  (+" + dif + " min)" : "  (" + dif + " min)"), 18, dif > 0 ? Color.parseColor("#ffd166") : azul, true); et.setPadding(0, (int) (6 * d), 0, 0); ea.addView(et);
             if (ini > 0) ea.addView(texto(String.format(java.util.Locale.ROOT, "%.1f", kmAnda).replace(".", ",") + " km rodados de " + String.format(java.util.Locale.ROOT, "%.1f", anda.optDouble("km")).replace(".", ",") + " km", 13, cinza2, false));
+            // embarque e destino: tocar abre o Street View aqui mesmo
+            String embA = anda.optString("emb"), destA = anda.optString("dest");
+            if (!embA.isEmpty()) ea.addView(linhaDoEndereco("Embarque", Color.parseColor("#6dffa0"), anda.optDouble("bm", 0), anda.optDouble("bk", 0), embA, 1f));
+            if (!destA.isEmpty()) {
+                String[] isoA = Oferta.destinoIsolado(destA, anda.optDouble("vk", 0), mediaKm);
+                if (isoA != null) { TextView si = seloIsolado(isoA, 1f); android.widget.LinearLayout.LayoutParams psi = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); psi.topMargin = (int) (6 * d); ea.addView(si, psi); }
+                ea.addView(linhaDoEndereco("Destino", Color.parseColor("#a5ecfa"), anda.optDouble("vm", 0), anda.optDouble("vk", 0), destA, 1f));
+            }
             android.widget.LinearLayout eb = new android.widget.LinearLayout(this);
             TextView cn = texto("Cancelar", 14, vermelho, true); cn.setGravity(Gravity.CENTER);
             android.graphics.drawable.GradientDrawable gcn = new android.graphics.drawable.GradientDrawable(); gcn.setStroke((int) (2 * d), vermelho); gcn.setCornerRadius(99 * d); cn.setBackground(gcn);
@@ -606,6 +615,8 @@ public class BolhaService extends Service {
             info.addView(texto((km > 0 ? reais(valor / km) + "/km" : "–/km") + " · " + (min > 0 ? reais(valor / min * 60) + "/h" : "–/h"), 14, claro, true));
             String nota = o.optString("nota");
             info.addView(texto(String.format(java.util.Locale.ROOT, "%.1f", km).replace(".", ",") + " km · " + (int) min + " min" + (nota.isEmpty() ? "" : " · passageiro " + nota), 13, cinza2, false));
+            String[] isoH = dest.isEmpty() ? null : Oferta.destinoIsolado(dest, o.optDouble("vk", 0), mediaKm);
+            if (isoH != null) { TextView si = seloIsolado(isoH, 0.9f); android.widget.LinearLayout.LayoutParams psi = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); psi.topMargin = (int) (4 * d); info.addView(si, psi); }
             android.widget.LinearLayout l4 = new android.widget.LinearLayout(this); l4.setGravity(Gravity.CENTER_VERTICAL);
             l4.addView(texto(hf.format(new java.util.Date(t)), 13, cinza, false));
             if (o.optLong("fim") > 0 || ac) l4.addView(texto(o.optLong("fim") > 0 ? "  · feita" : "  · aceita", 13, azul, true));
@@ -616,6 +627,21 @@ public class BolhaService extends Service {
             info.addView(l4);
             cima.addView(info, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             linha.addView(cima);
+            // Street View à mão: "Ver embarque" e "Ver destino" abrem a corrida já na foto da rua (sem precisar de Detalhes)
+            if (abertaT != t && (!emb.isEmpty() || !dest.isEmpty())) {
+                android.widget.LinearLayout rs = new android.widget.LinearLayout(this);
+                for (String[] q : new String[][]{{"emb", "Ver embarque", emb}, {"dest", "Ver destino", dest}}) {
+                    if (q[2].isEmpty()) continue;
+                    TextView bq = texto(q[1] + " ›", 13, azul, true); bq.setGravity(Gravity.CENTER);
+                    android.graphics.drawable.GradientDrawable gq = new android.graphics.drawable.GradientDrawable(); gq.setStroke((int) d, azul); gq.setCornerRadius(99 * d); bq.setBackground(gq);
+                    bq.setContentDescription(("emb".equals(q[0]) ? "Ver a rua do embarque" : "Ver a rua do destino") + " no Street View");
+                    bq.setOnClickListener(x -> { abertaT = t; abaItem = q[0]; reabrePainel(); });
+                    android.widget.LinearLayout.LayoutParams pq0 = new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f); pq0.rightMargin = (int) (6 * d);
+                    rs.addView(bq, pq0);
+                }
+                android.widget.LinearLayout.LayoutParams prs = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); prs.topMargin = (int) (8 * d);
+                linha.addView(rs, prs);
+            }
             if (abertaT == t) {   // aberta: embarque e destino em abas, Marcar, Salvar a foto e Não aceitei
                 final android.widget.FrameLayout quadro = new android.widget.FrameLayout(this);
                 android.widget.LinearLayout.LayoutParams pq = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pq.topMargin = (int) (8 * d);
@@ -682,13 +708,8 @@ public class BolhaService extends Service {
             bts.add(acao("Comunidade", () -> abreSite("comunidade")));
             if (!LeitorService.ativo) bts.add(acao("Essa corrida vale?", () -> { marca = "#oferta"; tiraPrint(); }));
             bts.add(acao("Ler ganhos", () -> { marca = "#bolha"; tiraPrint(); }));
-            if (!prefs().getString("mp", "").isEmpty()) bts.add(acao("Copiar mensagem", () -> {
-                try {
-                    android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    cb.setPrimaryClip(ClipData.newPlainText("Mensagem pronta", prefs().getString("mp", "")));
-                    Toast.makeText(this, "Mensagem copiada: segure no chat do app de corrida e cole", Toast.LENGTH_LONG).show();
-                } catch (Exception ignorado) { }
-            }));
+            // com o chat do passageiro aberto, escreve no campo; senão, copia (as mensagens também aparecem sozinhas quando o chat abre)
+            if (!mensagensProntas().isEmpty()) bts.add(acao("Mensagem pronta", () -> escreveMensagem(mensagensProntas().get(0))));
             if (!LeitorService.ativo) bts.add(acao("Foto da tela", () -> { guardar = true; tiraPrint(); }));
             bts.add(acao(leituraSozinha() ? "Leitura: ligada" : "Leitura: desligada", () -> {
                 boolean novo = !leituraSozinha(); prefs().edit().putBoolean("autoOferta", novo).apply(); if (!novo) escondeCartao();
@@ -925,6 +946,23 @@ public class BolhaService extends Service {
         for (String b : prefs().getString("be", "").split(";")) { String n = semAcento(b).trim(); if (n.length() >= 3 && lugares.contains(n)) return b.trim(); }
         return "";
     }
+    /** A média dos km de viagem das ofertas que tocaram (as guardadas, ao menos 5), para o selo "Destino longe". 0 se ainda não há. */
+    private double mediaViagemKm() {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]"));
+            double soma = 0; int n = 0;
+            for (int i = 0; i < a.length(); i++) { double v = a.getJSONObject(i).optDouble("vk", 0); if (v > 0) { soma += v; n++; } }
+            return n >= 5 ? soma / n : 0;
+        } catch (Exception e) { return 0; }
+    }
+    /** O selo âmbar "Destino isolado: Estrada" (ou "Destino longe: 45 km de viagem; a média é 12 km"). */
+    private TextView seloIsolado(String[] iso, float esc) {
+        float d = getResources().getDisplayMetrics().density;
+        TextView t = texto(iso[0] + ": " + iso[1], 13 * esc, Color.parseColor("#ffd166"), true);
+        t.setPadding((int) (10 * d), (int) (4 * d), (int) (10 * d), (int) (4 * d));
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#1a1b1e")); g.setStroke((int) (1.5f * d), Color.parseColor("#ffd166")); g.setCornerRadius(8 * d); t.setBackground(g);
+        return t;
+    }
     /** O cartão no topo da tela, do jeito que o motorista escolheu: moldura, pintado ou fino; com os números que ele marcou. Toques fora dele vão para o app de corrida. */
     private void mostraCartao(Oferta o) {
         String daVez = appDaVez == null || appDaVez.isEmpty() ? o.app : appDaVez;
@@ -950,6 +988,12 @@ public class BolhaService extends Service {
             ev.setBackgroundColor(Color.parseColor("#c62828")); ev.setPadding((int) (10 * d), (int) (4 * d), (int) (10 * d), (int) (4 * d));
             android.widget.LinearLayout.LayoutParams pe = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pe.bottomMargin = (int) (6 * d);
             c.addView(ev, pe);
+        }
+        // destino isolado (zona rural, estrada, sem saída) ou bem mais longe que a média: o selo com o motivo
+        String[] iso = Oferta.destinoIsolado(o.destino, o.viagemKm, mediaViagemKm());
+        if (iso != null) {
+            android.widget.LinearLayout.LayoutParams pi = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pi.bottomMargin = (int) (6 * d);
+            c.addView(seloIsolado(iso, esc), pi);
         }
         // Simples de bater o olho: o app e o veredito no alto; o valor grande; o que paga por km (o principal); embaixo, hora, km e minutos.
         String nome = "otima".equals(o.geral) ? "BOA" : "ruim".equals(o.geral) ? "RUIM" : "MÉDIA";
@@ -1031,73 +1075,115 @@ public class BolhaService extends Service {
         l.addView(t1); l.addView(t2);
         String pt = Oferta.perto(endereco);
         if (!pt.isEmpty()) { TextView t3 = new TextView(this); t3.setText("📍 " + pt); t3.setTextColor(Color.parseColor("#ffd166")); t3.setTextSize(13 * esc); t3.setTypeface(null, android.graphics.Typeface.BOLD); l.addView(t3); }
-        TextView t4 = new TextView(this); t4.setText("Ver a rua (Street View) ›"); t4.setTextColor(Color.parseColor("#3dd5f3")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
-        // tocar: abre um mapa pequeno aqui mesmo (Waze, com o trânsito), sem sair; tocar de novo fecha
+        // o botão do Street View, bem visível: abre a foto da rua aqui mesmo, sem sair da aba
+        TextView t4 = new TextView(this); t4.setText("Ver a rua (Street View) ›"); t4.setTextColor(Color.parseColor("#3dd5f3")); t4.setTextSize(14 * esc); t4.setTypeface(null, android.graphics.Typeface.BOLD);
+        t4.setGravity(Gravity.CENTER_VERTICAL); t4.setMinHeight((int) (40 * d)); t4.setPadding((int) (12 * d), 0, (int) (12 * d), 0);
+        android.graphics.drawable.GradientDrawable g4 = new android.graphics.drawable.GradientDrawable(); g4.setStroke((int) (1.5f * d), Color.parseColor("#3dd5f3")); g4.setCornerRadius(99 * d); t4.setBackground(g4);
+        t4.setContentDescription("Ver a rua do " + rotulo.toLowerCase(java.util.Locale.ROOT) + " no Street View");
+        android.widget.LinearLayout.LayoutParams p4 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); p4.topMargin = (int) (6 * d);
+        l.addView(t4, p4);
+        // tocar: abre o quadro aqui mesmo (Street View, Mapa, Waze e Google Maps), sem sair; tocar de novo fecha
         l.setOnClickListener(v -> {
             View ja = l.findViewWithTag("mapa");
             if (ja != null) { l.removeView(ja); t4.setText("Ver a rua (Street View) ›"); return; }
-            t4.setText("Fechar o mapa ˄");
+            t4.setText("Fechar a rua ˄");
             l.addView(miniMapa(endereco));
         });
+        t4.setOnClickListener(v -> l.performClick());
         android.widget.LinearLayout.LayoutParams p = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); p.topMargin = (int) (6 * d);
         l.setLayoutParams(p);
         return l;
     }
-    /** O mapa pequeno do endereço: o mapa do Waze (com trânsito) no ponto; sem achar o ponto, o mapa do Google pela rua. Embaixo, Abrir no Waze. */
+    /** Pontos já achados (endereço → lat,lng), para não procurar de novo cada vez que o painel é refeito. */
+    private final android.util.LruCache<String, double[]> pontos = new android.util.LruCache<>(60);
+    /**
+     * O quadro do endereço, aqui mesmo na aba: abre no Street View (a foto da rua, para ver onde parar);
+     * o botão Mapa troca para o mapa do Waze com o trânsito. Embaixo, Waze e Google Maps.
+     * O ponto vem do localizador de endereços do próprio Android (sem chave, sem custo). Sem achar o ponto, só os botões.
+     */
     private View miniMapa(String endereco) {
         float d = getResources().getDisplayMetrics().density;
+        final int azul = Color.parseColor("#3dd5f3"), escuro = Color.parseColor("#031820"), cinza = Color.parseColor("#a3a8b0");
         android.widget.LinearLayout c = new android.widget.LinearLayout(this); c.setOrientation(android.widget.LinearLayout.VERTICAL); c.setTag("mapa");
-        android.webkit.WebView w = new android.webkit.WebView(this);
+        c.setClickable(true);   // tocar dentro do quadro não fecha o endereço
+        final String alvo = Oferta.paraWaze(endereco);
+        // Street View ou Mapa
+        android.widget.LinearLayout modos = new android.widget.LinearLayout(this);
+        final TextView bSv = texto("Street View", 13, escuro, true), bMp = texto("Mapa", 13, Color.WHITE, true);
+        bSv.setContentDescription("Ver a foto da rua (Street View)"); bMp.setContentDescription("Ver o mapa com o trânsito");
+        for (TextView b2 : new TextView[]{bSv, bMp}) { b2.setGravity(Gravity.CENTER); modos.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f)); }
+        android.widget.LinearLayout.LayoutParams pmo = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pmo.topMargin = (int) (8 * d);
+        c.addView(modos, pmo);
+        final android.webkit.WebView w = new android.webkit.WebView(this);
         w.getSettings().setJavaScriptEnabled(true); w.getSettings().setDomStorageEnabled(true);
+        w.setBackgroundColor(Color.parseColor("#1c1d21"));
         w.setWebViewClient(new android.webkit.WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                String u = r.getUrl().toString();
-                if (u.startsWith("http")) return false;   // links de app (waze://) não abrem dentro do mapinha
-                return true;
+                return !r.getUrl().toString().startsWith("http");   // links de app (waze://, intent://) não abrem dentro do quadro
             }
         });
-        // Street View (a frente do endereço: se a rua é sem saída, onde parar) ou o mapa com o trânsito
-        android.widget.LinearLayout modos = new android.widget.LinearLayout(this);
-        final TextView bSv = texto("Street View", 13, Color.parseColor("#031820"), true), bMp = texto("Mapa", 13, Color.WHITE, true);
-        for (TextView b2 : new TextView[]{bSv, bMp}) { b2.setGravity(Gravity.CENTER); modos.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f)); }
+        android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (260 * d)); pw.topMargin = (int) (6 * d);
+        c.addView(w, pw);
+        final TextView dicaSv = texto("A foto ficou cinza? Essa rua não tem Street View: toque em Mapa.", 12, cinza, false); dicaSv.setPadding(0, (int) (4 * d), 0, 0);
+        c.addView(dicaSv);
+        final TextView semPonto = texto("Não achei o ponto exato desta rua para mostrar aqui. Abra no Waze ou no Google Maps.", 13, cinza, false);
+        semPonto.setPadding(0, (int) (8 * d), 0, 0); semPonto.setVisibility(View.GONE);
+        c.addView(semPonto);
         final double[] ponto = {0, 0};
-        final Runnable[] pinta = new Runnable[1];
         final boolean[] sv = {true};
-        pinta[0] = () -> {
-            for (TextView b2 : new TextView[]{bSv, bMp}) { boolean on = (b2 == bSv) == sv[0]; b2.setTextColor(on ? Color.parseColor("#031820") : Color.WHITE); android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? Color.parseColor("#3dd5f3") : Color.parseColor("#1c1d21")); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
-            String alvo2 = Oferta.paraWaze(endereco);
-            String url = sv[0] && ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1])
-                    : ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=16&lat=%.6f&lon=%.6f&pin=1", ponto[0], ponto[1])
-                    : "https://maps.google.com/maps?q=" + Uri.encode(alvo2) + "&z=16&output=embed";
+        final Runnable pinta = () -> {
+            for (TextView b2 : new TextView[]{bSv, bMp}) {
+                boolean on = (b2 == bSv) == sv[0];
+                b2.setTextColor(on ? escuro : Color.WHITE);
+                android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? azul : Color.parseColor("#1c1d21")); g2.setCornerRadius(99 * d); b2.setBackground(g2);
+            }
+            dicaSv.setVisibility(sv[0] ? View.VISIBLE : View.GONE);
+            String url = sv[0] ? String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1])
+                    : String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=16&lat=%.6f&lon=%.6f&pin=1", ponto[0], ponto[1]);
             String pagina = "<html><body style='margin:0;background:#1c1d21'><iframe src='" + url + "' style='border:0;width:100%;height:100%' allowfullscreen></iframe></body></html>";
             try { w.loadDataWithBaseURL("https://meugastos.com.br/", pagina, "text/html", "utf-8", null); } catch (Exception ignorado) { }
         };
-        bSv.setOnClickListener(v -> { sv[0] = true; pinta[0].run(); });
-        bMp.setOnClickListener(v -> { sv[0] = false; pinta[0].run(); });
-        android.widget.LinearLayout.LayoutParams pmo = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pmo.topMargin = (int) (8 * d);
-        c.addView(modos, pmo);
-        android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (240 * d)); pw.topMargin = (int) (6 * d);
-        c.addView(w, pw);
-        TextView ab = new TextView(this); ab.setText("Abrir no Waze"); ab.setTextColor(Color.parseColor("#031820")); ab.setTextSize(14); ab.setTypeface(null, android.graphics.Typeface.BOLD); ab.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#3dd5f3")); g.setCornerRadius(99 * d); ab.setBackground(g);
-        ab.setOnClickListener(v -> { fechaMenu(); abreNoWaze(endereco); });
-        android.widget.LinearLayout.LayoutParams pa = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (40 * d)); pa.topMargin = (int) (8 * d);
-        c.addView(ab, pa);
-        final String alvo = Oferta.paraWaze(endereco);
-        w.loadDataWithBaseURL(null, "<html><body style='margin:0;background:#1c1d21;color:#a3a8b0;font:14px sans-serif;display:flex;align-items:center;justify-content:center;height:100%'>Achando no mapa…</body></html>", "text/html", "utf-8", null);
+        bSv.setOnClickListener(v -> { sv[0] = true; pinta.run(); });
+        bMp.setOnClickListener(v -> { sv[0] = false; pinta.run(); });
+        // Waze e Google Maps, lado a lado
+        android.widget.LinearLayout abre = new android.widget.LinearLayout(this);
+        TextView bW = texto("Abrir no Waze", 14, escuro, true), bG = texto("Google Maps", 14, Color.WHITE, true);
+        android.graphics.drawable.GradientDrawable gw = new android.graphics.drawable.GradientDrawable(); gw.setColor(azul); gw.setCornerRadius(99 * d); bW.setBackground(gw);
+        android.graphics.drawable.GradientDrawable gg = new android.graphics.drawable.GradientDrawable(); gg.setColor(Color.parseColor("#1a1b1e")); gg.setStroke((int) (1.5f * d), azul); gg.setCornerRadius(99 * d); bG.setBackground(gg);
+        bW.setOnClickListener(v -> { fechaMenu(); abreNoWaze(endereco); });
+        bG.setOnClickListener(v -> { fechaMenu(); abreNoMaps(endereco, ponto[0], ponto[1]); });
+        android.widget.LinearLayout.LayoutParams pa1 = new android.widget.LinearLayout.LayoutParams(0, (int) (44 * d), 1f); pa1.rightMargin = (int) (8 * d);
+        for (TextView b2 : new TextView[]{bW, bG}) b2.setGravity(Gravity.CENTER);
+        abre.addView(bW, pa1); abre.addView(bG, new android.widget.LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
+        android.widget.LinearLayout.LayoutParams pa = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pa.topMargin = (int) (8 * d);
+        c.addView(abre, pa);
+        final Runnable mostra = () -> {
+            if (ponto[0] == 0 && ponto[1] == 0) { modos.setVisibility(View.GONE); w.setVisibility(View.GONE); dicaSv.setVisibility(View.GONE); semPonto.setVisibility(View.VISIBLE); return; }
+            pinta.run();
+        };
+        double[] ja = pontos.get(alvo);
+        if (ja != null) { ponto[0] = ja[0]; ponto[1] = ja[1]; mostra.run(); return c; }
+        w.loadDataWithBaseURL(null, "<html><body style='margin:0;background:#1c1d21;color:#a3a8b0;font:14px sans-serif;display:flex;align-items:center;justify-content:center;height:100%'>Achando a rua…</body></html>", "text/html", "utf-8", null);
+        dicaSv.setVisibility(View.GONE);
         new Thread(() -> {
             double la = 0, lo = 0;
             try {
-                if (android.location.Geocoder.isPresent()) {
+                if (android.location.Geocoder.isPresent() && !alvo.isEmpty()) {
                     java.util.List<android.location.Address> r = new android.location.Geocoder(this, new java.util.Locale("pt", "BR")).getFromLocationName(alvo, 1);
                     if (r != null && !r.isEmpty()) { la = r.get(0).getLatitude(); lo = r.get(0).getLongitude(); }
                 }
             } catch (Exception ignorado) { }
             ponto[0] = la; ponto[1] = lo;
-            if (la == 0) sv[0] = false;   // sem o ponto não há Street View: mostra o mapa pela rua
-            h.post(pinta[0]);
+            if (la != 0 || lo != 0) pontos.put(alvo, new double[]{la, lo});
+            h.post(mostra);
         }).start();
         return c;
+    }
+    /** Abre o endereço no Google Maps (no ponto achado, ou pela rua). */
+    private void abreNoMaps(String endereco, double la, double lo) {
+        String q = la != 0 || lo != 0 ? String.format(java.util.Locale.ROOT, "%.6f,%.6f", la, lo) : Oferta.paraWaze(endereco);
+        Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(m); } catch (Exception e) { Toast.makeText(this, "Não deu para abrir o mapa", Toast.LENGTH_SHORT).show(); }
     }
     private void abreNoWaze(String endereco) {
         String alvo = Oferta.paraWaze(endereco);
@@ -1108,6 +1194,68 @@ public class BolhaService extends Service {
         try { startActivity(m); } catch (Exception ignorado) { }
     }
     private void escondeCartao() { h.removeCallbacks(someCartao); if (cartao != null) { try { wm().removeView(cartao); } catch (Exception ignorado) { } cartao = null; } }
+
+    /* ---------- mensagens prontas no chat do passageiro ---------- */
+    /** As mensagens prontas do app: a lista (mps, em JSON) ou, em versão antiga do app, só a primeira (mp). Até 4. */
+    private java.util.List<String> mensagensProntas() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        try { org.json.JSONArray a = new org.json.JSONArray(prefs().getString("mps", "[]")); for (int i = 0; i < a.length() && l.size() < 4; i++) { String m = a.optString(i, "").trim(); if (m.length() >= 2 && !l.contains(m)) l.add(m); } } catch (Exception ignorado) { }
+        String mp = prefs().getString("mp", "").trim();
+        if (l.isEmpty() && !mp.isEmpty()) l.add(mp);
+        return l;
+    }
+    private View chips; private String chipsApp = "", chipsFechadoEm = "";
+    /** O LeitorService viu o chat do Uber ou do 99 abrir (ou fechar). Com a jornada rodando, a bolinha mostra as mensagens prontas. */
+    static void chatDoApp(String app, boolean aberto) {
+        BolhaService b = eu; if (b == null) return;
+        b.h.post(() -> { if (aberto) b.mostraChips(app); else { b.chipsFechadoEm = ""; b.escondeChips(); } });
+    }
+    /** O quadro das mensagens prontas no alto da tela do chat. Tocar numa: escreve no campo do chat (não envia). ✕ esconde até o chat fechar. */
+    private void mostraChips(String app) {
+        if (ini <= 0 || pausaIni > 0 || app == null || app.equals(chipsFechadoEm)) return;
+        java.util.List<String> msgs = mensagensProntas();
+        if (msgs.isEmpty()) return;
+        if (chips != null && app.equals(chipsApp)) return;
+        escondeChips(); chipsApp = app;
+        float d = getResources().getDisplayMetrics().density;
+        int azul = Color.parseColor("#3dd5f3");
+        android.widget.LinearLayout c = caixa(Color.argb(245, 18, 19, 21), 16 * d); c.setOrientation(android.widget.LinearLayout.VERTICAL);
+        ((android.graphics.drawable.GradientDrawable) c.getBackground()).setStroke((int) (1.5f * d), Color.parseColor("#26272b"));
+        c.setPadding((int) (12 * d), (int) (6 * d), (int) (6 * d), (int) (10 * d));
+        android.widget.LinearLayout topo = new android.widget.LinearLayout(this); topo.setGravity(Gravity.CENTER_VERTICAL);
+        topo.addView(texto("MENSAGEM PRONTA · toque para escrever no chat", 11, Color.parseColor("#8b9099"), true), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView x = texto("✕", 18, Color.WHITE, false); x.setGravity(Gravity.CENTER); x.setContentDescription("Esconder as mensagens prontas");
+        x.setOnClickListener(v -> { chipsFechadoEm = app; escondeChips(); });
+        topo.addView(x, new android.widget.LinearLayout.LayoutParams((int) (44 * d), (int) (40 * d)));
+        c.addView(topo);
+        for (String m : msgs) {
+            TextView b = texto(m, 14, Color.parseColor("#031820"), true); b.setMaxLines(2); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            b.setPadding((int) (12 * d), (int) (10 * d), (int) (12 * d), (int) (10 * d)); b.setMinHeight((int) (48 * d)); b.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(azul); g.setCornerRadius(12 * d); b.setBackground(g);
+            b.setContentDescription("Escrever no chat: " + m);
+            b.setOnClickListener(v -> escreveMensagem(m));
+            android.widget.LinearLayout.LayoutParams pb = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pb.topMargin = (int) (6 * d); pb.rightMargin = (int) (6 * d);
+            c.addView(b, pb);
+        }
+        int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        int largura = Math.min(medidas().widthPixels - (int) (24 * d), (int) (420 * d));
+        // sem foco: o teclado e o campo continuam do app de corrida
+        WindowManager.LayoutParams cp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.WRAP_CONTENT, tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
+        cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; cp.y = (int) (84 * d);   // abaixo do topo do chat (nome do passageiro)
+        chips = c;
+        try { wm().addView(c, cp); } catch (Exception e) { chips = null; chipsApp = ""; }
+    }
+    private void escondeChips() { if (chips != null) { try { wm().removeView(chips); } catch (Exception ignorado) { } chips = null; } chipsApp = ""; }
+    /** Escreve a mensagem no campo do chat (a pessoa confere e envia). Sem o campo: copia e avisa. */
+    private void escreveMensagem(String m) {
+        if (LeitorService.escreveNoChat(m)) { Toast.makeText(this, "Escrito no chat. Confira e toque em enviar", Toast.LENGTH_LONG).show(); return; }
+        try {
+            android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cb.setPrimaryClip(ClipData.newPlainText("Mensagem pronta", m));
+            Toast.makeText(this, "Copiado: cole no chat", Toast.LENGTH_LONG).show();
+        } catch (Exception e) { Toast.makeText(this, "Não deu para escrever nem copiar a mensagem", Toast.LENGTH_SHORT).show(); }
+    }
     /* ---------- ganhos lidos sozinhos durante a jornada ---------- */
     private android.content.SharedPreferences prefs() { return getSharedPreferences("bolha", MODE_PRIVATE); }
     private void carregaSalvos() {
@@ -1307,7 +1455,7 @@ public class BolhaService extends Service {
         if (eu == this) eu = null;
         h.removeCallbacksAndMessages(null);
         ligado = false;
-        fechaMenu(); escondeAviso(); escondeCartao(); desligaGps();
+        fechaMenu(); escondeAviso(); escondeCartao(); escondeChips(); desligaGps();
         if (leitorTexto != null) leitorTexto.close();
         escondeLixeira(); h.removeCallbacks(recolhe);
         if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }

@@ -3383,3 +3383,22 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .peca-hoje{font-weight:700}
 .sc-barra i{background:var(--good)} .sc-peca.atencao .sc-barra i{background:var(--warn)} .sc-peca.atencao .sc-info{color:var(--warn)}
 .sc-peca.ruim{border-color:var(--bad)} .sc-peca.ruim .sc-barra i{background:var(--bad)} .sc-peca.ruim .sc-info{color:var(--bad)}
+/* v334: aba Mapa como a Rydex: mapa grande no topo, o turno se desenhando e o vídeo do turno */
+.mapa-box{height:60vh;min-height:340px}
+.mapa-canvas{display:block}
+.mapa-acoes{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:-2px}
+.mapa-acoes .btn{min-height:48px;margin:0}.mapa-acoes .mapa-tl{font-weight:800}
+.mapa-replay{position:absolute;inset:0;z-index:1000;background:#000}
+.mapa-replay canvas{display:block}
+.mapa-replay-x{position:absolute;top:10px;right:10px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #26272b;background:#121315e6;color:#fff;font-weight:700;font-size:14px}
+.mapa-reg{list-style:none}
+.vid-prev{display:grid;place-items:center;margin:8px 0;background:#000;border-radius:14px;padding:8px}
+.vid-prev canvas,.vid-prev video{width:min(100%,240px);aspect-ratio:9/16;height:auto;border-radius:10px;display:block;background:#000}
+.vid-prev [hidden]{display:none}
+.vid-estado{margin:6px 0;font-size:14px;min-height:1.2em}
+.mapa-wrap{position:relative;border-radius:16px;overflow:hidden}
+.mapa-wrap .mapa-box{height:clamp(300px,calc(100dvh - 410px),62vh);border-radius:16px}
+.mapa-wrap .mapa-chips{position:absolute;top:8px;left:8px;right:8px;z-index:1001;padding:0}
+.mapa-wrap .mapa-chips .chip{background:#121315e6;color:#fff;border-color:#26272b;min-height:36px;backdrop-filter:blur(4px)}
+.mapa-wrap .mapa-chips .chip[aria-pressed=true]{background:#3dd5f3;color:#031820;border-color:#3dd5f3}
+.mapa-wrap .mapa-replay{z-index:1002}

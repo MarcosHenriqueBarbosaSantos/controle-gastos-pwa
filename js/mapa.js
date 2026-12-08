@@ -209,3 +209,111 @@ export function paradasComOfertas(paradas = [], ofertas = [], nota = () => null,
     return { ...p, ofertas: ofs, boas: ofs.filter((o) => o.nota === "otima").length, primeiraBoa: b ? Math.max(0, Math.round((b.t - p.de) / 60000)) : null };
   });
 }
+
+/* ---------- Replay e vídeo do turno: contas puras (o desenho fica em js/video-turno.js) ---------- */
+
+/** Ponto no "mundo" do mapa (Web Mercator, o mesmo do OpenStreetMap) em pixels, no zoom z (pode ser quebrado). */
+export function mundoPx(lat, lng, z) {
+  const tam = 256 * 2 ** z, la = Math.max(-85.05, Math.min(85.05, lat)) * (Math.PI / 180);
+  return { x: ((lng + 180) / 360) * tam, y: ((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2) * tam };
+}
+
+/**
+ * O enquadramento que cabe a trilha inteira numa tela de `w`×`h` (ex.: 720×1280, vídeo em pé 9:16), com uma margem
+ * em volta (e, se pedir, as faixas `topo` e `base` livres para os textos). Devolve o zoom (quebrado, para caber justo), o centro em pixels do mundo nesse zoom e `proj(lat, lng)`,
+ * que leva um ponto para a posição na tela.
+ */
+export function enquadraTrilha(pts = [], w, h, { margem = 0.14, zMin = 3, zMax = 16, topo = 0, base = 0 } = {}) {
+  const ok = pts.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  if (!ok.length || !(w > 0) || !(h > 0)) return null;
+  const la = ok.map((p) => p.lat), ln = ok.map((p) => p.lng);
+  const a = mundoPx(Math.max(...la), Math.min(...ln), 0), b = mundoPx(Math.min(...la), Math.max(...ln), 0);
+  const larg = Math.max(1e-9, b.x - a.x), alt = Math.max(1e-9, b.y - a.y);
+  // topo e base: faixas de cima e de baixo ocupadas por textos (relógio, bairro); a trilha fica no meio delas
+  const hh = Math.max(1, h - topo - base), cabe = Math.min((w * (1 - 2 * margem)) / larg, (hh * (1 - 2 * margem)) / alt);
+  const z = Math.max(zMin, Math.min(zMax, Math.log2(cabe))), f = 2 ** z;
+  const cx = ((a.x + b.x) / 2) * f, cy = ((a.y + b.y) / 2) * f + h / 2 - hh / 2 - topo;
+  return { z, cx, cy, w, h, proj: (lat, lng) => { const p = mundoPx(lat, lng, z); return { x: p.x - cx + w / 2, y: p.y - cy + h / 2 }; } };
+}
+
+/** Os quadradinhos do mapa (tiles de 256 px) que cobrem a tela do enquadramento, com onde e de que tamanho desenhar cada um. */
+export function tilesDoQuadro(enq) {
+  if (!enq) return [];
+  const zt = Math.max(0, Math.min(19, Math.floor(enq.z))), tam = 256 * 2 ** (enq.z - zt), n = 2 ** zt;
+  const x0 = enq.cx - enq.w / 2, y0 = enq.cy - enq.h / 2, out = [];
+  for (let ty = Math.floor(y0 / tam); ty * tam < y0 + enq.h; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    for (let tx = Math.floor(x0 / tam); tx * tam < x0 + enq.w; tx++) {
+      out.push({ z: zt, x: ((tx % n) + n) % n, y: ty, dx: tx * tam - x0, dy: ty * tam - y0, tam });
+    }
+  }
+  return out;
+}
+
+/**
+ * Corta a trilha em `n` quadros para o replay: cada quadro diz a hora do relógio, quantos pontos já estão desenhados
+ * (`ate`) e onde está a ponta (entre um ponto e o próximo). Os buracos (celular sem sinal, pausa longa) não gastam
+ * tempo do filme: o relógio pula.
+ */
+export function quadrosDaTrilha(pts = [], n = 300) {
+  const l = pts.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.t)).sort((a, b) => a.t - b.t);
+  if (!l.length || n < 1) return [];
+  const u = [0];
+  for (let i = 1; i < l.length; i++) { const d = l[i].t - l[i - 1].t; u.push(u[i - 1] + (d > 0 && d <= BURACO ? d : 0)); }
+  const total = u.at(-1), fim = l.at(-1), out = [];
+  let k = 0;
+  for (let q = 0; q < n; q++) {
+    const alvo = n === 1 ? total : (total * q) / (n - 1);
+    while (k < l.length - 1 && u[k + 1] <= alvo) k++;
+    if (total === 0 || k >= l.length - 1) { out.push({ t: fim.t, ate: l.length, lat: fim.lat, lng: fim.lng }); continue; }
+    const a = l[k], b = l[k + 1], f = (alvo - u[k]) / (u[k + 1] - u[k]);
+    out.push({ t: Math.round(a.t + f * (b.t - a.t)), ate: k + 1, lat: a.lat + f * (b.lat - a.lat), lng: a.lng + f * (b.lng - a.lng) });
+  }
+  return out;
+}
+
+/** Km somados até cada ponto da trilha (a mesma conta de kmDaTrilha, sem os pulos do GPS), para o km ir subindo no vídeo. */
+export function kmAcumulado(pts = []) {
+  const out = [0];
+  let m = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = distM(pts[i - 1], pts[i]), s = (pts[i].t - pts[i - 1].t) / 1000;
+    if (!(s > 0 && d / s > 55)) m += d;
+    out.push(m / 1000);
+  }
+  return out.slice(0, pts.length);
+}
+
+/** O bairro onde a ponta do trajeto está e as ofertas boas que chegaram lá no turno (das regiões de regioesDoTurno). */
+export function bairroDaVez(ponto, bz = {}, regioes = []) {
+  if (!ponto) return null;
+  const nome = bz[celula(ponto.lat, ponto.lng)];
+  if (!nome) return null;
+  const r = regioes.find((x) => x.nome === nome);
+  return { nome, boas: r?.boas || 0, ofertas: r?.ofertas || 0 };
+}
+
+/** "3 ofertas boas chegaram aqui" (ou o que der para dizer do bairro). */
+export function fraseDoBairro(b) {
+  if (!b) return "";
+  if (b.boas) return `${b.boas} oferta${b.boas > 1 ? "s boas chegaram" : " boa chegou"} aqui`;
+  if (b.ofertas) return `${b.ofertas} oferta${b.ofertas > 1 ? "s" : ""} aqui, nenhuma boa`;
+  return "de passagem";
+}
+
+/**
+ * O roteiro do vídeo de `total` segundos: um começo curto, o trajeto se desenhando e o fechamento com os números.
+ * Devolve quanto do trajeto já está desenhado (0 a 1) e quanto do fechamento já apareceu (0 a 1).
+ */
+export function faseDoFilme(seg, total = 15) {
+  const ini = 0.6, fimDesenho = total - 3.2, s = Math.max(0, Math.min(total, seg));
+  return { desenho: Math.max(0, Math.min(1, (s - ini) / (fimDesenho - ini))), final: Math.max(0, Math.min(1, (s - fimDesenho) / 0.8)) };
+}
+
+/** O formato do vídeo: MP4 quando o aparelho grava (abre em qualquer lugar), senão WebM. */
+export function formatoDoVideo(suporta = () => false) {
+  for (const mime of ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]) {
+    try { if (suporta(mime)) return { mime, ext: mime.startsWith("video/mp4") ? "mp4" : "webm" }; } catch { /* não sabe dizer */ }
+  }
+  return null;
+}

@@ -350,6 +350,23 @@ await teste("Motorista: abas Hoje, Ganhos, Mapa, Finanças e Carro; painel Hoje/
   await clica('[data-mot-aba="agora"]'); await w(600);
   confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o painel esqueceu o período escolhido ao voltar para Hoje");
 });
+await teste("Motorista: aba Mapa com o mapa no topo, o turno se desenhando e o vídeo do turno", "#motorista", async ({ pg, w, clica }) => {
+  await pg.route(/tile\.openstreetmap|cdn\.jsdelivr/, (r) => r.abort());   // sem internet: o app desenha o trajeto sozinho
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="mapa"]'); await w(1500);
+  const ordem = await pg.evaluate(() => [...document.querySelectorAll("#motRoot .mapa-sec h3")].map((h) => h.textContent.trim().replace(/:.*/, "")));
+  const quer = ["Seu turno no mapa", "Resumo do turno", "Mais oferta boa", "Suas paradas", "Ofertas curtas ou longas", "Todas as regiões"];
+  confere(quer.every((t, i) => ordem.indexOf(t) >= 0 && (i === 0 || ordem.indexOf(t) > ordem.indexOf(quer[i - 1]))), "blocos fora da ordem: " + ordem.join(" | "));
+  const box = await pg.locator("#mapaWrap").boundingBox(), bt = await pg.locator("#mapaTimelapse").boundingBox();
+  confere(box && box.height >= 300 && bt && bt.y > box.y + box.height - 2, "o mapa não está grande no topo com o botão logo abaixo");
+  confere(await pg.locator("#mapaBox canvas").count(), "sem internet, o trajeto não foi desenhado");
+  await clica("#mapaTimelapse"); await w(1200);
+  confere(await pg.locator(".mapa-replay canvas").count(), "o turno não começou a se desenhar");
+  await clica(".mapa-replay-x"); await w(300);
+  confere(!(await pg.locator(".mapa-replay").count()), "o Fechar não fechou o replay");
+  await clica("#mapaVideo"); await w(600);
+  const dlg = limpa(await pg.locator("#dlgBody").innerText());
+  confere(/Vídeo do turno/.test(dlg) && (await pg.locator("#vidGerar, #vidImg").count()), "o Salvar vídeo não abriu: " + dlg.slice(0, 120));
+});
 await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucro, e Pausar e Encerrar lado a lado", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await inicia(pg, w, "84120");

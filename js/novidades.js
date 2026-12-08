@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "336", itens: ["Mapa da jornada novo: mapa grande, Ver meu turno desenha o trajeto com relógio e bairros, e Salvar vídeo grava um vídeo em pé de 15 s para postar (fica só no seu celular).", "Android: Street View do embarque e do destino num toque, mensagem pronta escrita direto no chat do passageiro (você envia) e aviso de destino isolado."] },
   { versao: "335", itens: ["Android: a aba do lado da bolinha mostra o combustível que o app usa nas contas (preço do litro e km por litro) e quanto você gastou dele nesta jornada."] },
   { versao: "334", itens: ["No primeiro uso, o app pergunta para que você vai usar: contas da casa, motorista de aplicativo ou os dois. O Início já abre do seu jeito."] },
   { versao: "333", itens: ["Cara nova e só nossa: o destaque do app, do site, da logo e do ícone agora é ciano. Verde e vermelho ficam só para dizer se a corrida (ou o saldo) está boa ou ruim."] },

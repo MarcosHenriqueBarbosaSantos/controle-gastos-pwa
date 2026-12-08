@@ -268,6 +268,49 @@ final class Oferta {
         return "";
     }
 
+    /* ---------- destino isolado: zona rural, estrada de terra, rua sem volta ---------- */
+    /**
+     * Palavras do endereço que indicam lugar isolado, conferidas nesta ordem no texto sem acento e minúsculo.
+     * A primeira que aparecer é o motivo. As SINAIS_FRACOS últimas (km NN, estrada, rodovia) só contam com a viagem longe:
+     * em São Paulo há muita rua urbana com esses nomes (Estrada do M'Boi Mirim). Igual a SINAIS_DE_ISOLADO (js/oferta.js).
+     */
+    static final String[][] SINAIS_DE_ISOLADO = {
+        {"\\brural\\b", "Zona rural"},
+        {"\\bsitios?\\b", "Sítio"},
+        {"\\bchacaras?\\b", "Chácara"},
+        {"\\bfazendas?\\b", "Fazenda"},
+        {"\\bassentamento\\b", "Assentamento"},
+        {"\\bvicinal\\b", "Estrada vicinal"},
+        {"\\bsem saida\\b", "Rua sem saída"},
+        {"\\bkm\\s?\\d{1,3}\\b", "Km de rodovia"},
+        {"\\bestrada\\b|\\bestr\\.", "Estrada"},
+        {"\\brodovia\\b|\\brod\\.", "Rodovia"},
+    };
+    static final int SINAIS_FRACOS = 3;
+    private static final Pattern[] SINAIS = new Pattern[SINAIS_DE_ISOLADO.length];
+    static { for (int i = 0; i < SINAIS.length; i++) SINAIS[i] = Pattern.compile(SINAIS_DE_ISOLADO[i][0]); }
+    /** Viagem "longe": pelo menos LONGE_KM_MIN km e pelo menos LONGE_VEZES_MEDIA vezes a média das ofertas. Iguais aos de js/oferta.js. */
+    static final double LONGE_KM_MIN = 20, LONGE_VEZES_MEDIA = 2;
+    /**
+     * O selo do destino: {"Destino isolado", motivo} quando o endereço tem uma palavra de SINAIS_DE_ISOLADO;
+     * {"Destino longe", motivo} quando só a distância chama a atenção; null quando nada.
+     * mediaKm: a média dos km de viagem das ofertas que tocaram (0 = ainda sem média; aí só as palavras contam).
+     * Igual a destinoIsolado (js/oferta.js).
+     */
+    static String[] destinoIsolado(String destino, double viagemKm, double mediaKm) {
+        String t = java.text.Normalizer.normalize(destino == null ? "" : destino, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        String palavra = "";
+        boolean longe = mediaKm > 0 && viagemKm >= LONGE_KM_MIN && viagemKm >= LONGE_VEZES_MEDIA * mediaKm;
+        int conta = longe ? SINAIS.length : SINAIS.length - SINAIS_FRACOS;   // sem viagem longe, km NN, estrada e rodovia não contam
+        for (int i = 0; i < conta; i++) if (SINAIS[i].matcher(t).find()) { palavra = SINAIS_DE_ISOLADO[i][1]; break; }
+        if (palavra.isEmpty() && !longe) return null;
+        String distancia = longe ? km1(viagemKm) + " km de viagem; a média é " + km1(mediaKm) + " km" : "";
+        if (palavra.isEmpty()) return new String[]{"Destino longe", distancia};
+        return new String[]{"Destino isolado", longe ? palavra + " · " + distancia : palavra};
+    }
+    /** "12,4" (uma casa, com vírgula); sem casa quando é inteiro ("20"). */
+    static String km1(double v) { double r = Math.round(v * 10) / 10.0; return r == Math.floor(r) ? String.valueOf((long) r) : String.format(Locale.ROOT, "%.1f", r).replace(".", ","); }
+
     private static final Pattern NOTA = Pattern.compile("(?:[★*]\\s*([1-5][.,]\\d{1,2})\\b|\\b([1-5][.,]\\d{2})\\s*(?:[★*·(]|$))");
     private static final Pattern NAO_NOTA = Pattern.compile("R\\$|\\bkm\\b|\\bmin\\b", Pattern.CASE_INSENSITIVE);
     /** A nota do passageiro ("★ 4,92", "4.95 (120)"), igual a notaDoPassageiro (js/oferta.js). */

@@ -14,6 +14,7 @@ import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, PONTOS_DE_DEMANDA } from "./eventos.js";
 import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, paradasComOfertas } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
+import { tocaNoMapa, desenhaEstatico, preparaCena, carregaFundo, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
 import { saldosDoCasal } from "./casalvisao.js";
 import { paraOndeFoi, nomeDoMes, metaSugerida, limiteViavel } from "./paraondefoi.js";
@@ -10517,7 +10518,7 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-b
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
 function faixasParaBolha() { const d = painelDoMotorista(), fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta();
   return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}`,
-    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", ck: String(round2(d.regra.custoKm || 0)), ...combParaBolha() }; }
+    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), ...combParaBolha() }; }
 /** Preço do litro e km por litro do combustível usado, para a aba da bolinha (vazio quando não preenchido). */
 function combParaBolha() { const c = combustivelUsado(S.prefs.veiculo || {}); return c ? { cb: `${c.nome}|${c.litro}|${c.kml}` } : { cb: "" }; }
 
@@ -10899,7 +10900,7 @@ function carregaMapa() {
 }
 const ehDemoMot = () => { try { return S.store?.kind !== "supabase" && sessionStorage.getItem("cg-demo-mot") === "1"; } catch { return false; } };
 /** Na demonstração: um turno de exemplo em São Paulo (Pinheiros, Paulista, Centro, Tietê, Santana), para ver como o mapa fica. */
-function trilhaDeExemplo(ini) {
+function trilhaDeExemplo(ini, fim = 0) {
   const way = [["Pinheiros", -23.5670, -46.6930, 0], ["Pinheiros", -23.5640, -46.6800, 0], ["Bela Vista", -23.5614, -46.6559, 15], ["Consolação", -23.5530, -46.6600, 0], ["República", -23.5440, -46.6420, 0], ["Luz", -23.5350, -46.6350, 0], ["Santana", -23.5160, -46.6250, 28], ["Santana", -23.5020, -46.6250, 0], ["Bom Retiro", -23.5260, -46.6400, 0], ["Bela Vista", -23.5600, -46.6550, 12]];
   const pts = [], bz = {}; let t = ini;
   for (let w = 0; w < way.length - 1; w++) {
@@ -10908,6 +10909,8 @@ function trilhaDeExemplo(ini) {
     for (let k = 0; k < 6; k++) { const la3 = la + ((la2 - la) * k) / 6, ln3 = ln + ((ln2 - ln) * k) / 6; pts.push({ t, lat: la3, lng: ln3 }); if (!bz[celula(la3, ln3)]) bz[celula(la3, ln3)] = nome; t += 90000; }
   }
   const [nf, laf, lnf] = way.at(-1); pts.push({ t, lat: laf, lng: lnf }); bz[celula(laf, lnf)] ||= nf;
+  // o trajeto ocupa a jornada de exemplo inteira (o relógio do replay termina na hora em que ela terminou)
+  if (fim > t) { const f = (fim - ini) / (t - ini); pts.forEach((x) => { x.t = Math.round(ini + (x.t - ini) * f); }); }
   const p = (i) => pts[Math.min(i, pts.length - 1)];
   const of = [[3, 18.4, 7.2, 19, "Uber"], [9, 9.8, 6.5, 16, "99"], [14, 27.5, 11.4, 28, "Uber"], [18, 12.3, 8.9, 22, "Uber"], [23, 31.9, 12.0, 26, "99"], [26, 14.2, 4.8, 13, "Uber"], [30, 8.6, 6.1, 17, "Uber"], [33, 22.7, 9.6, 21, "99"], [37, 41.2, 17.5, 38, "Uber"], [42, 11.0, 7.4, 19, "Uber"], [47, 16.8, 5.9, 15, "99"], [52, 19.9, 13.0, 31, "Uber"]];
   const ofertas = of.map(([i, valor, km, min, app]) => ({ t: p(i).t + 30000, valor, km, min, app, acao: "vista", lat: p(i).lat, lng: p(i).lng, emb: "", dest: "" }));
@@ -10919,7 +10922,7 @@ let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
   let lista = Object.keys(todas).map(Number).filter(Boolean).sort((a, b) => b - a), exemplo = null;
-  if (!lista.length && ehDemoMot()) { const ult = [...m.turnos].reverse().find((t) => t.fim); exemplo = trilhaDeExemplo(ult?.ini || new Date(new Date().setHours(8, 0, 0, 0)).getTime()); todas[exemplo.ini] = exemplo; lista = [exemplo.ini]; }
+  if (!lista.length && ehDemoMot()) { const ult = [...m.turnos].reverse().find((t) => t.fim); exemplo = trilhaDeExemplo(ult?.ini || new Date(new Date().setHours(8, 0, 0, 0)).getTime(), ult?.fim || 0); todas[exemplo.ini] = exemplo; lista = [exemplo.ini]; }
   const sel = mapaSel === "tudo" ? "tudo" : lista.includes(mapaSel) ? mapaSel : (lista[0] ?? "tudo");
   const { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {});
   const nota = (o) => avaliaOferta(o, fx)?.geral || null, ex = extrasDasOfertas();
@@ -10945,32 +10948,46 @@ function paneMapa(host) {
   const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const rotulo = (ini) => { const t = todas[ini], fimT = m.turnos.find((x) => x.ini === ini)?.fim; return `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(ini).getDay()]} ${ddmm(isoLocal(ini))} · ${hhmm(ini)}${fimT ? ` às ${hhmm(fimT)}` : m.ativo?.ini === ini ? " (agora)" : ""}${t?.exemplo ? " (exemplo)" : ""}`; };
   const chip = (k, t) => `<button type="button" class="chip" data-mapa-f="${k}" aria-pressed="${mapaFiltro === k}">${t}</button>`;
-  const maxN = Math.max(1, ...ph.horas.map((x) => x.n)), maxG = Math.max(1, ...gh.horas.map((x) => x.porHora || 0));
+  const maxG = Math.max(1, ...gh.horas.map((x) => x.porHora || 0));
   const barras = (horas, val, tip, cls) => `<div class="mapa-barras ${cls}" role="list">${horas.map((x) => `<div class="mb" role="listitem" aria-label="${tip(x)}" title="${tip(x)}">${val(x)}<small>${x.h % 3 === 0 ? `${x.h}h` : ""}</small></div>`).join("")}</div>`;
-  const barrasOfertas = barras(ph.horas, (x) => `<span class="mb-col"><i class="mb-tot" style="height:${Math.round((x.n / maxN) * 100)}%"><i class="mb-boa" style="height:${x.n ? Math.round((x.boas / x.n) * 100) : 0}%"></i></i></span>`, (x) => `${faixaHora(x.h)}: ${x.n} ofertas, ${x.boas} ótimas${x.porKm ? `, ${brl(x.porKm)} por km` : ""}`, "of");
   const barrasGanho = barras(gh.horas, (x) => `<span class="mb-col"><i class="mb-ganho${gh.melhor?.h === x.h ? " melhor" : ""}" style="height:${x.porHora ? Math.round((x.porHora / maxG) * 100) : 0}%"></i></span>`, (x) => `${faixaHora(x.h)}: ${x.porHora ? `${brl(x.porHora)} por hora (${String(x.horas).replace(".", ",")} h rodadas)` : "pouco tempo rodado"}`, "gh");
-  const semNada = !lista.length;
+  const semNada = !lista.length, umTurno = sel !== "tudo";
+  // os números do turno: os mesmos da aba Ganhos (horas e km da jornada, ganho e lucro do resumoTurnos); sem jornada lançada, os do GPS
+  const rr = umTurno && turno?.fim ? resumoTurnos([turno], isoLocal(turno.ini), isoLocal(turno.ini), S.prefs.veiculo || {}) : null;
+  const msTela = umTurno && turno?.fim ? duracaoMs(turno) : tempo.ms, kmTela = umTurno && Number(turno?.km) > 0 ? round2(Number(turno.km)) : km;
+  const linha = pts.filter((x) => x.lat && x.lng).sort((a, b) => a.t - b.t), podeFilme = umTurno && linha.length > 1;
+  const diaDoTurno = umTurno ? `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(sel).getDay()]} ${ddmm(isoLocal(sel))}` : "";
+  // a cena do replay e do vídeo: só hora, lugar do motorista e a nota de cada oferta (nada de endereço de passageiro)
+  const cenaDoTurno = () => ({ pts: linha, bz, regioes: regioesTodas, ofertas: ofertas.filter((o) => o.lat && o.lng).map((o) => ({ t: o.t, lat: Number(o.lat), lng: Number(o.lng), nota: nota(o) })), mostraOfertas: mapaFiltro !== "sem",
+    titulo: diaDoTurno, km: kmTela, horas: horasCurtas(msTela), boas, nOfertas: ofertas.length, ganho: rr?.ganho || 0, lucro: rr?.lucro || 0, dinheiro: brl });
+  const phMostra = umTurno && phTurno?.melhor ? phTurno : ph, maxMostra = Math.max(1, ...phMostra.horas.map((x) => x.n));
+  const barrasMais = barras(phMostra.horas, (x) => `<span class="mb-col"><i class="mb-tot" style="height:${Math.round((x.n / maxMostra) * 100)}%"><i class="mb-boa" style="height:${x.n ? Math.round((x.boas / x.n) * 100) : 0}%"></i></i></span>`, (x) => `${faixaHora(x.h)}: ${x.n} ofertas, ${x.boas} boas${x.porKm ? `, ${brl(x.porKm)} por km` : ""}`, "of");
+  const lancar = turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : "";
   host.innerHTML = `<div id="motRoot" class="mapa-tela">
-    <div class="mapa-cab"><h2>Mapa do turno</h2></div>
-    ${exemplo ? `<p class="mapa-aviso">Exemplo. Com o app Android e a bolinha ligada (e a localização permitida), aqui aparece o seu trajeto de verdade.</p>` : ""}
+    <h2 class="so-leitor">Mapa do turno</h2>
     ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada, com a localização permitida. Os horários abaixo já usam as suas ofertas e jornadas.</p>` : `
-    <label class="mapa-sel"><span>Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
-    <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${chip("sem", "Ocultar ofertas")}${chip("fim", "Onde terminei")}</div>
-    <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
+    <label class="mapa-sel"><span class="so-leitor">Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
+    <div class="mapa-wrap" id="mapaWrap">
+      <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("fim", "Onde terminei")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${chip("sem", "Ocultar ofertas")}</div>
+      <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
+    </div>
+    ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver o turno sendo desenhado no mapa">▶ Ver meu turno</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
+    ${exemplo ? `<p class="mapa-aviso">Exemplo. Com o app Android e a bolinha ligada (e a localização permitida), aqui aparece o seu trajeto de verdade.</p>` : ""}
     ${calor.length ? `<p class="mapa-legenda"><span class="q boa"></span>mais ofertas boas <span class="q media"></span>misturado <span class="q ruim"></span>mais ruins. Os quadrados mostram as ofertas dos últimos 30 dias.</p>` : ""}
-    <div class="mapa-res"><p><b>${String(km).replace(".", ",")} km</b><small>rodados</small></p><p><b>${tempo.parado ? horasCurtas(tempo.parado) : "0"}</b><small>parado${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}%)` : ""}</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} ótimas</small></p></div>
-    ${pts.length > 1 ? `<button class="btn mapa-tl" type="button" id="mapaTimelapse">▶ Ver timelapse do turno</button>` : ""}
-    ${destaques.length ? `<section class="mapa-sec"><h3>Destaques ${sel === "tudo" ? "dos 30 dias" : "do turno"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}
-    ${longas.length && sel !== "tudo" ? `<section class="mapa-sec"><h3>Suas paradas mais longas</h3><p class="hint">Cada risquinho é uma oferta que chegou enquanto você estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
-    ${turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : ""}`}
-    <section class="mapa-sec"><h3>Melhor horário para ofertas</h3>
-      ${ph.total >= 3 ? `<p class="mapa-dest">${ph.melhor ? `Mais ofertas boas: <b>${faixaHora(ph.melhor.h)}</b>` : ""}${phTurno?.melhor ? `<br><small>Nesta jornada: ${faixaHora(phTurno.melhor.h)}.</small>` : ""}</p>${barrasOfertas}<p class="mapa-leg"><i class="lg-boa"></i> ótimas <i class="lg-tot"></i> todas · últimos 30 dias, de dia e de noite</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
+    <section class="mapa-sec"><h3>${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
+      <div class="mapa-res"><p><b>${horasCurtas(msTela)}</b><small>${umTurno ? "de jornada" : "rodando"}</small></p><p><b>${String(kmTela).replace(".", ",")} km</b><small>rodados</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} boa${boas !== 1 ? "s" : ""}</small></p></div>
+      ${tempo.parado ? `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>` : ""}</section>
+    ${lancar}
+    ${destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}`}
+    <section class="mapa-sec"><h3>${phMostra.melhor ? `Mais oferta boa: ${faixaHora(phMostra.melhor.h)}` : "Mais oferta boa"}</h3>
+      ${phMostra.total >= 3 ? `${barrasMais}<p class="mapa-leg"><i class="lg-boa"></i> boas <i class="lg-tot"></i> todas · ${phMostra === phTurno ? "nesta jornada" : "últimos 30 dias, de dia e de noite"}</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
+    ${longas.length && umTurno ? `<section class="mapa-sec"><h3>Suas paradas</h3><p class="hint">Onde você ficou parado mais tempo. Cada risquinho é uma oferta que chegou enquanto estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
+    ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${umTurno ? "Nesta jornada" : "Nos últimos 30 dias"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
+    ${regioes.length ? `<section class="mapa-sec"><h3>Todas as regiões${umTurno ? "" : " (30 dias)"}</h3>${regioesTodas.length > regioes.length ? `<p class="hint">As ${regioes.length} com mais ofertas boas.</p>` : ""}<ol class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${umTurno && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
+      <p>${r.min ? `${horasCurtas(r.min * 60000)} por lá` : ""}${r.parado ? ` · <b>${horasCurtas(r.parado * 60000)} parado</b>` : ""}</p>
+      ${r.ofertas ? `<p>${r.ofertas} oferta${r.ofertas > 1 ? "s" : ""}, <b class="${r.boas ? "bom" : ""}">${r.boas} boa${r.boas !== 1 ? "s" : ""}</b>${r.porKm ? ` · ${brl(r.porKm)} por km` : ""}${r.primeiraBoa !== null && umTurno ? ` · a primeira boa tocou ${r.primeiraBoa} min depois de chegar` : ""}</p>` : `<p class="hint">Nenhuma oferta tocou aqui.</p>`}</li>`).join("")}</ol></section>` : ""}
     <section class="mapa-sec"><h3>Quanto você ganha por hora, em cada horário</h3>
       ${gh.melhor ? `<p class="mapa-dest">Seu melhor horário: <b>${faixaHora(gh.melhor.h)}</b>, ${brl(gh.melhor.porHora)} por hora</p>${barrasGanho}<p class="mapa-leg">Pelas suas jornadas dos últimos 60 dias (o ganho de cada uma espalhado pelas horas que rodou).</p>` : `<p class="hint">Aparece depois de algumas jornadas com ganho lançado.</p>`}</section>
-    ${regioes.length ? `<section class="mapa-sec"><h3>Regiões${sel === "tudo" ? " (30 dias)" : ""}</h3><ul class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${sel !== "tudo" && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
-      <p>${r.min ? `${horasCurtas(r.min * 60000)} por lá` : ""}${r.parado ? ` · <b>${horasCurtas(r.parado * 60000)} parado</b>` : ""}</p>
-      ${r.ofertas ? `<p>${r.ofertas} oferta${r.ofertas > 1 ? "s" : ""}, <b class="${r.boas ? "bom" : ""}">${r.boas} boa${r.boas !== 1 ? "s" : ""}</b>${r.porKm ? ` · ${brl(r.porKm)} por km` : ""}${r.primeiraBoa !== null && sel !== "tudo" ? ` · a primeira boa tocou ${r.primeiraBoa} min depois de chegar` : ""}</p>` : `<p class="hint">Nenhuma oferta tocou aqui.</p>`}</li>`).join("")}</ul></section>` : ""}
-    ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${sel === "tudo" ? "Nos últimos 30 dias" : "Nesta jornada"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
     <section class="mapa-sec" id="mapaDemanda"></section>
   </div>`;
   if ($("mapaSelJ")) $("mapaSelJ").onchange = (e) => { mapaSel = e.target.value === "tudo" ? "tudo" : Number(e.target.value); render(); };
@@ -10979,16 +10996,25 @@ function paneMapa(host) {
   if (turno) ligaGanhoLido(host, turno);
   $("mapaDemanda").innerHTML = htmlDemanda(); ligaDemanda($("mapaDemanda"));
   if (semNada) return;
+  // o turno se desenhando sobre o mapa (o mesmo filme do vídeo), com o relógio grande e o bairro da vez
+  if ($("mapaTimelapse")) $("mapaTimelapse").onclick = () => {
+    const box = $("mapaWrap"), bt = $("mapaTimelapse"); if (!box || box.querySelector(".mapa-replay")) return;
+    bt.disabled = true; box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    tocaNoMapa(box, cenaDoTurno(), { aoFechar: () => { if ($("mapaTimelapse")) { $("mapaTimelapse").disabled = false; $("mapaTimelapse").focus(); } } });
+    box.querySelector(".mapa-replay-x")?.focus();
+  };
+  if ($("mapaVideo")) $("mapaVideo").onclick = () => dialogoDoVideo(cenaDoTurno(), `meu-turno-${isoLocal(sel)}`);
   carregaMapa().then((L) => {
     const box = $("mapaBox"); if (!box) return;
     box.innerHTML = "";
     if (mapaLeaflet) { try { mapaLeaflet.remove(); } catch { /* já saiu */ } mapaLeaflet = null; }
-    const map = L.map(box, { zoomControl: true, attributionControl: true, preferCanvas: true }); mapaLeaflet = map;
+    const map = L.map(box, { zoomControl: false, attributionControl: true, preferCanvas: true }); mapaLeaflet = map;
+    L.control.zoom({ position: "bottomright" }).addTo(map);   // em cima ficam os botões do que mostrar
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     const tudo = [], corCalor = { boa: "#1b7f3b", media: "#e0a100", ruim: "#c62828" }, maxCalor = Math.max(1, ...calor.map((q) => q.n));
     calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
       .bindTooltip(`${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map));
-    // o trajeto do dia: a cor do app com um brilho em volta, que aparece bem no mapa escuro (e num vídeo)
+    // o trajeto do dia: a cor do app com um brilho em volta, que aparece bem no mapa escuro
     segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: COR_TRAJETO, weight: 14, opacity: 0.22, interactive: false }).addTo(map); L.polyline(ll, { color: COR_TRAJETO, weight: 4.5, opacity: 1 }).addTo(map); } });
     const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
     paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: "#a86b00", weight: 2, fillColor: "#e0a100", fillOpacity: 0.4 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
@@ -11000,44 +11026,61 @@ function paneMapa(host) {
         .bindPopup(`<b>${nome[a.geral]}</b> · ${esc(o.app || "")} · ${hhmm(o.t)}<br>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}<br>${brl(a.porKm)}/km${a.porHora !== null ? ` · ${brl(a.porHora)}/h` : ""}${o.destino ? `<br><a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}`).addTo(map);
       tudo.push([o.lat, o.lng]);
     });
-    // timelapse: o trajeto se desenha na ordem em que você rodou, e as ofertas aparecem na hora em que chegaram
-    if ($("mapaTimelapse")) $("mapaTimelapse").onclick = () => {
-      const linha = pts.filter((x) => x.lat && x.lng).sort((a, b) => a.t - b.t); if (linha.length < 2) return;
-      const camada = L.layerGroup().addTo(map), corO = { otima: "#6dffa0", mediana: "#ffd166", ruim: "#ff6b6b" };
-      const t0 = linha[0].t, t1 = linha.at(-1).t, dura = Math.min(30000, Math.max(12000, ofertas.length * 1200)), ofs = ofertas.filter((o) => o.lat && o.lng).sort((a, b) => a.t - b.t);
-      const brilho = L.polyline([], { color: COR_TRAJETO, weight: 16, opacity: 0.25, interactive: false }).addTo(camada);
-      const traco = L.polyline([], { color: COR_TRAJETO, weight: 5, opacity: 1 }).addTo(camada), ponta = L.circleMarker([linha[0].lat, linha[0].lng], { radius: 9, color: "#fff", weight: 3, fillColor: COR_TRAJETO, fillOpacity: 1 }).addTo(camada);
-      const relogio = L.control({ position: "topright" }); relogio.onAdd = () => { const d = document.createElement("div"); d.className = "mapa-relogio"; return d; }; relogio.addTo(map);
-      // embaixo, como no vídeo do dia: a corrida da vez (app, hora, valor, destino) e o faturado e as corridas até ali
-      const placa = L.control({ position: "bottomleft" }); placa.onAdd = () => { const d = document.createElement("div"); d.className = "mapa-placa"; d.innerHTML = `<p class="mp-of">Começando o turno…</p><div class="mp-tot"><span><small>FATURADO</small><b>R$ 0,00</b></span><span><small>CORRIDAS</small><b>0</b></span></div>`; return d; }; placa.addTo(map);
-      let fat = 0, nc = 0;
-      const mostraOferta = (o, n) => {
-        const c = placa.getContainer(); if (!c) return;
-        const aceita = o.ac === true || o.aceita === true;
-        if (aceita) { fat += Number(o.valor) || 0; nc++; }
-        c.querySelector(".mp-of").innerHTML = `<small>${aceita ? `CORRIDA ${nc}` : "OFERTA"} · ${hhmm(o.t)} · ${esc(nomeDoApp(o.app || ""))}</small><b class="${n || ""}">${brl(o.valor)}${aceita ? "" : n === "ruim" ? " · recusada" : ""}</b>${o.destino ? `<span>→ ${esc(String(o.destino).split(",").slice(0, 2).join(","))}</span>` : ""}`;
-        c.querySelector(".mp-tot").innerHTML = `<span><small>FATURADO</small><b>${brl(fat)}</b></span><span><small>CORRIDAS</small><b>${nc}</b></span>`;
-      };
-      let i = 0, k = 0, comeco = null; $("mapaTimelapse").disabled = true;
-      const passo = (agoraMs) => {
-        if (!$("mapaBox")) return;
-        comeco ??= agoraMs; const tt = t0 + Math.min(1, (agoraMs - comeco) / dura) * (t1 - t0);
-        while (i < linha.length && linha[i].t <= tt) { traco.addLatLng([linha[i].lat, linha[i].lng]); brilho.addLatLng([linha[i].lat, linha[i].lng]); ponta.setLatLng([linha[i].lat, linha[i].lng]); i++; }
-        while (k < ofs.length && ofs[k].t <= tt) { const n = nota(ofs[k]); L.circleMarker([ofs[k].lat, ofs[k].lng], { radius: 7, color: "#fff", weight: 2, fillColor: corO[n] || "#8b9099", fillOpacity: 1 }).addTo(camada); mostraOferta(ofs[k], n); k++; }
-        const c = relogio.getContainer(); if (c) c.textContent = hhmm(tt);
-        if (tt < t1) requestAnimationFrame(passo);
-        else setTimeout(() => { try { map.removeLayer(camada); relogio.remove(); placa.remove(); } catch { /* saiu */ } if ($("mapaTimelapse")) $("mapaTimelapse").disabled = false; }, 6000);
-      };
-      map.fitBounds(linha.map((x) => [x.lat, x.lng]), { padding: [24, 24], maxZoom: 15 });
-      requestAnimationFrame(passo);
-    };
     const ini0 = segs[0]?.[0], fimU = segs.at(-1)?.at(-1);
-    if (ini0) L.circleMarker([ini0.lat, ini0.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#0b2545", fillOpacity: 1 }).bindTooltip(`Início ${hhmm(ini0.t)}`).addTo(map);
-    if (fimU) L.circleMarker([fimU.lat, fimU.lng], { radius: 9, color: "#0b2545", weight: 3, fillColor: "#fff", fillOpacity: 1 }).bindTooltip(`Onde terminei · ${hhmm(fimU.t)}`, { permanent: mapaFiltro === "fim" }).addTo(map);
+    if (ini0) L.circleMarker([ini0.lat, ini0.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#000", fillOpacity: 1 }).bindTooltip(`Início ${hhmm(ini0.t)}`).addTo(map);
+    if (fimU) L.circleMarker([fimU.lat, fimU.lng], { radius: 9, color: "#000", weight: 3, fillColor: "#fff", fillOpacity: 1 }).bindTooltip(`Onde terminei · ${hhmm(fimU.t)}`, { permanent: mapaFiltro === "fim" }).addTo(map);
     if (mapaFiltro === "fim" && fimU) map.setView([fimU.lat, fimU.lng], 15);
     else if (tudo.length) map.fitBounds(tudo, { padding: [24, 24], maxZoom: 15 });
     else map.setView([-23.55, -46.63], 11);
-  }).catch(() => { const box = $("mapaBox"); if (box) box.innerHTML = `<p class="hint">Não consegui carregar o mapa agora (precisa de internet). Os números abaixo continuam valendo.</p>`; });
+  }).catch(async () => {
+    // sem o desenho do mapa (precisa de internet): o trajeto continua aparecendo, desenhado pelo próprio app
+    const box = $("mapaBox"); if (!box) return;
+    const ok = linha.length > 1 && await desenhaEstatico(box, { ...cenaDoTurno(), pts: segs.flat().filter((x) => x.lat && x.lng) }).catch(() => false);
+    if (!ok && $("mapaBox")) $("mapaBox").innerHTML = `<p class="hint">Não consegui carregar o mapa agora (precisa de internet). Os números abaixo continuam valendo.</p>`;
+  });
+}
+
+/** Salvar vídeo: grava no aparelho o filme do turno em pé (9:16, 15 s) e oferece Compartilhar e Baixar. */
+function dialogoDoVideo(cena, nomeArq) {
+  const fmt = formatoDoAparelho();
+  openDlg(`<h3>Vídeo do turno</h3>
+    <p class="hint">Um vídeo em pé, de 15 segundos, com o seu trajeto se desenhando no mapa. É feito aqui no celular: nada do seu turno vai para a internet, e não aparece endereço de passageiro.</p>
+    <div class="vid-prev"><canvas id="vidCanvas" width="720" height="1280" role="img" aria-label="Prévia do vídeo"></canvas><video id="vidPronto" hidden playsinline muted loop controls></video></div>
+    <label class="check"><input type="checkbox" id="vidSem"> Esconder os valores em R$ (mostra só horas, km e ofertas)</label>
+    <p class="vid-estado" id="vidEstado" aria-live="polite">${fmt ? "" : "Este aparelho não grava vídeo pelo navegador. Dá para baixar a imagem do trajeto."}</p>
+    <div class="actions" id="vidAcoes">${fmt ? `<button class="btn primary" type="button" id="vidGerar">Gerar o vídeo</button>` : `<button class="btn primary" type="button" id="vidImg">Baixar a imagem</button>`}<button class="btn" type="button" data-close>Fechar</button></div>`);
+  const cv = $("vidCanvas"), arquivoNome = (ext) => `${nomeArq}.${ext}`;
+  const baixa = (blob, nome) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); };
+  // prévia parada: o último quadro (sem esperar o mapa carregar)
+  const prep = preparaCena(cena, 720, 1280); if (prep) desenhaQuadro(cv.getContext("2d"), prep, null, DURACAO_DO_VIDEO, {});
+  if ($("vidImg")) $("vidImg").onclick = async () => {
+    $("vidEstado").textContent = "Preparando a imagem…";
+    const p = preparaCena({ ...cena }, 720, 1280), f = await carregaFundo(p, 1);
+    desenhaQuadro(cv.getContext("2d"), p, f, DURACAO_DO_VIDEO, { semValores: $("vidSem").checked });
+    cv.toBlob((b) => { baixa(b, arquivoNome("png")); $("vidEstado").textContent = "Imagem baixada."; }, "image/png");
+  };
+  if (!$("vidGerar")) return;
+  $("vidGerar").onclick = async () => {
+    const bt = $("vidGerar"); bt.disabled = true; $("vidSem").disabled = true;
+    try {
+      const r = await gravaVideo(cv, cena, { semValores: $("vidSem").checked, aoAndar: (p, txt) => { if ($("vidEstado")) $("vidEstado").textContent = txt || `Gravando… ${Math.round(p * 100)}%`; } });
+      if (!$("vidAcoes")) return;   // fechou no meio
+      const arq = new File([r.blob], arquivoNome(r.ext), { type: r.mime }), url = URL.createObjectURL(r.blob);
+      cv.hidden = true; const v = $("vidPronto"); v.src = url; v.hidden = false; v.play?.().catch(() => {});
+      $("vidEstado").textContent = `Pronto: ${(r.blob.size / 1048576).toFixed(1).replace(".", ",")} MB, ${r.ext.toUpperCase()}.${r.comMapa ? "" : " O mapa de ruas não carregou (sem internet), então o fundo ficou preto."}${r.ext === "webm" ? " Se o app onde você for postar não aceitar, baixe e converta para MP4." : ""}`;
+      $("vidAcoes").innerHTML = `<button class="btn primary" type="button" id="vidShare">Compartilhar</button><button class="btn" type="button" id="vidBaixar">Baixar</button><button class="btn" type="button" data-close>Fechar</button>`;
+      $("vidAcoes").querySelector("[data-close]").onclick = fechaDlg;
+      $("vidBaixar").onclick = () => baixa(r.blob, arq.name);
+      $("vidShare").onclick = async () => {
+        if (navigator.canShare?.({ files: [arq] })) { try { await navigator.share({ files: [arq], text: "Meu turno de hoje, no Meus Gastos" }); } catch { /* a pessoa desistiu */ } }
+        else { baixa(r.blob, arq.name); toast("Este aparelho não compartilha vídeo direto daqui. O vídeo foi baixado: é só enviar pelo app que quiser."); }
+      };
+    } catch (e) {
+      if (!$("vidEstado")) return;
+      $("vidEstado").textContent = e?.message === "sem-gravador" ? "Este aparelho não grava vídeo pelo navegador." : "Não consegui gravar o vídeo agora. Tente de novo.";
+      bt.disabled = false; $("vidSem").disabled = false;
+    }
+  };
 }
 
 /* ---------- Demanda e eventos (na tela do mapa) ---------- */
