@@ -218,12 +218,12 @@ public class BolhaService extends Service {
         if (bolha == null) return;
         float d = getResources().getDisplayMetrics().density, r = 12 * d;
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        int cor = ini <= 0 ? Color.parseColor("#121315") : pausaIni > 0 ? Color.parseColor("#1a1b1e") : Color.parseColor("#2ee59d");
+        int cor = ini <= 0 ? Color.parseColor("#121315") : pausaIni > 0 ? Color.parseColor("#1a1b1e") : Color.parseColor("#3dd5f3");
         g.setColor(Color.argb(225, Color.red(cor), Color.green(cor), Color.blue(cor)));
         g.setCornerRadii(naDireita ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});   // arredondada só do lado de dentro
-        g.setStroke((int) (1.5f * d), ini > 0 && pausaIni <= 0 ? Color.parseColor("#03140c") : Color.parseColor("#2ee59d"));
+        g.setStroke((int) (1.5f * d), ini > 0 && pausaIni <= 0 ? Color.parseColor("#031820") : Color.parseColor("#3dd5f3"));
         bolha.setBackground(g);
-        bolha.setTextColor(ini > 0 && pausaIni <= 0 ? Color.parseColor("#03140c") : Color.WHITE);   // em cima do verde, letra escura
+        bolha.setTextColor(ini > 0 && pausaIni <= 0 ? Color.parseColor("#031820") : Color.WHITE);   // em cima do verde, letra escura
     }
     private void mostraBolha() {
         bolha = new TextView(this);
@@ -325,7 +325,7 @@ public class BolhaService extends Service {
     private TextView opcao(String t, Runnable r) {
         TextView v = new TextView(this);
         int p = (int) (14 * getResources().getDisplayMetrics().density);
-        v.setText(t); v.setTextSize(16); v.setTextColor(Color.parseColor("#03140c")); v.setPadding(p, p, p * 2, p);
+        v.setText(t); v.setTextSize(16); v.setTextColor(Color.parseColor("#031820")); v.setPadding(p, p, p * 2, p);
         v.setOnClickListener(x -> { fechaMenu(); r.run(); });
         return v;
     }
@@ -391,7 +391,7 @@ public class BolhaService extends Service {
     /** O painel lateral: desliza da borda. Ordem: 1) resumo da jornada (faturado, lucro, corridas, km, por km, por hora, custo do carro); 2) Pausar/Continuar e Encerrar; 3) histórico de corridas com foto; 4) Mais opções. */
     private void abreMenu() {
         float d = getResources().getDisplayMetrics().density; DisplayMetrics m = medidas();
-        int azul = Color.parseColor("#2ee59d"), claro = Color.WHITE, cinza = Color.parseColor("#8b9099"), cinza2 = Color.parseColor("#c3c6cc");
+        int azul = Color.parseColor("#3dd5f3"), claro = Color.WHITE, cinza = Color.parseColor("#8b9099"), cinza2 = Color.parseColor("#c3c6cc");
         android.widget.LinearLayout l = new android.widget.LinearLayout(this);
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
         l.setPadding((int) (16 * d), (int) (14 * d), (int) (16 * d), (int) (18 * d));
@@ -464,7 +464,7 @@ public class BolhaService extends Service {
             android.widget.LinearLayout bl = new android.widget.LinearLayout(this); bl.setGravity(Gravity.CENTER_VERTICAL);
             boolean pausada = ini > 0 && pausaIni > 0;
             String tx = ini <= 0 ? "Iniciar jornada" : pausada ? "Continuar · parada há " + Math.max(0, (agoraP - pausaIni) / 60000) + " min" : "Pausar · " + horaMin(minutosDaJornada());
-            TextView bj = texto(tx, 15, pausada ? azul : Color.parseColor("#03140c"), true); bj.setGravity(Gravity.CENTER); bj.setPadding((int) (12 * d), 0, (int) (12 * d), 0); bj.setMaxLines(1);
+            TextView bj = texto(tx, 15, pausada ? azul : Color.parseColor("#031820"), true); bj.setGravity(Gravity.CENTER); bj.setPadding((int) (12 * d), 0, (int) (12 * d), 0); bj.setMaxLines(1);
             android.graphics.drawable.GradientDrawable gbj = new android.graphics.drawable.GradientDrawable(); gbj.setCornerRadius(99 * d);
             if (pausada) { gbj.setColor(Color.parseColor("#1a1b1e")); gbj.setStroke((int) (2 * d), azul); } else gbj.setColor(azul);
             bj.setBackground(gbj);
@@ -499,7 +499,7 @@ public class BolhaService extends Service {
             ((android.graphics.drawable.GradientDrawable) ea.getBackground()).setStroke((int) (2 * d), azul);
             ea.setPadding((int) (12 * d), (int) (10 * d), (int) (12 * d), (int) (12 * d));
             android.widget.LinearLayout e1 = new android.widget.LinearLayout(this); e1.setGravity(Gravity.CENTER_VERTICAL);
-            TextView tag = texto("EM ANDAMENTO", 11, Color.parseColor("#03140c"), true); tag.setPadding((int) (8 * d), (int) (3 * d), (int) (8 * d), (int) (3 * d));
+            TextView tag = texto("EM ANDAMENTO", 11, Color.parseColor("#031820"), true); tag.setPadding((int) (8 * d), (int) (3 * d), (int) (8 * d), (int) (3 * d));
             android.graphics.drawable.GradientDrawable gt = new android.graphics.drawable.GradientDrawable(); gt.setColor(azul); gt.setCornerRadius(99 * d); tag.setBackground(gt); e1.addView(tag);
             TextView ev = texto("  " + nomeDoApp(anda.optString("app").toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT) + " · " + reais(anda.optDouble("valor")), 15, claro, true); e1.addView(ev);
             ea.addView(e1);
@@ -510,7 +510,7 @@ public class BolhaService extends Service {
             TextView cn = texto("Cancelar", 14, vermelho, true); cn.setGravity(Gravity.CENTER);
             android.graphics.drawable.GradientDrawable gcn = new android.graphics.drawable.GradientDrawable(); gcn.setStroke((int) (2 * d), vermelho); gcn.setCornerRadius(99 * d); cn.setBackground(gcn);
             cn.setOnClickListener(x -> { Oferta.muda(this, ta, "canc", true); reabrePainel(); });
-            TextView fn = texto("Finalizar corrida", 14, Color.parseColor("#03140c"), true); fn.setGravity(Gravity.CENTER);
+            TextView fn = texto("Finalizar corrida", 14, Color.parseColor("#031820"), true); fn.setGravity(Gravity.CENTER);
             android.graphics.drawable.GradientDrawable gfn = new android.graphics.drawable.GradientDrawable(); gfn.setColor(azul); gfn.setCornerRadius(99 * d); fn.setBackground(gfn);
             fn.setOnClickListener(x -> { Oferta.muda(this, ta, "fim", System.currentTimeMillis()); Toast.makeText(this, "Corrida finalizada", Toast.LENGTH_SHORT).show(); reabrePainel(); });
             android.widget.LinearLayout.LayoutParams pc = new android.widget.LinearLayout.LayoutParams(0, (int) (44 * d), 1f); pc.rightMargin = (int) (8 * d);
@@ -551,7 +551,7 @@ public class BolhaService extends Service {
         ((android.graphics.drawable.GradientDrawable) abas.getBackground()).setStroke((int) d, bordaCor);
         for (String[] ab : new String[][]{{"todas", "Todas (" + cs.size() + ")"}, {"aceitas", "Aceitas (" + aceitas + ")"}}) {
             boolean on = abaPainel.equals(ab[0]);
-            TextView b = texto(ab[1], 14, on ? Color.parseColor("#03140c") : claro, true); b.setGravity(Gravity.CENTER);
+            TextView b = texto(ab[1], 14, on ? Color.parseColor("#031820") : claro, true); b.setGravity(Gravity.CENTER);
             if (on) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(azul); g.setCornerRadius(99 * d); b.setBackground(g); }
             b.setOnClickListener(x -> { abaPainel = ab[0]; histLimite = 30; abertaT = 0; reabrePainel(); });
             abas.addView(b, new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f));
@@ -617,7 +617,7 @@ public class BolhaService extends Service {
                     android.widget.LinearLayout ab = caixa(Color.parseColor("#000000"), 99 * d); ab.setPadding((int) (3 * d), (int) (3 * d), (int) (3 * d), (int) (3 * d));
                     for (String[] a2 : abas2) {
                         boolean on = abaItem.equals(a2[0]);
-                        TextView b2 = texto(a2[1], 13, on ? Color.parseColor("#03140c") : claro, true); b2.setGravity(Gravity.CENTER);
+                        TextView b2 = texto(a2[1], 13, on ? Color.parseColor("#031820") : claro, true); b2.setGravity(Gravity.CENTER);
                         if (on) { android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(azul); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
                         b2.setOnClickListener(x -> { abaItem = a2[0]; reabrePainel(); });
                         ab.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f));
@@ -627,7 +627,7 @@ public class BolhaService extends Service {
                 if ("emb".equals(abaItem)) {
                     View le = linhaDoEndereco("Embarque", Color.parseColor("#6dffa0"), o.optDouble("bm", 0), o.optDouble("bk", 0), emb, 1f); le.performClick(); quadro.addView(le);
                 } else if ("dest".equals(abaItem)) {
-                    View ld = linhaDoEndereco("Destino", Color.parseColor("#8ef0c4"), o.optDouble("vm", 0), o.optDouble("vk", 0), dest, 1f); ld.performClick(); quadro.addView(ld);
+                    View ld = linhaDoEndereco("Destino", Color.parseColor("#a5ecfa"), o.optDouble("vm", 0), o.optDouble("vk", 0), dest, 1f); ld.performClick(); quadro.addView(ld);
                 }
                 android.widget.LinearLayout.LayoutParams pq2 = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pq2.topMargin = (int) (6 * d);
                 linha.addView(quadro, pq2);
@@ -642,7 +642,7 @@ public class BolhaService extends Service {
                 });
                 bb.addView(mk, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 if (temFoto) {
-                    TextView sv = texto("Salvar foto", 13, Color.parseColor("#03140c"), true); sv.setGravity(Gravity.CENTER); sv.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
+                    TextView sv = texto("Salvar foto", 13, Color.parseColor("#031820"), true); sv.setGravity(Gravity.CENTER); sv.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
                     android.graphics.drawable.GradientDrawable gs = new android.graphics.drawable.GradientDrawable(); gs.setColor(azul); gs.setCornerRadius(99 * d); sv.setBackground(gs);
                     sv.setOnClickListener(x -> { Bitmap bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()); if (bm != null) naGaleria(bm); });
                     bb.addView(sv);
@@ -1021,7 +1021,7 @@ public class BolhaService extends Service {
         l.addView(t1); l.addView(t2);
         String pt = Oferta.perto(endereco);
         if (!pt.isEmpty()) { TextView t3 = new TextView(this); t3.setText("📍 " + pt); t3.setTextColor(Color.parseColor("#ffd166")); t3.setTextSize(13 * esc); t3.setTypeface(null, android.graphics.Typeface.BOLD); l.addView(t3); }
-        TextView t4 = new TextView(this); t4.setText("Ver a rua (Street View) ›"); t4.setTextColor(Color.parseColor("#2ee59d")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
+        TextView t4 = new TextView(this); t4.setText("Ver a rua (Street View) ›"); t4.setTextColor(Color.parseColor("#3dd5f3")); t4.setTextSize(12 * esc); t4.setPadding(0, (int) (2 * d), 0, 0); l.addView(t4);
         // tocar: abre um mapa pequeno aqui mesmo (Waze, com o trânsito), sem sair; tocar de novo fecha
         l.setOnClickListener(v -> {
             View ja = l.findViewWithTag("mapa");
@@ -1048,13 +1048,13 @@ public class BolhaService extends Service {
         });
         // Street View (a frente do endereço: se a rua é sem saída, onde parar) ou o mapa com o trânsito
         android.widget.LinearLayout modos = new android.widget.LinearLayout(this);
-        final TextView bSv = texto("Street View", 13, Color.parseColor("#03140c"), true), bMp = texto("Mapa", 13, Color.WHITE, true);
+        final TextView bSv = texto("Street View", 13, Color.parseColor("#031820"), true), bMp = texto("Mapa", 13, Color.WHITE, true);
         for (TextView b2 : new TextView[]{bSv, bMp}) { b2.setGravity(Gravity.CENTER); modos.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (34 * d), 1f)); }
         final double[] ponto = {0, 0};
         final Runnable[] pinta = new Runnable[1];
         final boolean[] sv = {true};
         pinta[0] = () -> {
-            for (TextView b2 : new TextView[]{bSv, bMp}) { boolean on = (b2 == bSv) == sv[0]; b2.setTextColor(on ? Color.parseColor("#03140c") : Color.WHITE); android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? Color.parseColor("#2ee59d") : Color.parseColor("#1c1d21")); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
+            for (TextView b2 : new TextView[]{bSv, bMp}) { boolean on = (b2 == bSv) == sv[0]; b2.setTextColor(on ? Color.parseColor("#031820") : Color.WHITE); android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? Color.parseColor("#3dd5f3") : Color.parseColor("#1c1d21")); g2.setCornerRadius(99 * d); b2.setBackground(g2); }
             String alvo2 = Oferta.paraWaze(endereco);
             String url = sv[0] && ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1])
                     : ponto[0] != 0 ? String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=16&lat=%.6f&lon=%.6f&pin=1", ponto[0], ponto[1])
@@ -1068,8 +1068,8 @@ public class BolhaService extends Service {
         c.addView(modos, pmo);
         android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (240 * d)); pw.topMargin = (int) (6 * d);
         c.addView(w, pw);
-        TextView ab = new TextView(this); ab.setText("Abrir no Waze"); ab.setTextColor(Color.parseColor("#03140c")); ab.setTextSize(14); ab.setTypeface(null, android.graphics.Typeface.BOLD); ab.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#2ee59d")); g.setCornerRadius(99 * d); ab.setBackground(g);
+        TextView ab = new TextView(this); ab.setText("Abrir no Waze"); ab.setTextColor(Color.parseColor("#031820")); ab.setTextSize(14); ab.setTypeface(null, android.graphics.Typeface.BOLD); ab.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(Color.parseColor("#3dd5f3")); g.setCornerRadius(99 * d); ab.setBackground(g);
         ab.setOnClickListener(v -> { fechaMenu(); abreNoWaze(endereco); });
         android.widget.LinearLayout.LayoutParams pa = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (40 * d)); pa.topMargin = (int) (8 * d);
         c.addView(ab, pa);

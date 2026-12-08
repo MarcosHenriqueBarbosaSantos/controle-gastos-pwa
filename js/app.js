@@ -5572,13 +5572,13 @@ function desenhaResultadoMot(titulo, r, semValores) {
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
   const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(46,229,157,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(61,213,243,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Modo motorista", 90, 130); g.globalAlpha = 1;
   g.font = fonte(700, 66); g.fillText(titulo, 90, 240);
   const pct = r.ganho > 0 ? Math.round((r.lucro / r.ganho) * 100) : 0;
   g.font = fonte(600, 50); g.globalAlpha = 0.9; g.fillText(semValores ? "Do que entrou, sobrou" : "Lucro", 90, 370); g.globalAlpha = 1;
-  g.fillStyle = "#2ee59d"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.lucro), 84, 530); g.fillStyle = "#fff";
+  g.fillStyle = "#3dd5f3"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.lucro), 84, 530); g.fillStyle = "#fff";
   const linhas = semValores
     ? [["Horas rodadas", horasCurtas(r.ms)], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]]
     : [["Ganho", brl0(r.ganho)], ["Horas rodadas", horasCurtas(r.ms)], ["Lucro por hora", r.lucroPorHora !== null ? brl(r.lucroPorHora) : "—"], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]];
@@ -5611,7 +5611,7 @@ function desenhaPlacar(nome, criterio, linhas) {
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
   const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(46,229,157,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(61,213,243,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Desafio", 90, 130); g.globalAlpha = 1;
   let tam = 74; g.font = fonte(700, tam); while (g.measureText(nome).width > W - 180 && tam > 40) { tam -= 4; g.font = fonte(700, tam); }
@@ -5619,7 +5619,7 @@ function desenhaPlacar(nome, criterio, linhas) {
   g.font = fonte(600, 44); g.globalAlpha = 0.85; g.fillText(`Quem vence: ${criterio}`, 90, 325); g.globalAlpha = 1;
   const medalha = ["#ffd24a", "#d6dde6", "#e0975a"]; let y = 460;
   linhas.slice(0, 6).forEach((l) => {
-    if (l.eu) { g.fillStyle = "rgba(46,229,157,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
+    if (l.eu) { g.fillStyle = "rgba(61,213,243,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
     g.fillStyle = medalha[l.pos - 1] || "rgba(255,255,255,.7)"; g.font = fonte(800, 72); g.textAlign = "left"; g.fillText(String(l.pos), 96, y);
     g.fillStyle = "#fff"; g.font = fonte(700, 52); g.fillText(l.apelido.length > 16 ? l.apelido.slice(0, 15) + "…" : l.apelido, 196, y - 6);
     g.font = fonte(500, 32); g.globalAlpha = 0.75; g.fillText(l.sub || "", 196, y + 30); g.globalAlpha = 1;
@@ -10912,7 +10912,7 @@ function trilhaDeExemplo(ini) {
   return { ini, tr: codificaTrilha(pts, ini), bz, ofertas, exemplo: true };
 }
 /** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
-const COR_TRAJETO = "#2ee59d";
+const COR_TRAJETO = "#3dd5f3";
 let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();

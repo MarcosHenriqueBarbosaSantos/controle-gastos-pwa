@@ -106,7 +106,7 @@ a.lk-inst,.faq a,.plat a,footer a,.paraquem a,.casal-tx a:not(.btn),p a{color:va
 .abre .btn.sec{background:transparent;color:var(--band-ink);border-color:rgba(241,246,252,.35)}
 .abre .btn.sec:hover{border-color:var(--band-ink)}
 .abre .nota{margin-top:14px;font-size:.88rem;color:var(--band-mute)}
-.abre .lk-mot{justify-self:start;display:inline-block;margin-top:14px;padding-block:6px;font-size:.95rem;font-weight:700;color:#2ee59d;text-decoration:underline;text-underline-offset:3px}
+.abre .lk-mot{justify-self:start;display:inline-block;margin-top:14px;padding-block:6px;font-size:.95rem;font-weight:700;color:#3dd5f3;text-decoration:underline;text-underline-offset:3px}
 .selos{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding:0;list-style:none;font-size:.84rem;color:#d5e2f1}
 .selos li{border:1px solid rgba(241,246,252,.18);border-radius:999px;padding:5px 12px}
 
@@ -277,9 +277,9 @@ button.btn{cursor:pointer}
 @media (max-width:900px){.casal-sec .col{grid-template-columns:minmax(0,1fr)} .casal-lista{grid-template-columns:minmax(0,1fr)}}
 /* Para motoristas de aplicativo: faixa marinha com ciano de sinalização, igual à tela do app */
 .mot-sec{background:#000000;color:#e8f0fb;padding-block:64px;position:relative}
-.mot-sec::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,#2ee59d 0 28px,transparent 28px 52px)}
+.mot-sec::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,#3dd5f3 0 28px,transparent 28px 52px)}
 .mot-sec .col{display:grid;grid-template-columns:minmax(0,1fr) 292px;grid-template-areas:"abre foto" "corrida foto" "turno turno" "dia dia" "fim fim";gap:28px 56px;align-items:start}
-.mot-sec h2,.mot-sec h3{color:#e8f0fb} .mot-sec .rot{color:#2ee59d}
+.mot-sec h2,.mot-sec h3{color:#e8f0fb} .mot-sec .rot{color:#3dd5f3}
 .mot-abre{grid-area:abre} .mot-abre p{margin:14px 0 0;color:#c3c6cc;font-size:1.08rem;max-width:56ch}
 /* Vale a pena essa corrida? A régua é o centro da seção: o visitante mexe e vê a decisão de todo dia. */
 .corrida{grid-area:corrida;background:#121315;border:1px solid #26272b;border-radius:22px;padding:22px;display:grid;gap:16px}
@@ -287,12 +287,12 @@ button.btn{cursor:pointer}
 .corrida-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
 .corrida label{display:grid;gap:6px;color:#c3c6cc;font-size:.92rem} .corrida label span{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .corrida output{font-family:var(--mono);font-weight:700;color:#e8f0fb;font-size:1.1rem}
-.corrida input[type=range]{width:100%;height:44px;margin:0;background:none;accent-color:#2ee59d;touch-action:pan-y}
+.corrida input[type=range]{width:100%;height:44px;margin:0;background:none;accent-color:#3dd5f3;touch-action:pan-y}
 .corrida-res{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
 .corrida-res .pk{font-family:var(--mono);font-weight:700;font-size:clamp(1.9rem,6vw,2.5rem);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums} .corrida-res .pk small{font-family:var(--sans);font-size:.95rem;font-weight:500;letter-spacing:0;color:#c3c6cc}
 .veredito{font-weight:700;padding:8px 14px;border-radius:999px;color:#10151b;background:#3ddc84} .veredito[data-nivel=ok]{background:#2ee59d} .veredito[data-nivel=ruim]{background:#ff7a6b}
 .regua{position:relative;padding-top:14px}
-.regua .faixa{display:flex;height:14px;border-radius:7px;overflow:hidden} .regua .faixa i{display:block} .regua .r{background:#ff7a6b;width:50.29%} .regua .a{background:#2ee59d;width:6.85%} .regua .b{background:#3ddc84;width:42.86%}
+.regua .faixa{display:flex;height:14px;border-radius:7px;overflow:hidden} .regua .faixa i{display:block} .regua .r{background:#ff7a6b;width:50.29%} .regua .a{background:#3dd5f3;width:6.85%} .regua .b{background:#3ddc84;width:42.86%}
 .regua .marca-km{position:absolute;top:0;left:64.3%;width:0;height:0;border:8px solid transparent;border-top:12px solid #e8f0fb;border-bottom:0;transform:translateX(-50%)}
 .regua .cortes{position:relative;height:22px;margin-top:4px;color:#8b9099;font-size:.8rem;font-family:var(--mono)} .regua .cortes span{position:absolute;white-space:nowrap} .regua .cortes .c1{right:49.71%} .regua .cortes .c2{left:57.14%}
 .corrida-nota{margin:0;color:#8b9099;font-size:.84rem}
@@ -301,14 +301,14 @@ button.btn{cursor:pointer}
 .mot-turno{grid-area:turno;display:grid;gap:12px;padding-top:12px} .mot-turno h3{font-size:clamp(1.25rem,3.6vw,1.6rem)}
 .barra-turno{display:flex;height:58px;border-radius:12px;overflow:hidden;font-weight:700}
 .barra-turno span{display:flex;align-items:center;padding:0 14px;min-width:0;white-space:nowrap}
-.barra-turno .gasto{width:30.3%;background:#26272b;color:#e8f0fb} .barra-turno .sobra{width:69.7%;background:#2ee59d;color:#03140c}
+.barra-turno .gasto{width:30.3%;background:#26272b;color:#e8f0fb} .barra-turno .sobra{width:69.7%;background:#3dd5f3;color:#031820}
 .turno-pe{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;color:#c3c6cc;font-size:.95rem} .turno-pe b{color:#3ddc84;font-family:var(--mono)}
 .mot-dia{grid-area:dia;list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;border-top:2px dashed #26272b;padding-top:16px}
-.mot-dia time{display:block;font-family:var(--mono);font-weight:700;color:#2ee59d;font-size:.9rem;margin-bottom:6px}
+.mot-dia time{display:block;font-family:var(--mono);font-weight:700;color:#3dd5f3;font-size:.9rem;margin-bottom:6px}
 .mot-dia b{display:block;color:#e8f0fb;line-height:1.25} .mot-dia span{display:block;color:#c3c6cc;font-size:.9rem;margin-top:4px}
 .mot-fim{grid-area:fim;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px} .mot-fim p{margin:0;color:#c3c6cc;flex:1 1 320px;max-width:60ch}
-.mot-sec a.lk-inst{color:#2ee59d;font-weight:600}
-.mot-sec .btn.sinal{background:#2ee59d;color:#03140c;box-shadow:0 8px 22px rgba(46,229,157,.25)}
+.mot-sec a.lk-inst{color:#3dd5f3;font-weight:600}
+.mot-sec .btn.sinal{background:#3dd5f3;color:#031820;box-shadow:0 8px 22px rgba(61,213,243,.25)}
 @media (prefers-reduced-motion:no-preference){.regua .marca-km{transition:left .18s ease-out}}
 @media (max-width:900px){
   .mot-sec{padding-block:48px}
@@ -323,13 +323,13 @@ button.btn{cursor:pointer}
 }
 .dsf-sec{background:#0a0a0b;color:#e8f0fb}
 .dsf-sec .col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
-.dsf-sec h2{color:#e8f0fb} .dsf-sec .rot{color:#2ee59d} .dsf-sec p{color:#c3c6cc}
+.dsf-sec h2{color:#e8f0fb} .dsf-sec .rot{color:#3dd5f3} .dsf-sec p{color:#c3c6cc}
 .dsf-lista{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px} .dsf-lista li{padding-left:16px;border-left:2px solid #26272b;color:#c3c6cc}
 .dsf-placar{background:#121315;border:1px solid #26272b;border-radius:22px;padding:20px;display:grid;gap:8px}
 .dsf-placar small{color:#8b9099} .dsf-placar h3{font-size:1.35rem;color:#e8f0fb;margin:0}
 .dsf-placar ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
 .dsf-placar li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:12px;color:#e8f0fb}
-.dsf-placar li.eu{background:#2ee59d;color:#000000} .dsf-placar li span:last-child{font-family:var(--mono);font-weight:700}
+.dsf-placar li.eu{background:#3dd5f3;color:#000000} .dsf-placar li span:last-child{font-family:var(--mono);font-weight:700}
 @media (max-width:900px){.dsf-sec .col{grid-template-columns:minmax(0,1fr)}}
 
 

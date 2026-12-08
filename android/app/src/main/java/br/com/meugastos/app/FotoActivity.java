@@ -23,7 +23,7 @@ public class FotoActivity extends Activity {
         super.onCreate(b);
         float d = getResources().getDisplayMetrics().density;
         long t = getIntent().getLongExtra("t", 0L);   // só número: nunca vira outro caminho de arquivo
-        int claro = Color.parseColor("#f2f3f5"), cinza = Color.parseColor("#a1a4ab"), menta = Color.parseColor("#2ee59d");
+        int claro = Color.parseColor("#f2f3f5"), cinza = Color.parseColor("#a1a4ab"), menta = Color.parseColor("#3dd5f3");
 
         LinearLayout tela = new LinearLayout(this);
         tela.setOrientation(LinearLayout.VERTICAL);
@@ -42,7 +42,7 @@ public class FotoActivity extends Activity {
         topo.addView(titulo, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView fechar = new TextView(this);
         fechar.setText("Fechar");
-        fechar.setTextColor(Color.parseColor("#03140c"));
+        fechar.setTextColor(Color.parseColor("#031820"));
         fechar.setTextSize(15);
         fechar.setTypeface(null, android.graphics.Typeface.BOLD);
         fechar.setGravity(Gravity.CENTER);
