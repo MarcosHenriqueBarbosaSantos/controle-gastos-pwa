@@ -3412,3 +3412,25 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .banco-aviso{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:10px 16px 0;padding:10px 14px;border:1px dashed var(--border);border-radius:14px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer;min-height:44px}
 .banco-aviso span{flex:1}
 .banco-aviso .ic{width:18px;height:18px}
+
+/* Os três pontinhos: prévia no próprio lugar. Versão nova: pontinho discreto no menu e em Ajustes. */
+.mais-previa{position:fixed;z-index:45;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow)}
+.mais-previa::before{content:"";position:absolute;top:-6px;left:var(--seta,24px);width:11px;height:11px;margin-left:-6px;background:var(--surface);border-left:1px solid var(--border);border-top:1px solid var(--border);transform:rotate(45deg)}
+.mais-previa button{position:relative;display:grid;justify-items:center;align-content:start;gap:6px;min-height:68px;padding:8px 2px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.mais-previa button .ava{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--series-soft);color:var(--series)}
+.mais-previa button .ava .ic{width:20px;height:20px}
+.mais-previa button b{font-size:12px;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.mais-previa button:focus-visible{outline:2px solid var(--series);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.mais-previa button:hover{background:var(--surface-2)}}
+.mais-previa .com-ponto .ava::after,.tem-versao-nova #btnMaisM::after,.tem-versao-nova .hero-mais-bt::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--series);box-shadow:0 0 0 2px var(--surface)}
+.mais-previa .com-ponto .ava{position:relative}
+.mais-previa .com-ponto .ava::after{top:0;right:0}
+.tem-versao-nova #btnMaisM,.tem-versao-nova .hero-mais-bt{position:relative}
+.aj-novo{color:var(--series)}
+.mais-previa:focus{outline:none}
+#ajApk{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:8px}
+.mot-abas.cinco.com-mais{grid-template-columns:repeat(5,1fr) 40px}
+.mot-abas.cinco.com-mais .mot-aba-mais{display:grid;place-items:center;position:relative;padding:0;font-size:inherit}
+.mot-abas.cinco.com-mais .mot-aba-mais .ic{width:18px;height:18px}
+.mot-abas.cinco.com-mais .mot-aba-mais[aria-expanded="true"]{background:var(--series-soft);color:var(--series)}
+.tem-versao-nova .mot-aba-mais::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--series);box-shadow:0 0 0 2px var(--surface-2,#222)}

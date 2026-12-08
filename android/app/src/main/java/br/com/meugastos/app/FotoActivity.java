@@ -15,9 +15,17 @@ import android.widget.TextView;
 /**
  * A foto da tela de uma oferta, aberta pelo histórico de corridas da bolinha (BolhaService) ou pelo Histórico de ofertas do app (meusgastos://foto?t=...).
  * O app roda no Chrome (Trusted Web Activity) e não enxerga os arquivos do celular; por isso a foto abre aqui.
- * A foto nunca sai do celular: é lida de getFilesDir()/ofertas/<t>.jpg, onde o BolhaService guardou (as 60 mais novas).
+ * A foto nunca sai do celular (só vai para a galeria se a pessoa tocar em Salvar foto): é lida de getFilesDir()/ofertas/<t>.jpg, onde o BolhaService guardou (as 60 mais novas).
  */
 public class FotoActivity extends Activity {
+    /** Um botão redondo: letra na cor dada; fundo cheio na cor "fundo" (0 = sem fundo, o contorno é posto depois). */
+    private TextView botao(String texto, int letra, int fundo, float d) {
+        TextView v = new TextView(this);
+        v.setText(texto); v.setTextColor(letra); v.setTextSize(15); v.setTypeface(null, android.graphics.Typeface.BOLD); v.setGravity(Gravity.CENTER);
+        if (fundo != 0) { GradientDrawable g = new GradientDrawable(); g.setColor(fundo); g.setCornerRadius(99 * d); v.setBackground(g); }
+        return v;
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -87,8 +95,35 @@ public class FotoActivity extends Activity {
             tela.addView(sem, pm);
         }
 
+        // embaixo: Salvar foto (um toque, grava na galeria) e Leitura errada (marca só neste celular, para corrigir depois)
+        if (t > 0) {
+            final long hora = t;
+            LinearLayout botoes = new LinearLayout(this);
+            if (foto != null) {
+                TextView salvar = botao("Salvar foto", Color.parseColor("#031820"), menta, d);
+                salvar.setContentDescription("Salvar a foto desta corrida na galeria");
+                salvar.setOnClickListener(v -> android.widget.Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, hora)), android.widget.Toast.LENGTH_SHORT).show());
+                LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(0, (int) (48 * d), 1f); ps.rightMargin = (int) (8 * d);
+                botoes.addView(salvar, ps);
+            }
+            final TextView errada = botao("", Color.parseColor("#ff8a80"), 0, d);
+            Runnable pinta = () -> {
+                boolean on = CorridaGuarda.errada(this, hora);
+                errada.setText(on ? "Leitura errada ✓" : "Leitura errada");
+                errada.setContentDescription(on ? "Desmarcar: a leitura desta corrida estava errada" : "Marcar: o app leu esta corrida errado");
+                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(99 * d); g.setStroke((int) ((on ? 2 : 1) * d), Color.parseColor("#ff8a80")); if (on) g.setColor(Color.argb(60, 255, 138, 128));
+                errada.setBackground(g);
+            };
+            pinta.run();
+            errada.setOnClickListener(v -> { CorridaGuarda.marcaErrada(this, hora, !CorridaGuarda.errada(this, hora)); pinta.run(); });
+            botoes.addView(errada, new LinearLayout.LayoutParams(0, (int) (48 * d), 1f));
+            LinearLayout.LayoutParams pb = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            pb.topMargin = (int) (10 * d);
+            tela.addView(botoes, pb);
+        }
+
         TextView aviso = new TextView(this);
-        aviso.setText("A foto fica só neste celular. Ela não vai para a internet.");
+        aviso.setText("A foto e a marca ficam só neste celular. Nada vai para a internet.");
         aviso.setTextColor(cinza);
         aviso.setTextSize(13);
         aviso.setPadding(0, (int) (10 * d), 0, 0);

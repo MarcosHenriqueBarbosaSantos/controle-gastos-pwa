@@ -110,9 +110,20 @@ await teste("Tema escuro é o padrão, com atalhos em quadradinhos", "#demo", as
   confere(await pg.evaluate(() => document.documentElement.dataset.tema) !== "claro", "o app não abriu no tema escuro");
   confere(await pg.locator(".acoes-ini button .ic").count() >= 3, "sem os atalhos do Início");
 });
-await teste("Menu Mais (no topo) abre com Ferramentas fechado", "#demo", async ({ pg, w }) => {
-  await pg.locator("#app .hero-mais-bt").first().click({ timeout: 5000 }); await w(800);
+await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tudo abre o Mais com Ferramentas", "#demo", async ({ pg, w }) => {
+  await pg.locator("#app .hero-mais-bt").first().click({ timeout: 5000 }); await w(500);
+  confere(await pg.locator("#maisPrevia button").count() === 8, "a prévia não mostrou as 8 opções");
+  confere(await pg.evaluate(() => document.getElementById("app").dataset.view) === "inicio", "a prévia abriu outra tela");
+  await pg.locator('#maisPrevia [data-p="tudo"]').click({ timeout: 5000 }); await w(800);
   confere(/Ferramentas/.test(await pg.locator("#mais").innerText()), "sem o grupo Ferramentas");
+});
+await teste("Três pontinhos também na Jornada (Hoje): balão encostado no botão e dentro da tela", "#motorista", async ({ pg, w }) => {
+  await pg.locator('#bnav [data-nav="mot"]').click(); await w(600);
+  const bt = pg.locator(".mot-aba-mais:visible").first();
+  confere(await bt.count() === 1, "sem o botão dos três pontinhos no Hoje");
+  await bt.click({ timeout: 5000 }); await w(400);
+  const g = await pg.evaluate(() => { const b = document.querySelector(".mot-aba-mais").getBoundingClientRect(), p = document.getElementById("maisPrevia")?.getBoundingClientRect(); return p && { dx: Math.abs(p.right - b.right), dentro: p.left >= 0 && p.right <= innerWidth && p.bottom <= innerHeight, abaixo: p.top >= b.bottom && p.top - b.bottom < 16 }; });
+  confere(g && g.dentro && g.abaixo && g.dx < 16, `balão fora do lugar: ${JSON.stringify(g)}`);
 });
 await teste("Menu de baixo: Início, Mercado, Lançar, Planejar, Extrato; Mercado abre a lista", "#demo", async ({ pg, w }) => {
   const nomes = await pg.locator("#bnav button:visible").allInnerTexts();

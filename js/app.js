@@ -39,6 +39,8 @@ import { leExtrato, decodifica, ehExtrato, ehPlanilha, faturaProvavel, dataNaFat
 import { pareceConta, leConta, arrumaNome, nomeDoEmail, CATEGORIA_PIX_PESSOA, CATEGORIA_CASAL } from "./conta.js";
 import { criaEscuta, mensagemDeErro } from "./escuta.js";
 import { criaMedidor, codigoDoAparelho, diasDeUso } from "./uso.js";
+import { LINK_APK, versaoDoSw, temVersaoNova, avisoDeVersao, devoConferir } from "./atualiza.js";
+import { itensDaPrevia } from "./previa-mais.js";
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
@@ -655,7 +657,7 @@ async function startApp(store, quem) {
     uso("aberto", { d: diasDeUso() });
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
-    render(); avisoDeRenovacao(); recebeAvisosBanco();
+    render(); avisoDeRenovacao(); recebeAvisosBanco(); conferePublicada();
     setTimeout(religaBolhaSeJornada, 1500);
     if (daCopia) showBanner("Sem internet: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.");
     else sincroniza();
@@ -823,7 +825,7 @@ function render() {
   $("listaTitulo").hidden = S.tab === "f" || S.tab === "r";
   $("listaVoltar").hidden = !sub;
   renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderCartaoIni(); renderBancoIni(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
-  avisoDaFila();
+  avisoDaFila(); pintaPontinhoDaVersao();
 }
 
 
@@ -1661,7 +1663,7 @@ function ligaMotoristaIni() {
     toastDesfazer("Ok, não mostro mais neste mês. O mês passado continua no Extrato.", async () => { const o = { ...(S.prefs.vermelhoOculto || {}) }; delete o[k]; S.prefs.vermelhoOculto = o; await salvaPrefs(); render(); });
   };
   if ($("heroAcerto")) $("heroAcerto").onclick = () => { const era = S.mes; S.mes = $("heroAcerto").dataset.m; abrirCasal(); $("dlg").addEventListener("close", () => { S.mes = era; render(); }, { once: true }); };
-  document.querySelectorAll("[data-hero-nav]").forEach((b) => (b.onclick = () => $(b.dataset.heroNav).click()));
+  document.querySelectorAll("[data-hero-nav]").forEach((b) => (b.onclick = () => b.dataset.heroNav === "btnMaisM" ? previaDoMais(b) : $(b.dataset.heroNav).click()));
   document.querySelectorAll("[data-agora]").forEach((b) => (b.onclick = () => { const k = b.dataset.agora; if (k === "hoje") return S.prefs.motorista?.usa ? motoristaTela() : cabeHojeTela(); if (k === "semana") { motAba = "resumo"; return motoristaTela(); } if (k === "conta") return abrirContas(); if (k === "meta") return todasAsMetas(); planosTela(); }));
   if ($("agoraMes")) $("agoraMes").onclick = () => abrirContas();
   ligaFuncoesIni();
@@ -4002,7 +4004,68 @@ addEventListener("popstate", (e) => {
   else if (!e.state?.sub && (noCelular() || comMenuLateral()) && S.view !== "inicio" && !(e.state?.aba && S.view === "mais")) { S.view = "inicio"; render(); scrollTo(0, 0); }
 });
 $("lancFechar").onclick = () => fecharLancar();
-$("btnMaisM").onclick = () => $("bnav").querySelector('[data-nav="menu"]').click();   // o Mais saiu do menu de baixo e fica no topo
+const abreMaisCompleto = () => $("bnav").querySelector('[data-nav="menu"]').click();   // o Mais saiu do menu de baixo e fica no topo
+$("btnMaisM").onclick = () => previaDoMais($("btnMaisM"));
+document.addEventListener("click", (e) => { const b = e.target.closest?.(".mot-aba-mais"); if (b) previaDoMais(b); });   // o botão que fica ao lado das abas da Jornada
+/* ---------- Os três pontinhos: uma prévia no próprio lugar (ícone + nome curto), sem abrir tela cheia. "Ver tudo" abre o Mais. ---------- */
+function fechaPreviaDoMais(devolveFoco = false) {
+  const p = document.getElementById("maisPrevia"); if (!p) return;
+  const ancora = p._ancora; p.remove();
+  document.querySelectorAll('[aria-expanded][data-previa]').forEach((b) => { b.setAttribute("aria-expanded", "false"); });
+  if (devolveFoco) ancora?.focus();
+}
+const pontinhoVisivel = (b) => { if (!b?.isConnected) return false; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(b).visibility !== "hidden"; };
+function previaDoMais(ancora) {
+  if (document.getElementById("maisPrevia")) return fechaPreviaDoMais(true);
+  // O balão nasce encostado no botão que a pessoa tocou. Se esse botão estiver escondido (outra tela, tela deitada), usa o que está à vista.
+  if (!pontinhoVisivel(ancora)) ancora = [...document.querySelectorAll(".mot-aba-mais,.hero-mais-bt,#btnMaisM")].find(pontinhoVisivel) || ancora;
+  const itens = itensDaPrevia({ motorista: Boolean(S.prefs.motorista?.usa) && !naoEMotorista(), jaInstalado: appInstalado() });
+  const p = document.createElement("div"); p.id = "maisPrevia"; p.className = "mais-previa"; p.setAttribute("role", "group"); p.setAttribute("aria-label", "Atalhos do Mais"); p._ancora = ancora;
+  p.innerHTML = itens.map((x) => `<button type="button" data-p="${x.id}"${x.id === "btnAjustes" && avisoDaVersao().pontinho ? ' class="com-ponto"' : ""}><span class="ava">${ico(x.ico)}</span><b>${esc(x.nome)}</b></button>`).join("");
+  document.body.append(p);
+  const r = pontinhoVisivel(ancora) ? ancora.getBoundingClientRect() : { left: innerWidth - 52, right: innerWidth - 12, bottom: 52, width: 40 }, larg = Math.min(320, innerWidth - 24);
+  const esq = Math.max(12, Math.min(innerWidth - larg - 12, r.right - larg));
+  p.style.width = `${larg}px`; p.style.left = `${Math.round(esq)}px`; p.style.top = `${Math.round(Math.max(8, Math.min(r.bottom + 8, innerHeight - p.offsetHeight - 8)))}px`;
+  p.style.setProperty("--seta", `${Math.round(Math.max(14, Math.min(larg - 24, r.left + r.width / 2 - esq)))}px`);
+  ancora.dataset.previa = "1"; ancora.setAttribute("aria-expanded", "true");
+  p.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    const id = b.dataset.p; fechaPreviaDoMais();
+    if (id === "tudo") return abreMaisCompleto();
+    contaUsoDoMais(id); vaiPara(id);
+  }));
+  p.tabIndex = -1; p.focus({ preventScroll: true });   // o foco entra no balão (leitor de tela lê as opções); o anel só aparece ao navegar com Tab
+  const fora = (e) => { if (!p.isConnected) return removeEventListener("pointerdown", fora, true); if (!p.contains(e.target) && !ancora.contains(e.target)) { fechaPreviaDoMais(); removeEventListener("pointerdown", fora, true); } };
+  addEventListener("pointerdown", fora, true);
+  p.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fechaPreviaDoMais(true); } });
+  addEventListener("scroll", () => fechaPreviaDoMais(), { once: true, passive: true });
+  addEventListener("resize", () => fechaPreviaDoMais(), { once: true });   // girou o celular: fecha em vez de ficar fora do lugar
+}
+
+/* ---------- Versão nova: pontinho no menu e aviso em Ajustes. Nunca no meio de uma jornada (o texto só aparece com ela parada). ---------- */
+const jornadaRodando = () => Boolean(S.prefs?.motorista?.ativo?.ini);
+const avisoDaVersao = () => avisoDeVersao({ nova: S.versaoNova || temVersaoNova(APP_VERSAO, S.versaoPublicada), jornadaRodando: jornadaRodando() });
+function pintaPontinhoDaVersao() { document.body.classList.toggle("tem-versao-nova", avisoDaVersao().pontinho); }
+/** Pergunta ao sw.js que está no ar qual é a versão mais nova (no máximo a cada 6 horas; sem internet, não faz nada). */
+async function conferePublicada() {
+  let ultima = 0; try { ultima = Number(localStorage.getItem("cg-versao-conferida")) || 0; } catch { /* nada */ }
+  if (!devoConferir(ultima, Date.now()) || navigator.onLine === false) return;
+  try {
+    const r = await fetch(`sw.js?conferir=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    S.versaoPublicada = versaoDoSw(await r.text());
+    try { localStorage.setItem("cg-versao-conferida", String(Date.now())); } catch { /* nada */ }
+    pintaPontinhoDaVersao();
+  } catch { /* sem rede: sem aviso, o app segue */ }
+}
+/** Atualizar agora (só chamado pela pessoa, com a jornada parada): pede o sw.js novo e recarrega. */
+async function atualizaAgora() {
+  if (jornadaRodando()) return toast("Termine ou pause a jornada antes de atualizar.");
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) { await reg.update(); const novo = reg.installing || reg.waiting; if (novo && novo.state !== "activated") await new Promise((ok) => { novo.addEventListener("statechange", () => novo.state === "activated" && ok()); setTimeout(ok, 4000); }); }
+  } catch { /* recarrega do mesmo jeito */ }
+  location.reload();
+}
 $("bnav").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const n = b.dataset.nav;
@@ -6687,7 +6750,7 @@ function iniciarJornada(odoIni = null) {
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["mapa", "Mapa"], ["contas", "Finanças"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
   const atrasadas = contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length;
-  return `<div class="mot-abas cinco" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}${k === "contas" && atrasadas ? `<span class="mot-aba-alerta" aria-label="${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}">${atrasadas}</span>` : ""}</button>`).join("")}</div>`;
+  return `<div class="mot-abas cinco com-mais" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}${k === "contas" && atrasadas ? `<span class="mot-aba-alerta" aria-label="${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}">${atrasadas}</span>` : ""}</button>`).join("")}<button type="button" class="mot-aba-mais" aria-label="Mais: atalhos e ajustes" aria-haspopup="true" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -9594,6 +9657,10 @@ function ajustes() {
       <p class="aj-assina">Você entrou como <b>${esc($("whoName").textContent)}</b>.</p>
       <div class="aj-conta"><button class="btn" type="button" id="ajCasal">Conta de casal</button><button class="btn" type="button" id="ajSenha">Trocar a senha</button><button class="link aj-excluir" type="button" id="ajExcluir">Excluir minha conta</button></div>
     </div>` : ""}
+    <div class="aj-sec" id="ajVersao"><h4>Versão do app</h4>
+      <p class="aj-assina">Você está na versão <b>${esc(APP_VERSAO)}</b>.${avisoDaVersao().texto ? ` <b class="aj-novo">Tem versão nova.</b> <button class="link" type="button" id="ajAtualiza">Atualizar agora</button>` : ""}</p>
+      <div class="aj-conta"><a class="btn" id="ajApk" href="${LINK_APK}" rel="noopener" download>Baixar versão nova</a></div>
+      <p class="hint" style="margin:0">Para o celular Android: baixa o aplicativo (MeusGastos.apk). No navegador, o app já se atualiza sozinho.</p></div>
     <div class="aj-sec"><button class="link" type="button" id="ajBV">Refazer os primeiros passos</button>${suporteHtml()}
       <p class="hint" style="margin:0">Leia os <a href="site/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="site/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></div>
     <div class="actions"><button class="btn primary" data-close>Pronto</button></div>`);
@@ -9628,6 +9695,7 @@ function ajustes() {
     await salvaPrefs(); render();
   };
   $("ajIni").onchange = salvaIni; $("ajIniSinal").onchange = salvaIni;
+  if ($("ajAtualiza")) $("ajAtualiza").onclick = atualizaAgora;
   $("ajBV").onclick = () => { guiaDe().fechado = false; salvaPrefs(); guiaPasso("renda", true); };
   // O tema fica guardado neste aparelho: claro (cara de banco) é o padrão, escuro é opção.
   if ($("ajSeg")) biometriaDisponivel().then((ok) => { if ($("ajSeg")) $("ajSeg").hidden = !ok; });
@@ -10646,17 +10714,18 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const tinhaVersao = Boolean(navigator.serviceWorker.controller);
   let abriuEm = Date.now();
   let versaoNova = false;
-  const ocupado = () => document.querySelector("dialog[open]") || document.body.classList.contains("lancando") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+  const ocupado = () => jornadaRodando() || document.querySelector("dialog[open]") || document.body.classList.contains("lancando") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!tinhaVersao) return;   // primeira instalação: a tela já é a mais nova
-    versaoNova = true;
+    versaoNova = true; S.versaoNova = true; pintaPontinhoDaVersao();
     if (Date.now() - abriuEm < 15000 && !ocupado()) return location.reload();
+    if (jornadaRodando()) return;   // com a jornada rodando só fica o pontinho no menu: quem escolhe a hora é a pessoa
     toastAcao("Tem uma versão nova do app.", "Atualizar", () => location.reload(), 0);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (versaoNova && !ocupado()) return location.reload();
-    abriuEm = Date.now(); confereVersao();
+    abriuEm = Date.now(); confereVersao(); conferePublicada();
   });
   setInterval(() => { if (document.visibilityState === "visible") confereVersao(); }, 30 * 60 * 1000);
   // Tocou numa notificação com o app já aberto: o lembrete do fim do dia leva direto para o lançamento.
