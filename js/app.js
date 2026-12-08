@@ -7884,11 +7884,11 @@ const TOUR_DEMO = [
 function perguntaTrabalho(depois) {
   let fim = false;
   const segue = () => { if (fim) return; fim = true; $("dlg").removeEventListener("close", segue); depois?.(); };
-  openDlg(`<h3>Você trabalha com app de transporte?</h3><p class="hint" style="margin:0 0 12px">Uber, 99 ou inDrive. Se for o seu caso, o app mostra o lucro da jornada, o rodízio e os desafios. Se não for, esse assunto fica escondido. Você muda quando quiser em Ajustes.</p>
+  openDlg(`<h3>Para que você vai usar o Meus Gastos?</h3><p class="hint" style="margin:0 0 12px">O Início se arruma para o seu jeito. Você muda quando quiser em Ajustes.</p>
     <div class="menu-lista" style="display:grid;gap:8px">
-      <button class="btn primary" type="button" data-trab="motorista">Sou motorista de aplicativo</button>
-      <button class="btn" type="button" data-trab="extra">Faço só como renda extra</button>
-      <button class="btn" type="button" data-trab="nao">Não sou motorista</button></div>`);
+      <button class="btn primary" type="button" data-trab="nao">Controlar as contas da casa</button>
+      <button class="btn" type="button" data-trab="motorista">Sou motorista de aplicativo (Uber, 99, inDrive)</button>
+      <button class="btn" type="button" data-trab="extra">As contas da casa e rodo de app como renda extra</button></div>`);
   $("dlg").addEventListener("close", segue);
   $("dlgBody").querySelectorAll("[data-trab]").forEach((b) => (b.onclick = () => { escolheTrabalho(b.dataset.trab); $("dlg").close(); }));
 }
