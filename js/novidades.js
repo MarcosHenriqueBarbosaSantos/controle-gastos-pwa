@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "335", itens: ["Android: a aba do lado da bolinha mostra o combustível que o app usa nas contas (preço do litro e km por litro) e quanto você gastou dele nesta jornada."] },
   { versao: "334", itens: ["No primeiro uso, o app pergunta para que você vai usar: contas da casa, motorista de aplicativo ou os dois. O Início já abre do seu jeito."] },
   { versao: "333", itens: ["Cara nova e só nossa: o destaque do app, do site, da logo e do ícone agora é ciano. Verde e vermelho ficam só para dizer se a corrida (ou o saldo) está boa ou ruim."] },
   { versao: "332", itens: ["Jornada reorganizada: faturamento grande em cima, com custo e lucro lado a lado; rodando, o relógio grande com Pausar e Encerrar.", "Gastos e Contas viraram uma aba só, Finanças: o que falta pagar, contas, custo por dia de trabalho e reservas.", "Ganhos por app na semana, e o Carro com o km do painel, a ficha e a saúde das peças.", "Android: a aba do lado da bolinha mostra o resumo da jornada no topo, Pausar e Encerrar, e o histórico de corridas com foto."] },

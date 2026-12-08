@@ -108,7 +108,7 @@ public class BolhaService extends Service {
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
         if (i != null) {   // aparência do cartão, bairros evitados, mensagem pronta e custo por km: guardados para valer também depois de religar
             android.content.SharedPreferences.Editor e = prefs().edit();
-            for (String k : new String[]{"cv", "be", "mp", "ck"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"cv", "be", "mp", "ck", "cb"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
             e.apply();
         }
         if (projecao == null && i != null && i.hasExtra("dados")) {
@@ -459,6 +459,16 @@ public class BolhaService extends Service {
         }
         // o custo do carro nos km rodados (a mesma conta do app: custo por km do carro × km)
         if (custo > 0) { TextView gc = texto("Custo do carro na jornada: " + reais(custo) + " (" + reais(ckm) + " por km)", 13, cinza2, false); gc.setPadding(0, (int) (8 * d), 0, 0); l.addView(gc); }
+        // combustível que o app usa nas contas: "Álcool R$ 4,00 o litro · 8 km/l" (e quanto gastou nesta jornada, pelo km do GPS)
+        String[] cb = prefs().getString("cb", "").split("\\|");
+        if (cb.length == 3) try {
+            double lt = Double.parseDouble(cb[1]), kl = Double.parseDouble(cb[2]);
+            if (lt > 0 && kl > 0) {
+                String tc = cb[0] + " " + reais(lt) + " o litro · " + String.format(java.util.Locale.ROOT, "%.1f", kl).replace(".", ",") + " km/l";
+                if (kmJ > 0) tc += " · gastou " + reais(kmJ / kl * lt) + " nesta jornada";
+                TextView tcb = texto(tc, 13, cinza2, false); tcb.setPadding(0, (int) (4 * d), 0, 0); l.addView(tcb);
+            }
+        } catch (Exception ignorado) { }
         // 2. o tempo da jornada (pausar ou continuar) e Encerrar, lado a lado
         {
             android.widget.LinearLayout bl = new android.widget.LinearLayout(this); bl.setGravity(Gravity.CENTER_VERTICAL);

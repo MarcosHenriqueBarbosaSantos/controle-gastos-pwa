@@ -1008,3 +1008,14 @@ export function custoPorDiaDeTrabalho({ contasMes = 0, diasNoMes = 30, diasSeman
   const dias = diasDeTrabalho(diasNoMes, diasSemana), total = Number(contasMes) > 0 ? r2(Number(contasMes)) : 0;
   return { total, dias, porDia: total > 0 ? r2(total / dias) : 0 };
 }
+
+/**
+ * O combustível que o carro usa hoje, para a aba da bolinha: preço do litro e km por litro.
+ * Com álcool e gasolina preenchidos, fica o mais barato por km (o mesmo critério do custo do carro).
+ * @returns {{nome:string, litro:number, kml:number}|null}
+ */
+export function combustivelUsado(veic = {}) {
+  const op = [["Álcool", Number(veic.precoLitro), Number(veic.consumo)], ["Gasolina", Number(veic.precoGas), Number(veic.consumoGas)]]
+    .filter(([, l, k]) => l > 0 && k > 0).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
+  return op.length ? { nome: op[0][0], litro: op[0][1], kml: op[0][2] } : null;
+}
