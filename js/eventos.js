@@ -86,6 +86,53 @@ export function eventosDoTexto(texto, hoje) {
   return out.slice(0, 30);
 }
 
+/**
+ * Onde ficam os locais de evento conhecidos de São Paulo (posição aproximada, só para pôr no mapa e dizer "a tantos km").
+ * Sem chamar serviço de endereço: o evento só vai para o mapa quando o local (ou o nome) cita um destes.
+ */
+export const LUGARES_DE_EVENTO = [
+  [["allianz parque", "allianz"], -23.5275, -46.6783],
+  [["neo química arena", "neo química", "neo quimica", "itaquerão", "itaquerao", "arena corinthians"], -23.5453, -46.4742],
+  [["morumbis", "morumbi"], -23.6000, -46.7203],
+  [["pacaembu"], -23.5477, -46.6650],
+  [["distrito anhembi", "anhembi", "sambódromo", "sambodromo"], -23.5153, -46.6366],
+  [["expo center norte"], -23.5140, -46.6155],
+  [["são paulo expo", "sao paulo expo"], -23.6447, -46.6261],
+  [["transamerica expo"], -23.6370, -46.7189],
+  [["ibirapuera"], -23.5874, -46.6576],
+  [["interlagos"], -23.7036, -46.6997],
+  [["espaço unimed", "espaco unimed"], -23.5263, -46.6697],
+  [["audio"], -23.5258, -46.6730],
+  [["canindé", "caninde"], -23.5185, -46.6221],
+  [["jockey club"], -23.5841, -46.7069],
+  [["memorial da américa latina", "memorial da america latina"], -23.5266, -46.6649],
+  [["teatro renault"], -23.5555, -46.6440],
+  ...PONTOS_DE_DEMANDA.map((p) => [[p.nome.toLowerCase()], p.lat, p.lng]),
+];
+/** A posição de um evento pelo local (ou pelo nome): {lat, lng} ou null. "Audio" só vale como palavra inteira. */
+export function ondeFica(evento) {
+  const t = `${evento?.local || ""} ${evento?.nome || ""}`.toLowerCase();
+  const tem = (n) => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u").test(t);
+  for (const [nomes, lat, lng] of LUGARES_DE_EVENTO) if (nomes.some(tem)) return { lat, lng };
+  return null;
+}
+const distKm = (a, b) => {
+  const rad = Math.PI / 180, dLa = (b.lat - a.lat) * rad, dLo = (b.lng - a.lng) * rad;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(x));
+};
+/**
+ * Os eventos de hoje que ainda valem e têm local conhecido, para o mapa: com a posição e, com `de` ({lat, lng}),
+ * a distância em km (uma casa), do mais perto para o mais longe; sem `de`, por horário.
+ * @returns {{nome:string, local:string, ini:string, fim:string|null, fimDia:string, data:string, lat:number, lng:number, km:number|null}[]}
+ */
+export function eventosNoMapa(eventos = [], hoje, agoraHHMM = "00:00", de = null) {
+  return eventosQueValem(eventos, hoje, agoraHHMM).filter((e) => e.data <= hoje)
+    .map((e) => { const p = ondeFica(e); return p ? { ...e, ...p, km: de ? Math.round(distKm(de, p) * 10) / 10 : null } : null; })
+    .filter(Boolean)
+    .sort((a, b) => (a.km !== null && b.km !== null ? a.km - b.km : 0));
+}
+
 /** Os eventos que ainda valem (terminam hoje ou depois), em ordem de horário. */
 export function eventosQueValem(eventos = [], hoje, agoraHHMM = "00:00") {
   return eventos.filter((e) => (e.fimDia || e.data) > hoje || ((e.fimDia || e.data) === hoje && (e.fim || e.ini || "23:59") >= agoraHHMM) || e.data > hoje)

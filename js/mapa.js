@@ -210,6 +210,40 @@ export function paradasComOfertas(paradas = [], ofertas = [], nota = () => null,
   });
 }
 
+/**
+ * A linha do turno: a faixa das horas da jornada pintada por trechos (rodando, parado ou sem sinal) e o tempo parado.
+ * O tempo parado e a parte dele são os de tempoDoTurno, para baterem com o resto da tela do mapa.
+ * `de` e `ate` (opcionais): o começo e o fim da jornada; sem eles, o primeiro e o último ponto.
+ * x e w de cada trecho vão de 0 a 100 (parte da faixa). marcas: as horas cheias que cabem, no máximo 5.
+ * @returns {{de:number, ate:number, trechos:{de:number, ate:number, tipo:"rodando"|"parado"|"sem", x:number, w:number}[], marcas:{h:number, x:number}[], ms:number, parado:number, pct:number}|null}
+ */
+export function linhaDoTurno(pts = [], paradas = [], { de = null, ate = null } = {}) {
+  const ps = pts.filter((p) => Number(p.t) > 0).sort((a, b) => a.t - b.t);
+  if (ps.length < 2) return null;
+  const ini = Math.min(Number(de) || ps[0].t, ps[0].t), fim = Math.max(Number(ate) || ps.at(-1).t, ps.at(-1).t), total = fim - ini;
+  if (total <= 0) return null;
+  let k = 1;   // os cortes vêm em ordem: o ponto da vez só anda para a frente
+  const tipoEm = (t) => {
+    if (paradas.some((p) => t >= p.de && t < p.ate)) return "parado";
+    while (k < ps.length && ps[k].t <= t) k++;
+    if (k >= ps.length || t < ps[k - 1].t) return "sem";
+    return ps[k].t - ps[k - 1].t <= BURACO ? "rodando" : "sem";
+  };
+  const cortes = [...new Set([ini, fim, ...ps.map((p) => p.t), ...paradas.flatMap((p) => [p.de, p.ate])])].filter((t) => t >= ini && t <= fim).sort((a, b) => a - b);
+  const trechos = [];
+  for (let i = 1; i < cortes.length; i++) {
+    const a = cortes[i - 1], b = cortes[i], tipo = tipoEm(a), u = trechos.at(-1);
+    if (u && u.tipo === tipo) u.ate = b; else trechos.push({ de: a, ate: b, tipo });
+  }
+  const pct = (t) => Math.round(((t - ini) / total) * 1000) / 10;
+  trechos.forEach((x) => { x.x = pct(x.de); x.w = Math.round((pct(x.ate) - x.x) * 10) / 10; });
+  const horas = total / 3600000, passo = horas <= 4 ? 1 : horas <= 8 ? 2 : horas <= 12 ? 3 : 6, marcas = [];
+  const h0 = new Date(ini); h0.setMinutes(0, 0, 0);
+  for (let t = h0.getTime() + 3600000; t < fim && marcas.length < 5; t += 3600000) { const h = new Date(t).getHours(); if (h % passo === 0) marcas.push({ h, x: pct(t) }); }
+  const { ms, parado, pct: pctParado } = tempoDoTurno(ps, paradas);
+  return { de: ini, ate: fim, trechos, marcas, ms, parado, pct: pctParado };
+}
+
 /* ---------- Replay e vídeo do turno: contas puras (o desenho fica em js/video-turno.js) ---------- */
 
 /** Ponto no "mundo" do mapa (Web Mercator, o mesmo do OpenStreetMap) em pixels, no zoom z (pode ser quebrado). */

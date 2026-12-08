@@ -1001,6 +1001,36 @@ export function painelDoPeriodo(turnos, per, hoje, veic) {
   return { per: p, de, ate, faturamento: r.ganho, custo: r.custo, lucro: r.lucro, n: r.n, km: r.km, viagens: r.viagens, porHora: r.ganhoPorHora, porKm: r.ganhoPorKm, comCarro: r.comCarro };
 }
 /**
+ * A linha fina embaixo do faturamento: o faturamento somado ao longo do período, até hoje.
+ * Hoje: cada jornada sobe do começo ao fim dela (o ganho espalhado pelo tempo rodado), entre as primeiras e as últimas horas do dia.
+ * Semana e mês: um ponto por dia, de 0 (antes do primeiro dia) até hoje; os dias que ainda vêm ficam sem linha.
+ * x vai de 0 a 1 (parte do período); o último v é o faturamento de painelDoPeriodo. null sem faturamento.
+ * @returns {{pts:{x:number, v:number}[], total:number}|null}
+ */
+export function curvaDoFaturamento(turnos, per, hoje) {
+  const p = ["dia", "semana", "mes"].includes(per) ? per : "dia", { de, ate } = periodoDe(p, hoje);
+  const lista = (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate);
+  const total = r2(lista.reduce((s, t) => s + ganhoDoTurno(t), 0));
+  if (!(total > 0)) return null;
+  if (p === "dia") {
+    const ord = [...lista].sort((a, b) => a.ini - b.ini), ini = ord[0].ini, fim = Math.max(...ord.map((t) => t.fim)), dur = Math.max(1, fim - ini);
+    const pts = [{ x: 0, v: 0 }]; let soma = 0;
+    ord.forEach((t) => { const x0 = (t.ini - ini) / dur; if (x0 > pts.at(-1).x) pts.push({ x: x0, v: r2(soma) }); soma += ganhoDoTurno(t); pts.push({ x: (t.fim - ini) / dur, v: r2(soma) }); });
+    pts[pts.length - 1].v = total;
+    return { pts, total };
+  }
+  const n = Math.round((data(ate) - data(de)) / 864e5) + 1, dias = new Map();
+  lista.forEach((t) => { const d = isoLocal(t.ini); dias.set(d, (dias.get(d) || 0) + ganhoDoTurno(t)); });
+  const pts = [{ x: 0, v: 0 }]; let soma = 0;
+  for (let i = 0; i < n; i++) {
+    const d0 = data(de), iso = isoLocal(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getTime());
+    if (iso > hoje) break;
+    soma += dias.get(iso) || 0; pts.push({ x: (i + 1) / n, v: r2(soma) });
+  }
+  pts[pts.length - 1].v = total;
+  return { pts, total };
+}
+/**
  * Quanto as contas do mês custam por dia de trabalho: o total das contas dividido pelos dias que a pessoa roda no mês
  * (os dias do mês na proporção dos dias por semana, como na meta).
  */

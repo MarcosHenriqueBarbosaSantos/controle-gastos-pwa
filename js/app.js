@@ -11,8 +11,8 @@ import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comP
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
-import { pareceEventos, eventosDoTexto, eventosQueValem, PONTOS_DE_DEMANDA } from "./eventos.js";
-import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, paradasComOfertas } from "./mapa.js";
+import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
+import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, paradasComOfertas, linhaDoTurno } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { tocaNoMapa, desenhaEstatico, preparaCena, carregaFundo, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
@@ -28,7 +28,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado } from "./motorista.js";
+import { painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -567,7 +567,10 @@ function demoMotorista() {
         const v99 = Math.round((viagens * n99) / ganho);
         turnos.push({ id: uuid(), ini, fim: ini + dur * 3600000, apps: { uber, "99": n99 }, viagensApp: { uber: viagens - v99, "99": v99 }, gastos: { comb, ...(pedagio ? { pedagio } : {}) }, viagens, km, kmPass: Math.round(km * 0.64), comb: round2(comb + pedagio), rid, cids });
       });
-    d.prefs = { tourVisto: true, motorista: { usa: true, ativo: null, turnos, diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] } },
+    // dois eventos de hoje, para o chip Eventos do mapa ter o que mostrar
+    const hjD = hoje(), evDemo = (nome, local, ini, fim) => ({ nome, local, data: hjD, ini, fim, fimDia: fim < ini ? isoLocal(new Date(`${hjD}T12:00:00`).getTime() + 864e5) : hjD });
+    d.prefs = { tourVisto: true, eventos: [evDemo("Show de exemplo", "Allianz Parque", "21:00", "23:30"), evDemo("Jogo de exemplo", "Neo Química Arena", "19:00", "21:00")],
+      motorista: { usa: true, ativo: null, turnos, diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] } },
       veiculo: { kmMes: 3200, consumo: 13, precoLitro: 6.2, manutAno: 2400, seguroAno: 2400, ipvaAno: 1200, licAno: 180, outrosMes: 120, valor: 40000, desvalPct: 8 } };
     return d;
   };
@@ -6601,13 +6604,42 @@ function htmlAbasMot(ativa, parada = false) {
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
 const NOME_DO_PAINEL = { dia: "hoje", semana: "nesta semana", mes: "neste mês" };
-/** Faturamento grande no centro, custo do carro e lucro lado a lado e quatro números menores (as contas ficam em painelDoPeriodo). */
+/** A linha fina do faturamento somado ao longo do período (as contas em curvaDoFaturamento). Só desenho: o número fica acima dela. */
+function htmlCurvaFat(c) {
+  if (!c || c.pts.length < 2) return "";
+  const y = (v) => Math.round((22 - (v / c.total) * 20) * 10) / 10, linha = c.pts.map((p) => `${Math.round(p.x * 1000) / 10},${y(p.v)}`).join(" ");
+  const fimX = Math.round(c.pts.at(-1).x * 1000) / 10;
+  return `<svg class="pn-curva ocultavel" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polygon points="0,24 ${linha} ${fimX},24"/><polyline points="${linha}"/></svg>`;
+}
+/** A linha do turno: a faixa das horas pintada por trechos (rodando, parado, sem sinal) e o tempo parado. "" sem trajeto. */
+function htmlLinhaDoTurno(l, attr = "") {
+  if (!l) return "";
+  const hm = (t) => { const x = new Date(t); return `${pad(x.getHours())}:${pad(x.getMinutes())}`; };
+  const marcas = l.marcas.filter((m) => m.x >= 14 && m.x <= 86);
+  const tag = attr ? "button" : "div";
+  return `<${tag} ${attr ? `type="button" ${attr} aria-label="Tempo parado ${horasCurtas(l.parado)}, ${l.pct}% do tempo, das ${hm(l.de)} às ${hm(l.ate)}. Ver no mapa"` : ""} class="lt">
+    <span class="lt-num"><b>Tempo parado ${horasCurtas(l.parado)}</b> · ${l.pct}% do tempo</span>
+    <span class="lt-faixa" aria-hidden="true">${l.trechos.map((x) => `<i class="${x.tipo}" style="left:${x.x}%;width:${x.w}%"></i>`).join("")}</span>
+    <span class="lt-horas" aria-hidden="true"><small>${hm(l.de)}</small>${marcas.map((m) => `<small style="left:${m.x}%">${pad(m.h)}h</small>`).join("")}<small>${hm(l.ate)}</small></span>
+  </${tag}>`;
+}
+/** A linha do turno de uma jornada que tem trajeto guardado (null sem trajeto). */
+function linhaDaJornada(t) {
+  const tr = t && trilhas()[t.ini]; if (!tr?.tr) return null;
+  const pts = decodificaTrilha(tr.tr, t.ini);
+  return linhaDoTurno(pts, paradasDaTrilha(pts), { de: t.ini, ate: t.fim || null });
+}
+/** Faturamento grande no centro (com a linha fina do período), custo do carro e lucro lado a lado e quatro números menores (as contas ficam em painelDoPeriodo). */
 function htmlPainelTopo(d) {
   const p = painelDoPeriodo(d.m.turnos, painelPer, d.hj, d.veicD), tr = (v, f) => (v === null || v === undefined ? "—" : f(v));
+  // Em Hoje, a linha da última jornada de hoje que tem trajeto (com o app Android e a bolinha)
+  const lt = p.per === "dia" ? linhaDaJornada([...d.m.turnos].reverse().find((t) => t.fim && isoLocal(t.ini) === d.hj && trilhas()[t.ini])) : null;
   return `<section class="pn-topo" id="pnTopo" aria-label="Seus números ${NOME_DO_PAINEL[p.per]}">
     <div class="pn-cab"><small>${dataPorExtenso(d.hj)}</small><div class="pn-chips" role="group" aria-label="Período">${PERIODOS_DO_PAINEL.map(([k, n]) => `<button type="button" data-pn-per="${k}" aria-pressed="${k === p.per}">${n}</button>`).join("")}</div></div>
     <p class="pn-rot">Faturamento ${NOME_DO_PAINEL[p.per]}</p>
     <b class="pn-valor ocultavel" data-pn-fat="${p.faturamento}">${brl(p.faturamento)}</b>
+    ${htmlCurvaFat(curvaDoFaturamento(d.m.turnos, p.per, d.hj))}
+    ${htmlLinhaDoTurno(lt, 'data-lt-mapa')}
     <div class="pn-dois ocultavel"><p class="neg"><small>${p.comCarro ? "Custo do carro" : "Combustível"}</small><b>${p.custo > 0 ? "− " : ""}${brl(p.custo)}</b></p><p class="${p.lucro < 0 ? "neg" : "pos"}"><small>Lucro</small><b data-pn-lucro="${p.lucro}">${brl(p.lucro)}</b></p></div>
     <div class="pn-quatro ocultavel"><p><b>${p.viagens || "—"}</b><small>Corridas</small></p><p><b>${p.km > 0 ? `${Math.round(p.km).toLocaleString("pt-BR")} km` : "—"}</b><small>Rodados</small></p><p><b>${tr(p.porHora, brl)}</b><small>Por hora</small></p><p><b>${tr(p.porKm, brl)}</b><small>Por km</small></p></div>
     <button type="button" class="pn-ver" id="motVerMais">Ver o detalhe ${ico("chev")}</button>
@@ -6617,6 +6649,7 @@ function ligaPainelTopo(host) {
   const sec = host.querySelector("#pnTopo"); if (!sec) return;
   sec.querySelectorAll("[data-pn-per]").forEach((b) => (b.onclick = () => { painelPer = b.dataset.pnPer; sec.outerHTML = htmlPainelTopo(painelDoMotorista()); ligaPainelTopo(host); host.querySelector(`[data-pn-per="${painelPer}"]`)?.focus(); }));
   sec.querySelector("#motVerMais").onclick = () => abrirGanhos(painelPer, hoje());
+  sec.querySelectorAll("[data-lt-mapa]").forEach((b) => (b.onclick = () => { motAba = "mapa"; mapaSel = null; render(); scrollTo(0, 0); }));
 }
 /** Ganhos da semana por app: nome, valor e a parte de cada um, numa barra. Com um app só, não aparece (repetiria o total). */
 function htmlPorAppMot(turnos, de, ate) {
@@ -6889,6 +6922,7 @@ function paneMot() {
       ${htmlAbasMot("agora")}
       ${esq ? `<div class="mot-esquecida" role="alert"><b>Esqueceu a jornada aberta?</b><p>Ela começou ${quando} e está ${esq.tipo === "pausada" ? `pausada há ${esq.horas} horas. As horas de pausa não contam como trabalho.` : `rodando há ${esq.horas} horas. Ao encerrar, você acerta o horário em que parou.`}</p><div class="mot-esq-bts"><button class="btn primary" type="button" id="motEsqEncerra">Encerrar e lançar os ganhos</button><button class="btn" type="button" id="motEsqSegue">${esq.tipo === "pausada" ? "Continuar rodando" : "Ainda estou rodando"}</button></div></div>` : ""}
       <section class="pn-relogio${pausada ? " pausa" : ""}" aria-label="Relógio da jornada"><small>${pausada ? "Pausada: o relógio parou" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b>
+        ${htmlLinhaDoTurno(linhaDaJornada(a))}
         <div class="pn-bts"><button type="button" class="pn-bt" id="motCirc">${pausada ? "Continuar" : "Pausar"}</button><button type="button" id="motParar" class="pn-bt fim">Encerrar</button></div></section>
       <div id="motVivo" class="mot-vivo-box">${vivo()}</div>
       <button class="btn primary mot-lanca-ganho" type="button" data-mot-sub="ganho">${a.parcial ? "Atualizar quanto fez até agora" : "Lançar quanto fez até agora"}</button>
@@ -10956,6 +10990,11 @@ function paneMapa(host) {
   const rr = umTurno && turno?.fim ? resumoTurnos([turno], isoLocal(turno.ini), isoLocal(turno.ini), S.prefs.veiculo || {}) : null;
   const msTela = umTurno && turno?.fim ? duracaoMs(turno) : tempo.ms, kmTela = umTurno && Number(turno?.km) > 0 ? round2(Number(turno.km)) : km;
   const linha = pts.filter((x) => x.lat && x.lng).sort((a, b) => a.t - b.t), podeFilme = umTurno && linha.length > 1;
+  const linhaTurno = umTurno ? linhaDoTurno(segs[0], paradas, { de: sel, ate: turno?.fim || null }) : null;
+  // os eventos de hoje com local conhecido, a tantos km do último ponto do trajeto
+  const agoraEv = new Date(), evs = eventosNoMapa(S.prefs.eventos || [], hoje(), `${pad(agoraEv.getHours())}:${pad(agoraEv.getMinutes())}`, linha.at(-1) || null);
+  const deOnde = turno?.ativo || (m.ativo && m.ativo.ini === sel) ? "de onde você está" : "de onde você terminou";
+  if (mapaFiltro === "eventos" && !evs.length) mapaFiltro = "tudo";
   const diaDoTurno = umTurno ? `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(sel).getDay()]} ${ddmm(isoLocal(sel))}` : "";
   // a cena do replay e do vídeo: só hora, lugar do motorista e a nota de cada oferta (nada de endereço de passageiro)
   const cenaDoTurno = () => ({ pts: linha, bz, regioes: regioesTodas, ofertas: ofertas.filter((o) => o.lat && o.lng).map((o) => ({ t: o.t, lat: Number(o.lat), lng: Number(o.lng), nota: nota(o) })), mostraOfertas: mapaFiltro !== "sem",
@@ -10968,7 +11007,7 @@ function paneMapa(host) {
     ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada, com a localização permitida. Os horários abaixo já usam as suas ofertas e jornadas.</p>` : `
     <label class="mapa-sel"><span class="so-leitor">Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
     <div class="mapa-wrap" id="mapaWrap">
-      <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("fim", "Onde terminei")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${chip("sem", "Ocultar ofertas")}</div>
+      <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("fim", "Onde terminei")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${evs.length ? chip("eventos", "Eventos") : ""}${chip("sem", "Ocultar ofertas")}</div>
       <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
     </div>
     ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver o turno sendo desenhado no mapa">▶ Ver meu turno</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
@@ -10976,7 +11015,7 @@ function paneMapa(host) {
     ${calor.length ? `<p class="mapa-legenda"><span class="q boa"></span>mais ofertas boas <span class="q media"></span>misturado <span class="q ruim"></span>mais ruins. Os quadrados mostram as ofertas dos últimos 30 dias.</p>` : ""}
     <section class="mapa-sec"><h3>${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
       <div class="mapa-res"><p><b>${horasCurtas(msTela)}</b><small>${umTurno ? "de jornada" : "rodando"}</small></p><p><b>${String(kmTela).replace(".", ",")} km</b><small>rodados</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} boa${boas !== 1 ? "s" : ""}</small></p></div>
-      ${tempo.parado ? `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>` : ""}</section>
+      ${linhaTurno ? htmlLinhaDoTurno(linhaTurno) : tempo.parado ? `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>` : ""}</section>
     ${lancar}
     ${destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}`}
     <section class="mapa-sec"><h3>${phMostra.melhor ? `Mais oferta boa: ${faixaHora(phMostra.melhor.h)}` : "Mais oferta boa"}</h3>
@@ -11012,14 +11051,21 @@ function paneMapa(host) {
     L.control.zoom({ position: "bottomright" }).addTo(map);   // em cima ficam os botões do que mostrar
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     const tudo = [], corCalor = { boa: "#1b7f3b", media: "#e0a100", ruim: "#c62828" }, maxCalor = Math.max(1, ...calor.map((q) => q.n));
-    calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
+    const soEventos = mapaFiltro === "eventos";
+    if (!soEventos) calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
       .bindTooltip(`${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map));
     // o trajeto do dia: a cor do app com um brilho em volta, que aparece bem no mapa escuro
     segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); L.polyline(ll, { color: COR_TRAJETO, weight: 14, opacity: 0.22, interactive: false }).addTo(map); L.polyline(ll, { color: COR_TRAJETO, weight: 4.5, opacity: 1 }).addTo(map); } });
     const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
     paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: "#a86b00", weight: 2, fillColor: "#e0a100", fillOpacity: 0.4 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
     const cor = { otima: "#1b7f3b", mediana: "#e0a100", ruim: "#c62828" }, nome = NOME_DA_NOTA;
-    if (mapaFiltro !== "sem") ofertas.filter((o) => o.lat && o.lng).forEach((o) => {
+    if (soEventos) evs.forEach((e) => {
+      const ic = L.divIcon({ className: "ev-pin", html: `<span>${esc(e.ini || "Hoje")}</span>`, iconSize: [0, 0] });
+      L.marker([e.lat, e.lng], { icon: ic, title: `${e.nome}, ${e.ini || "hoje"}`, alt: e.nome, riseOnHover: true })
+        .bindPopup(`<b>${esc(e.nome)}</b><br>${e.ini ? `${e.ini}${e.fim ? ` às ${e.fim}` : ""}` : "Hoje"}${e.local ? ` · ${esc(e.local)}` : ""}${e.km !== null ? `<br>A ${String(e.km).replace(".", ",")} km ${deOnde}` : ""}`).addTo(map);
+      tudo.push([e.lat, e.lng]);
+    });
+    if (mapaFiltro !== "sem" && !soEventos) ofertas.filter((o) => o.lat && o.lng).forEach((o) => {
       const a = avaliaOferta(o, fx); if (!a) return;
       if ((mapaFiltro === "boas" && a.geral !== "otima") || (mapaFiltro === "ruins" && a.geral !== "ruim")) return;
       L.circleMarker([o.lat, o.lng], { radius: 8, color: "#fff", weight: 2, fillColor: cor[a.geral], fillOpacity: 1 })

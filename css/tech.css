@@ -600,3 +600,35 @@ button.saudacao{display:block;border:0;background:none;padding:0;text-align:left
 .pn-grupo .actions{margin-top:10px}
 .mot-aba-topo.pn-num{justify-items:center}
 .mot-aba-topo.pn-num .sc-odo{justify-self:center}
+/* v337: a linha fina do faturamento, embaixo do número grande (Hoje, Semana ou Mês) */
+.pn-curva{display:block;width:100%;height:30px;margin:2px 0 0;overflow:visible}
+.pn-curva polyline{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.pn-curva polygon{fill:var(--series);opacity:.12}
+/* v337: a linha do turno (rodando em ciano, parado em âmbar, sem sinal em branco) e o tempo parado */
+.lt{display:grid;gap:5px;width:100%;margin:8px 0 2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit}
+button.lt{cursor:pointer;min-height:44px;border-radius:10px} button.lt:focus-visible{outline:2px solid var(--series);outline-offset:4px}
+.lt-num{font-size:13px;color:var(--ink-2)} .lt-num b{color:var(--warn);font-weight:800}
+.lt-faixa{position:relative;display:block;height:12px;border-radius:999px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}
+.lt-faixa i{position:absolute;top:0;bottom:0}
+.lt-faixa i.rodando{background:var(--series)} .lt-faixa i.parado{background:var(--warn)} .lt-faixa i.sem{background:none}
+.lt-horas{position:relative;display:flex;justify-content:space-between;height:15px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lt-horas small{font-size:inherit} .lt-horas small[style]{position:absolute;top:0;transform:translateX(-50%)}
+.pn-relogio .lt{margin-top:6px}
+.mapa-sec .lt{margin-top:12px;text-align:left}
+/* v337: evento no mapa (chip Eventos): a hora do evento num balão; o toque abre nome, horário e distância */
+.ev-pin span{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 7px));padding:4px 9px;border-radius:999px;background:#3dd5f3;color:#031820;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;box-shadow:0 2px 8px #000a;cursor:pointer}
+.ev-pin span::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:#3dd5f3;transform:translateX(-50%) rotate(45deg)}
+/* v337: tela deitada (central multimídia do carro, celular deitado, tablet): a Jornada em duas colunas.
+   À esquerda o número grande, o relógio ou o mapa (parados no lugar ao rolar); à direita o resto. Em pé, nada muda. */
+@media (min-width:900px),(orientation:landscape) and (min-width:700px){
+  #pane-mot>#motRoot.mot-comecar,#pane-mot>#motRoot.mot-jornada,#pane-mot>#motRoot.mapa-tela:has(>.mapa-wrap){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;row-gap:0;align-items:start}
+  #pane-mot>#motRoot.mot-comecar>*,#pane-mot>#motRoot.mot-jornada>*,#pane-mot>#motRoot.mapa-tela:has(>.mapa-wrap)>*{grid-column:2;min-width:0}
+  #pane-mot>#motRoot>.mot-abas,#pane-mot>#motRoot>.mot-topo,#pane-mot>#motRoot>.mot-esquecida{grid-column:1/-1}
+  #pane-mot>#motRoot.mot-comecar>.pn-topo,#pane-mot>#motRoot.mot-jornada>.pn-relogio,#pane-mot>#motRoot.mapa-tela>.mapa-wrap{grid-column:1;grid-row:span 40;position:sticky;top:12px;align-self:start}
+  #pane-mot>#motRoot.mapa-tela>.mapa-sel{grid-column:1}
+  #pane-mot>#motRoot.mot-jornada>.pn-relogio{padding:22px 16px}
+  #pane-mot>#motRoot.mot-jornada>.pn-relogio .mot-cron{font-size:clamp(56px,7vw,84px)}
+  #pane-mot>#motRoot.mot-jornada>.mot-vivo-box .pn-vivo{margin-top:0}
+  #pane-mot>#motRoot.mapa-tela>.mapa-wrap .mapa-box{height:calc(100dvh - 150px);min-height:300px;max-height:none}
+  #pane-mot>#motRoot.mapa-tela>.mapa-sec:first-of-type{margin-top:0}
+}
