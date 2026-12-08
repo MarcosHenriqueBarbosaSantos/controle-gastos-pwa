@@ -460,11 +460,11 @@ public class BolhaService extends Service {
         // o custo do carro nos km rodados (a mesma conta do app: custo por km do carro × km)
         if (custo > 0) { TextView gc = texto("Custo do carro na jornada: " + reais(custo) + " (" + reais(ckm) + " por km)", 13, cinza2, false); gc.setPadding(0, (int) (8 * d), 0, 0); l.addView(gc); }
         // combustível que o app usa nas contas: "Álcool R$ 4,00 o litro · 8 km/l" (e quanto gastou nesta jornada, pelo km do GPS)
-        String[] cb = prefs().getString("cb", "").split("\\|");
-        if (cb.length == 3) try {
-            double lt = Double.parseDouble(cb[1]), kl = Double.parseDouble(cb[2]);
+        String[] combP = prefs().getString("cb", "").split("\\|");
+        if (combP.length == 3) try {
+            double lt = Double.parseDouble(combP[1]), kl = Double.parseDouble(combP[2]);
             if (lt > 0 && kl > 0) {
-                String tc = cb[0] + " " + reais(lt) + " o litro · " + String.format(java.util.Locale.ROOT, "%.1f", kl).replace(".", ",") + " km/l";
+                String tc = combP[0] + " " + reais(lt) + " o litro · " + String.format(java.util.Locale.ROOT, "%.1f", kl).replace(".", ",") + " km/l";
                 if (kmJ > 0) tc += " · gastou " + reais(kmJ / kl * lt) + " nesta jornada";
                 TextView tcb = texto(tc, 13, cinza2, false); tcb.setPadding(0, (int) (4 * d), 0, 0); l.addView(tcb);
             }
