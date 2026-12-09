@@ -114,8 +114,7 @@ button,a,summary,.btn{touch-action:manipulation}
   .wrap[data-view="analise"] .analise-topo{display:flex;align-items:center;gap:12px}
   .wrap[data-view="mais"] .v-mais{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
   .wrap[data-view="mais"] .mais-quem{grid-column:1/-1}
-  .wrap:is([data-tab="l"],[data-tab="c"],[data-tab="m"],[data-tab="mot"]) .tabs{display:none}
-  .wrap:is([data-tab="f"],[data-tab="r"]) .tabs>:not(#tab-f,#tab-r){display:none}
+  .wrap:is([data-tab="l"],[data-tab="c"],[data-tab="m"],[data-tab="mot"],[data-tab="f"]) .tabs{display:none}
   #listaVoltar:not([hidden]),#lancFechar{display:inline-flex}
   .pl-analise{display:block}
   .wrap[data-view="inicio"]{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
@@ -632,3 +631,28 @@ button.lt{cursor:pointer;min-height:44px;border-radius:10px} button.lt:focus-vis
   #pane-mot>#motRoot.mapa-tela>.mapa-wrap .mapa-box{height:calc(100dvh - 150px);min-height:300px;max-height:none}
   #pane-mot>#motRoot.mapa-tela>.mapa-sec:first-of-type{margin-top:0}
 }
+
+/* v347: o Início tem uma ação só (Lançar gasto): um botão largo, ciano no escuro. Recebi, Escanear e Falar ficam dentro do Lançar. */
+.acoes-ini.um{display:block;margin:16px 12px 0;padding:0;background:none;border:0;box-shadow:none}
+.acoes-ini.um button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 16px;border-radius:16px;background:var(--series);color:var(--on-series,#031820);font-size:16px;font-weight:700}
+.acoes-ini.um button .ic{width:24px;height:24px;padding:0;border-radius:0;background:none;box-shadow:none;color:inherit}
+.acoes-ini.um button:active .ic{background:none;transform:none}
+:root[data-tema="claro"] .acoes-ini.um button{background:#0b2545;color:#fff}
+@media (min-width:701px){.acoes-ini.um{margin:12px 0 0;max-width:420px}}
+/* Atalho de um ícone no topo do Início (ex.: a meta, que mora em Ganhos). */
+.hero .hero-ico{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;padding:0;margin-top:4px}
+.hero .hero-ico .ic{width:22px;height:22px}
+:root:not([data-tema="claro"]) .hero .hero-ico{background:#1a1b1e;color:var(--series)}
+.hero .hm-links{align-items:center}
+.mot-tile small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--ink-2)}
+/* Atalho de um ícone, sem texto: leva para onde a coisa mora (a meta fica em Ganhos, o calendário em Finanças). */
+.icone-atalho{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--series);display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.icone-atalho .ic{width:22px;height:22px}
+.atalho-linha{display:flex;gap:10px;margin:8px 0 12px}
+/* Tela Fixas: contas e entradas juntas, com um cadastro só (Conta | Entrada). */
+.fx-sec{margin:0 0 18px}
+.fx-seg{margin:6px 0 12px;max-width:320px}
+.hoje-num .ic{width:15px;height:15px;vertical-align:-2px;margin-right:5px}
+.sobra-aviso b{display:block}.sobra-aviso span{display:block;margin-top:2px}
+.icone-atalho.com-num{width:auto;padding:0 16px 0 12px;border-radius:22px;gap:8px;grid-auto-flow:column;font:inherit;color:var(--ink)}
+.icone-atalho.com-num b{font-size:15px;font-weight:700}

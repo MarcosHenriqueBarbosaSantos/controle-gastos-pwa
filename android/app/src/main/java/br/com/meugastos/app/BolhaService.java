@@ -858,7 +858,7 @@ public class BolhaService extends Service {
             bts.add(acao("Zerar ganhos lidos", () -> {
                 android.content.SharedPreferences.Editor e = prefs().edit();
                 for (String ap : APPS_LIDOS) { e.remove(ap); e.remove("base_" + ap); e.remove("ult_" + ap); e.remove("acum_" + ap); e.remove("ultEm_" + ap); }
-                e.putBoolean("zerou", true);   // na próxima abertura o app limpa o valor que mostrava
+                GanhosHojeGuarda.zera(e); e.putBoolean("zerou", true);   // na próxima abertura o app limpa o valor que mostrava
                 e.apply(); salvos.clear(); oferecidos.clear();
                 Toast.makeText(this, "Ganhos lidos zerados. A jornada volta a contar a partir da próxima leitura", Toast.LENGTH_LONG).show(); reabrePainel();
             }));
@@ -930,7 +930,7 @@ public class BolhaService extends Service {
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + AvisoBancoService.texto(this) + Registro.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + (ini <= 0 && atalho.equals("comecar") ? GanhosHojeGuarda.texto(this) : "") + Oferta.texto(this) + AvisoBancoService.texto(this) + Registro.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); } catch (Throwable t) { Registro.erro(this, "BolhaService.abreSite", t); }
     }
 
@@ -1490,19 +1490,20 @@ public class BolhaService extends Service {
         String kb = "base_" + app, ku = "ult_" + app, ka = "acum_" + app;
         if (!p.contains(kb)) {
             p.edit().putLong("ini", ini).putFloat(kb, (float) v).putFloat(ku, (float) v).putLong("ultEm_" + app, System.currentTimeMillis()).apply();
+            GanhosHojeGuarda.guarda(this, app, v);   // o total de hoje lido: o convite de iniciar jornada leva isto ao site (sem jornada rodando)
             if (v > 0) Toast.makeText(this, nomeDoApp(app.toLowerCase(java.util.Locale.ROOT)) + ": os " + reais(v) + " de antes não entram. A jornada conta daqui para a frente", Toast.LENGTH_LONG).show();
             return;
         }
         double base = p.getFloat(kb, 0), ult = p.getFloat(ku, 0), acum = p.getFloat(ka, 0);
-        if (v <= 1.0 && ult > 1.0) { acum += ult - base; base = 0; ult = v; }   // o app de corrida zerou o dia (passou da meia-noite)
-        else if (v <= ult + 0.5) return;   // nada novo (ou leitura menor por engano)
+        if (v <= 1.0 && ult > 1.0) { acum += ult - base; base = 0; ult = v; GanhosHojeGuarda.guarda(this, app, v); }   // o app de corrida zerou o dia (passou da meia-noite)
+        else if (v <= ult + 0.5) { if (v >= ult - 0.5) GanhosHojeGuarda.guarda(this, app, v); return; }   // nada novo (ou leitura menor por engano: não guarda)
         else {
             // pulo grande demais para o tempo que passou: leitura de outra tela (semana, promoção) ou erro da foto.
             // O limite cresce com o tempo desde a última leitura boa (R$ 100 por hora, mínimo R$ 200), para não travar se a bolinha ficou horas sem ver os ganhos.
             long desde = p.getLong("ultEm_" + app, System.currentTimeMillis());
             double limite = Math.max(200, 100 * (System.currentTimeMillis() - desde) / 3600000.0 + 100);
             if (v - ult > limite) return;
-            ult = v;
+            ult = v; GanhosHojeGuarda.guarda(this, app, v);
         }
         double daJornada = Math.max(0, acum + ult - base);
         p.edit().putLong("ini", ini).putFloat(kb, (float) base).putFloat(ku, (float) ult).putFloat(ka, (float) acum).putFloat(app, (float) daJornada).putLong("ultEm_" + app, System.currentTimeMillis()).apply();

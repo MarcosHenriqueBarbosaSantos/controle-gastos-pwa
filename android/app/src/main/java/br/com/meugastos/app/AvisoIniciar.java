@@ -14,7 +14,7 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
 /**
  * A parte do Android do convite "Uber aberto. Iniciar a jornada?" (as regras ficam em IniciarJornada.java, que tem teste).
- * Só convida: o botão abre o site em ?atalho=iniciar; nada liga sozinho. Canal de importância baixa (sem som, sem pop-up).
+ * Só convida: o botão abre o site em ?atalho=iniciar (com &ganhos=... do que a bolinha já leu hoje, se houver; GanhosHoje.java); nada liga sozinho. Canal de importância baixa (sem som, sem pop-up).
  * Quem chama: LeitorService, quando uma janela do Uber/99/inDrive abre. Nada aqui pode derrubar o app (try/catch, como Registro.java).
  * Guarda no prefs "bolha": inAvisoEm (último convite, ms), inRec (recusas seguidas), inRecEm (hora da última recusa).
  * Recusa = a pessoa tirou o convite deslizando (deleteIntent); o convite que some sozinho ou que ela toca não conta.
@@ -44,7 +44,7 @@ final class AvisoIniciar {
                 if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return;   // a pessoa desligou este canal
                 nm.createNotificationChannel(new NotificationChannel(CANAL, "Convite para iniciar a jornada", NotificationManager.IMPORTANCE_LOW));
             }
-            Intent abre = new Intent(c, LauncherActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(IniciarJornada.URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent abre = new Intent(c, LauncherActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse(IniciarJornada.URL + GanhosHojeGuarda.texto(c))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, PEDIDO, abre, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent recusa = PendingIntent.getBroadcast(c, PEDIDO_RECUSA, new Intent(c, AvisoIniciarRecusa.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);

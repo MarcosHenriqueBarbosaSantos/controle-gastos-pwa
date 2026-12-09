@@ -68,8 +68,9 @@ test("O dinheiro acaba num dia e cabe um valor por dia: as duas contas partem do
 test("O texto do dinheiro que acaba fala do ritmo de agora, e o 'cabem hoje' fala até que dia dura", () => {
   assert.match(app, /No ritmo de agora, o dinheiro acaba/);
   assert.ok(!/repartindo o mês em/.test(app));
-  assert.match(app, /para o dinheiro durar até o dia \$\{dim\(mKey\(hj\)\)\}/);
-  assert.match(app, /para durar até o dia \$\{dim\(S\.mes\)\}/);
+  // Rodada v347: as duas telas dizem só "até o dia 30 · 17 dias" (sem a frase de apoio), com o mesmo dia final.
+  assert.match(app, /até o dia \$\{dim\(mKey\(hj\)\)\} · \$\{pg\.restam\}/);
+  assert.match(app, /até o dia \$\{dim\(S\.mes\)\} · \$\{s\.restam\}/);
 });
 
 test("Início do motorista: o atraso não traz um terceiro valor de 'falta'", () => {
