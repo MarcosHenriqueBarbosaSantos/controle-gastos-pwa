@@ -1,0 +1,111 @@
+// Rodada de enxugar (v341): os números que apareciam diferentes em duas telas agora saem da mesma conta.
+// Cada teste prova uma conta de calc.js / motorista.js / extras.js e confere no código das telas que ninguém refaz a conta por conta própria.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { calcMes, diaADiaDoMes, faltaPagarNoMes, podeGastarHoje, quandoOsDinheiroAcaba, ritmoDoMes, round2 } from "../js/calc.js";
+import { totaisDoExtrato, naParteDoExtrato, fraseDoMercado } from "../js/extras.js";
+import { linhaDasContas, TEXTO_COMUNIDADE } from "../js/motorista.js";
+import { demoSeed } from "../js/store.js";
+
+const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+const brl = (v) => "R$ " + v.toFixed(2).replace(".", ",");
+const demo = (hoje) => { let n = 0; const st = demoSeed(hoje)(() => "id" + n++); return st; };
+const dias = ["2026-11-06", "2026-11-14", "2026-11-20", "2026-11-28"];
+
+test("Dia a dia: o Extrato, o Planejar e o Início usam a mesma conta (fora do cartão)", () => {
+  for (const hoje of dias) {
+    const st = demo(hoje), c = calcMes(st, hoje.slice(0, 7), hoje), d = diaADiaDoMes(c, brl);
+    assert.equal(d.valor, c.vari);
+    // O botão "Gastos do dia a dia" do Extrato soma exatamente o mesmo valor.
+    assert.equal(totaisDoExtrato(c.it).meus, d.valor, `Extrato diferente do Planejar em ${hoje}`);
+    assert.equal(d.noCartao, c.comprasCartao);
+  }
+  const c = calcMes(demo("2026-11-14"), "2026-11", "2026-11-14");
+  assert.equal(diaADiaDoMes(c).valor, 734.6);   // o número que o Planejar sempre mostrou
+  assert.equal(totaisDoExtrato(c.it).meus, 734.6);   // antes o Extrato dizia 1.014,30 (com a compra no cartão)
+  assert.ok(c.comprasCartao > 0);
+});
+
+test("Compra no cartão não é dia a dia, nem no Extrato", () => {
+  const x = { tipo: "Despesa", valor: 10, forma: "Cartão de crédito" }, y = { tipo: "Despesa", valor: 7, forma: "Pix" };
+  assert.equal(naParteDoExtrato(x, "meus"), false);
+  assert.equal(naParteDoExtrato(y, "meus"), true);
+  assert.equal(naParteDoExtrato(x, ""), true, "Juntar tudo continua mostrando tudo");
+});
+
+test("A frase curta do dia a dia é igual nas telas e só fala do cartão quando há compra nele", () => {
+  const c = calcMes(demo("2026-11-14"), "2026-11", "2026-11-14");
+  assert.match(diaADiaDoMes(c, brl).nota, /^Fora do cartão\. No cartão \(R\$ 279,70\): vai para a fatura\.$/);
+  assert.equal(diaADiaDoMes({ ...c, comprasCartao: 0 }, brl).nota, "Fora do cartão.");
+  // Extrato, Planejar (duas vezes) e o resumo do mês montam a frase pela mesma função.
+  assert.ok((app.match(/diaADiaDoMes\(c, brl\)/g) || []).length >= 4);
+  assert.ok(!/não descontam agora|não entram agora/.test(app), "sobrou a frase antiga do Planejar");
+});
+
+test("Saíram nunca é menor que uma das suas partes (dia a dia, contas já pagas)", () => {
+  for (let d = 2; d <= 28; d++) {
+    const hoje = `2026-11-${String(d).padStart(2, "0")}`, c = calcMes(demo(hoje), "2026-11", hoje);
+    const saiu = round2(c.custo - faltaPagarNoMes(c));
+    assert.ok(saiu >= diaADiaDoMes(c).valor - 0.005, `Saíram ${saiu} < dia a dia ${c.vari} em ${hoje}`);
+    assert.ok(saiu >= -0.005);
+  }
+});
+
+test("O dinheiro acaba num dia e cabe um valor por dia: as duas contas partem do mesmo dinheiro", () => {
+  const hoje = "2026-11-14", st = demo(hoje), r = ritmoDoMes(st, hoje);
+  assert.equal(r.cabePorDia, podeGastarHoje(calcMes(st, "2026-11", hoje), 0).fatia);
+  assert.equal(r.mediaDia, quandoOsDinheiroAcaba(st, hoje).mediaDia);
+  assert.equal(r.diaZero, "2026-11-27");
+  // Acaba antes do fim do mês exatamente porque o ritmo de agora é maior do que o que cabe.
+  assert.ok(r.acabaAntes && r.mediaDia > r.cabePorDia);
+  // E o "cabe por dia" divide a sobra de hoje (saldo em caixa menos o que ainda vence) pelos dias que faltam.
+  const c = calcMes(st, "2026-11", hoje), caixaHoje = quandoOsDinheiroAcaba(st, hoje).saldoHoje;
+  assert.ok(Math.abs(caixaHoje - c.saldo - faltaPagarNoMes(c)) < 0.01, "o saldo de hoje menos o que ainda vence é a sobra que o 'cabe por dia' divide");
+  assert.ok(Math.abs(r.cabePorDia * r.diasQueFaltam - c.saldo) <= r.diasQueFaltam * 0.01 + 0.01);
+});
+
+test("O texto do dinheiro que acaba fala do ritmo de agora, e o 'cabem hoje' fala até que dia dura", () => {
+  assert.match(app, /No ritmo de agora, o dinheiro acaba/);
+  assert.ok(!/repartindo o mês em/.test(app));
+  assert.match(app, /para o dinheiro durar até o dia \$\{dim\(mKey\(hj\)\)\}/);
+  assert.match(app, /para durar até o dia \$\{dim\(S\.mes\)\}/);
+});
+
+test("Início do motorista: o atraso não traz um terceiro valor de 'falta'", () => {
+  const atraso = { itens: [{ titulo: "Aluguel" }, { titulo: "Luz" }], total: 1347.8 };
+  assert.equal(linhaDasContas({ atraso, brl }).valor, "R$ 1347,80", "nas outras telas o valor continua");
+  const l = linhaDasContas({ atraso, brl, valorDoAtraso: false });
+  assert.equal(l.valor, "");
+  assert.equal(l.titulo, "2 contas atrasadas");
+  assert.match(app, /linhaContasMot\(!dMot\)/);
+  assert.match(app, /já descontando o que você tem/);
+  assert.ok(!/Recomendada pelas contas: falta ganhar/.test(app));
+});
+
+test("Mercado: mês sem compra não mostra R$ 0,00 ao lado da média", () => {
+  assert.equal(fraseDoMercado({ nome: "Mercado", noMes: 0, media: 86, n: 4 }, brl), "Nenhuma compra de Mercado neste mês · compra média <b>R$ 86,00</b> (últimos 4 meses)");
+  assert.equal(fraseDoMercado({ nome: "Mercado", noMes: 134.8, media: 86, n: 4 }, brl), "Mercado neste mês: <b>R$ 134,80</b> · compra média <b>R$ 86,00</b> (últimos 4 meses)");
+  assert.equal(fraseDoMercado({ nome: "Mercado", noMes: 0, media: 0, n: 0 }, brl), "");
+  assert.ok(!/neste mês: <b>\$\{brl\(noMes\)\}<\/b> · compra média/.test(app));
+});
+
+test("Comunidade e Desafios: um cartão só, com um texto só", () => {
+  assert.equal(TEXTO_COMUNIDADE, "Salas e desafios com os amigos");
+  assert.ok(!/Compare com os seus amigos|Compare os seus ganhos com os amigos/.test(app), "sobrou um dos dois textos antigos");
+  assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
+  assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1);
+  assert.equal((app.match(/id="motDsResumo"/g) || []).length, 1);
+});
+
+test("Lançar: 'Tirar' no lugar de 'Retirar', sem mudar o que é gravado", () => {
+  assert.match(app, /c === "Retirar" \? "Tirar"/);
+  assert.match(app, /const MOVS = \["Guardar", "Retirar", "Já tinha guardado"\]/, "o valor gravado continua Retirar");
+  assert.ok(!/opts\(MOVS/.test(app));
+});
+
+test("Caixinha no Início: uma linha com nome, guardado e porcentagem", () => {
+  const i = app.indexOf("function renderMetaIni"), f = app.slice(i, app.indexOf("\n}\n", i));
+  assert.match(f, /meta-linha/);
+  assert.ok(!/Faltam <b>|Ver todas as caixinhas \$\{ico/.test(f), "o quadro grande voltou");
+});

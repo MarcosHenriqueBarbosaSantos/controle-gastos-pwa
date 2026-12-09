@@ -1,7 +1,7 @@
 // Ferramentas extras do app, todas funções puras (sem tela), testadas em tests/extras.test.mjs:
 // "Meu desempenho" em frases, calculadoras, desafio de economia, resumo do ano, subcategorias,
 // valor em outra moeda, colar a mensagem do banco, CSV e PDF do relatório.
-import { parseMoney, calcMes, addM, mKey, round2, MESES, MES3, catMap, comparaCategorias, usoDosLimites, primeiroMes, ocorrencias, diasEntre, ultimosMeses, reservaAcumulada, metasEmAndamento, divisaoDoMes, faturasDoMes } from "./calc.js";
+import { CARTAO, parseMoney, calcMes, addM, mKey, round2, MESES, MES3, catMap, comparaCategorias, usoDosLimites, primeiroMes, ocorrencias, diasEntre, ultimosMeses, reservaAcumulada, metasEmAndamento, divisaoDoMes, faturasDoMes } from "./calc.js";
 
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const pad = (n) => String(n).padStart(2, "0");
@@ -689,6 +689,16 @@ export function ticketMedioMercado(lancs, hojeISO, categoria = "Mercado", dias =
   return { media: round2(soma / v.length), n: v.length, porMes: round2((soma / dias) * 30.4) };
 }
 /**
+ * A linha do histórico do mercado: o gasto do mês e a compra média, sempre dizendo de que período vem cada um.
+ * Mês sem compra não mostra "R$ 0,00" ao lado de uma média (parecia erro): diz que não houve compra e que a média é dos últimos meses.
+ * `fmt` formata dinheiro e `esc` protege o nome (a tela passa os dela). Sem nenhuma compra no histórico, devolve "".
+ */
+export function fraseDoMercado({ nome, noMes, media, n }, fmt, esc = (x) => x) {
+  if (!(n > 0)) return "";
+  const m = `compra média <b>${fmt(media)}</b> (últimos 4 meses)`;
+  return Number(noMes) > 0 ? `${esc(nome)} neste mês: <b>${fmt(noMes)}</b> · ${m}` : `Nenhuma compra de ${esc(nome)} neste mês · ${m}`;
+}
+/**
  * Junta duas versões da lista (a daqui e a da outra pessoa). Cada item tem `t` (a hora da última mudança):
  * vale a mudança mais nova. Quem apagou um item deixa um aviso em `apagados` para ele não voltar.
  */
@@ -843,7 +853,7 @@ export const filtraLancamentos = (lancs, { tipo = "", categoria = "" } = {}) =>
 export function naParteDoExtrato(x, parte, outroId = "") {
   if (!parte) return true;
   if (parte === "fixas") return Boolean(x.auto) && x.tipo === "Despesa";
-  if (x.auto || x.tipo !== "Despesa") return false;
+  if (x.auto || x.tipo !== "Despesa" || x.forma === CARTAO) return false;   // compra no cartão não é "dia a dia": vai para a fatura (mesma conta de calc.vari)
   return parte === "outro" ? Boolean(outroId) && x.user_id === outroId : !outroId || x.user_id !== outroId;
 }
 /** O total de cada parte, com a mesma regra da lista: o número do cartão é a soma do que aparece ao tocar nele. */

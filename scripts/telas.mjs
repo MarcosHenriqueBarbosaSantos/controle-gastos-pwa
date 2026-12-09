@@ -163,12 +163,16 @@ await teste("Motorista: Início com Iniciar jornada logo abaixo da meta", "#moto
   const bt = await pg.locator(".hero-mot .hero-jornada").first().innerText().catch(() => "");
   confere(/Iniciar jornada/i.test(bt), "o topo do Início não tem o botão Iniciar jornada: " + bt);
 });
-await teste("Motorista: meta de hoje igual no Início e na Jornada", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: meta de hoje só no Início enquanto parado, e igual na jornada em andamento", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="inicio"]'); await w(800);
   const ini = dinheiro(await pg.locator(".hero-mot .hero-valor").first().innerText().catch(() => ""));
+  confere(ini, "o Início do motorista não mostrou a meta de hoje");
   await clica('#bnav [data-nav="mot"]'); await w(900);
-  const jor = limpa(await pg.locator("#pane-mot").innerText());
-  confere(!ini || jor.includes(ini), `meta do Início (${ini}) não aparece na Jornada`);
+  const parada = limpa(await pg.locator("#pane-mot").innerText());
+  confere(!parada.includes(ini) && !/Meta de hoje/.test(parada), "a Jornada parada repete a meta de hoje (devia ficar só no Início)");
+  await inicia(pg, w);
+  const andando = limpa(await pg.locator("#pane-mot").innerText());
+  confere(andando.includes(ini), `a meta do Início (${ini}) não aparece na jornada em andamento`);
 });
 await teste("Motorista: jornada inteira (iniciar, pausar, continuar, encerrar, lançar ganhos)", "#motorista", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
@@ -284,7 +288,8 @@ await teste("Motorista: resumo do ano soma os ganhos e baixa o PDF", "#motorista
   confere(/resumo-motorista-2026\.pdf/.test(arq.suggestedFilename()), "não baixou o PDF do resumo");
 });
 await teste("Motorista: conversa do desafio envia mensagem", "#motorista", async ({ pg, w, clica }) => {
-  await pg.evaluate(() => [...document.querySelectorAll("button")].find((x) => /desafio/i.test(x.innerText))?.click()); await w(1500);
+  await clica('#bnav [data-nav="inicio"]'); await w(700); await clica('[data-fn="comunidade"]'); await w(900);
+  await clica('#comAbas [data-com="desafios"]'); await w(1500);
   if (!(await pg.locator("#dsChat").count())) {
     await pg.locator("#dsApelido").fill("Teste").catch(() => {});
     await pg.evaluate(() => { const d = [...document.querySelectorAll("details.ds-op")][1]; if (d) d.open = true; });
@@ -297,8 +302,8 @@ await teste("Motorista: conversa do desafio envia mensagem", "#motorista", async
 });
 
 await teste("Motorista: Comunidade abre sala, manda texto e cria sala privada com código", "#motorista", async ({ pg, w, clica }) => {
-  await clica('#bnav [data-nav="mot"]'); await w(800);
-  await clica('[data-mot-sub="salas"]'); await w(900);
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  await clica('[data-fn="comunidade"]'); await w(900);
   confere((await pg.locator(".sala-linha").count()) === 12, "a lista da Comunidade não mostrou as 12 salas");
   await pg.locator("#slApelido").fill("Teste"); await pg.locator("#slApelido").dispatchEvent("change");
   await pg.locator('[data-sala="s7"]').evaluate((e) => e.click()); await w(900);
@@ -462,7 +467,7 @@ for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral
     };
     // O número do Início que a caixinha mexe: no geral, "Livre para gastar" (cai); no motorista, "falta ganhar" (sobe). Lido sempre no Início.
     const livre = async () => { await clica('#bnav [data-nav="inicio"]'); await w(600);
-      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/falta ganhar R\$\s*[\d.]+,\d{2}/) || [""])[0]); };
+      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/falta ganhar R\$\s*[\d.]+,\d{2}/i) || [""])[0]); };
     const sinal = tipoTela === "geral" ? -1 : 1, saldoCaixa = async () => {
       await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400);
       const v = reais(await pg.locator(".caixa-valor").innerText()); return v;
@@ -514,6 +519,67 @@ for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral
     confere(reais(await livre()) === livre0, "tirar pela fala não devolveu os 50");
   });
 }
+
+// ---------- Rodada de enxugar (v341): o mesmo número em toda tela, um lugar para cada coisa ----------
+const reaisDe = (t) => { const m = limpa(t).match(/R\$ ?([\d.]+),(\d{2})/); return m ? Number(m[1].replace(/\./g, "") + "." + m[2]) : null; };
+await teste("Dia a dia: Extrato e Planejar mostram o mesmo valor e a mesma frase", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const ext = await pg.evaluate(() => [...document.querySelectorAll(".ext-partes button")].map((b) => b.innerText.replace(/\s+/g, " ")).find((t) => /dia a dia/i.test(t)) || "");
+  const notaExt = limpa(await pg.locator(".nota-dia-a-dia").first().innerText());
+  await clica('#bnav [data-nav="m"]'); await w(1000);
+  const plan = limpa(await pg.locator(".sobra-pl .tela-frase").first().innerText());
+  const vExt = reaisDe(ext), vPlan = reaisDe(plan.replace(/^.*?Já foram/, "Já foram"));
+  confere(vExt !== null && vExt === vPlan, `Extrato ${vExt} e Planejar ${vPlan} não batem (${ext} | ${plan})`);
+  confere(plan.includes(notaExt), `a frase curta do Extrato (${notaExt}) não aparece igual no Planejar (${plan})`);
+});
+await teste("Início: o dinheiro que acaba e o 'cabem hoje' falam do mesmo fim de mês", "#demo", async ({ pg }) => {
+  const t = limpa(await pg.locator("main, body").first().innerText());
+  confere(/No ritmo de agora, o dinheiro acaba dia 27/.test(t), "faltou 'No ritmo de agora, o dinheiro acaba dia 27'");
+  confere(/para o dinheiro durar até o dia 30 \(17 dias\)/.test(t), "faltou o 'durar até o dia 30 (17 dias)' no cartão Ainda cabem hoje");
+});
+await teste("Motorista: Saíram não é menor que o dia a dia e o Início tem só dois números de falta", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const saiu = reaisDe(await pg.locator(".ext-nums, h2").first().evaluate(() => document.querySelector("#lFiltros h2")?.innerText || ""));
+  const dia = reaisDe(await pg.evaluate(() => [...document.querySelectorAll(".ext-partes button")].map((b) => b.innerText).find((t) => /dia a dia/i.test(t)) || ""));
+  confere(saiu !== null && dia !== null && saiu >= dia, `Saíram ${saiu} é menor que o dia a dia ${dia}`);
+  await clica('#bnav [data-nav="inicio"]'); await w(900);
+  const ini = limpa(await pg.locator("main, body").first().innerText());
+  confere(/Falta pagar em \w+: R\$ 2\.097,70/.test(ini), "sem o Falta pagar do mês no Início");
+  confere(/Falta ganhar R\$ [\d.]+,\d{2} para cobrir \w+, já descontando o que você tem/.test(ini), "a meta não explica o 'falta ganhar'");
+  confere(!/R\$ 1\.347,80/.test(ini), "o valor do atraso voltou ao Início (terceiro número de falta)");
+  confere(!/Recomendada pelas contas/.test(ini), "sobrou o texto antigo da meta");
+});
+await teste("Motorista: Início sem a grade repetida, com um cartão Comunidade; Jornada parada sem meta, contas nem Comunidade", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="inicio"]'); await w(900);
+  confere((await pg.locator('.fn-grid').count()) === 0, "a grade de 9 atalhos continua no Início do motorista");
+  confere((await pg.locator('[data-fn="comunidade"]').count()) === 1, "devia haver um cartão Comunidade só");
+  confere((await pg.locator('[data-fn="desafios"]').count()) === 0, "sobrou o atalho Desafios separado");
+  confere(/Iniciar jornada/.test(await pg.locator(".hero").first().innerText()), "sem o Iniciar jornada no topo do Início");
+  await clica('#bnav [data-nav="mot"]'); await w(900);
+  const j = limpa(await pg.locator("#pane-mot").first().innerText());
+  confere(/Iniciar jornada/.test(j), "a Jornada parada perdeu o Iniciar jornada");
+  confere(!/Meta de hoje|Minhas jornadas|Comunidade|Desafios|atrasada|Falta pagar/.test(j), "a Jornada parada ainda repete o que mora no Início: " + j.slice(0, 200));
+  confere(/Leitor de corridas/.test(j) && /Lançar o dia/.test(j), "a Jornada perdeu o leitor ou o Lançar o dia");
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  await clica('[data-fn="comunidade"]'); await w(900);
+  const abas = await pg.evaluate(() => [...document.querySelectorAll("#comAbas button")].map((b) => b.textContent.trim()));
+  confere(abas.join("|") === "Comunidade|Desafios", "o cartão não abre Comunidade com as duas abas: " + abas.join("|"));
+});
+await teste("Início (tela larga): a caixinha ocupa uma linha com nome, guardado e porcentagem", "#demo", async ({ pg, w }) => {
+  await pg.setViewportSize({ width: 1200, height: 900 }); await w(600);   // no celular essa caixinha não aparece no Início (fica em Planejar)
+  const b = pg.locator("#metaIniBtn");
+  confere(await b.isVisible(), "a caixinha não está visível no Início da tela larga");
+  confere((await b.count()) === 1, "sem a caixinha no Início");
+  const { h, t } = await b.evaluate((e) => ({ h: e.getBoundingClientRect().height, t: e.innerText.replace(/\s+/g, " ") }));
+  confere(h > 0 && h <= 64, `a caixinha ficou alta (${Math.round(h)} px)`);
+  confere(/Viagem/.test(t) && /R\$ ?[\d.]+,\d{2}/.test(t) && /\d+%/.test(t), "faltou nome, guardado ou %: " + t);
+});
+await teste("Lançar: o movimento do Guardado se chama Tirar (e grava o mesmo de sempre)", "#demo", async ({ pg, w, clica }) => {
+  await clica('.acoes-ini [data-acao="lancar"]'); await w(600);
+  await pg.evaluate(() => { const t = document.querySelector('[data-t="Reserva"]'); t?.click(); }); await w(300);
+  const ops = await pg.evaluate(() => [...document.querySelectorAll("#fForma option")].map((o) => `${o.value}:${o.textContent}`));
+  confere(ops.includes("Retirar:Tirar") && !ops.some((o) => /:Retirar$/.test(o)), "as opções do movimento são " + ops.join(" | "));
+});
 
 // ---------- Acessibilidade das telas principais ----------
 for (const [nome, hash, aba] of [["Início", "#demo", "inicio"], ["Extrato", "#demo", "l"], ["Planejar", "#demo", "m"], ["Mais", "#demo", "menu"], ["Jornada", "#motorista", "mot"]]) {

@@ -383,6 +383,17 @@ export function semEntradaNoMes(c) {
 }
 
 /**
+ * "Dia a dia" do mês: o que foi pago FORA do cartão (Pix, débito, dinheiro). É a mesma conta no Extrato, no Planejar e no Início.
+ * A compra no cartão não entra aqui: ela vai para a fatura do mês em que vencer. `nota` é o texto curto igual nas telas.
+ * @param {ReturnType<typeof calcMes>} c
+ * @param {(v:number)=>string} fmt formata dinheiro (a tela passa o brl dela)
+ */
+export function diaADiaDoMes(c, fmt = (v) => String(v)) {
+  const noCartao = round2(c.comprasCartao || 0);
+  return { valor: round2(c.vari), noCartao, nota: noCartao > 0 ? `Fora do cartão. No cartão (${fmt(noCartao)}): vai para a fatura.` : "Fora do cartão." };
+}
+
+/**
  * Quanto ainda dá para gastar HOJE. O saldo do mês já desconta o que foi gasto hoje, então a conta volta
  * esse gasto: a fatia do dia = (saldo + gasto de hoje) ÷ dias que restam (contando hoje); o que sobra dela é o que ainda cabe.
  * Só existe no mês atual; sem sobra no mês, a fatia é zero e `resta` fica negativo (quanto já passou).
@@ -983,6 +994,19 @@ export function quandoOsDinheiroAcaba(st, hoje) {
     if (saldo < 0 && !diaZero) diaZero = dia;
   }
   return { saldoHoje, mediaDia, diaZero, diasAteZero: diaZero ? diasEntre(hoje, diaZero) : null, proximaEntrada: proxima ? { data: proxima.data, valor: round2(proxima.valor) } : null, minimo };
+}
+
+/**
+ * Os dois "ritmos" do mês, lado a lado, para as telas não parecerem se contradizer:
+ *  - `mediaDia`: o ritmo de agora (o que se gastou por dia até aqui). Nesse ritmo o dinheiro acaba em `diaZero` (ou dura até o fim, se for null).
+ *  - `cabePorDia`: o ritmo que fecha o mês (a sobra dividida pelos dias que faltam, contando hoje). Gastando isso, o dinheiro chega ao último dia.
+ * As duas partem do mesmo dinheiro (o saldo de hoje menos o que ainda vence), então `cabePorDia` só é menor que `mediaDia` quando o dinheiro acaba antes.
+ * Só no mês de hoje; antes do 5º dia não há ritmo confiável (mediaDia 0).
+ */
+export function ritmoDoMes(st, hoje, gastoAVista = 0) {
+  const c = calcMes(st, mKey(hoje), hoje), pg = podeGastarHoje(c, gastoAVista), ac = quandoOsDinheiroAcaba(st, hoje);
+  if (!pg || !ac) return null;
+  return { cabePorDia: pg.fatia, diasQueFaltam: pg.restam, ultimoDia: c.n, mediaDia: ac.mediaDia, diaZero: ac.diaZero, acabaAntes: Boolean(ac.diaZero) };
 }
 
 /**

@@ -498,9 +498,13 @@ export function fraseDoDia({ meta, ganhoHoje = 0, brl, semContas = false }) {
 }
 
 /** A conta que pede atenção agora: as atrasadas primeiro, depois a próxima a vencer. Sem nada a pagar, devolve null. */
-export function linhaDasContas({ proximas = [], atraso = { itens: [], total: 0 }, brl }) {
+/** O texto do cartão único "Comunidade" (salas e desafios), quando ainda não há posição em nenhum desafio. Um texto só, em todas as telas. */
+export const TEXTO_COMUNIDADE = "Salas e desafios com os amigos";
+
+export function linhaDasContas({ proximas = [], atraso = { itens: [], total: 0 }, brl, valorDoAtraso = true }) {
   const n = atraso.itens.length;
-  if (n) return { tom: "bad", titulo: n === 1 ? "1 conta atrasada" : `${n} contas atrasadas`, valor: brl(atraso.total), quando: "Resolver" };
+  // No Início do motorista o valor do atraso fica de fora: lá só aparecem "Falta pagar no mês" e "Falta ganhar" (dois números, cada um com a sua frase).
+  if (n) return { tom: "bad", titulo: n === 1 ? "1 conta atrasada" : `${n} contas atrasadas`, valor: valorDoAtraso ? brl(atraso.total) : "", quando: "Resolver" };
   const x = proximas.filter((c) => c.dias >= 0 && c.valor > 0).sort((a, b) => a.dias - b.dias)[0];
   if (!x) return null;
   return { tom: x.dias <= 3 ? "warn" : "ok", titulo: x.titulo, valor: brl(x.valor), quando: x.dias === 0 ? "vence hoje" : x.dias === 1 ? "vence amanhã" : `vence em ${x.dias} dias` };
