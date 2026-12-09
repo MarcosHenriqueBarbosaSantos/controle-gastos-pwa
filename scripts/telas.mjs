@@ -52,6 +52,7 @@ async function inicia(pg, w, odo = "") {
     if (odo && (await pg.locator("#icOdo").count())) await pg.locator("#icOdo").fill(odo);
     await pg.evaluate(() => document.getElementById("icOk")?.click()); await w(800);
   }
+  if (await pg.locator("#caForm").count()) { await pg.evaluate(() => (document.getElementById("caNada") || document.getElementById("caComeca"))?.click()); await w(800); }   // "Você já ganhou algo hoje?": segue sem valor
 }
 
 // ---------- Caminhos de quem tem salário ----------
@@ -657,13 +658,13 @@ await teste("Atualização: depois que a pessoa toca na tela, nunca recarrega so
 
 // ---------- Jornada esquecida: o app pergunta, nunca encerra sozinho ----------
 /** Começa uma jornada na demonstração do motorista, deixa o relógio andar 2 h e reabre o app como o Android faz (?atalho=fimjornada&fimj=...). */
-async function reabreComFimj(pg, w, clica, fimjDe) {
+async function reabreComFimj(pg, w, clica, fimjDe, extra = "") {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
   await pg.clock.fastForward("02:00:00"); await w(300);
   const agora = await pg.evaluate(() => Date.now()), ini = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2") || "{}")?.prefs?.motorista?.ativo?.ini ?? 0);
   const fimj = fimjDe(agora, ini);
-  await pg.goto(BASE + `?atalho=fimjornada${fimj === null ? "" : "&fimj=" + fimj}`); await w(1800);
+  await pg.goto(BASE + `?atalho=fimjornada${fimj === null ? "" : "&fimj=" + fimj}${extra}`); await w(1800);
   await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
   return { agora, ini, fimj };
 }
@@ -714,6 +715,98 @@ await teste("Jornada esquecida (sem Android): aberta há mais de 14 horas, pergu
   await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
   await pg.clock.fastForward("00:00:10"); await w(800);
   confere(!(await dlgAberto(pg)), "perguntou de novo antes de 2 horas");
+});
+
+
+// ---------- Ganho de antes de começar, encerrar sozinho e atalho de iniciar ----------
+const motSalvo = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2") || "{}").prefs?.motorista || {});
+const abreIniciar = async (pg, w, clica) => { await clica('#bnav [data-nav="mot"]'); await w(800); await pg.evaluate(() => document.getElementById("motIniciar")?.click()); await w(600); if (await pg.locator("#icForm").count()) { await pg.evaluate(() => { document.querySelector('[data-ic-cat="UberX"]')?.click(); document.getElementById("icOk")?.click(); }); await w(700); } };
+await teste("Iniciar: 'Você já ganhou algo hoje?' guarda o de antes sem entrar nas horas e não conta duas vezes", "#motorista", async ({ pg, w, clica, aviso }) => {
+  await abreIniciar(pg, w, clica);
+  const t = await dlgAberto(pg);
+  confere(/Você já ganhou algo hoje\?/.test(t) && /Uber/.test(t) && /99/.test(t) && /Começar/.test(t), "faltou o passo: " + t);
+  const antes = (await motSalvo(pg)).turnos?.filter((x) => x.deAntes).length || 0;
+  await pg.locator('[data-ca="uber"]').fill("100"); await pg.locator('[data-ca="99"]').fill("20"); await w(200);
+  confere(/R\$\s?120,00/.test(await pg.locator("#caTot").innerText()), "não somou o de antes");
+  await pg.screenshot({ path: "/tmp/rodada-v345/1-ganhou-algo-hoje.png" });
+  await clica("#caComeca"); await w(1200);
+  let m = await motSalvo(pg), a = m.turnos.filter((x) => x.deAntes);
+  confere(m.ativo && a.length === antes + 1, "não começou a jornada ou não guardou o de antes");
+  const novo = a[a.length - 1]; confere(novo.apps.uber === 100 && novo.apps["99"] === 20 && novo.fim === novo.ini, "o turno de antes está errado: " + JSON.stringify(novo));
+  confere(/Anotado: R\$\s?120,00/.test(await aviso()), "sem o aviso curto: " + await aviso());
+  confere(!(await pg.locator(".fim-jor").count()), "abriu resumo de encerrar");
+  // encerra e inicia de novo: o app mostra o que já contou e não pergunta o mesmo dinheiro de novo
+  await clica("#motParar"); await w(200); await clica("#motParar"); await w(900); await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await pg.evaluate(() => document.getElementById("motIniciar")?.click()); await w(600);
+  if (await pg.locator("#icForm").count()) { await pg.evaluate(() => document.getElementById("icOk")?.click()); await w(700); }
+  const t2 = await dlgAberto(pg);
+  confere(/já contou/.test(t2) && !/Não ganhei nada/.test(t2), "não mostrou o que o app já contou hoje: " + t2);
+  confere((await pg.locator('[data-ca="uber"]').inputValue()).replace(",00", "") === "100", "o campo não veio com o que já foi contado");
+  await pg.screenshot({ path: "/tmp/rodada-v345/2-ja-contou-hoje.png" });
+  await clica("#caComeca"); await w(1000);
+  m = await motSalvo(pg); confere(m.turnos.filter((x) => x.deAntes).length === a.length, "contou o mesmo dinheiro duas vezes");
+});
+await teste("Iniciar: 'Não ganhei nada' começa sem criar ganho de antes", "#motorista", async ({ pg, w, clica }) => {
+  await abreIniciar(pg, w, clica);
+  const antes = (await motSalvo(pg)).turnos?.length || 0, antesDe = (await motSalvo(pg)).turnos?.filter((x) => x.deAntes).length || 0;
+  if (!(await pg.locator("#caNada").count())) return;   // a demonstração já tem ganho hoje: o botão não aparece
+  await clica("#caNada"); await w(900);
+  const m = await motSalvo(pg);
+  confere(m.ativo && m.turnos.length === antes && m.turnos.filter((x) => x.deAntes).length === antesDe, "criou turno ao tocar em Não ganhei nada");
+});
+await teste("Iniciar: o que a bolinha leu hoje já vem preenchido (?atalho=iniciar&ganhos=...)", "#motorista", async ({ pg, w }) => {
+  await pg.goto(BASE + "?atalho=iniciar&ganhos=" + encodeURIComponent("Uber:223.48;99:27.04")); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(2000);
+  if (await pg.locator("#icForm").count()) { await pg.evaluate(() => { document.querySelector('[data-ic-cat="UberX"]')?.click(); document.getElementById("icOk")?.click(); }); await w(700); }
+  const t = await dlgAberto(pg);
+  confere(/Você já ganhou algo hoje\?/.test(t), "o atalho iniciar não abriu o passo: " + t.slice(0, 120));
+  const u = await pg.locator('[data-ca="uber"]').inputValue(), d = await pg.locator('[data-ca="99"]').inputValue();
+  confere(/223,48/.test(u) && /27,04/.test(d), `campos sem o valor lido: ${u} / ${d}`);
+  confere(!/atalho|ganhos/.test(await pg.evaluate(() => location.search)), "o endereço não foi limpo");
+  await pg.screenshot({ path: "/tmp/rodada-v345/3-bolinha-preenchida.png" });
+});
+await teste("Iniciar (atalho): com jornada rodando só abre a Jornada, sem pergunta", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  await pg.goto(BASE + "?atalho=iniciar"); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1800);
+  confere(!(await dlgAberto(pg)) && (await motSalvo(pg)).ativo, "perguntou ou mexeu na jornada que já rodava");
+});
+await teste("Encerrar sozinho (Android, auto=1): encerra no horário, avisa 10 s e Desfazer reabre sem perder a pausa", "#motorista", async ({ pg, w, clica, aviso }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  await clica("#motCirc"); await w(500);   // pausa
+  await pg.clock.fastForward("02:00:00"); await w(300);
+  const pausaAntes = (await motSalvo(pg)).ativo;
+  confere(pausaAntes?.pausaIni, "a jornada não ficou pausada");
+  const agora = await pg.evaluate(() => Date.now()), fimj = agora - 60 * 60000;
+  await pg.goto(BASE + `?atalho=fimjornada&fimj=${fimj}&auto=1`); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  const hora = await pg.evaluate((f) => { const d = new Date(f); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }, fimj);
+  confere(!(await dlgAberto(pg)), "abriu pergunta com auto=1: " + await dlgAberto(pg));
+  let m = await motSalvo(pg);
+  confere(!m.ativo && m.turnos[m.turnos.length - 1].fim === fimj, "não encerrou no horário pedido");
+  const av = await aviso(); confere(av.includes(`Jornada encerrada às ${hora}`) && /Desfazer/.test(av), "sem o aviso com Desfazer: " + av);
+  confere(!/auto|fimj|atalho/.test(await pg.evaluate(() => location.search)), "o endereço não foi limpo");
+  await pg.screenshot({ path: "/tmp/rodada-v345/4-encerrada-sozinha.png" });
+  const n = m.turnos.length;
+  await clica(".toast-acao"); await w(900);
+  m = await motSalvo(pg);
+  confere(m.ativo && m.ativo.ini === pausaAntes.ini && m.turnos.length === n - 1, "Desfazer não reabriu a jornada");
+  confere(m.ativo.pausado === pausaAntes.pausado && m.ativo.pausaIni === pausaAntes.pausaIni, "Desfazer perdeu a pausa");
+  await pg.screenshot({ path: "/tmp/rodada-v345/5-reaberta.png" });
+});
+await teste("Encerrar sozinho: sem auto=1 continua a pergunta, e auto=1 sem jornada não faz nada", "#motorista", async ({ pg, w, clica }) => {
+  const r = await reabreComFimj(pg, w, clica, (agora) => agora - 3600000);   // sem auto: pergunta
+  confere(/Encerrar às/.test(await dlgAberto(pg)) && (await motSalvo(pg)).ativo, "sem auto=1 devia perguntar");
+  await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await clica("#pfSegue").catch(() => {});
+  await pg.evaluate(() => { const k = "cg-demo-mot-v2", d = JSON.parse(localStorage.getItem(k)); d.prefs.motorista.ativo = null; localStorage.setItem(k, JSON.stringify(d)); });
+  const n = (await motSalvo(pg)).turnos.length;
+  await pg.goto(BASE + `?atalho=fimjornada&fimj=${r.agora - 1000}&auto=1`); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  confere(!(await dlgAberto(pg)) && (await motSalvo(pg)).turnos.length === n, "mexeu em algo sem jornada rodando");
 });
 
 // ---------- Acessibilidade das telas principais ----------

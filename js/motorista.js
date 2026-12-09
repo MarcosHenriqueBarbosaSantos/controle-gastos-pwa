@@ -1093,3 +1093,68 @@ export function combustivelUsado(veic = {}) {
     .filter(([, l, k]) => l > 0 && k > 0).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
   return op.length ? { nome: op[0][0], litro: op[0][1], kml: op[0][2] } : null;
 }
+
+/* ---------- Ganho de antes de começar a jornada, e encerrar sozinho ---------- */
+const soGanho = (o) => { const r = {}; for (const [k, v] of Object.entries(o || {})) if (Number(v) > 0) r[k] = r2(v); return r; };
+/**
+ * O que o app já contou no dia, por app: o ganho dos turnos encerrados e, nos turnos encerrados ainda sem ganho lançado,
+ * o que a bolinha leu ou a pessoa anotou (`parcialApps`), que logo entra no extrato. Assim o mesmo dinheiro não é contado duas vezes.
+ * `antesDe` e `semId` deixam de fora o próprio turno e os que vieram depois dele.
+ */
+export function contadoNoDia(turnos, iso, { antesDe = Infinity, semId = null } = {}) {
+  const por = {};
+  (turnos || []).filter((t) => t.fim && t.id !== semId && Number(t.ini) < antesDe && isoLocal(t.ini) === iso).forEach((t) => {
+    const fonte = somaValores(t.apps) > 0 ? t.apps : t.semGanho ? t.parcialApps : null;
+    for (const [k, v] of Object.entries(soGanho(fonte))) por[k] = r2((por[k] || 0) + v);
+  });
+  return por;
+}
+/**
+ * O passo "Você já ganhou algo hoje?" ao iniciar. Cada campo é o total de hoje que o app (Uber, 99…) mostra:
+ * começa pelo que o app já contou hoje e, se a bolinha leu mais, pelo que ela leu. `lido` = { uber: 223.48 }.
+ * origem: "contado" (já há ganho de hoje), "bolinha" (só a leitura) ou "vazio".
+ */
+export function passoGanhoDeAntes({ turnos = [], hoje, lido = {} } = {}) {
+  const contado = contadoNoDia(turnos, hoje), l = soGanho(lido), campos = {};
+  for (const k of new Set([...Object.keys(contado), ...Object.keys(l)])) campos[k] = Math.max(contado[k] || 0, l[k] || 0);
+  const totalContado = somaValores(contado);
+  return { contado, totalContado, campos, origem: totalContado > 0 ? "contado" : somaValores(l) > 0 ? "bolinha" : "vazio" };
+}
+/**
+ * O que entra como dinheiro de antes: a diferença entre o que a pessoa digitou (total de hoje por app) e o que o app já contou.
+ * Só soma: se digitou menos do que já está contado, o app não mexe (`abaixo` lista esses apps; corrigir é em Ganhos).
+ * @returns {{apps:Object<string,number>, total:number, abaixo:string[]}}
+ */
+export function ganhoDeAntes(digitado, contado = {}) {
+  const apps = {}, abaixo = [];
+  for (const [k, v] of Object.entries(digitado || {})) {
+    const d = Number(v), c = Number(contado[k]) || 0;
+    if (!(d > 0) || d > 20000) continue;
+    if (d - c > 0.004) apps[k] = r2(d - c); else if (c - d > 0.004) abaixo.push(k);
+  }
+  return { apps, total: somaValores(apps), abaixo };
+}
+/**
+ * O turno do dinheiro de antes: zero horas (por isso fica fora do valor por hora da jornada), no mesmo dia e um instante antes do início
+ * (por isso a soma da bolinha da jornada o conta como "já lançado hoje" e não de novo).
+ */
+export function turnoDeAntes({ id, apps, ini }) {
+  const t = Number(ini), quando = isoLocal(t - 1000) === isoLocal(t) ? t - 1000 : t;
+  return { id, manual: true, deAntes: true, categoria: "", ini: quando, fim: quando, pausado: 0, apps: soGanho(apps), viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb: 0, rid: null, cids: [] };
+}
+/**
+ * Encerrar sozinho (o Android abriu o app com auto=1 ao tocar em "Encerrar às HH:MM"): só com jornada rodando e fim válido
+ * (mesma regra de fimInformado). Sem isso devolve null e vale a pergunta de sempre.
+ */
+export function encerramentoAuto({ ativo, fimj = null, auto = false, agora = Date.now() } = {}) {
+  if (!(auto === true || auto === "1" || auto === 1) || !ativo?.ini) return null;
+  const fim = fimInformado(fimj, ativo.ini, agora); if (fim === null) return null;
+  const dia = (ms) => new Date(ms).toDateString(), hora = horaDoFim(fim);
+  const quando = dia(fim) === dia(agora) ? "" : dia(fim) === dia(agora - 86400000) ? "ontem " : `em ${String(new Date(fim).getDate()).padStart(2, "0")}/${String(new Date(fim).getMonth() + 1).padStart(2, "0")} `;
+  return { fim, hora, texto: `Jornada encerrada ${quando}às ${hora}` };
+}
+/** Desfazer o encerramento: tira o turno que acabou de ser criado e devolve a jornada como estava (pausa e ganhos inclusive). Null se já há outra jornada ou o turno sumiu. */
+export function reabrirJornada(mot, turnoId, ativoAntes) {
+  if (!mot || mot.ativo || !ativoAntes?.ini || !(mot.turnos || []).some((t) => t.id === turnoId)) return null;
+  return { ...mot, ativo: ativoAntes, turnos: mot.turnos.filter((t) => t.id !== turnoId) };
+}

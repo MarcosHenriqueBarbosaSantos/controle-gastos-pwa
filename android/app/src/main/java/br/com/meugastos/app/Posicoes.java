@@ -12,6 +12,7 @@ import java.util.ArrayList;
  */
 final class Posicoes {
     static final int MAX = 256;
+    static final long RETER_MS = 15L * 60_000L;   // quanto de histórico guardar (mais que a janela de "parado", que hoje é de 5 min)
     private final ArrayList<double[]> l = new ArrayList<>();   // {instante ms, lat, lng}, em ordem de chegada
 
     void limpa() { l.clear(); }
@@ -22,7 +23,7 @@ final class Posicoes {
         if (Double.isNaN(lat) || Double.isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
         l.add(new double[]{t, lat, lng});
         // a segunda posição já serve de ponto de partida de qualquer janela de 15 min a partir de agora: a primeira sobra
-        while (l.size() >= 2 && l.get(1)[0] <= t - JornadaEsquecida.PARADO_MS) l.remove(0);
+        while (l.size() >= 2 && l.get(1)[0] <= t - RETER_MS) l.remove(0);
         while (l.size() > MAX) l.remove(0);
     }
 

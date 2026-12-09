@@ -32,30 +32,31 @@ public class JornadaEsquecidaTeste {
         // notificar(agora, jIni, jPausaIni, ultimoUso, leitorAtivo, temLocalizacao, parado, ultimoAvisoEm)
         long uso = t(9, 12, 0);
 
-        sim("caso base: sem Uber/99 ha 30 min e parado", JornadaEsquecida.notificar(uso + 30 * MIN, ini, 0, uso, true, true, true, 0));
+        nao("sem Uber/99 ha 9 min e parado", JornadaEsquecida.notificar(uso + 9 * MIN, ini, 0, uso, true, true, true, 0));
+        sim("caso base: sem Uber/99 ha 10 min e parado", JornadaEsquecida.notificar(uso + 10 * MIN, ini, 0, uso, true, true, true, 0));
         sim("sem Uber/99 ha muito mais e parado", JornadaEsquecida.notificar(uso + 3 * H, ini, 0, uso, true, true, true, 0));
         // jornada pausada / sem jornada
         nao("jornada pausada", JornadaEsquecida.notificar(uso + 2 * H, ini, uso + MIN, uso, true, true, true, 0));
         nao("sem jornada (jIni 0)", JornadaEsquecida.notificar(uso + 2 * H, 0, 0, uso, true, true, true, 0));
         // usou o app ha pouco
-        nao("usou o app ha 29 min", JornadaEsquecida.notificar(uso + 29 * MIN, ini, 0, uso, true, true, true, 0));
+        nao("usou o app ha 9 min", JornadaEsquecida.notificar(uso + 9 * MIN, ini, 0, uso, true, true, true, 0));
         nao("usou o app ha 1 min (parado)", JornadaEsquecida.notificar(uso + MIN, ini, 0, uso, true, true, true, 0));
         // parado mas Uber aberto (o leitor vê o app a cada evento: o último uso é recente)
         nao("parado ha 40 min mas Uber aberto agora (uso = agora)", JornadaEsquecida.notificar(uso + 40 * MIN, ini, 0, uso + 40 * MIN, true, true, true, 0));
-        nao("parado, Uber visto ha 10 min", JornadaEsquecida.notificar(uso + 40 * MIN, ini, 0, uso + 30 * MIN, true, true, true, 0));
+        nao("parado, Uber visto ha 4 min", JornadaEsquecida.notificar(uso + 40 * MIN, ini, 0, uso + 36 * MIN, true, true, true, 0));
         // sem Uber mas andando (nao parado)
         nao("sem Uber ha 2 h mas andando", JornadaEsquecida.notificar(uso + 2 * H, ini, 0, uso, true, true, false, 0));
-        // sem localizacao: so vale 60 min sem Uber/99
-        nao("sem localizacao: 59 min sem Uber/99", JornadaEsquecida.notificar(uso + 59 * MIN, ini, 0, uso, true, false, false, 0));
-        sim("sem localizacao: 60 min sem Uber/99", JornadaEsquecida.notificar(uso + 60 * MIN, ini, 0, uso, true, false, false, 0));
+        // sem localizacao: so vale 30 min sem Uber/99
+        nao("sem localizacao: 29 min sem Uber/99", JornadaEsquecida.notificar(uso + 29 * MIN, ini, 0, uso, true, false, false, 0));
+        sim("sem localizacao: 30 min sem Uber/99", JornadaEsquecida.notificar(uso + 30 * MIN, ini, 0, uso, true, false, false, 0));
         sim("sem localizacao ignora o 'parado'", JornadaEsquecida.notificar(uso + 90 * MIN, ini, 0, uso, true, false, true, 0));
-        nao("sem localizacao: 45 min nao basta mesmo com o resto", JornadaEsquecida.notificar(uso + 45 * MIN, ini, 0, uso, true, false, true, 0));
+        nao("sem localizacao: 15 min nao basta mesmo parado (o criterio de 10 min e so com localizacao)", JornadaEsquecida.notificar(uso + 15 * MIN, ini, 0, uso, true, false, true, 0));
         // leitor desligado: nao da para saber
         nao("leitor inativo", JornadaEsquecida.notificar(uso + 3 * H, ini, 0, uso, false, true, true, 0));
         // nunca viu o Uber/99 nesta jornada: conta do comeco dela
-        nao("nunca usou: 29 min depois do comeco", JornadaEsquecida.notificar(ini + 29 * MIN, ini, 0, 0, true, true, true, 0));
-        sim("nunca usou: 30 min depois do comeco", JornadaEsquecida.notificar(ini + 30 * MIN, ini, 0, 0, true, true, true, 0));
-        nao("ultimo uso de antes da jornada nao conta", JornadaEsquecida.notificar(ini + 10 * MIN, ini, 0, ini - 5 * H, true, true, true, 0));
+        nao("nunca usou: 9 min depois do comeco", JornadaEsquecida.notificar(ini + 9 * MIN, ini, 0, 0, true, true, true, 0));
+        sim("nunca usou: 10 min depois do comeco", JornadaEsquecida.notificar(ini + 10 * MIN, ini, 0, 0, true, true, true, 0));
+        nao("ultimo uso de antes da jornada nao conta", JornadaEsquecida.notificar(ini + 9 * MIN, ini, 0, ini - 5 * H, true, true, true, 0));
         // limite de 2 horas por jornada
         long agora = uso + 3 * H;
         sim("limite: nunca avisou", JornadaEsquecida.notificar(agora, ini, 0, uso, true, true, true, 0));
@@ -69,7 +70,7 @@ public class JornadaEsquecidaTeste {
         // virada de dia
         long tarde = t(9, 23, 50), meiaNoite = t(10, 0, 40);
         sim("virada de dia: uso 23:50, agora 00:40 do dia seguinte", JornadaEsquecida.notificar(meiaNoite, t(9, 20, 0), 0, tarde, true, true, true, 0));
-        nao("virada de dia: uso 23:50, agora 00:10", JornadaEsquecida.notificar(t(10, 0, 10), t(9, 20, 0), 0, tarde, true, true, true, 0));
+        nao("virada de dia: uso 23:57, agora 00:05 (8 min)", JornadaEsquecida.notificar(t(10, 0, 5), t(9, 20, 0), 0, t(9, 23, 57), true, true, true, 0));
         nao("virada de dia: aviso 23:30, agora 00:30 (1 h) ainda travado", JornadaEsquecida.notificar(t(10, 0, 30), t(9, 18, 0), 0, t(9, 22, 0), true, true, true, t(9, 23, 30)));
         sim("virada de dia: aviso 23:30, agora 01:31 (2 h) libera", JornadaEsquecida.notificar(t(10, 1, 31), t(9, 18, 0), 0, t(9, 22, 0), true, true, true, t(9, 23, 30)));
 
@@ -79,9 +80,20 @@ public class JornadaEsquecidaTeste {
         ok("hora 23:59", JornadaEsquecida.hora(t(9, 23, 59) + 59_000, SP), "23:59");
         ok("hora 09:07 com zero a esquerda", JornadaEsquecida.hora(t(9, 9, 7), SP), "09:07");
         ok("hora do mesmo instante em outro fuso (UTC)", JornadaEsquecida.hora(t(9, 23, 30), TimeZone.getTimeZone("UTC")), "02:30");
-        ok("texto da notificacao", JornadaEsquecida.texto(t(9, 14, 5), SP), "Você parou de usar o Uber e o 99 às 14:05. Toque para encerrar.");
+        sim("virada de dia: uso 23:55, agora 00:05 (10 min) ja avisa", JornadaEsquecida.notificar(t(10, 0, 5), t(9, 20, 0), 0, t(9, 23, 55), true, true, true, 0));
+        ok("texto da notificacao (so com hora do uso)", JornadaEsquecida.texto(t(9, 14, 5), SP), "Você parou de usar o Uber e o 99 às 14:05. Toque para encerrar.");
+        ok("texto do corpo com uso depois do comeco", JornadaEsquecida.texto(ini, t(9, 14, 5), SP), "Você parou de usar o Uber e o 99 às 14:05. Toque para encerrar.");
+        ok("texto do corpo sem uso nesta jornada (nao inventa hora)", JornadaEsquecida.texto(ini, ini, SP), "Nenhum app de corrida foi aberto há um tempo. Toque para encerrar.");
+        ok("botao com a hora do ultimo uso", JornadaEsquecida.rotuloEncerrar(ini, t(9, 14, 5), SP), "Encerrar às 14:05");
+        ok("botao com zero a esquerda", JornadaEsquecida.rotuloEncerrar(ini, t(9, 9, 7), SP), "Encerrar às 09:07");
+        ok("botao sem uso depois do comeco = agora", JornadaEsquecida.rotuloEncerrar(ini, ini, SP), "Encerrar agora");
+        ok("botao com uso de antes do comeco = agora", JornadaEsquecida.rotuloEncerrar(ini, ini - H, SP), "Encerrar agora");
         ok("titulo", JornadaEsquecida.TITULO, "Sua jornada ainda está aberta");
         ok("url", JornadaEsquecida.url(1765290000123L), "https://meugastos.com.br/?atalho=fimjornada&fimj=1765290000123");
+        ok("url do botao (auto=1)", JornadaEsquecida.urlAuto(1765290000123L), "https://meugastos.com.br/?atalho=fimjornada&fimj=1765290000123&auto=1");
+        ok("url do corpo nao tem auto", String.valueOf(JornadaEsquecida.url(1765290000123L).contains("auto")), "false");
+        ok("url do botao com valor negativo", JornadaEsquecida.urlAuto(-5), "https://meugastos.com.br/?atalho=fimjornada&fimj=0&auto=1");
+        ok("constantes: 10 min sem app, 5 min parado, 30 min sem localizacao, 2 h entre avisos", JornadaEsquecida.SEM_APP_MS / MIN + "/" + JornadaEsquecida.PARADO_MS / MIN + "/" + JornadaEsquecida.SEM_APP_SEM_LOCAL_MS / MIN + "/" + JornadaEsquecida.LIMITE_MS / MIN, "10/5/30/120");
         ok("url com valor negativo vira 0", JornadaEsquecida.url(-5), "https://meugastos.com.br/?atalho=fimjornada&fimj=0");
 
         // deveSumir(jIni, jPausaIni, avisoJornadaIni, usoAtual, usoDoAviso)
@@ -119,11 +131,21 @@ public class JornadaEsquecidaTeste {
         double d = Posicoes.metros(-23.5600, -46.7300, -23.5600 - 0.001, -46.7300);
         sim("haversine: 0,001 grau de latitude ~111 m", d > 108 && d < 114);
 
-        // junto: parado ha 15 min pelo Posicoes + 30 min sem Uber
+        // janela de 5 min do "parado"
+        Posicoes w = new Posicoes(); w.anota(T0, la, ln);
+        nao("posicoes 5 min: so 4 min de historico = nao afirma", w.parado(T0 + 4 * MIN, JornadaEsquecida.PARADO_MS, 150));
+        sim("posicoes 5 min: 5 min parado", w.parado(T0 + 5 * MIN, JornadaEsquecida.PARADO_MS, 150));
+        w.anota(T0 + 8 * MIN, la + graus150 * 1.5, ln);
+        nao("posicoes 5 min: andou 225 m ha 2 min", w.parado(T0 + 10 * MIN, JornadaEsquecida.PARADO_MS, 150));
+        sim("posicoes 5 min: andou 225 m ha 5 min e parou", w.parado(T0 + 13 * MIN, JornadaEsquecida.PARADO_MS, 150));
+        Posicoes v = new Posicoes(); v.anota(T0, la, ln); v.anota(T0 + 30 * MIN, la, ln + 0.00001);
+        sim("posicoes: guarda historico alem da janela (RETER_MS) sem perder o ponto de partida", v.parado(T0 + 40 * MIN, JornadaEsquecida.PARADO_MS, 150));
+
+        // junto: parado ha 5 min pelo Posicoes + 10 min sem Uber
         Posicoes j = new Posicoes(); j.anota(uso, la, ln);
-        sim("junto: sem Uber ha 31 min e parado", JornadaEsquecida.notificar(uso + 31 * MIN, ini, 0, uso, true, !j.vazio(), j.parado(uso + 31 * MIN, JornadaEsquecida.PARADO_MS, JornadaEsquecida.RAIO_M), 0));
-        Posicoes k = new Posicoes(); k.anota(uso, la, ln); k.anota(uso + 20 * MIN, la + 0.01, ln);   // andou 1,1 km as 12:20
-        nao("junto: sem Uber ha 31 min mas andou ha 11 min", JornadaEsquecida.notificar(uso + 31 * MIN, ini, 0, uso, true, !k.vazio(), k.parado(uso + 31 * MIN, JornadaEsquecida.PARADO_MS, JornadaEsquecida.RAIO_M), 0));
+        sim("junto: sem Uber ha 31 min e parado ha mais de 5 min", JornadaEsquecida.notificar(uso + 31 * MIN, ini, 0, uso, true, !j.vazio(), j.parado(uso + 31 * MIN, JornadaEsquecida.PARADO_MS, JornadaEsquecida.RAIO_M), 0));
+        Posicoes k = new Posicoes(); k.anota(uso, la, ln); k.anota(uso + 27 * MIN, la + 0.01, ln);   // andou 1,1 km 4 min antes
+        nao("junto: sem Uber ha 31 min mas andou ha 4 min", JornadaEsquecida.notificar(uso + 31 * MIN, ini, 0, uso, true, !k.vazio(), k.parado(uso + 31 * MIN, JornadaEsquecida.PARADO_MS, JornadaEsquecida.RAIO_M), 0));
 
         System.out.println(falhas == 0 ? "TODOS OS " + total + " CASOS PASSARAM" : falhas + " de " + total + " caso(s) falharam");
         if (falhas > 0) System.exit(1);

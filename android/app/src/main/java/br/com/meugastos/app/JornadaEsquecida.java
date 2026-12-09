@@ -7,23 +7,25 @@ package br.com.meugastos.app;
  * Definições:
  *  - último uso = o último instante em que o LeitorService viu uma janela do Uber, do 99 ou do inDrive (ou leu oferta/ganho),
  *    ou em que a jornada começou/voltou da pausa (o que for mais recente).
- *  - parado = sem deslocamento maior que 150 m nos últimos 15 minutos (Posicoes.java).
+ *  - parado = sem deslocamento maior que 150 m nos últimos 5 minutos (Posicoes.java).
  * Regra: jornada rodando e não pausada, leitor ativo, E
- *    com localização: sem Uber/99 há 30 min E parado há 15 min;
- *    sem localização: sem Uber/99 há 60 min (o critério "parado" não vale).
+ *    com localização: sem Uber/99/inDrive há 10 min E parado há 5 min;
+ *    sem localização: sem Uber/99/inDrive há 30 min (o critério "parado" não vale).
+ * A notificação tem o botão "Encerrar às HH:MM" (abre o site com auto=1: encerra na hora, com Desfazer) e o toque no corpo (o site pergunta).
  * No máximo uma notificação a cada 2 horas por jornada. Relógio que voltou para trás não notifica.
  */
 final class JornadaEsquecida {
     private JornadaEsquecida() { }
 
-    static final long SEM_APP_MS = 30L * 60_000L;          // sem Uber/99 (com localização)
-    static final long SEM_APP_SEM_LOCAL_MS = 60L * 60_000L; // sem Uber/99 (sem localização)
-    static final long PARADO_MS = 15L * 60_000L;           // parado há
+    static final long SEM_APP_MS = 10L * 60_000L;          // sem Uber/99/inDrive (com localização)
+    static final long SEM_APP_SEM_LOCAL_MS = 30L * 60_000L; // sem Uber/99/inDrive (sem localização)
+    static final long PARADO_MS = 5L * 60_000L;            // parado há
     static final double RAIO_M = 150;                       // "parado" = nunca passou disso
     static final long LIMITE_MS = 2L * 3_600_000L;         // uma notificação a cada 2 h por jornada
 
     static final String TITULO = "Sua jornada ainda está aberta";
     static final String URL_BASE = "https://meugastos.com.br/?atalho=fimjornada&fimj=";
+    static final String AUTO = "&auto=1";   // o botão: o site encerra na hora (com Desfazer por 10 s); sem isso, o site pergunta
 
     /** O instante a partir do qual se conta "sem Uber/99": o último uso, ou o começo da jornada se não houve uso depois dele. */
     static long referencia(long jIni, long ultimoUso) { return Math.max(jIni, ultimoUso); }
@@ -62,10 +64,26 @@ final class JornadaEsquecida {
         return String.format(java.util.Locale.ROOT, "%02d:%02d", c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE));
     }
 
+    /** Houve app de corrida depois do começo da jornada? Se não, o "último uso" é só o começo dela e não serve de hora de fim (o site também o ignora). */
+    static boolean temUso(long jIni, long ultimoUso) { return ultimoUso > jIni; }
+
     static String texto(long ultimoUso, java.util.TimeZone fuso) {
         return "Você parou de usar o Uber e o 99 às " + hora(ultimoUso, fuso) + ". Toque para encerrar.";
     }
 
+    /** O texto do corpo: com a hora do último uso se houve uso nesta jornada; senão, sem inventar hora. */
+    static String texto(long jIni, long ultimoUso, java.util.TimeZone fuso) {
+        return temUso(jIni, ultimoUso) ? texto(ultimoUso, fuso) : "Nenhum app de corrida foi aberto há um tempo. Toque para encerrar.";
+    }
+
+    /** O rótulo do botão: "Encerrar às HH:MM" (hora do último uso) ou "Encerrar agora" se não houve uso depois do começo da jornada. */
+    static String rotuloEncerrar(long jIni, long ultimoUso, java.util.TimeZone fuso) {
+        return temUso(jIni, ultimoUso) ? "Encerrar às " + hora(ultimoUso, fuso) : "Encerrar agora";
+    }
+
     /** O endereço que o toque abre: só dígitos depois de "fimj=" (o último uso em milissegundos). */
     static String url(long ultimoUso) { return URL_BASE + Math.max(0, ultimoUso); }
+
+    /** O endereço do botão Encerrar: o mesmo, mais &auto=1. */
+    static String urlAuto(long ultimoUso) { return url(ultimoUso) + AUTO; }
 }

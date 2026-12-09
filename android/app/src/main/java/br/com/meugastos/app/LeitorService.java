@@ -123,6 +123,19 @@ public class LeitorService extends AccessibilityService {
         } catch (Throwable t) { return true; }
     }
 
+    /**
+     * O app (Uber, 99 ou inDrive) é a janela ativa, na frente, agora? Usado pelo convite "Iniciar a jornada?" (AvisoIniciar).
+     * Sem leitor, sem janela ativa ou erro: false (na dúvida, não convida).
+     */
+    static boolean appEmPrimeiroPlano(String app) {
+        LeitorService s = eu;
+        if (s == null || app == null) return false;
+        try {
+            AccessibilityNodeInfo r = s.getRootInActiveWindow();
+            return r != null && app.equals(appDoPacote(r.getPackageName()));
+        } catch (Throwable t) { return false; }
+    }
+
     static String appDoPacote(CharSequence p) { return Navegacao.appDoPacote(p == null ? null : p.toString()); }
 
     /* ---------- o chat com o passageiro: a bolinha mostra as mensagens prontas e escreve no campo (não envia) ---------- */
@@ -229,6 +242,7 @@ public class LeitorService extends AccessibilityService {
             return;
         }
         eventos++; ultimoEventoEm = System.currentTimeMillis();
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) AvisoIniciar.appAbriu(this, appDoPacote(e.getPackageName()));   // o app veio para a frente: sem jornada, convida a iniciar (tem try/catch dentro; não liga nada sozinho)
         AvisoJornada.usou(this);   // o aviso de jornada esquecida: o Uber/99/inDrive apareceu agora (não lança erro; grava no máximo 1 vez por minuto)
         try { AccessibilityNodeInfo src = e.getSource(); if (src != null) { fontes.put(appDoPacote(e.getPackageName()), src); } } catch (Exception ignorado) { }
         try { if (e.getText() != null && !e.getText().isEmpty()) { StringBuilder b = new StringBuilder(); for (CharSequence c : e.getText()) if (c != null) b.append(c).append('\n'); if (b.length() > 20) { doEvento = b.toString(); pacoteDoEvento = e.getPackageName(); } } } catch (Exception ignorado) { }

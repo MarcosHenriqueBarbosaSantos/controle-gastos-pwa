@@ -14,7 +14,7 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
 /**
  * A parte do Android do aviso "Sua jornada ainda está aberta" (as regras ficam em JornadaEsquecida.java, que tem teste).
- * Só pergunta; nunca encerra a jornada. Quem chama: LeitorService (usou) e BolhaService (confere, a cada 20 s).
+ * O corpo da notificação pergunta (o site pergunta); o botão "Encerrar às HH:MM" abre o site com auto=1 e o site encerra na hora, com Desfazer por 10 s. O app Android nunca encerra por conta própria. Quem chama: LeitorService (usou) e BolhaService (confere, a cada 20 s).
  * Nada aqui pode derrubar o app: tudo dentro de try/catch (padrão de Registro.java).
  * Guarda no prefs "bolha": jeUso (último uso, ms), jeAvisoEm / jeAvisoIni / jeAvisoUso (o último aviso: hora, de qual jornada, qual era o último uso), jeNoAr.
  */
@@ -22,7 +22,7 @@ final class AvisoJornada {
     private AvisoJornada() { }
 
     static final String CANAL = "jornada_esquecida";
-    static final int ID = 6, PEDIDO = 6;   // o aviso do Agenda usa o 5; o do botão fixo, o 1
+    static final int ID = 6, PEDIDO = 6, PEDIDO_ENCERRA = 61;   // o aviso do Agenda usa o 5; o do botão fixo, o 1
     private static final String PREFS = "bolha";
     private static final String K_USO = "jeUso", K_EM = "jeAvisoEm", K_INI = "jeAvisoIni", K_USO_AVISO = "jeAvisoUso", K_NO_AR = "jeNoAr";
 
@@ -45,13 +45,14 @@ final class AvisoJornada {
         } catch (Throwable ignorado) { }
     }
 
-    /** A jornada começou ou voltou da pausa: conta como "agora" para o relógio dos 30 minutos (a pessoa acabou de mexer no app). */
+    /** A jornada começou ou voltou da pausa: conta como "agora" para o relógio dos 10 minutos (a pessoa acabou de mexer no app). */
     static void marcaInicio(Context c) {
         try {
             long agora = System.currentTimeMillis();
             uso = Math.max(uso(c), agora); usoSalvoEm = agora;
             p(c).edit().putLong(K_USO, uso).apply();
         } catch (Throwable ignorado) { }
+        AvisoIniciar.jornadaComecou(c);   // já há jornada: tira o convite "Iniciar a jornada?" e zera as recusas (tem try/catch dentro)
     }
 
     /**
@@ -83,18 +84,24 @@ final class AvisoJornada {
         return true;
     }
 
-    private static void posta(Context c, long ini, long ultimoUso, long agora) {
+    private static void posta(Context c, long ini, long ultimoUso, long agora) {   // ultimoUso = JornadaEsquecida.referencia (o último uso, ou o começo da jornada se não houve uso)
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Jornada ainda aberta", NotificationManager.IMPORTANCE_DEFAULT));   // padrão: som curto do sistema, sem pop-up por cima da tela
         Intent abre = new Intent(c, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
                 .setData(Uri.parse(JornadaEsquecida.url(ultimoUso))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, PEDIDO, abre, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        // o botão: o mesmo endereço mais &auto=1 (o site encerra na hora, com Desfazer); outro pedido, para o Android não misturar os dois
+        Intent encerra = new Intent(c, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                .setData(Uri.parse(JornadaEsquecida.urlAuto(ultimoUso))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent piEncerra = PendingIntent.getActivity(c, PEDIDO_ENCERRA, encerra, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        java.util.TimeZone fuso = java.util.TimeZone.getDefault();
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
         b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(JornadaEsquecida.TITULO)
-                .setContentText(JornadaEsquecida.texto(ultimoUso, java.util.TimeZone.getDefault()))
-                .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_REMINDER);
+                .setContentText(JornadaEsquecida.texto(ini, ultimoUso, fuso))
+                .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_REMINDER)
+                .addAction(new Notification.Action.Builder(null, JornadaEsquecida.rotuloEncerrar(ini, ultimoUso, fuso), piEncerra).build());
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_DEFAULT);
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(JornadaEsquecida.LIMITE_MS);   // se ninguém tocar, some sozinho em 2 h
         nm.notify(ID, b.build());

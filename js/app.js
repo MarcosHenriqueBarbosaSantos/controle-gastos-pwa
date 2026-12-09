@@ -29,7 +29,7 @@ import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento } from "./motorista.js";
+import { perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -349,7 +349,7 @@ async function boot() {
   S.iniChegada = Number(chegada.get("ini")) || 0;
   if (chegada.has("tr")) { S.trilhaBolha = { ini: Number(chegada.get("ini")) || 0, tr: chegada.get("tr") || "", bz: (() => { try { return JSON.parse(chegada.get("bz") || "{}"); } catch { return {}; } })() }; }   // o trajeto da jornada (app Android)
   if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0, liq: chegada.get("gliq") === "1" }; }   // o que a bolinha leu na tela dos apps
-  if (chegada.get("atalho") === "fimjornada") S.fimj = chegada.get("fimj");   // o app Android: quando parou de usar o Uber e o 99 (o endereço é limpo logo abaixo)
+  if (chegada.get("atalho") === "fimjornada") { S.fimj = chegada.get("fimj"); S.fimAuto = chegada.get("auto") === "1"; }   // o app Android: quando parou de usar o Uber e o 99 (o endereço é limpo logo abaixo)
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
   if (!configured()) {
@@ -941,7 +941,13 @@ async function aoChegar() {
     if (novas.length || aceitas.size) { S.prefs.ofertas = [...(S.prefs.ofertas || []), ...novas].sort((x, y) => x.t - y.t).slice(-MAX_OFERTAS); salvaPrefs(); }
     S.ofertasBolha = null;
   }
-  if (atalho === "fimjornada") { const fimj = S.fimj; S.fimj = undefined; if (motDados().ativo) { motoristaTela(); perguntaFimDaJornada(perguntaDoFim({ ativo: motDados().ativo, origem: "android", fimj })); } return; }   // sem jornada rodando: não mostra nada
+  if (atalho === "fimjornada") {
+    const fimj = S.fimj, auto = S.fimAuto; S.fimj = undefined; S.fimAuto = false;
+    const ativo = motDados().ativo;
+    if (ativo) { motoristaTela(); const ea = auto ? encerramentoAuto({ ativo, fimj, auto }) : null; if (ea) encerraAutomatico(ea); else perguntaFimDaJornada(perguntaDoFim({ ativo, origem: "android", fimj })); }
+    return;   // sem jornada rodando: não mostra nada
+  }
+  if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
   if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa do turno pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
   if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
@@ -6761,8 +6767,60 @@ function perguntaAntesDeIniciar() {
     e.preventDefault();
     const mm = motDados(), odo = odoNum($("icOdo")?.value);
     gravaMot({ ...mm, perfil: mm.perfil ? { ...mm.perfil, categoria: cat || mm.perfil.categoria } : mm.perfil, ...(odo ? { painel: { ...(mm.painel || {}), odo, em: Date.now() } } : {}) });
-    $("dlg").close(); motEntrou = true; iniciarJornada(odo || pn?.odo || null); render(); scrollTo(0, 0);
+    $("dlg").close(); passoGanhoDeAntes_(odo || pn?.odo || null);
   });
+}
+/**
+ * "Você já ganhou algo hoje?": o passo entre o toque em Iniciar e o relógio começar. Cada campo é o total de hoje que o app mostra.
+ * O que passar do que o app já contou entra como dinheiro de antes (dia, semana, mês e metas; fora das horas e do valor por hora).
+ * Fechar o quadro sem escolher não começa a jornada.
+ */
+function passoGanhoDeAntes_(odoIni, depois) {
+  const m = motDados(), hj = hoje();
+  let lido = {}; try { const l = JSON.parse(localStorage.getItem(CH_LIDO_HOJE) || "null"); if (l?.dia === hj) lido = l.apps || {}; } catch { /* nada */ }
+  const p = passoGanhoDeAntes({ turnos: m.turnos, hoje: hj, lido }), lista = appsDaJornada({ parcialApps: p.campos });
+  const dica = p.origem === "contado" ? `Hoje o app já contou <b>${brl(p.totalContado)}</b>. Se faltar algum valor, corrija.` : p.origem === "bolinha" ? "A bolinha leu estes valores hoje. Confira." : "Digite o que cada app mostra hoje.";
+  openDlg(`<h3>Você já ganhou algo hoje?</h3><p class="hint" style="font-size:16px">${dica}</p>
+    <form id="caForm" class="dlg-form" autocomplete="off"><div class="ag-grid${lista.length === 1 ? " um" : ""}">${lista.map(([k, n]) => `<label class="ag">${esc(n)} (R$)<input class="in money" data-ca="${k}" inputmode="decimal" placeholder="0,00" value="${p.campos[k] > 0 ? esc(virg(p.campos[k])) : ""}"><small class="hint" data-ca-aviso="${k}" hidden></small></label>`).join("")}</div>
+      <p class="ag-tot" id="caTot" aria-live="polite"></p>
+      <div class="mot-esq-bts wide"><button class="btn primary" type="submit" id="caComeca">Começar</button>${p.origem === "contado" ? "" : `<button class="btn" type="button" id="caNada">Não ganhei nada</button>`}</div></form>`);
+  const ler = () => { const d = {}; $("caForm").querySelectorAll("[data-ca]").forEach((i) => { const v = round2(nm(i.value)); if (v > 0) d[i.dataset.ca] = v; }); return d; };
+  const mostra = () => {
+    const d = ler(), g = ganhoDeAntes(d, p.contado);
+    $("caTot").innerHTML = g.total > 0 ? `Vai contar como ganho de antes da jornada: <b>${brl(g.total)}</b>` : "";
+    $("caForm").querySelectorAll("[data-ca-aviso]").forEach((el) => { const k = el.dataset.caAviso, baixo = g.abaixo.includes(k); el.hidden = !baixo; el.textContent = baixo ? `O app já contou ${brl(p.contado[k])}. Para baixar, edite em Ganhos.` : ""; });
+  };
+  $("caForm").querySelectorAll("[data-ca]").forEach((i) => i.addEventListener("input", mostra)); mostra();
+  let indo = false;
+  const comeca = async (g) => {
+    if (indo) return; indo = true;
+    if (g?.total > VALOR_MAX) { indo = false; return toast(ALTO_DEMAIS); }
+    if (g?.total > 0) { const ok = await lancaGanhoDeAntes(g.apps); if (!ok) { indo = false; return; } }
+    $("dlg").close(); motEntrou = true; iniciarJornada(odoIni); render(); scrollTo(0, 0);
+    if (g?.total > 0) toast(`Anotado: ${brl(g.total)} de antes da jornada. Conta no dia, não no valor por hora.`);
+    depois?.();
+  };
+  $("caForm").addEventListener("submit", (e) => { e.preventDefault(); comeca(ganhoDeAntes(ler(), p.contado)); });
+  if ($("caNada")) $("caNada").onclick = () => comeca(null);
+}
+const CH_LIDO_HOJE = "cg-lido-hoje";
+/** Guarda o dinheiro de antes: um turno de zero horas e a receita no extrato, como qualquer ganho lançado (o número é o mesmo em todas as telas). */
+async function lancaGanhoDeAntes(apps) {
+  const ganho = somaValores(apps), ini = Date.now(), dia = isoLocal(ini), catR = cats("Receita").find((x) => /extra|app|motor/i.test(x)) || cats("Receita")[0], desc = "Ganhos: " + APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + ");
+  let criados = []; if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: desc, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return false;
+  criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
+  const mm = motDados(), t = turnoDeAntes({ id: crypto.randomUUID(), apps, ini }); t.rid = criados[0]?.id || null;
+  gravaMot({ ...mm, turnos: [...mm.turnos, t] }); enviaPlacar([dia]); return true;
+}
+/** Encerrar sozinho (tocou em "Encerrar às HH:MM" na notificação): encerra na hora no horário pedido e avisa por 10 segundos, com Desfazer. */
+function encerraAutomatico(ea) {
+  const snap = JSON.parse(JSON.stringify(motDados().ativo)), id = encerraJornada(ea.fim, { auto: true });
+  if (!id) return;
+  toastAcao(ea.texto, "Desfazer", () => {
+    const novo = reabrirJornada(motDados(), id, snap);
+    if (!novo) return toast("Não deu para reabrir: já tem outra jornada rodando.");
+    gravaMot(novo); motSub = null; motFechando = false; motAba = "agora"; render(); scrollTo(0, 0); setTimeout(() => bolhaAvisa(true), 300); toast("Jornada reaberta, como estava.");
+  }, 10000);
 }
 function iniciarJornada(odoIni = null) {
   uso("jornada_iniciada"); motAba = "agora";
@@ -7210,9 +7268,10 @@ function paneMot() {
     const digitado = odoNum($("motOdoIni")?.value), pn = painelAtual(motDados().painel, motDados().turnos);
     if (digitado && pn && digitado < pn.odo && !confirm(`O painel estava em ${odoTxt(pn.odo)} km. Usar ${odoTxt(digitado)} km mesmo assim?`)) return $("motOdoIni").focus();
     if (digitado) { const mm = motDados(); gravaMot({ ...mm, painel: { ...(mm.painel || {}), odo: digitado, em: Date.now() } }); }
-    motEntrou = true; iniciarJornada(digitado || pn?.odo || null); render(); scrollTo(0, 0);
-    if (S.prefs.rodizio?.ativo !== false && rodizioAgora(S.prefs.rodizio?.final)) toast("Atenção: agora é horário de rodízio do seu carro.");
-    else if (S.prefs.rodizio?.ativo !== false && avisoDeRodizio(S.prefs.rodizio?.final, hoje())?.quando === "hoje") toast(avisoDeRodizio(S.prefs.rodizio.final, hoje()).texto);   // o aviso aparece na hora de sair, e não o tempo todo no topo
+    passoGanhoDeAntes_(digitado || pn?.odo || null, () => {
+      if (S.prefs.rodizio?.ativo !== false && rodizioAgora(S.prefs.rodizio?.final)) toast("Atenção: agora é horário de rodízio do seu carro.");
+      else if (S.prefs.rodizio?.ativo !== false && avisoDeRodizio(S.prefs.rodizio?.final, hoje())?.quando === "hoje") toast(avisoDeRodizio(S.prefs.rodizio.final, hoje()).texto);   // o aviso aparece na hora de sair, e não o tempo todo no topo
+    });
   };
   if ($("motPainelMuda")) $("motPainelMuda").onclick = () => { $("motOdoWrap").hidden = false; $("motPainelMuda").hidden = true; $("motOdoIni").focus(); };
   if ($("motOleo")) $("motOleo").onclick = () => pecaTela("oleo");
@@ -7243,7 +7302,7 @@ function motSai() {
   render(); scrollTo(0, 0); $("listas").scrollTop = 0;
 }
 /** Encerra a jornada na hora: guarda o tempo trabalhado. Ganhos, km e viagens a pessoa lança depois, quando quiser. */
-function encerraJornada(fimPedido) {
+function encerraJornada(fimPedido, { auto = false } = {}) {
   const mm = motDados(), a = mm.ativo; if (!a) return;
   const fim = fimDaJornada(typeof fimPedido === "number" ? fimPedido : null, a.ini), pausado = pausadoAteOFim(a, fim);   // fimPedido: a hora em que parou de usar os apps (aviso do app Android); sem ela, é agora
   const turno = { id: crypto.randomUUID(), categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb: gastosDaJornada(a), rid: null, cids: [], semGanho: true };
@@ -7254,6 +7313,7 @@ function encerraJornada(fimPedido) {
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
   const saiu = pedeTrilha(a.ini); if (!saiu) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
   motSub = null; motFechando = false; vibra(30); render(); scrollTo(0, 0);
+  if (auto) return turno.id;   // encerrar sozinho: quem chamou mostra o aviso com Desfazer
   if (saiu) toastAcao(`Jornada encerrada: ${horasCurtas(fim - a.ini - pausado)} trabalhadas. Lance os ganhos quando quiser, em Ganhos.`, "Lançar agora", () => motEntra("edit-" + turno.id), 12000);
   else resumoDoEncerrar(turno);
   return turno.id;
@@ -11160,12 +11220,17 @@ async function ofertaDoPrint(arquivo) {
   }));
 }
 
+function guardaLidoHoje(texto) {
+  const r = ganhosDaBolha(texto, {}); if (!r) return;
+  try { localStorage.setItem(CH_LIDO_HOJE, JSON.stringify({ dia: hoje(), apps: r.apps, em: Date.now() })); } catch { /* sem armazenamento: o campo fica vazio */ }
+}
 /** Os ganhos salvos pela bolinha entram na jornada em andamento (a mesma que a bolinha estava contando), como "quanto fez até agora". */
 function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
   const mm = motDados(), a = mm.ativo;
   if (!a || (ini && ini !== a.ini)) {   // jornada já encerrada (o trajeto chegou depois): os ganhos ficam prontos no formulário dela
-    const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0)); if (!t) return;
-    const dia = isoLocal(t.ini), antes = Object.fromEntries(ganhoPorApp(mm.turnos.filter((x) => x.id !== t.id && x.ini < t.ini), dia, dia).map((x) => [x.app, x.ganho]));
+    const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0));
+    if (!t) { if (!a && !liq) guardaLidoHoje(texto); return; }   // sem jornada: é o total de hoje que a bolinha leu, e serve para preencher o "Você já ganhou algo hoje?"
+    const dia = isoLocal(t.ini), antes = contadoNoDia(mm.turnos, dia, { antesDe: t.ini, semId: t.id });
     const r = ganhosDaBolha(texto, liq ? {} : antes); if (!r) return;   // liq: a bolinha (v326+) já manda só o desta jornada
     t.parcialApps = r.apps; t.parcial = r.total; t.bolha = true; gravaMot(mm); return;
   }
@@ -11175,7 +11240,7 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
     mm.ativo.parcialApps = {}; mm.ativo.parcial = 0; mm.ativo.parcialBolha = false; mm.ativo.parcialEm = Date.now();
     gravaMot(mm); render(); return toast("Ganhos lidos pela bolinha zerados nesta jornada.");
   }
-  const hj = hoje(), r = ganhosDaBolha(texto, liq ? {} : Object.fromEntries(ganhoPorApp(mm.turnos, hj, hj).map((x) => [x.app, x.ganho]))); if (!r) return;
+  const hj = hoje(), r = ganhosDaBolha(texto, liq ? {} : contadoNoDia(mm.turnos, hj)); if (!r) return;
   if (liq && daBolha) mm.ativo.parcialApps = { ...r.apps };   // a bolinha manda o total desta jornada: substitui, inclusive para menos (corrige leitura errada)
   else {
     if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
