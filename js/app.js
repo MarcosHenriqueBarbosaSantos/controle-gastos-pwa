@@ -23,7 +23,7 @@ import { entendeFala, entendeVarios, entendeMeses, entendeCorrida, entendeComand
 import { leAvisos, novosAvisos, linhaParaGravar, fraseDaFila } from "./aviso-banco.js";
 import { NOVIDADES } from "./novidades.js";
 import { ganhoContraGasto } from "./ganhogasto.js";
-import { ligaCapturaDeErros } from "./erros.js";
+import { ligaCapturaDeErros, montaErro } from "./erros.js";
 import { linhaDaSemana } from "./semana.js";
 import { criaConversa } from "./chat.js";
 import { criaSalas } from "./salas.js";
@@ -339,6 +339,13 @@ async function boot() {
   if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
   if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
   if (chegada.has("nb")) { S.avisosBanco = leAvisos(chegada.get("nb")); const q = new URLSearchParams(location.search); q.delete("nb"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }   // os avisos do banco que o app Android leu: vão para a fila de conferir
+  if (chegada.has("crash")) {   // o app Android caiu ou pegou um erro: o estado técnico (sem texto de corrida) vai para o aviso de erros, uma vez
+    const cr = chegada.get("crash") || ""; const q = new URLSearchParams(location.search); q.delete("crash"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    if (cr && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const linha = montaErro({ mensagem: "[Android] " + cr.slice(0, 480), pilha: cr, versao: APP_VERSAO, tela: "android", navegador: "APK" });
+      if (linha) { try { fetch(SUPABASE_URL + "/rest/v1/erros_app", { method: "POST", keepalive: true, headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(linha) }).catch(() => {}); } catch { /* nada */ } }
+    }
+  }
   S.iniChegada = Number(chegada.get("ini")) || 0;
   if (chegada.has("tr")) { S.trilhaBolha = { ini: Number(chegada.get("ini")) || 0, tr: chegada.get("tr") || "", bz: (() => { try { return JSON.parse(chegada.get("bz") || "{}"); } catch { return {}; } })() }; }   // o trajeto da jornada (app Android)
   if (chegada.has("ganhos")) { S.ganhosBolha = { texto: chegada.get("ganhos"), ini: Number(chegada.get("ini")) || 0, liq: chegada.get("gliq") === "1" }; }   // o que a bolinha leu na tela dos apps

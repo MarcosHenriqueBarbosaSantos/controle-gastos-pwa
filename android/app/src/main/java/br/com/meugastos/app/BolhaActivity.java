@@ -22,6 +22,11 @@ public class BolhaActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        try { trata(); }
+        catch (Throwable t) { Registro.erro(this, "BolhaActivity.onCreate", t); try { finish(); } catch (Throwable ignorado) { } }   // nenhum erro daqui derruba o app
+    }
+
+    private void trata() {
         Uri u = getIntent().getData();
         String o = u == null ? "bolha" : (u.getHost() == null ? "bolha" : u.getHost());
         if ("desligar".equals(o)) {
@@ -54,7 +59,13 @@ public class BolhaActivity extends Activity {
         }
         if ("avisos".equals(o)) {   // o app pede os avisos do banco ainda não entregues: abre o site com eles no endereço (&nb=); sem avisos, abre igual
             startActivity(new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                    .setData(Uri.parse("https://meugastos.com.br/?atalho=avisos" + AvisoBancoService.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=avisos" + AvisoBancoService.texto(this) + Registro.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return;
+        }
+        if ("queda".equals(o)) {   // o app pede o registro da última queda (&crash=) e o estado do leitor; sem registro novo, abre igual. Só abre o site quando o app web pedir.
+            startActivity(new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=queda" + Registro.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
             return;
         }
@@ -64,17 +75,19 @@ public class BolhaActivity extends Activity {
             if ("1".equals(u.getQueryParameter("parar")) && BolhaService.ligado)   // a jornada acabou: a bolinha para o relógio, a leitura e o trajeto
                 startService(new Intent(this, BolhaService.class).putExtra("ini", 0L).putExtra("pausado", 0L).putExtra("pausaIni", 0L));
             Intent site = new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + ganhos + Trilha.texto(this, iniT) + Oferta.texto(this) + AvisoBancoService.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    .setData(Uri.parse("https://meugastos.com.br/?atalho=trilha&ini=" + iniT + ganhos + Trilha.texto(this, iniT) + Oferta.texto(this) + AvisoBancoService.texto(this) + Registro.texto(this))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(site);
             finish();
             return;
         }
         // "religa": o app abriu com uma jornada rodando e a bolinha não estava ligada (atualizou o app, o Android fechou…). Liga sem perguntar nada e sem sair do app.
+        // Trava anti-laço: com o botão desligado, o "religa" só vale uma vez a cada 2 minutos e nunca com queda do app nos últimos 2 minutos (TravaReliga, Registro).
+        // Com o botão já ligado, só se atualiza o estado da jornada (não sobe serviço nenhum).
         if ("religa".equals(o)) {
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
-            else if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) {
+            else if ((Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) && Registro.podeReligar(this)) {
                 Intent s = comEstado(new Intent(this, BolhaService.class), u);
-                try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); } catch (Exception ignorado) { }
+                try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.religa", t); }
             }
             finish();
             return;
@@ -102,14 +115,16 @@ public class BolhaActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
         super.onRequestPermissionsResult(pedido, p, r);
-        if (pedido == 2) segue();   // com ou sem localização, o botão liga (sem ela, só não tem mapa)
+        if (pedido == 2) { try { segue(); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.permissoes", t); finish(); } }   // com ou sem localização, o botão liga (sem ela, só não tem mapa)
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (foiAosAjustes) { foiAosAjustes = false; segue(); }
-        else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else pedePrint(); }
+        try {
+            if (foiAosAjustes) { foiAosAjustes = false; segue(); }
+            else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else pedePrint(); }
+        } catch (Throwable t) { Registro.erro(this, "BolhaActivity.onResume", t); finish(); }
     }
 
     private void segue() {
@@ -155,7 +170,8 @@ public class BolhaActivity extends Activity {
     private void liga(Intent dados, int resultado) {
         Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData());
         if (dados != null) s.putExtra("codigo", resultado).putExtra("dados", dados);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
+        try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); }
+        catch (Throwable t) { Registro.erro(this, "BolhaActivity.liga", t); Toast.makeText(this, "Não deu para ligar o botão agora. Tente de novo.", Toast.LENGTH_LONG).show(); finish(); return; }
         Toast.makeText(this, dados != null ? "Pronto! Abra o Uber ou o 99 na tela de ganhos e toque no botão azul" : "Pronto! A leitura das corridas está ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
         Intent casa = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(casa);
@@ -166,7 +182,7 @@ public class BolhaActivity extends Activity {
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido != PEDE_TELA) return;
-        if (resultado == RESULT_OK && dados != null) { liga(dados, resultado); return; }
+        if (resultado == RESULT_OK && dados != null) { try { liga(dados, resultado); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.onActivityResult", t); finish(); } return; }
         else {
             Toast.makeText(this, "Sem a permissão de print, o botão não liga", Toast.LENGTH_LONG).show();
         }

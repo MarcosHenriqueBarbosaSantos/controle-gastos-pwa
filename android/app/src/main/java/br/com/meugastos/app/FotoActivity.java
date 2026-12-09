@@ -29,6 +29,11 @@ public class FotoActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        try { monta(); }
+        catch (Throwable t) { Registro.erro(this, "FotoActivity.onCreate", t); try { finish(); } catch (Throwable ignorado) { } }   // nenhum erro daqui derruba o app
+    }
+
+    private void monta() {
         float d = getResources().getDisplayMetrics().density;
         long t = getIntent().getLongExtra("t", 0L);   // só número: nunca vira outro caminho de arquivo
         int claro = Color.parseColor("#f2f3f5"), cinza = Color.parseColor("#a1a4ab"), menta = Color.parseColor("#3dd5f3");
@@ -102,7 +107,7 @@ public class FotoActivity extends Activity {
             if (foto != null) {
                 TextView salvar = botao("Salvar foto", Color.parseColor("#031820"), menta, d);
                 salvar.setContentDescription("Salvar a foto desta corrida na galeria");
-                salvar.setOnClickListener(v -> android.widget.Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, hora)), android.widget.Toast.LENGTH_SHORT).show());
+                salvar.setOnClickListener(v -> { try { android.widget.Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, hora)), android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable e) { Registro.erro(this, "FotoActivity.salvar", e); } });
                 LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(0, (int) (48 * d), 1f); ps.rightMargin = (int) (8 * d);
                 botoes.addView(salvar, ps);
             }
@@ -115,7 +120,7 @@ public class FotoActivity extends Activity {
                 errada.setBackground(g);
             };
             pinta.run();
-            errada.setOnClickListener(v -> { CorridaGuarda.marcaErrada(this, hora, !CorridaGuarda.errada(this, hora)); pinta.run(); });
+            errada.setOnClickListener(v -> { try { CorridaGuarda.marcaErrada(this, hora, !CorridaGuarda.errada(this, hora)); pinta.run(); } catch (Throwable e) { Registro.erro(this, "FotoActivity.errada", e); } });
             botoes.addView(errada, new LinearLayout.LayoutParams(0, (int) (48 * d), 1f));
             LinearLayout.LayoutParams pb = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             pb.topMargin = (int) (10 * d);

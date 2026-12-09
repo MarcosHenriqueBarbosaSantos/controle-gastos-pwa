@@ -79,7 +79,7 @@ public class BolhaService extends Service {
     private View cartao;
     private String ultimaOferta = ""; private long ultimaOfertaEm = 0; private int semOferta = 0;
     private int[] assinaturaTela = null;
-    private final Runnable vigia = new Runnable() { @Override public void run() { vigiaOferta(); h.postDelayed(this, intervaloDeLeitura()); } };
+    private final Runnable vigia = new Runnable() { @Override public void run() { try { vigiaOferta(); } catch (Throwable t) { Registro.erro(BolhaService.this, "vigiaOferta", t); } h.postDelayed(this, intervaloDeLeitura()); } };
     /** Carregando: a cada 1,3 s. Na bateria: 2,2 s. Com menos de 20%: 5 s, para não acabar com a bateria no meio do turno. */
     private long intervaloDeLeitura() {
         try {
@@ -89,20 +89,33 @@ public class BolhaService extends Service {
         } catch (Exception e) { return 2200; }
     }
     private boolean leituraSozinha() { return prefs().getBoolean("autoOferta", true); }
-    private final Runnable olhar = new Runnable() { @Override public void run() { olhaGanhos(); h.postDelayed(this, 60000); } };
+    private final Runnable olhar = new Runnable() { @Override public void run() { try { olhaGanhos(); } catch (Throwable t) { Registro.erro(BolhaService.this, "olhaGanhos", t); } h.postDelayed(this, 60000); } };
     private View menu;
     // Trajeto da jornada (localização): um ponto a cada 40 m andados ou 2 minutos parado; só com a jornada rodando e sem pausa.
     private android.location.LocationManager lm;
     private android.location.LocationListener ouvinte;
     private double lat = 0, lng = 0, ultLat = 0, ultLng = 0; private long locEm = 0, ultT = 0;
-    private final Runnable relogio = new Runnable() { @Override public void run() { mostraRelogio(); h.postDelayed(this, 20000); } };
+    private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } h.postDelayed(this, 20000); } };
 
     @Override public IBinder onBind(Intent i) { return null; }
 
+    private boolean emPrimeiroPlano = false;
+    /** Um erro aqui nunca derruba o app: registra (Registro) e segue. Se nem o aviso fixo subiu, o serviço para (sem ele o Android o derrubaria em 5 s). */
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
+        try { return inicia(i); }
+        catch (Throwable t) {
+            Registro.erro(this, "BolhaService.onStartCommand", t);
+            if (!emPrimeiroPlano) { ligado = false; try { stopSelf(); } catch (Throwable ignorado) { } }
+            return START_NOT_STICKY;
+        }
+    }
+    /** Roda um passo do começo do serviço; se ele falhar, registra e os outros passos seguem. */
+    private void passo(String nome, Runnable r) { try { r.run(); } catch (Throwable t) { Registro.erro(this, "BolhaService." + nome, t); } }
+
+    private int inicia(Intent i) {
         eu = this;
-        avisoFixo(projecao != null || (i != null && i.hasExtra("dados")));
+        if (!avisoFixo(projecao != null || (i != null && i.hasExtra("dados"))) && !emPrimeiroPlano) { ligado = false; stopSelf(); return START_NOT_STICKY; }   // sem aviso fixo não há serviço em primeiro plano
         ligado = true;
         if (i != null && i.hasExtra("ini")) { ini = i.getLongExtra("ini", 0); pausado = i.getLongExtra("pausado", 0); pausaIni = i.getLongExtra("pausaIni", 0); }
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
@@ -122,34 +135,56 @@ public class BolhaService extends Service {
         // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
         prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
         // pausou: a bolinha sai da tela (e o cartão e a leitura param); voltou: aparece de novo
-        if (ini > 0 && pausaIni > 0) { fechaMenu(); escondeCartao(); escondeChips(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } }
-        else if (bolha == null) mostraBolha();
+        final boolean pausada = ini > 0 && pausaIni > 0;
+        if (pausada) passo("pausa", () -> { fechaMenu(); escondeCartao(); escondeChips(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } });
+        else if (bolha == null) passo("mostraBolha", this::mostraBolha);
         h.removeCallbacks(relogio); h.post(relogio);
-        carregaSalvos();
+        passo("carregaSalvos", this::carregaSalvos);
         h.removeCallbacks(olhar); if (ini > 0) h.postDelayed(olhar, 20000);
         h.removeCallbacks(vigia); if (ini > 0) h.postDelayed(vigia, 3000);
-        if (ini > 0) ligaGps(); else desligaGps();
-        if (i != null && "trilha".equals(i.getStringExtra("acao"))) abreSite("trilha");
+        if (ini > 0) passo("ligaGps", this::ligaGps); else passo("desligaGps", this::desligaGps);
+        if (i != null && "trilha".equals(i.getStringExtra("acao"))) passo("abreSite", () -> abreSite("trilha"));
         return START_NOT_STICKY;
     }
 
-    private void avisoFixo(boolean comPrint) {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Botão flutuante", NotificationManager.IMPORTANCE_LOW));
-        PendingIntent desliga = PendingIntent.getActivity(this, 1, new Intent(this, BolhaActivity.class).setData(Uri.parse("meusgastos://desligar")), PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("Botão do Meus Gastos ligado")
-                .setContentText("Durante a jornada a bolinha lê as ofertas e os ganhos e guarda o trajeto")
-                .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Desligar", desliga).build())
-                .build();
-        // com print: tipo "projeção de tela"; só com a leitura por acessibilidade, não há projeção (Android 14 recusaria)
-        int tipo = comPrint ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
-        if (Build.VERSION.SDK_INT >= 29 && temLocal()) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
-        if (tipo == 0 && Build.VERSION.SDK_INT >= 34) tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, tipo);
-        else startForeground(1, n);
+    /**
+     * Sobe o serviço em primeiro plano. Se o Android recusar o tipo pedido (por exemplo localização com o app em segundo plano,
+     * no Android 12 a 15), tenta de novo com menos: sem localização, depois só o tipo de uso especial. Devolve false se nada funcionou.
+     */
+    private boolean avisoFixo(boolean comPrint) {
+        try {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Botão flutuante", NotificationManager.IMPORTANCE_LOW));
+            PendingIntent desliga = PendingIntent.getActivity(this, 1, new Intent(this, BolhaActivity.class).setData(Uri.parse("meusgastos://desligar")), PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
+            Notification n = b.setSmallIcon(android.R.drawable.ic_menu_camera)
+                    .setContentTitle("Botão do Meus Gastos ligado")
+                    .setContentText("Durante a jornada a bolinha lê as ofertas e os ganhos e guarda o trajeto")
+                    .setOngoing(true)
+                    .addAction(new Notification.Action.Builder(null, "Desligar", desliga).build())
+                    .build();
+            // com print: tipo "projeção de tela"; só com a leitura por acessibilidade, não há projeção (Android 14 recusaria)
+            int tipo = comPrint ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
+            if (Build.VERSION.SDK_INT >= 29 && temLocal()) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+            if (tipo == 0 && Build.VERSION.SDK_INT >= 34) tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
+            Throwable primeiro = null;
+            // degrau 1: o tipo completo; degrau 2: sem localização (o trajeto pode falhar, o botão não); degrau 3: sem tipo nenhum (antes do Android 14) ou uso especial (Android 14 em diante)
+            int[] degraus = {tipo, comPrint ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : (Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0), Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0};
+            for (int k = 0; k < degraus.length; k++) {
+                if (k > 0 && degraus[k] == degraus[k - 1]) continue;   // não repete a mesma tentativa
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, degraus[k]); else startForeground(1, n);
+                    emPrimeiroPlano = true;
+                    if (k > 0) Registro.erro(this, "avisoFixo.degrau" + k, primeiro);   // subiu, mas só depois de tirar um tipo: fica anotado
+                    return true;
+                } catch (Throwable t) { if (primeiro == null) primeiro = t; }
+            }
+            Registro.erro(this, "avisoFixo.falhou", primeiro);
+            return false;
+        } catch (Throwable t) {
+            Registro.erro(this, "avisoFixo", t);
+            return false;
+        }
     }
 
     private DisplayMetrics medidas() {
@@ -351,14 +386,14 @@ public class BolhaService extends Service {
             org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]"));
             java.util.Calendar hoje = java.util.Calendar.getInstance(); hoje.set(java.util.Calendar.HOUR_OF_DAY, 0); hoje.set(java.util.Calendar.MINUTE, 0); hoje.set(java.util.Calendar.SECOND, 0); hoje.set(java.util.Calendar.MILLISECOND, 0);
             long desde = Math.min(hoje.getTimeInMillis(), ini > 0 ? ini - 3600000L : System.currentTimeMillis() - 12 * 3600000L);   // as de hoje e as desta jornada (mesmo a que virou a meia-noite)
-            for (int k = a.length() - 1; k >= 0; k--) { org.json.JSONObject o = a.getJSONObject(k); if (o.optLong("t") >= desde) l.add(o); }
+            for (int k = a.length() - 1; k >= 0; k--) { org.json.JSONObject o = a.optJSONObject(k); if (o != null && o.optLong("t") >= desde) l.add(o); }   // um item estragado nas prefs não esconde as outras corridas
         } catch (Exception ignorado) { }
         return l;
     }
     /** Todas as corridas guardadas (até 150), da mais nova para a mais antiga; a aba Erradas usa, para achar a marca de ontem também. */
     private java.util.List<org.json.JSONObject> corridasGuardadas() {
         java.util.List<org.json.JSONObject> l = new java.util.ArrayList<>();
-        try { org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]")); for (int k = a.length() - 1; k >= 0; k--) l.add(a.getJSONObject(k)); } catch (Exception ignorado) { }
+        try { org.json.JSONArray a = new org.json.JSONArray(prefs().getString("ofertas", "[]")); for (int k = a.length() - 1; k >= 0; k--) { org.json.JSONObject o = a.optJSONObject(k); if (o != null) l.add(o); } } catch (Exception ignorado) { }
         return l;
     }
     private static String nomeDoApp(String k) { return "uber".equals(k) ? "Uber" : "99".equals(k) ? "99" : "indrive".equals(k) ? "inDrive" : k == null || k.isEmpty() ? "Outro" : k.substring(0, 1).toUpperCase() + k.substring(1); }
@@ -387,7 +422,7 @@ public class BolhaService extends Service {
         p.topMargin = (int) (topoDp * d); return p;
     }
     /** Toque em Salvar foto: grava a foto desta corrida na galeria (só quando a pessoa toca) e avisa o que aconteceu. */
-    private void salvaFoto(long t) { Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, t)), Toast.LENGTH_SHORT).show(); }
+    private void salvaFoto(long t) { try { Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, t)), Toast.LENGTH_SHORT).show(); } catch (Throwable e) { Registro.erro(this, "BolhaService.salvaFoto", e); } }
     /**
      * Compensou? A frase da nota guardada (a mesma do selo da linha) e três quadrinhos coloridos: R$/km, R$/hora e R$/min,
      * pelas faixas de agora; com a nota do passageiro quando a tela mostrou.
@@ -436,6 +471,14 @@ public class BolhaService extends Service {
     private void reabrePainel() { rolagem = menu != null ? menu.getScrollY() : 0; painelAnimar = false; fechaMenu(); abreMenu(); painelAnimar = true; rolagem = 0; }
     /** O painel lateral: desliza da borda. Ordem: 1) resumo da jornada (faturado, lucro, corridas, km, por km, por hora, custo do carro); 2) Pausar/Continuar e Encerrar; 3) histórico de corridas com foto; 4) Mais opções. */
     private void abreMenu() {
+        try { abreMenu0(); }
+        catch (Throwable t) {
+            Registro.erro(this, "BolhaService.abreMenu", t);
+            if (menu != null) { try { wm().removeView(menu); } catch (Throwable ignorado) { } menu = null; }
+            try { Toast.makeText(this, "Não deu para abrir a lista de corridas. Tente de novo.", Toast.LENGTH_SHORT).show(); } catch (Throwable ignorado) { }
+        }
+    }
+    private void abreMenu0() {
         float d = getResources().getDisplayMetrics().density; DisplayMetrics m = medidas();
         int azul = Color.parseColor("#3dd5f3"), claro = Color.WHITE, cinza = Color.parseColor("#8b9099"), cinza2 = Color.parseColor("#c3c6cc");
         android.widget.LinearLayout l = new android.widget.LinearLayout(this);
@@ -644,6 +687,7 @@ public class BolhaService extends Service {
         for (org.json.JSONObject o : lista) {
             if (mostradas >= histLimite) break;
             mostradas++;
+            try {   // uma corrida com dado estranho é pulada; as outras aparecem
             final boolean ac = o.optBoolean("ac");
             final long t = o.optLong("t"); final double valor = o.optDouble("valor", 0), km = o.optDouble("km", 0), min = o.optDouble("min", 0);
             final String g = o.optString("g"), emb = o.optString("emb"), dest = o.optString("dest"), nomeApp = nomeDoApp(o.optString("app").toLowerCase(java.util.Locale.ROOT));
@@ -764,6 +808,7 @@ public class BolhaService extends Service {
             });
             android.widget.LinearLayout.LayoutParams pl = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pl.topMargin = (int) (8 * d);
             l.addView(linha, pl);
+            } catch (Throwable t) { Registro.erro(this, "BolhaService.linhaDoHistorico", t); }
         }
         if (lista.size() > mostradas) {
             int faltam = lista.size() - mostradas;
@@ -861,8 +906,8 @@ public class BolhaService extends Service {
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
         Intent i = new Intent(this, LauncherActivity.class).setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + AvisoBancoService.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(i);
+                .setData(Uri.parse("https://meugastos.com.br/?atalho=" + atalho + (ini > 0 ? "&ini=" + ini : "") + textoDosGanhos() + Oferta.texto(this) + AvisoBancoService.texto(this) + Registro.texto(this) + (atalho.equals("pausar") ? "" : Trilha.texto(this, ini)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (Throwable t) { Registro.erro(this, "BolhaService.abreSite", t); }
     }
 
     private static double[] faixa(String t, double[] padrao) {
@@ -1536,13 +1581,13 @@ public class BolhaService extends Service {
         if (eu == this) eu = null;
         h.removeCallbacksAndMessages(null);
         ligado = false;
-        fechaMenu(); escondeAviso(); escondeCartao(); escondeChips(); desligaGps();
-        if (leitorTexto != null) leitorTexto.close();
-        escondeLixeira(); h.removeCallbacks(recolhe);
-        if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
-        if (tela != null) tela.release();
-        if (leitor != null) leitor.close();
-        if (projecao != null) projecao.stop();
+        passo("onDestroy.1", () -> { fechaMenu(); escondeAviso(); escondeCartao(); escondeChips(); desligaGps(); });
+        passo("onDestroy.2", () -> { if (leitorTexto != null) leitorTexto.close(); });
+        passo("onDestroy.3", () -> { escondeLixeira(); h.removeCallbacks(recolhe); });
+        passo("onDestroy.4", () -> { if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } });
+        passo("onDestroy.5", () -> { if (tela != null) tela.release(); });
+        passo("onDestroy.6", () -> { if (leitor != null) leitor.close(); });
+        passo("onDestroy.7", () -> { if (projecao != null) projecao.stop(); });
         super.onDestroy();
     }
 }

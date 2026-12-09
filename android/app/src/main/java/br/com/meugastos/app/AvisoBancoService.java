@@ -34,7 +34,7 @@ public class AvisoBancoService extends NotificationListenerService {
             CharSequence titulo = e.getCharSequence(Notification.EXTRA_TITLE), big = e.getCharSequence(Notification.EXTRA_BIG_TEXT), txt = e.getCharSequence(Notification.EXTRA_TEXT);
             AvisoBanco a = AvisoBanco.le(sbn.getPackageName(), titulo == null ? "" : titulo.toString(), big != null ? big.toString() : txt == null ? "" : txt.toString(), sbn.getPostTime());
             if (a != null) guarda(this, a);   // o texto lido não é guardado em lugar nenhum
-        } catch (Exception ignorado) { }
+        } catch (Throwable t) { Registro.erro(this, "AvisoBancoService.onNotificationPosted", t); }   // nenhum erro daqui derruba o app (o registro não guarda o texto do aviso)
     }
 
     /** Guarda o aviso (os 100 mais novos), sem repetir o mesmo. */
