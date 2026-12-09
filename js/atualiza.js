@@ -28,3 +28,14 @@ export function avisoDeVersao({ nova, jornadaRodando }) {
 export function devoConferir(ultimaEm, agora, intervaloMs = 6 * 3600 * 1000) {
   return !(Number(ultimaEm) > 0) || agora - ultimaEm >= intervaloMs || agora < ultimaEm;
 }
+
+/**
+ * O app pode recarregar sozinho? Só se a pessoa ainda não mexeu em nada desde que abriu, nada estiver em uso
+ * e a última recarga sozinha tiver sido há mais de 30 minutos (várias versões seguidas não podem virar um abre-e-fecha).
+ * Passou disso: só o aviso "Tem uma versão nova" com o botão Atualizar.
+ */
+export function podeRecarregarSozinho({ ultimaEm, agora, interagiu, ocupado, intervaloMs = 30 * 60 * 1000 }) {
+  if (interagiu || ocupado) return false;
+  const u = Number(ultimaEm);
+  return !(u > 0) || agora < u || agora - u >= intervaloMs;
+}

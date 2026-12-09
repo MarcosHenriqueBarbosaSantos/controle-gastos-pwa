@@ -117,13 +117,43 @@ await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tu
   await pg.locator('#maisPrevia [data-p="tudo"]').click({ timeout: 5000 }); await w(800);
   confere(/Ferramentas/.test(await pg.locator("#mais").innerText()), "sem o grupo Ferramentas");
 });
-await teste("Três pontinhos também na Jornada (Hoje): balão encostado no botão e dentro da tela", "#motorista", async ({ pg, w }) => {
-  await pg.locator('#bnav [data-nav="mot"]').click(); await w(600);
-  const bt = pg.locator(".mot-aba-mais:visible").first();
-  confere(await bt.count() === 1, "sem o botão dos três pontinhos no Hoje");
-  await bt.click({ timeout: 5000 }); await w(400);
-  const g = await pg.evaluate(() => { const b = document.querySelector(".mot-aba-mais").getBoundingClientRect(), p = document.getElementById("maisPrevia")?.getBoundingClientRect(); return p && { dx: Math.abs(p.right - b.right), dentro: p.left >= 0 && p.right <= innerWidth && p.bottom <= innerHeight, abaixo: p.top >= b.bottom && p.top - b.bottom < 16 }; });
-  confere(g && g.dentro && g.abaixo && g.dx < 16, `balão fora do lugar: ${JSON.stringify(g)}`);
+await teste("Motorista: a barra de baixo tem o Mais no lugar do Mercado, sem três pontinhos nas abas da Jornada; o Mercado está no Mais", "#motorista", async ({ pg, w, clica }) => {
+  const nomes = await pg.evaluate(() => [...document.querySelectorAll("#bnav button")].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 0).sort((x, y) => x.r.left - y.r.left).map((x) => x.b.innerText.trim()));   // na ordem em que aparecem na tela
+  confere(nomes.join(",") === "Início,Mais,Lançar,Jornada,Extrato", `barra do motorista: ${nomes.join(",")}`);
+  await clica('#bnav [data-nav="mot"]'); await w(600);
+  confere((await pg.locator(".mot-abas button:visible").count()) === 5, "as abas da Jornada devem ser só 5, sem o botão dos três pontinhos");
+  await pg.locator('#bnav [data-nav="menu"]:visible').click({ timeout: 5000 }); await w(700);
+  confere(/Lista de mercado/.test(await pg.locator("#mais").innerText()), "o Mercado sumiu do Mais do motorista");
+  confere(await pg.locator('#bnav [data-nav="menu"][aria-current="page"]').count() >= 1, "o Mais da barra não ficou marcado");
+});
+await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cartão; Mercado só na barra; o resto está no Mais", "#demo", async ({ pg, w, clica }) => {
+  confere((await pg.locator("#app .fn-grid, #app .as-linha, #app [data-assunto]").count()) === 0, "o Início comum ainda tem a grade de atalhos ou os assuntos");
+  const vis = await pg.evaluate(() => [...document.querySelectorAll("#app button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => (b.innerText || "").replace(/\s+/g, " ").trim()));
+  confere(!vis.some((t) => /^Mercado/.test(t)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
+  confere(vis.some((t) => /^Lançar gasto/.test(t)) && vis.some((t) => /^Contas do mês/.test(t)), "faltou o lançar rápido ou o cartão Contas do mês");
+  confere(/Ainda cabem hoje|Cabem hoje|Passou hoje/i.test(limpa(await pg.locator("#app").innerText())), "faltou o quanto cabe por dia");
+  await clica('#bnav [data-nav="menu"]'); await w(700);
+  const mais = limpa(await pg.locator("#mais").innerText());
+  confere(/Gastos por assunto/.test(mais) && /Calendário/.test(mais) && /Calendários?|Lista de mercado/.test(mais), "o Mais perdeu o Gastos por assunto, o Calendário ou o Mercado");
+  confere(!/R\$ ?[\d.]+,\d{2}/.test(limpa(await pg.locator('#mais [data-mais="f"]').innerText())), "o Mais ainda mostra o total das contas (ele mora no Extrato)");
+  await pg.locator("#mais details.mais-grupo summary", { hasText: "Gastos por assunto" }).click(); await w(300);
+  await clica('#mais [data-assunto="carro"]'); await w(900);
+  confere(/Meu carro/.test(await pg.locator("#dlg").innerText()), "a tela do assunto não abriu pelo Mais");
+});
+await teste("Extrato: Falta pagar aparece uma vez só", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const n = await pg.evaluate(() => [...document.querySelectorAll("#pane-l *")].filter((e) => e.children.length === 0 && /R\$/.test(e.textContent) && /Falta pagar|Ainda falta/i.test(e.closest("button,.ext-num,tr,p,div")?.innerText || "")).length);
+  confere(n >= 1, "o Extrato perdeu o Falta pagar");
+  const total = await pg.evaluate(() => document.querySelectorAll("#pane-l [data-falta-pagar]").length);
+  confere(total === 1, `o Falta pagar devia aparecer uma vez no Extrato (apareceu ${total})`);
+  confere(!/Ainda falta em[^\n]*R\$/.test(limpa(await pg.locator("#pane-l tr.falta").first().innerText().catch(() => ""))), "a linha 'Ainda falta' repete o valor");
+});
+await teste("Motorista: Km do painel com o mesmo nome em Hoje e em Carro", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(700);
+  const hoje = limpa(await pg.locator("#pane-mot").innerText());
+  await clica('[data-mot-aba="carro"]'); await w(700);
+  const carro = limpa(await pg.locator("#pane-mot").innerText());
+  confere(/Km do painel/.test(carro) && !/Km atual do painel/.test(carro + hoje), "o km do painel tem dois textos");
 });
 await teste("Menu de baixo: Início, Mercado, Lançar, Planejar, Extrato; Mercado abre a lista", "#demo", async ({ pg, w }) => {
   const nomes = await pg.locator("#bnav button:visible").allInnerTexts();
@@ -579,6 +609,47 @@ await teste("Lançar: o movimento do Guardado se chama Tirar (e grava o mesmo de
   await pg.evaluate(() => { const t = document.querySelector('[data-t="Reserva"]'); t?.click(); }); await w(300);
   const ops = await pg.evaluate(() => [...document.querySelectorAll("#fForma option")].map((o) => `${o.value}:${o.textContent}`));
   confere(ops.includes("Retirar:Tirar") && !ops.some((o) => /:Retirar$/.test(o)), "as opções do movimento são " + ops.join(" | "));
+});
+
+// ---------- Atualização automática: nunca vira um abre-e-fecha ----------
+/** Sobe versões seguidas do sw.js (troca o VERSAO no disco e restaura no fim) e conta quantas vezes a tela recarregou sozinha. */
+async function atualizacoesSeguidas({ mexer }) {
+  const swPath = path.join(RAIZ, "sw.js"), original = fs.readFileSync(swPath, "utf8");
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });   // com service worker de verdade e relógio real
+  await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("n-cargas", String(Number(sessionStorage.getItem("n-cargas") || 0) + 1)); } catch { /* nada */ } });
+  const pg = await ctx.newPage(), erros = [];
+  pg.on("pageerror", (e) => erros.push(e.message));
+  const cargas = () => pg.evaluate(() => Number(sessionStorage.getItem("n-cargas") || 0)).catch(() => -1);
+  const versao = (n) => fs.writeFileSync(swPath, original.replace(/const VERSAO = "meus-gastos-v\d+"/, `const VERSAO = "meus-gastos-v${n}"`));
+  const atualiza = () => pg.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); }).catch(() => {});
+  try {
+    await pg.goto(BASE + "#demo"); await pg.waitForTimeout(1500);
+    await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    await pg.reload(); await pg.waitForTimeout(2500);   // agora o app abre já com o service worker no comando (é o caso de quem usa todo dia)
+    confere(await pg.evaluate(() => Boolean(navigator.serviceWorker.controller)), "o service worker não assumiu a tela");
+    const base = await cargas();
+    await mexer({ pg, versao, atualiza, w: (ms) => pg.waitForTimeout(ms) });
+    const depois = await cargas();
+    if (erros.length) throw new Error("erro na tela: " + erros[0]);
+    return { recargas: depois - base, aviso: await pg.evaluate(() => /versão nova/i.test(document.getElementById("toast")?.textContent || "")) };
+  } finally { fs.writeFileSync(swPath, original); await ctx.close(); }
+}
+await teste("Atualização: duas versões seguidas do sw.js recarregam sozinhas no máximo uma vez", "#demo", async () => {
+  const r = await atualizacoesSeguidas({ mexer: async ({ versao, atualiza, w }) => {
+    versao(9001); await atualiza(); await w(3500);
+    versao(9002); await atualiza(); await w(3500);
+  } });
+  confere(r.recargas <= 1, `recarregou ${r.recargas} vezes sozinho`);
+});
+await teste("Atualização: depois que a pessoa toca na tela, nunca recarrega sozinho e só avisa", "#demo", async () => {
+  const r = await atualizacoesSeguidas({ mexer: async ({ pg, versao, atualiza, w }) => {
+    await pg.mouse.click(200, 300); await w(300);
+    versao(9003); await atualiza(); await w(3500);
+  } });
+  confere(r.recargas === 0, `recarregou ${r.recargas} vez(es) depois de a pessoa mexer`);
+  confere(r.aviso, "não apareceu o aviso 'Tem uma versão nova'");
 });
 
 // ---------- Acessibilidade das telas principais ----------

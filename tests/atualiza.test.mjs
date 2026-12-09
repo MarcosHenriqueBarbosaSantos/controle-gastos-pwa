@@ -60,3 +60,14 @@ test("prévia dos três pontinhos: 8 opções, nome curto, sem repetir", () => {
   assert.ok(!itensDaPrevia({ motorista: false }).some((x) => x.id === "m"));
   assert.ok(itensDaPrevia({ jaInstalado: false }).some((x) => x.id === "btnInstall"));
 });
+
+import { podeRecarregarSozinho } from "../js/atualiza.js";
+test("recarga sozinha: no máximo uma a cada 30 minutos e nunca depois de a pessoa mexer", () => {
+  const agora = 1_000_000_000_000, min = 60000;
+  assert.equal(podeRecarregarSozinho({ ultimaEm: 0, agora, interagiu: false, ocupado: false }), true);
+  assert.equal(podeRecarregarSozinho({ ultimaEm: agora - 2 * min, agora, interagiu: false, ocupado: false }), false);
+  assert.equal(podeRecarregarSozinho({ ultimaEm: agora - 31 * min, agora, interagiu: false, ocupado: false }), true);
+  assert.equal(podeRecarregarSozinho({ ultimaEm: 0, agora, interagiu: true, ocupado: false }), false);
+  assert.equal(podeRecarregarSozinho({ ultimaEm: 0, agora, interagiu: false, ocupado: true }), false);
+  assert.equal(podeRecarregarSozinho({ ultimaEm: agora + 5 * min, agora, interagiu: false, ocupado: false }), true);   // relógio voltou: não trava para sempre
+});
