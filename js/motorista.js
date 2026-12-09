@@ -726,6 +726,46 @@ export function jornadaEsquecida(a, agora = Date.now()) {
   return null;
 }
 
+/* ---------- Jornada esquecida: perguntar antes de encerrar (nunca encerra sozinho) ---------- */
+/** Jornada rodando há mais que isto: ao abrir o app, o app pergunta. E depois de uma pergunta, só volta a perguntar passadas 2 horas. */
+export const HORAS_PERGUNTA_LONGA = 14;
+export const SILENCIO_PERGUNTA_MS = 2 * 3600000;
+/** "HH:MM" de um instante, na hora do aparelho. */
+export const horaDoFim = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+/**
+ * O fim de jornada que o app Android informou (ms do último uso do Uber/99) vale? Tem que ser número, depois do início e não no futuro.
+ * Devolve o fim em ms ou null (aí a conta usa o agora).
+ */
+export function fimInformado(fimj, ini, agora = Date.now()) {
+  if (fimj === null || fimj === undefined || (typeof fimj === "string" && !/^\d+$/.test(fimj.trim()))) return null;
+  const n = Number(fimj);
+  return Number.isFinite(n) && n > Number(ini) && n <= agora ? Math.round(n) : null;
+}
+/** O fim a usar ao encerrar: o pedido, se valer; senão o agora. */
+export const fimDaJornada = (fimPedido, ini, agora = Date.now()) => fimInformado(fimPedido, ini, agora) ?? agora;
+/** Tempo de pausa até o fim: o que já foi somado mais a pausa aberta (só até o fim; se o fim veio antes de a pausa começar, ela não conta). */
+export const pausadoAteOFim = (a, fim) => Math.min(Math.max(0, fim - Number(a?.ini || 0)), Math.round((Number(a?.pausado) > 0 ? Number(a.pausado) : 0) + (a?.pausaIni ? Math.max(0, fim - a.pausaIni) : 0)));
+/**
+ * Deve perguntar? origem "android" (tocou na notificação: sempre pergunta, se houver jornada) ou "longa" (abriu o app com jornada de mais de 14 horas:
+ * só se ainda não perguntou nesta abertura e se a última pergunta foi há mais de 2 horas).
+ * Devolve null (não pergunta) ou { origem, fim, agora, hora, texto, botaoEncerra, botaoSegue }.
+ */
+export function perguntaDoFim({ ativo, agora = Date.now(), origem = "longa", fimj = null, ultimaPergunta = 0, jaPerguntouNestaAbertura = false } = {}) {
+  if (!ativo?.ini) return null;
+  if (origem === "longa") {
+    const rodando = msAndamento(ativo, agora);
+    if (jaPerguntouNestaAbertura || rodando < HORAS_PERGUNTA_LONGA * 3600000) return null;
+    if (Number(ultimaPergunta) > 0 && agora - Number(ultimaPergunta) < SILENCIO_PERGUNTA_MS && agora >= Number(ultimaPergunta)) return null;
+    const h = Math.floor(rodando / 3600000);
+    return { origem, fim: agora, agora: true, hora: horaDoFim(agora), titulo: "Esqueceu a jornada aberta?", texto: `Ela está aberta há ${h} horas. Encerrar agora?`, botaoEncerra: "Encerrar agora", botaoSegue: "Continuar" };
+  }
+  const fim = fimInformado(fimj, ativo.ini, agora);
+  if (fim === null) return { origem, fim: agora, agora: true, hora: horaDoFim(agora), titulo: "Parou de rodar?", texto: "Você parou de usar o Uber e o 99. Encerrar a jornada agora?", botaoEncerra: "Encerrar agora", botaoSegue: "Continuar jornada" };
+  const dia = (ms) => new Date(ms).toDateString(), d = new Date(fim), hora = horaDoFim(fim);
+  const quando = dia(fim) === dia(agora) ? "" : dia(fim) === dia(agora - 86400000) ? "ontem " : `em ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} `;
+  return { origem, fim, agora: false, hora, titulo: "Parou de rodar?", texto: `Você parou de usar o Uber e o 99 ${quando}às ${hora}. Encerrar a jornada nesse horário?`, botaoEncerra: `Encerrar às ${hora}`, botaoSegue: "Continuar jornada" };
+}
+
 
 /* ---------- Rodízio de São Paulo pela placa ---------- */
 /** Dia da semana (0 = domingo) → finais de placa que não circulam. Segunda 1 e 2, terça 3 e 4, quarta 5 e 6, quinta 7 e 8, sexta 9 e 0. */

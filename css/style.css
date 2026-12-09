@@ -3214,6 +3214,11 @@ body.tc-aberta{overflow:hidden}
 /* v324: mapa escuro em tons de cinza, só com as ruas em linhas claras (o trajeto colorido é o que aparece) */
 .mapa-box .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(1.45) contrast(1.05)}
 .mapa-box .leaflet-container{background:#0a0c10}
+/* v344: mapa de rota neon: preto em qualquer tema do app, brilho do trajeto, controles e créditos escuros */
+.mapa-box,.mapa-box .leaflet-container{background:#000}
+.mapa-box .leaflet-bar a,.mapa-box .leaflet-bar a:hover{background:#121315;color:#3dd5f3;border-color:#26272b}
+.mapa-box .leaflet-control-attribution{background:rgba(0,0,0,.78);color:#c9ccd2}
+.mapa-box .leaflet-control-attribution a{color:#7fe3f7}
 .fx-ver-tit{margin:14px 0 6px;font-weight:700}
 .fx-ver{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .fx-ver .fv{display:grid;gap:2px;justify-items:center;padding:14px 6px;border-radius:14px;color:#fff;text-align:center}

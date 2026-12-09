@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * "Ajudar a melhorar a leitura": manda cada oferta lida (o texto da tela e se a conta entendeu)
+ * "Ajudar a melhorar a leitura": manda cada oferta lida e entendida (o texto da tela SEM endereço: ColetaTexto)
  * para a tabela leituras_oferta do Supabase, para estudar e acertar a leitura.
  * Só com a opção ligada na aba do lado. Cada texto vai uma vez só; no máximo 1 por segundo.
  */
@@ -25,7 +25,9 @@ final class Coleta {
     static boolean ligada(Context c) { return c.getSharedPreferences("bolha", Context.MODE_PRIVATE).getBoolean("ajudaLeitura", true); }
 
     static void manda(Context c, String app, String origem, Oferta o, String texto) {
-        if (c == null || texto == null || !ligada(c)) return;
+        if (c == null || texto == null || o == null || !ligada(c)) return;   // só oferta reconhecida: tela de navegação ou leitura que não entendeu nunca vai
+        try { texto = ColetaTexto.limpa(texto); } catch (Throwable t) { return; }   // sem rua, número nem CEP; se não der para limpar, não manda
+        if (texto.isEmpty()) return;
         int chave = (app + "|" + texto).hashCode();
         long ag = System.currentTimeMillis();
         synchronized (jaFoi) {

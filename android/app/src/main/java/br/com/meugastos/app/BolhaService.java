@@ -95,7 +95,10 @@ public class BolhaService extends Service {
     private android.location.LocationManager lm;
     private android.location.LocationListener ouvinte;
     private double lat = 0, lng = 0, ultLat = 0, ultLng = 0; private long locEm = 0, ultT = 0;
-    private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } h.postDelayed(this, 20000); } };
+    private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } try { confereEsquecida(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereEsquecida", t); } h.postDelayed(this, 20000); } };
+    // Jornada esquecida aberta (AvisoJornada): as posições da jornada, só em memória, para saber se a pessoa está parada. Só a linha principal mexe aqui.
+    private final Posicoes posicoes = new Posicoes(); private long posIni = 0;
+    private void confereEsquecida() { AvisoJornada.confere(this, ini, pausaIni, posIni == ini ? posicoes : null); }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -132,8 +135,11 @@ public class BolhaService extends Service {
             projecao.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { stopSelf(); } }, h);
             preparaTela();
         }
+        // jornada nova ou que voltou da pausa (comparando com o que estava guardado, para o "religa" não contar como uso): o relógio dos 30 min do aviso de jornada esquecida recomeça
+        passo("avisoJornada.inicio", () -> { android.content.SharedPreferences sp = prefs(); if (ini > 0 && (sp.getLong("jIni", 0) != ini || (sp.getLong("jPausaIni", 0) > 0 && pausaIni <= 0))) AvisoJornada.marcaInicio(this); });
         // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
         prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
+        passo("avisoJornada.confere", this::confereEsquecida);   // acabou ou pausou: apaga o aviso que estiver no ar
         // pausou: a bolinha sai da tela (e o cartão e a leitura param); voltou: aparece de novo
         final boolean pausada = ini > 0 && pausaIni > 0;
         if (pausada) passo("pausa", () -> { fechaMenu(); escondeCartao(); escondeChips(); if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } });
@@ -236,6 +242,9 @@ public class BolhaService extends Service {
     private void noLocal(android.location.Location l) {
         if (l == null || (l.hasAccuracy() && l.getAccuracy() > 120)) return;
         lat = l.getLatitude(); lng = l.getLongitude(); locEm = System.currentTimeMillis();
+        try {   // posições para o aviso de jornada esquecida (fix com erro maior que 60 m não conta: ruído não pode virar "andou")
+            if (ini > 0 && (!l.hasAccuracy() || l.getAccuracy() <= 60)) { if (posIni != ini) { posicoes.limpa(); posIni = ini; } posicoes.anota(locEm, lat, lng); }
+        } catch (Throwable t) { Registro.erro(this, "noLocal.posicoes", t); }
         if (ini <= 0 || pausaIni > 0) return;
         float[] d = new float[1];
         if (ultT > 0) android.location.Location.distanceBetween(ultLat, ultLng, lat, lng, d);
@@ -734,6 +743,21 @@ public class BolhaService extends Service {
             info.addView(l4);
             cima.addView(info, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             linha.addView(cima);
+            // "Aceitei" / "Aceita ✓": um toque, grande (44 dp), sem abrir Detalhes
+            TextView bAc = texto(ac ? "Aceita ✓  (toque para desfazer)" : "Aceitei", 15, ac ? Color.parseColor("#031820") : azul, true); bAc.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable gAc = new android.graphics.drawable.GradientDrawable(); gAc.setCornerRadius(99 * d);
+            if (ac) gAc.setColor(Color.parseColor("#6dffa0")); else gAc.setStroke((int) (2 * d), azul);
+            bAc.setBackground(gAc); bAc.setMinHeight((int) (44 * d));
+            bAc.setContentDescription(ac ? "Corrida aceita. Toque para desmarcar" : "Marcar esta corrida como aceita");
+            bAc.setOnClickListener(x -> {
+                try {
+                    if (ac) Oferta.marcaAceita(this, t, false);
+                    else { Oferta.marcaAceita(this, t, true); Oferta.muda(this, t, "acEm", System.currentTimeMillis()); Oferta.muda(this, t, "kmAc", kmDaJornada()); }
+                    reabrePainel();
+                } catch (Throwable x2) { Registro.erro(this, "BolhaService.botaoAceitei", x2); }
+            });
+            android.widget.LinearLayout.LayoutParams pAc = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (44 * d)); pAc.topMargin = (int) (8 * d);
+            linha.addView(bAc, pAc);
             // uma faixa de botões embaixo: "Salvar foto" (um toque, grava na galeria) e, com a corrida fechada, "Embarque" e "Destino" (abrem o Street View)
             if (temFoto || (abertaT != t && (!emb.isEmpty() || !dest.isEmpty()))) {
                 android.widget.LinearLayout rs = new android.widget.LinearLayout(this);
@@ -1003,19 +1027,40 @@ public class BolhaService extends Service {
         });
     }
     private long ultimaOfertaT = 0, ofertaVistaEm = 0; private boolean ultimaAceita = false;
+    private String ultimaOfertaApp = ""; private boolean ultimaOfertaComNavAntes = false;
+    private final java.util.Map<String, Long> navegacaoEm = new java.util.HashMap<>();   // app -> quando foi vista a navegação dele
+    private static final long PRAZO_ACEITA_AUTO = 25000;
+    /**
+     * Tela de navegação ou corrida em andamento de um app de corrida. Não vira oferta, foto nem coleta.
+     * Aceita automática: se uma oferta DESTE MESMO app foi vista há até 25 s e antes dela não havia navegação nesse app
+     * (se havia, a corrida em andamento era outra), a oferta é marcada como aceita.
+     */
+    private void trataNavegacao(String texto, String app, boolean daJanela) {
+        long ag = System.currentTimeMillis();
+        if (app != null && daJanela) navegacaoEm.put(app, ag);
+        if (cartao != null && app != null && app.equals(cartaoApp) && ag - ofertaVistaEm > 1500) escondeCartao();   // a oferta deste app saiu da tela
+        if (cartao2 != null && app != null && app.equals(cartao2App) && ag - ofertaVistaEm > 1500) escondeCartao2();
+        if (ultimaOfertaT <= 0 || ultimaAceita) return;
+        boolean auto = daJanela && Navegacao.aceitaSozinha(ultimaOfertaApp, app, ag - ultimaOfertaEm, ultimaOfertaComNavAntes, PRAZO_ACEITA_AUTO);
+        boolean marcador = app != null && app.equals(ultimaOfertaApp) && ag - ultimaOfertaEm < 120000 && pareceAceita(texto);   // "a caminho do passageiro" etc., como já era
+        if (auto || marcador) { ultimaAceita = true; Oferta.marcaAceita(this, ultimaOfertaT, true); Oferta.muda(this, ultimaOfertaT, "acEm", ag); Oferta.muda(this, ultimaOfertaT, "kmAc", kmDaJornada()); }
+    }
     /**
      * Uma tela lida (pelo print ou pela acessibilidade): é oferta? foi aceita? mostra os ganhos? foto = só no print.
      * daJanela: o app veio do pacote da janela (vale ele); false quando veio da cor da foto (aí o texto da oferta corrige o nome).
      */
     private void trataTexto(String texto, String topo, String app, boolean daJanela, Bitmap foto) {
         if (pausaIni > 0) return;
+        // navegação / corrida em andamento DENTRO do Uber ou 99: não é oferta. Sem entrada, sem foto, sem coleta; só confere se a oferta anterior do mesmo app foi aceita
+        try { if (Navegacao.telaDeNavegacao(texto)) { trataNavegacao(texto, app, daJanela); return; } } catch (Throwable t) { Registro.erro(this, "trataNavegacao", t); }
         Oferta o = leituraSozinha() ? Oferta.le(texto, app, daJanela, fk, fh, fm) : null;
+        if (o != null && (o.valor <= 0 || o.km <= 0 || o.min <= 0)) o = null;   // só vira entrada com valor, km e minutos de verdade
         // app adivinhado pela cor (amarelo = 99, senão Uber): se o texto da oferta disser outro, vale o texto (no cartão, no histórico e na coleta)
         if (o != null && !daJanela && o.app != null && !o.app.isEmpty()) app = o.app;
         // a leitura pelo texto é exata; a da foto erra às vezes. Se o texto achou oferta deste app há pouco, a foto não manda
         if (o != null && foto == null && app != null) textoAchouEm.put(app, System.currentTimeMillis());
         if (o != null && foto != null && app != null && System.currentTimeMillis() - textoAchouEm.getOrDefault(app, 0L) < 5000) o = null;
-        if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) Coleta.manda(this, app, foto != null ? "imagem" : "texto", o, texto);   // "Ajudar a melhorar a leitura"
+        if (o != null && texto != null) Coleta.manda(this, app, foto != null ? "imagem" : "texto", o, texto);   // "Ajudar a melhorar a leitura": só oferta reconhecida, e a Coleta tira rua, número e CEP do texto
         if (o == null) {
             // parece oferta (tem R$ e min ou km) e a conta não entendeu: guarda para o diagnóstico
             if (texto != null && texto.contains("R$") && Oferta.PAR.matcher(texto).find()) { falhas.addFirst(app + " · " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + "\n" + texto); while (falhas.size() > 4) falhas.removeLast(); }
@@ -1031,29 +1076,50 @@ public class BolhaService extends Service {
         if (o.assinatura().equals(ultimaOferta) && System.currentTimeMillis() - ultimaOfertaEm < 90000) {
             // a mesma corrida continua tocando: o cartão fica (ou volta, se tinha sumido pelo tempo) enquanto ela estiver na tela
             ultimaOfertaEm = System.currentTimeMillis();
-            if (cartao == null && ofertaNaTela != null && !o.assinatura().equals(fechouNoX)) mostraCartao(ofertaNaTela);
+            if (cartao == null && cartaoEsperaT == 0 && ofertaNaTela != null && !o.assinatura().equals(fechouNoX)) mostraCartao(ofertaNaTela);
             return;
         }
         ultimaOferta = o.assinatura(); ultimaOfertaEm = System.currentTimeMillis(); ultimaOfertaT = o.t; ultimaAceita = false; ofertaNaTela = o; fechouNoX = "";
+        ultimaOfertaApp = appDaVez;   // a aceita automática só liga esta oferta à navegação do MESMO app
+        ultimaOfertaComNavAntes = daJanela && System.currentTimeMillis() - navegacaoEm.getOrDefault(appDaVez, 0L) < 30000;   // já havia corrida rodando nesse app: a navegação não prova que esta oferta foi aceita
         if (locEm > 0 && System.currentTimeMillis() - locEm < 180000) { o.lat = lat; o.lng = lng; }
-        if (foto != null) guardaFotoDaOferta(foto, o.t);
-        else { final long tf = o.t; LeitorService.foto(b -> { if (b != null) { guardaFotoDaOferta(b, tf); b.recycle(); } }); }   // a foto pela acessibilidade (Android 11+)
-        Oferta.guarda(this, o); mostraCartao(o);
+        boolean espera = false;   // true: o cartão só entra depois da foto (ou em 0,35 s), para a nossa foto não sair com o cartão em cima
+        if (foto != null) guardaFotoDaOferta(foto, o.t, 0);
+        else {
+            // a foto pela acessibilidade (Android 11+), recortada na janela do app (sem barra de status nem app do lado)
+            final long tf = o.t; final Oferta of = o; final String appFoto = appDaVez;
+            try {
+                espera = LeitorService.fotoDoApp(appFoto, (b, larguraTela) -> {
+                    try { if (b != null) { guardaFotoDaOferta(b, tf, larguraTela); b.recycle(); } } catch (Throwable t) { Registro.erro(this, "foto.guarda", t); }
+                    mostraCartaoDepoisDaFoto(tf, of);
+                });
+            } catch (Throwable t) { Registro.erro(this, "foto.pede", t); espera = false; }
+            if (espera) { cartaoEsperaT = tf; h.postDelayed(() -> mostraCartaoDepoisDaFoto(tf, of), 350); }
+        }
+        Oferta.guarda(this, o); if (!espera) mostraCartao(o);
         if (menu != null) { fechaMenu(); abreMenu(); }   // com o painel aberto, a corrida nova já entra na lista
     }
     private static final String[] ACEITA = {"a caminho", "buscar passageiro", "buscando passageiro", "indo buscar", "iniciar viagem", "iniciar corrida", "aguardando passageiro", "você chegou", "voce chegou", "chegou ao local", "cheguei", "deslize para iniciar", "rumo ao embarque", "embarque em"};
     private boolean pareceAceita(String texto) { String b = semAcento(texto); for (String k : ACEITA) if (b.contains(semAcento(k))) return true; return false; }
     /** A foto da oferta (pequena), para ver depois no painel. Guarda só as 60 mais novas. */
-    private void guardaFotoDaOferta(Bitmap b, long t) {
+    private long cartaoEsperaT = 0;   // a oferta (t) cujo cartão espera a foto; 0 = nenhum
+    /** Entra o cartão da oferta t, uma vez só (vale a foto pronta ou o prazo de 0,35 s, o que vier primeiro). */
+    private void mostraCartaoDepoisDaFoto(long t, Oferta o) {
+        if (cartaoEsperaT != t) return;
+        cartaoEsperaT = 0;
+        try { mostraCartao(o); } catch (Throwable x) { Registro.erro(this, "foto.mostraCartao", x); }
+    }
+    /** larguraTela: largura da foto da TELA inteira (0 = a da própria foto). A escala vem dela, então um recorte nunca guarda mais pixels que a tela inteira. */
+    private void guardaFotoDaOferta(Bitmap b, long t, int larguraTela) {
         try {
             java.io.File dir = new java.io.File(getFilesDir(), "ofertas"); dir.mkdirs();
-            float e = 420f / Math.max(1, b.getWidth());
-            Bitmap pq = e < 1f ? Bitmap.createScaledBitmap(b, 420, Math.round(b.getHeight() * e), true) : b;
+            float e = FotoRecorte.escala(larguraTela > 0 ? larguraTela : b.getWidth());
+            Bitmap pq = e < 1f ? Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * e)), Math.max(1, Math.round(b.getHeight() * e)), true) : b;
             try (java.io.FileOutputStream f = new java.io.FileOutputStream(new java.io.File(dir, t + ".jpg"))) { pq.compress(Bitmap.CompressFormat.JPEG, 60, f); }
             if (pq != b) pq.recycle();
             java.io.File[] fs = dir.listFiles();
             if (fs != null && fs.length > 60) { java.util.Arrays.sort(fs, (x, y) -> Long.compare(x.lastModified(), y.lastModified())); for (int i = 0; i < fs.length - 60; i++) fs[i].delete(); }
-        } catch (Exception ignorado) { }
+        } catch (Throwable x) { Registro.erro(this, "guardaFotoDaOferta", x); }
     }
     private int corDe(String c) { return "otima".equals(c) ? Color.parseColor("#1b7f3b") : "ruim".equals(c) ? Color.parseColor("#b3261e") : "mediana".equals(c) ? Color.parseColor("#b07800") : Color.parseColor("#33415c"); }
     private String reais(double v) { return v < 0 ? "—" : "R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", v); }
@@ -1233,58 +1299,35 @@ public class BolhaService extends Service {
         android.widget.LinearLayout c = new android.widget.LinearLayout(this); c.setOrientation(android.widget.LinearLayout.VERTICAL); c.setTag("mapa");
         c.setClickable(true);   // tocar dentro do quadro não fecha o endereço
         final String alvo = Oferta.paraWaze(endereco);
-        // Street View ou Mapa
-        android.widget.LinearLayout modos = new android.widget.LinearLayout(this);
-        final TextView bSv = texto("Street View", 13, escuro, true), bMp = texto("Mapa", 13, Color.WHITE, true);
-        bSv.setContentDescription("Ver a foto da rua (Street View)"); bMp.setContentDescription("Ver o mapa com o trânsito");
-        for (TextView b2 : new TextView[]{bSv, bMp}) { b2.setGravity(Gravity.CENTER); modos.addView(b2, new android.widget.LinearLayout.LayoutParams(0, (int) (40 * d), 1f)); }
-        android.widget.LinearLayout.LayoutParams pmo = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pmo.topMargin = (int) (8 * d);
-        c.addView(modos, pmo);
         final android.webkit.WebView w = new android.webkit.WebView(this);
         w.getSettings().setJavaScriptEnabled(true); w.getSettings().setDomStorageEnabled(true);
         w.setBackgroundColor(Color.parseColor("#1c1d21"));
         w.setWebViewClient(new android.webkit.WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                return !r.getUrl().toString().startsWith("http");   // links de app (waze://, intent://) não abrem dentro do quadro
+                return r.isForMainFrame() || !r.getUrl().toString().startsWith("http");   // nada navega para fora da foto da rua: nem página de mapa, nem link de app (waze://, intent://)
             }
         });
         android.widget.LinearLayout.LayoutParams pw = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, (int) (260 * d)); pw.topMargin = (int) (6 * d);
         c.addView(w, pw);
-        final TextView dicaSv = texto("A foto ficou cinza? Essa rua não tem Street View: toque em Mapa.", 12, cinza, false); dicaSv.setPadding(0, (int) (4 * d), 0, 0);
+        final TextView dicaSv = texto("A foto ficou cinza? Essa rua não tem Street View.", 12, cinza, false); dicaSv.setPadding(0, (int) (4 * d), 0, 0);
         c.addView(dicaSv);
-        final TextView semPonto = texto("Não achei o ponto exato desta rua para mostrar aqui. Abra no Waze ou no Google Maps.", 13, cinza, false);
+        final TextView semPonto = texto("Não achei o ponto exato desta rua para mostrar aqui.", 13, cinza, false);
         semPonto.setPadding(0, (int) (8 * d), 0, 0); semPonto.setVisibility(View.GONE);
         c.addView(semPonto);
         final double[] ponto = {0, 0};
-        final boolean[] sv = {true};
         final Runnable pinta = () -> {
-            for (TextView b2 : new TextView[]{bSv, bMp}) {
-                boolean on = (b2 == bSv) == sv[0];
-                b2.setTextColor(on ? escuro : Color.WHITE);
-                android.graphics.drawable.GradientDrawable g2 = new android.graphics.drawable.GradientDrawable(); g2.setColor(on ? azul : Color.parseColor("#1c1d21")); g2.setCornerRadius(99 * d); b2.setBackground(g2);
-            }
-            dicaSv.setVisibility(sv[0] ? View.VISIBLE : View.GONE);
-            String url = sv[0] ? String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1])
-                    : String.format(java.util.Locale.ROOT, "https://embed.waze.com/iframe?zoom=16&lat=%.6f&lon=%.6f&pin=1", ponto[0], ponto[1]);
-            String pagina = "<html><body style='margin:0;background:#1c1d21'><iframe src='" + url + "' style='border:0;width:100%;height:100%' allowfullscreen></iframe></body></html>";
+            dicaSv.setVisibility(View.VISIBLE);
+            String url = String.format(java.util.Locale.ROOT, "https://maps.google.com/maps?layer=c&cbll=%.6f,%.6f&cbp=11,0,0,0,0&output=svembed", ponto[0], ponto[1]);
+            String pagina = "<html><body style='margin:0;background:#1c1d21'><iframe src='" + url + "' style='border:0;width:100%;height:100%'></iframe></body></html>";
             try { w.loadDataWithBaseURL("https://meugastos.com.br/", pagina, "text/html", "utf-8", null); } catch (Exception ignorado) { }
         };
-        bSv.setOnClickListener(v -> { sv[0] = true; pinta.run(); });
-        bMp.setOnClickListener(v -> { sv[0] = false; pinta.run(); });
-        // Waze e Google Maps, lado a lado
-        android.widget.LinearLayout abre = new android.widget.LinearLayout(this);
-        TextView bW = texto("Abrir no Waze", 14, escuro, true), bG = texto("Google Maps", 14, Color.WHITE, true);
-        android.graphics.drawable.GradientDrawable gw = new android.graphics.drawable.GradientDrawable(); gw.setColor(azul); gw.setCornerRadius(99 * d); bW.setBackground(gw);
-        android.graphics.drawable.GradientDrawable gg = new android.graphics.drawable.GradientDrawable(); gg.setColor(Color.parseColor("#1a1b1e")); gg.setStroke((int) (1.5f * d), azul); gg.setCornerRadius(99 * d); bG.setBackground(gg);
-        bW.setOnClickListener(v -> { fechaMenu(); abreNoWaze(endereco); });
-        bG.setOnClickListener(v -> { fechaMenu(); abreNoMaps(endereco, ponto[0], ponto[1]); });
-        android.widget.LinearLayout.LayoutParams pa1 = new android.widget.LinearLayout.LayoutParams(0, (int) (44 * d), 1f); pa1.rightMargin = (int) (8 * d);
-        for (TextView b2 : new TextView[]{bW, bG}) b2.setGravity(Gravity.CENTER);
-        abre.addView(bW, pa1); abre.addView(bG, new android.widget.LinearLayout.LayoutParams(0, (int) (44 * d), 1f));
-        android.widget.LinearLayout.LayoutParams pa = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pa.topMargin = (int) (8 * d);
-        c.addView(abre, pa);
+        // ao fechar o quadro, a página da rua é descartada (não fica pesando na memória)
+        c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) { try { w.stopLoading(); w.destroy(); } catch (Throwable t) { Registro.erro(BolhaService.this, "streetview.destroy", t); } }
+        });
         final Runnable mostra = () -> {
-            if (ponto[0] == 0 && ponto[1] == 0) { modos.setVisibility(View.GONE); w.setVisibility(View.GONE); dicaSv.setVisibility(View.GONE); semPonto.setVisibility(View.VISIBLE); return; }
+            if (ponto[0] == 0 && ponto[1] == 0) { w.setVisibility(View.GONE); dicaSv.setVisibility(View.GONE); semPonto.setVisibility(View.VISIBLE); return; }
             pinta.run();
         };
         double[] ja = pontos.get(alvo);

@@ -24,9 +24,9 @@ public class LeitorService extends AccessibilityService {
     static volatile String ultimoApp = "", ultimoLido = "", ultimoPacote = "", janelasVistas = "";
     private static LeitorService eu;
     /** A foto da tela da oferta (Android 11+), sem transmitir a tela: para a aba Print da gaveta. */
-    static void foto(java.util.function.Consumer<android.graphics.Bitmap> pronto) {
+    static boolean foto(java.util.function.Consumer<android.graphics.Bitmap> pronto) {   // true = pediu a foto (o pronto vai ser chamado); false = não deu para pedir
         LeitorService s = eu;
-        if (s == null || android.os.Build.VERSION.SDK_INT < 30) return;
+        if (s == null || android.os.Build.VERSION.SDK_INT < 30) return false;
         try {
             s.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, s.getMainExecutor(), new TakeScreenshotCallback() {
                 @Override public void onSuccess(ScreenshotResult r) {
@@ -38,10 +38,59 @@ public class LeitorService extends AccessibilityService {
                 }
                 @Override public void onFailure(int erro) { try { pronto.accept(null); } catch (Exception ignorado) { } }
             });
-        } catch (Exception ignorado) { }
+            return true;
+        } catch (Exception ignorado) { return false; }
+    }
+
+    /** A janela do app (Uber, 99 ou inDrive) na tela: {esq, topo, dir, baixo}. A maior, se houver duas. null se não achou ou deu erro. */
+    private static int[] janelaDoApp(String app) {
+        LeitorService s = eu;
+        if (s == null || app == null) return null;
+        try {
+            int[] melhor = null; long area = 0;
+            for (AccessibilityWindowInfo w : s.getWindows()) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || !app.equals(appDoPacote(r.getPackageName()))) continue;
+                Rect b = new Rect(); w.getBoundsInScreen(b);
+                long a = (long) Math.max(0, b.width()) * Math.max(0, b.height());
+                if (a > area) { area = a; melhor = new int[]{b.left, b.top, b.right, b.bottom}; }
+            }
+            return melhor;
+        } catch (Throwable t) { Registro.erro(s, "LeitorService.janelaDoApp", t); return null; }
+    }
+    private static int barraDeStatus(LeitorService s) {
+        try { int id = s.getResources().getIdentifier("status_bar_height", "dimen", "android"); return id > 0 ? s.getResources().getDimensionPixelSize(id) : 0; }
+        catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * A foto da oferta para guardar: só a janela do app (sem a barra de status e sem o app do lado na tela dividida).
+     * pronto(foto, larguraDaTela): larguraDaTela é a da foto inteira (a escala de guardar usa ela, para o recorte nunca pesar mais que a tela inteira).
+     * Qualquer erro no recorte devolve a foto inteira; nunca se perde a foto. Falha da própria foto: pronto(null, 0).
+     * true = pediu a foto (o pronto vai ser chamado); false = não deu para pedir.
+     */
+    static boolean fotoDoApp(String app, java.util.function.BiConsumer<android.graphics.Bitmap, Integer> pronto) {
+        final LeitorService s = eu;
+        if (s == null) return false;
+        int[] j = null; int barra = 0;
+        try { j = janelaDoApp(app); barra = barraDeStatus(s); } catch (Throwable t) { Registro.erro(s, "LeitorService.fotoDoApp.janela", t); }
+        final int[] janela = j; final int barraTopo = barra;
+        return foto(inteira -> {
+            if (inteira == null) { try { pronto.accept(null, 0); } catch (Throwable t) { Registro.erro(s, "LeitorService.fotoDoApp.pronto", t); } return; }
+            android.graphics.Bitmap saida = inteira; int larg = inteira.getWidth();
+            try {
+                int[] r = FotoRecorte.recorte(larg, inteira.getHeight(), janela, barraTopo, 0);
+                if (r != null) {
+                    android.graphics.Bitmap c = android.graphics.Bitmap.createBitmap(inteira, r[0], r[1], r[2] - r[0], r[3] - r[1]);
+                    if (c != inteira) { inteira.recycle(); saida = c; }
+                }
+            } catch (Throwable t) { Registro.erro(s, "LeitorService.fotoDoApp.recorte", t); saida = inteira; }   // erro: segue com a tela inteira
+            try { pronto.accept(saida, larg); } catch (Throwable t) { Registro.erro(s, "LeitorService.fotoDoApp.pronto", t); }
+        });
     }
     private final Handler h = new Handler(Looper.getMainLooper());
-    private long ultimaLeitura = 0; private boolean marcada = false;
+    private long ultimaLeitura = 0, ultimaFotoEm = 0; private int janelasDeAppAntes = 0; private boolean marcada = false;
     private final Runnable le = () -> { marcada = false; leAgora(); };
     /** Com o cartão na tela, lê de novo a cada 2 s (a corrida parada não manda evento): o cartão fica enquanto ela toca e some quando ela sai. */
     private final Runnable vigia = () -> { if (BolhaService.temCartao() && BolhaService.querTexto() && !marcada) { marcada = true; h.post(le); } };
@@ -52,13 +101,29 @@ public class LeitorService extends AccessibilityService {
     @Override public boolean onUnbind(android.content.Intent i) { ativo = false; eu = null; return super.onUnbind(i); }
     @Override public void onDestroy() { ativo = false; eu = null; super.onDestroy(); }
 
-    static String appDoPacote(CharSequence p) {
-        String s = p == null ? "" : p.toString();
-        if (s.startsWith("com.app99") || s.startsWith("com.taxis99") || (s.contains("99") && s.contains("driver"))) return "99";
-        if (s.startsWith("sinet.startup")) return "inDrive";
-        if (s.startsWith("com.ubercab")) return "Uber";
-        return null;
+    /**
+     * Tem janela do Uber, do 99 ou do inDrive na tela agora? Última conferência do aviso de jornada esquecida (AvisoJornada.confere).
+     * Sem leitor ou se algo falhar, responde true: na dúvida, não avisa.
+     */
+    static boolean appDeCorridaVisivel() {
+        LeitorService s = eu;
+        if (s == null) return true;
+        try {
+            List<AccessibilityWindowInfo> janelas = s.getWindows();
+            if (janelas == null || janelas.isEmpty()) {   // aparelhos que não dão a lista de janelas
+                AccessibilityNodeInfo r = s.getRootInActiveWindow();
+                return r != null && appDoPacote(r.getPackageName()) != null;
+            }
+            for (AccessibilityWindowInfo w : janelas) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && appDoPacote(r.getPackageName()) != null) return true;
+            }
+            return false;
+        } catch (Throwable t) { return true; }
     }
+
+    static String appDoPacote(CharSequence p) { return Navegacao.appDoPacote(p == null ? null : p.toString()); }
 
     /* ---------- o chat com o passageiro: a bolinha mostra as mensagens prontas e escreve no campo (não envia) ---------- */
     /** O campo de digitar do chat aberto (Uber ou 99) e de qual app; null quando não há chat na tela. */
@@ -164,6 +229,7 @@ public class LeitorService extends AccessibilityService {
             return;
         }
         eventos++; ultimoEventoEm = System.currentTimeMillis();
+        AvisoJornada.usou(this);   // o aviso de jornada esquecida: o Uber/99/inDrive apareceu agora (não lança erro; grava no máximo 1 vez por minuto)
         try { AccessibilityNodeInfo src = e.getSource(); if (src != null) { fontes.put(appDoPacote(e.getPackageName()), src); } } catch (Exception ignorado) { }
         try { if (e.getText() != null && !e.getText().isEmpty()) { StringBuilder b = new StringBuilder(); for (CharSequence c : e.getText()) if (c != null) b.append(c).append('\n'); if (b.length() > 20) { doEvento = b.toString(); pacoteDoEvento = e.getPackageName(); } } } catch (Exception ignorado) { }
         if (!BolhaService.querTexto()) return;   // sem jornada rodando, não lê nada
@@ -196,7 +262,9 @@ public class LeitorService extends AccessibilityService {
                 // as janelas de app (menos Waze, launcher e o nosso): áreas da foto para ler por imagem
                 if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) {
                     String pk = raiz == null ? "" : String.valueOf(raiz.getPackageName());
-                    if (raiz == null || appDoPacote(pk) != null) { android.graphics.Rect r = new android.graphics.Rect(); w.getBoundsInScreen(r); if (r.width() > 200 && r.height() > 200) { areas.add(r); appsDasAreas.add(appDoPacote(pk)); } }
+                    // sem conteúdo = pacote desconhecido: só entra se o último evento foi de app de corrida (nunca o Waze ou outro app em primeiro plano)
+                    boolean entra = raiz == null ? Navegacao.podeFotografarJanelaSemRaiz(System.currentTimeMillis(), ultimoEventoEm, appDoPacote(ultimoPacote) != null) : appDoPacote(pk) != null;
+                    if (entra) { android.graphics.Rect r = new android.graphics.Rect(); w.getBoundsInScreen(r); if (r.width() > 200 && r.height() > 200) { areas.add(r); appsDasAreas.add(appDoPacote(pk)); } }
                 }
                 if (raiz == null) { if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) semRaiz = true; continue; }
                 String a = appDoPacote(raiz.getPackageName());
@@ -231,7 +299,21 @@ public class LeitorService extends AccessibilityService {
             doEvento = "";
         }
         // leitura por imagem (como os outros apps): foto da tela pela acessibilidade, sem transmitir, e leitura do texto de cada janela
-        if (!areas.isEmpty()) BolhaService.lePorImagem(areas, appsDasAreas);
+        // o ritmo continua rápido; só a foto numa tela parada (texto igual ao da leitura anterior, sem oferta) espera 8 s. Janela de app que já é navegação pelo texto não precisa de foto.
+        try {
+            boolean todosIguais = !porApp.isEmpty(), algumaOferta = false; java.util.Set<String> appsNav = new java.util.HashSet<>();
+            for (java.util.Map.Entry<String, StringBuilder[]> e : porApp.entrySet()) {
+                String tx = e.getValue()[0].toString();
+                if (!tx.equals(ultimoPorApp.get(e.getKey()))) todosIguais = false;
+                if (Navegacao.sinalDeOferta(tx) || (tx.contains("R$") && Oferta.PAR.matcher(tx).find())) algumaOferta = true;
+                if (Navegacao.telaDeNavegacao(tx)) appsNav.add(e.getKey());
+            }
+            for (int i = areas.size() - 1; i >= 0; i--) if (appsDasAreas.get(i) != null && appsNav.contains(appsDasAreas.get(i))) { areas.remove(i); appsDasAreas.remove(i); }
+            long ag = System.currentTimeMillis();
+            boolean devagar = Navegacao.podeIrDevagar(todosIguais, algumaOferta, appsComJanela.size(), janelasDeAppAntes);
+            janelasDeAppAntes = appsComJanela.size();
+            if (!areas.isEmpty() && Navegacao.leFotoAgora(devagar, ag - ultimaFotoEm)) { ultimaFotoEm = ag; BolhaService.lePorImagem(areas, appsDasAreas); }
+        } catch (Throwable t) { Registro.erro(this, "LeitorService.ritmo", t); if (!areas.isEmpty()) BolhaService.lePorImagem(areas, appsDasAreas); }
         // janela ainda sem conteúdo (a oferta acabou de abrir): tenta de novo em 0,15 s, até 3 vezes
         if (semRaiz && tentativas < 3) { tentativas++; h.postDelayed(le, 150); } else tentativas = 0;
         h.removeCallbacks(vigia); if (BolhaService.temCartao()) h.postDelayed(vigia, 2000);

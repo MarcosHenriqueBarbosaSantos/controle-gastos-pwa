@@ -6,10 +6,10 @@
  * (canvas.captureStream + MediaRecorder). Nada do turno vai para servidor, e o vídeo não tem endereço de passageiro.
  * As contas (enquadramento, quadros, km, bairro, formato) ficam em js/mapa.js, com testes em tests/mapa-video.test.mjs.
  */
-import { enquadraTrilha, tilesDoQuadro, quadrosDaTrilha, kmAcumulado, bairroDaVez, fraseDoBairro, faseDoFilme, formatoDoVideo } from "./mapa.js";
+import { enquadraTrilha, tilesDoQuadro, quadrosDaTrilha, kmAcumulado, bairroDaVez, fraseDoBairro, faseDoFilme, formatoDoVideo, NEON, camadasNeon } from "./mapa.js";
 
 export const DURACAO_DO_VIDEO = 15;   // segundos
-const CIANO = "#3dd5f3", BOA = "#2ee07a", MEDIA = "#ffd166", RUIM = "#ff5c5c", CINZA = "#8b9099";
+const CIANO = NEON.ciano, BOA = "#2ee07a", MEDIA = "#ffd166", RUIM = "#ff5c5c", CINZA = "#8b9099";
 const FONTE = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const pad = (n) => String(n).padStart(2, "0");
 const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -62,8 +62,8 @@ export async function carregaFundo(prep, dpr = 1) {
       const d = ctx.getImageData(0, 0, W, H), p = d.data;
       for (let i = 0; i < p.length; i += 4) {
         // grayscale(1) invert(1) brightness(1.45) contrast(1.05): o mesmo filtro do mapa na tela
-        let v = (255 - (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2])) * 1.45;
-        v = (v - 128) * 1.05 + 128; v = v < 0 ? 0 : v > 255 ? 255 : v;
+        let v = (255 - (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2])) * NEON.brilho;
+        v = (v - 128) * NEON.contraste + 128; v = v < 0 ? 0 : v > 255 ? 255 : v;
         p[i] = v; p[i + 1] = v; p[i + 2] = Math.min(255, v * 1.04);
       }
       ctx.putImageData(d, 0, 0);
@@ -96,8 +96,8 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
   const q = prep.quadros[Math.round(fase.desenho * (prep.quadros.length - 1))];
   const ponta = prep.enq.proj(q.lat, q.lng);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  // a trilha: um brilho largo, um médio e o traço
-  [[22 * u, 0.12], [12 * u, 0.22], [5 * u, 1]].forEach(([lw, a]) => { ctx.globalAlpha = a; ctx.strokeStyle = CIANO; ctx.lineWidth = Math.max(lw, a === 1 ? 2.5 : 4); linha(ctx, xy, q.ate, ponta); ctx.stroke(); });
+  // a trilha neon: três brilhos largos e translúcidos em ciano e o traço fino claro no centro
+  camadasNeon(u * 1.4).forEach((c) => { ctx.globalAlpha = c.opacidade; ctx.strokeStyle = c.cor; ctx.lineWidth = Math.max(c.peso, c.opacidade === 1 ? 2 : 3); linha(ctx, xy, q.ate, ponta); ctx.stroke(); });
   ctx.globalAlpha = 1;
   // as ofertas, na hora em que chegaram (onde o motorista estava; não é endereço de passageiro)
   if (cena.mostraOfertas !== false) prep.ofs.forEach((o) => {
@@ -107,10 +107,10 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
     ctx.lineWidth = Math.max(1.5, 2.5 * u); ctx.strokeStyle = "#000"; ctx.stroke();
   });
   // começo e ponta
-  ctx.beginPath(); ctx.arc(xy[0].x, xy[0].y, Math.max(4, 7 * u), 0, Math.PI * 2); ctx.fillStyle = "#000"; ctx.fill(); ctx.lineWidth = Math.max(2, 3 * u); ctx.strokeStyle = CIANO; ctx.stroke();
+  ctx.beginPath(); ctx.arc(xy[0].x, xy[0].y, Math.max(5, 9 * u), 0, Math.PI * 2); ctx.fillStyle = NEON.escuro; ctx.fill(); ctx.lineWidth = Math.max(2.5, 4 * u); ctx.strokeStyle = CIANO; ctx.stroke();
   if (!estatico) {
     const pulso = 1 + 0.35 * Math.abs(Math.sin(seg * 4));
-    ctx.beginPath(); ctx.arc(ponta.x, ponta.y, 18 * u * pulso, 0, Math.PI * 2); ctx.fillStyle = "rgba(61,213,243,0.25)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(ponta.x, ponta.y, 18 * u * pulso, 0, Math.PI * 2); ctx.fillStyle = "rgba(61,213,243,0.28)"; ctx.fill();
   }
   ctx.beginPath(); ctx.arc(ponta.x, ponta.y, Math.max(5, 9 * u), 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = Math.max(2, 4 * u); ctx.strokeStyle = CIANO; ctx.stroke();
   if (estatico) return;

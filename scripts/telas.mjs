@@ -406,6 +406,9 @@ await teste("Motorista: aba Mapa com o mapa no topo, o turno se desenhando e o v
   const box = await pg.locator("#mapaWrap").boundingBox(), bt = await pg.locator("#mapaTimelapse").boundingBox();
   confere(box && box.height >= 300 && bt && bt.y > box.y + box.height - 2, "o mapa não está grande no topo com o botão logo abaixo");
   confere(await pg.locator("#mapaBox canvas").count(), "sem internet, o trajeto não foi desenhado");
+  // visual neon: fundo preto e trajeto ciano brilhante, mesmo no tema claro
+  const neon = await pg.evaluate(() => { const c = document.querySelector("#mapaBox canvas"); if (!c) return null; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let escuro = 0, ciano = 0, claroCentro = 0; for (let i = 0; i < d.length; i += 4) { const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (r + g + b < 60) escuro++; if (r < 120 && g > 150 && b > 190) ciano++; if (r > 200 && g > 230 && b > 240) claroCentro++; } const n = d.length / 4; return { escuro: escuro / n, ciano: ciano / n, claro: claroCentro / n }; });
+  confere(neon && neon.escuro > 0.6 && neon.ciano > 0.0005 && neon.claro > 0.0005, "mapa sem fundo preto ou sem trajeto neon: " + JSON.stringify(neon));
   await clica("#mapaTimelapse"); await w(1200);
   confere(await pg.locator(".mapa-replay canvas").count(), "o turno não começou a se desenhar");
   await clica(".mapa-replay-x"); await w(300);
@@ -650,6 +653,67 @@ await teste("Atualização: depois que a pessoa toca na tela, nunca recarrega so
   } });
   confere(r.recargas === 0, `recarregou ${r.recargas} vez(es) depois de a pessoa mexer`);
   confere(r.aviso, "não apareceu o aviso 'Tem uma versão nova'");
+});
+
+// ---------- Jornada esquecida: o app pergunta, nunca encerra sozinho ----------
+/** Começa uma jornada na demonstração do motorista, deixa o relógio andar 2 h e reabre o app como o Android faz (?atalho=fimjornada&fimj=...). */
+async function reabreComFimj(pg, w, clica, fimjDe) {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  await pg.clock.fastForward("02:00:00"); await w(300);
+  const agora = await pg.evaluate(() => Date.now()), ini = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2") || "{}")?.prefs?.motorista?.ativo?.ini ?? 0);
+  const fimj = fimjDe(agora, ini);
+  await pg.goto(BASE + `?atalho=fimjornada${fimj === null ? "" : "&fimj=" + fimj}`); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  return { agora, ini, fimj };
+}
+const dlgAberto = (pg) => pg.evaluate(() => { const d = document.getElementById("dlg"); return d?.open ? d.innerText.replace(/\s+/g, " ") : ""; });
+await teste("Jornada esquecida (Android): pergunta com a hora e Encerrar às HH:MM grava o fim certo", "#motorista", async ({ pg, w, clica, aviso }) => {
+  const r = await reabreComFimj(pg, w, clica, (agora) => agora - 3600000);
+  const hora = await pg.evaluate((f) => { const d = new Date(f); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }, r.fimj);
+  const t = await dlgAberto(pg);
+  confere(t.includes(`Você parou de usar o Uber e o 99 às ${hora}`), "o diálogo não mostrou a hora: " + t);
+  confere(/Continuar jornada/.test(t) && t.includes(`Encerrar às ${hora}`), "faltam os dois botões: " + t);
+  confere(!/atalho|fimj/.test(await pg.evaluate(() => location.search)), "atalho e fimj continuam no endereço");
+  await pg.screenshot({ path: "/tmp/rodada-v344/1-pergunta-android.png" });
+  await clica("#pfEncerra"); await w(1000);
+  confere(await pg.locator(".fim-jor").count(), "não mostrou o resumo da jornada encerrada");
+  const fim = await pg.evaluate(() => { const m = JSON.parse(localStorage.getItem("cg-demo-mot-v2") || "{}").prefs.motorista; return { ativo: m.ativo, t: m.turnos[m.turnos.length - 1] }; });
+  confere(!fim.ativo && fim.t.fim === r.fimj, `o fim gravado (${fim.t.fim}) não é o pedido (${r.fimj})`);
+  confere(fim.t.ini === r.ini, "o início mudou");
+  await pg.screenshot({ path: "/tmp/rodada-v344/2-encerrada-no-horario.png" });
+});
+await teste("Jornada esquecida (Android): Continuar jornada não encerra e fimj ruim vira Encerrar agora", "#motorista", async ({ pg, w, clica }) => {
+  const r = await reabreComFimj(pg, w, clica, () => 1);   // 1 ms: antes do início, não vale
+  const t = await dlgAberto(pg);
+  confere(/Encerrar agora/.test(t) && !/às \d\d:\d\d\. Encerrar/.test(t), "com fimj ruim devia dizer Encerrar agora: " + t);
+  await pg.screenshot({ path: "/tmp/rodada-v344/3-pergunta-agora.png" });
+  await clica("#pfSegue"); await w(500);
+  confere(!(await dlgAberto(pg)), "o diálogo não fechou");
+  const ativo = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2") || "{}").prefs.motorista.ativo?.ini ?? 0);
+  confere(ativo === r.ini, "Continuar jornada encerrou ou mexeu na jornada");
+});
+await teste("Jornada esquecida (Android): sem jornada rodando não aparece nada", "#motorista", async ({ pg, w, clica }) => {
+  await pg.goto(BASE + `?atalho=fimjornada&fimj=${Date.now() - 1000}`); await w(1800);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  confere(!(await dlgAberto(pg)), "apareceu diálogo sem jornada rodando: " + (await dlgAberto(pg)));
+});
+await teste("Jornada esquecida (sem Android): aberta há mais de 14 horas, pergunta Encerrar agora ou Continuar, e não repete em 2 horas", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  await pg.evaluate(() => { const k = "cg-demo-mot-v2", d = JSON.parse(localStorage.getItem(k)); d.prefs.motorista.ativo.ini = Date.now() - 15 * 3600000; localStorage.setItem(k, JSON.stringify(d)); localStorage.removeItem("cg-fimj-pergunta"); });
+  await pg.goto(BASE); await w(1500);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  await pg.clock.fastForward("00:00:10"); await w(800);
+  const t = await dlgAberto(pg);
+  confere(/Encerrar agora/.test(t) && /Continuar/.test(t), "não perguntou com a jornada de 15 horas: " + t);
+  await pg.screenshot({ path: "/tmp/rodada-v344/4-pergunta-longa.png" });
+  await clica("#pfSegue"); await w(400);
+  confere(await pg.evaluate(() => !!JSON.parse(localStorage.getItem("cg-demo-mot-v2")).prefs.motorista.ativo), "Continuar encerrou a jornada");
+  await pg.goto(BASE); await w(1500);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
+  await pg.clock.fastForward("00:00:10"); await w(800);
+  confere(!(await dlgAberto(pg)), "perguntou de novo antes de 2 horas");
 });
 
 // ---------- Acessibilidade das telas principais ----------

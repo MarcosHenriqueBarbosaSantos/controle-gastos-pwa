@@ -351,3 +351,23 @@ export function formatoDoVideo(suporta = () => false) {
   }
   return null;
 }
+
+/* ---------- O visual neon do mapa de rota (tela, vídeo e imagem): fundo preto, trajeto ciano brilhante ---------- */
+/** Cores do mapa de rota. Ele é escuro em qualquer tema do app. Verde e vermelho ficam só para oferta boa e ruim; a parada é magenta. */
+export const NEON = {
+  fundo: "#000000", ciano: "#3dd5f3", nucleo: "#e6fbff", escuro: "#031820",
+  parada: "#ff4fd8", paradaBorda: "#ffd3f4",
+  // o mesmo filtro escuro do mapa na tela (CSS) e no vídeo (pixel a pixel): tons de cinza, invertido, mais claro
+  brilho: 1.45, contraste: 1.05,
+};
+/** O filtro CSS do desenho do mapa (os quadradinhos claros do OpenStreetMap ficam escuros). */
+export const filtroEscuro = () => `grayscale(1) invert(1) brightness(${NEON.brilho}) contrast(${NEON.contraste})`;
+/**
+ * As camadas do trajeto neon, de baixo para cima: 3 brilhos largos e translúcidos em ciano e o traço fino claro no centro.
+ * `esc` multiplica as larguras (1 na tela do celular; o vídeo usa a sua escala). Cada camada: { peso, opacidade, cor }.
+ */
+export function camadasNeon(esc = 1) {
+  const e = Number.isFinite(esc) && esc > 0 ? esc : 1;
+  return [[20, 0.1, NEON.ciano], [12, 0.2, NEON.ciano], [6.5, 0.45, NEON.ciano], [2.2, 1, NEON.nucleo]]
+    .map(([p, opacidade, cor]) => ({ peso: Math.round(p * e * 10) / 10, opacidade, cor }));
+}
