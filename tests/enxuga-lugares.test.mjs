@@ -37,13 +37,16 @@ test("Início: uma ação só (Lançar gasto); Recebi, Escanear e Falar estão n
   assert.match(app, /ids: \["analise", "conferir", "escanear", "msg"\]/);
 });
 
-test("Meta: o ícone leva a Ganhos e a tela de ajustar a meta do Início saiu", () => {
+test("Meta: o ícone leva à tela Minhas metas e não sobrou outra tela de meta", () => {
   assert.match(app, /function irParaMetas\(\)/);
   assert.match(app, /a === "meta-dia"\) return irParaMetas\(\)/);
   assert.ok(!/function metaDiaTela/.test(app), "sobrou a segunda tela de meta (a meta se edita em Minhas metas)");
   assert.ok(!/>Ajustar a meta</.test(app), "sobrou o texto Ajustar a meta (agora é só o ícone)");
   assert.match(app, /data-ir-metas/);
-  assert.ok(app.includes('id="mmEditar"'), "Minhas metas perdeu o Editar");
+  assert.match(app, /function paneMetas\(host\)/, "Minhas metas perdeu a tela");
+  for (const id of ["mmDia", "mmHora", "mmKm", "mmSem", "mmMes", "mmAno", "mmDias", "mmHoras"]) assert.ok(app.includes(`"${id}"`), `Minhas metas perdeu o campo ${id}`);
+  assert.ok(!/function metasEditarTela/.test(app), "sobrou a janelinha antiga de editar metas");
+  assert.ok(!app.includes("Dias e horas de trabalho"), "sobrou a tela separada de dias e horas");
 });
 
 test("Km do painel: Hoje só leva a Carro; o campo mora em Carro", () => {

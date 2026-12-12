@@ -167,7 +167,7 @@ await teste("Menu de baixo: Início, Mercado, Lançar, Planejar, Extrato; Mercad
 
 await teste("Contas fixas: cadastrar uma conta nova", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator("#mais button", { hasText: /Contas (e entradas )?fixas/ }).first().evaluate((e) => e.click()); await w(900);
+  await pg.locator('#mais [data-mais="f"]').first().evaluate((e) => e.click()); await w(900);
   await pg.locator("#xDesc").fill("Academia"); await pg.locator("#xVal").fill("99,90"); await pg.locator("#xDia").fill("15").catch(() => {});
   await clica("#formFx button[type=submit]"); await w(900);
   confere(/Academia/.test(await aviso()) || /Academia/.test(await pg.locator("#pane-f").innerText()), "a conta nova não apareceu");
@@ -201,8 +201,8 @@ await teste("Motorista: meta de hoje só no Início enquanto parado, e igual na 
   const ini = dinheiro(await pg.locator(".hero-mot .hero-valor").first().innerText().catch(() => ""));
   confere(ini, "o Início do motorista não mostrou a meta de hoje");
   await clica('#bnav [data-nav="mot"]'); await w(900);
-  const parada = limpa(await pg.locator("#pane-mot").innerText());
-  confere(!parada.includes(ini) && !/Meta de hoje/.test(parada), "a Jornada parada repete a meta de hoje (devia ficar só no Início)");
+  const parada = limpa(await pg.evaluate(() => { const c = document.querySelector("#pane-mot").cloneNode(true); c.querySelectorAll("[data-ir-metas]").forEach((e) => e.remove()); return c.innerText; }));   // só o ícone Minhas metas leva a meta
+  confere(!parada.includes(ini) && !/Meta de hoje/.test(parada), "a Jornada parada repete a meta de hoje (devia ficar só no ícone Minhas metas)");
   await inicia(pg, w);
   const andando = limpa(await pg.locator("#pane-mot").innerText());
   confere(andando.includes(ini), `a meta do Início (${ini}) não aparece na jornada em andamento`);
@@ -355,16 +355,19 @@ await teste("Motorista: Minhas metas com abas; semana igual ao Nesta semana e me
   confere(hojeMeta, "o Início do motorista não mostrou a meta de hoje");
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await clica('[data-mot-aba="resumo"]'); await w(800);
-  confere(await pg.locator("#mmCard").count(), "a aba Ganhos não mostrou Minhas metas");
+  confere(await pg.locator("[data-ir-metas]").count(), "a aba Ganhos perdeu o ícone Minhas metas");
+  const sem = dinheiro(await pg.locator("#motGanhos .sg-topo b").innerText());
+  await clica("[data-ir-metas]"); await w(800);
+  confere(await pg.locator("#mmCard").count(), "o ícone não abriu a tela Minhas metas");
   const dia = limpa(await pg.locator("#mmCard .mm-num").innerText());
   confere(dia.includes(hojeMeta), `a meta diária (${dia}) não bate com a meta de hoje do Início (${hojeMeta})`);
-  const sem = dinheiro(await pg.locator("#motGanhos .sg-topo b").innerText());
   await clica('[data-mm-per="semana"]'); await w(300);
   confere(dinheiro(await pg.locator("#mmCard .mm-num b").innerText()) === sem, `o feito da semana nas metas não bate com o Nesta semana (${sem})`);
   confere(/Calculada pelo app/.test(await pg.locator("#mmCard").innerText()), "a meta da semana calculada não explica a conta");
   await clica('[data-mm-per="mes"]'); await w(300);
   confere(/Mensal/.test(await pg.locator('#mmCard [aria-pressed="true"]').innerText()), "a aba Mensal não ficou marcada");
-  await clica("#mmEditar"); await w(500); await pg.locator("#mmSem").fill("1.800,00"); await clica("#mmForm button[type=submit]"); await w(800);
+  await pg.locator("#mmSem").fill("1.800,00"); await clica("#mmForm button[type=submit]"); await w(800);
+  await clica("[data-ir-metas]"); await w(800);
   await clica('[data-mm-per="semana"]'); await w(300);
   const txt = limpa(await pg.locator("#mmCard").innerText());
   confere(/de R\$ ?1\.800,00/.test(txt) && /escolhida por você/.test(txt), "a meta da semana escolhida não apareceu: " + txt.slice(0, 120));
@@ -389,6 +392,8 @@ await teste("Motorista: abas Hoje, Ganhos, Mapa, Finanças e Carro; painel Hoje/
   await clica('#bnav [data-nav="mot"]'); await w(800);
   const abas = await pg.evaluate(() => [...document.querySelectorAll("[data-mot-aba]")].map((b) => b.firstChild.textContent.trim()));
   confere(abas.join(",") === "Hoje,Ganhos,Mapa,Finanças,Carro", "abas da Jornada: " + abas.join(","));
+  confere(/Feito hoje/.test(await pg.locator(".jn-nums").first().innerText()) && /Por hora/.test(await pg.locator(".jn-nums").first().innerText()), "faltaram os números que importam à vista (feito hoje, por hora, por km, meta)");
+  await clica(".jn-mais summary"); await w(300);   // o detalhe de hoje, semana e mês fica a um toque
   confere(/Faturamento hoje/i.test(await pg.locator("#pnTopo .pn-rot").innerText()), "o painel não abriu em Hoje");
   await clica('[data-pn-per="semana"]'); await w(400);
   confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o chip Semana não ficou marcado");
@@ -427,8 +432,11 @@ await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucr
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await inicia(pg, w, "84120");
   confere(await pg.locator(".pn-relogio #motCirc").count() && await pg.locator(".pn-relogio #motParar").count(), "Pausar e Encerrar não estão junto do relógio");
-  const v = limpa(await pg.locator("#motVivo").innerText());
-  confere(/Faturamento nesta jornada/i.test(v) && /Gastos/i.test(v) && /Lucro/i.test(v) && /Meta de hoje/.test(v), "o quadro da jornada não mostra faturamento, gastos, lucro e meta: " + v.slice(0, 160));
+  let v = limpa(await pg.locator("#motVivo").innerText());
+  confere(/Feito hoje/.test(v) && /Por hora/.test(v) && /Por km/.test(v) && /Meta/.test(v), "o quadro da jornada não mostra feito hoje, por hora, por km e meta à vista: " + v.slice(0, 160));
+  await clica(".jn-mais summary"); await w(1500);   // o resto fica a um toque e continua aberto quando o quadro se refaz
+  v = limpa(await pg.locator("#motVivo").innerText());
+  confere(/Faturamento nesta jornada/i.test(v) && /Gastos/i.test(v) && /Lucro/i.test(v), "'Mais números' não mostra faturamento, gastos e lucro: " + v.slice(0, 160));
 });
 await teste("Motorista: nível e medalhas da jornada nas Conquistas", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="resumo"]'); await w(800);
@@ -609,7 +617,7 @@ await teste("Meta: mora em Ganhos; o ícone do Início e o do Planejar levam at�
   await clica('#bnav [data-nav="inicio"]'); await w(800);
   const hero = dinheiro(await pg.locator(".hero-mot .hero-valor").first().innerText());
   const ico = limpa(await pg.locator('.hero-mot [data-acao="meta-dia"]').first().innerText());
-  confere(ico === "", `o atalho da meta devia ser só um ícone, mas tem texto: ${ico}`);
+  confere(ico === hero, `o atalho da meta devia ser só um ícone com o número da meta (${hero}), mas tem: ${ico}`);
   await clica('.hero-mot [data-acao="meta-dia"]'); await w(900);
   confere(await pg.locator("#mmCard").isVisible(), "o ícone da meta não levou a Ganhos › Minhas metas");
   await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="m"]'); await w(900);
@@ -890,9 +898,29 @@ await teste("Encerrar sozinho: sem auto=1 continua a pergunta, e auto=1 sem jorn
   confere(!(await dlgAberto(pg)) && (await motSalvo(pg)).turnos.length === n, "mexeu em algo sem jornada rodando");
 });
 
+// ---------- Rodada v349: Contas em uma tela, com três abas ----------
+await teste("Contas: três abas (Do mês, Previstas, Do dia a dia), cada uma com total, pago e falta; Já paguei com Desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="f"]'); await w(900);
+  confere((await pg.locator("[data-ct-aba]").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim()).join("|") === "Do mês|Previstas|Do dia a dia", "as três abas não aparecem");
+  confere(await pg.locator(".fx-sec").count() === 2 && /Entradas fixas/.test(await pg.locator("#pane-f").innerText()), "Do mês perdeu as contas fixas ou as entradas fixas");
+  const nums = async () => limpa(await pg.locator("#pane-f .fx-resumo").first().innerText());
+  confere(/Total/.test(await nums()) && /Pago/.test(await nums()) && /Falta pagar/.test(await nums()), "Do mês sem total, pago e falta");
+  await clica('[data-ct-aba="previstas"]'); await w(600);
+  const t0 = await nums(), falta0 = reaisDe(t0.replace(/^.*Falta pagar/, ""));
+  confere(falta0 > 0, "Previstas sem o que falta pagar: " + t0);
+  await clica("[data-ct-st]"); await w(700);
+  const falta1 = reaisDe((await nums()).replace(/^.*Falta pagar/, ""));
+  confere(falta1 < falta0, `Já paguei não tirou da falta (${falta0} → ${falta1})`);
+  await clica("#toast button"); await w(700);
+  confere(reaisDe((await nums()).replace(/^.*Falta pagar/, "")) === falta0, "o Desfazer não devolveu a conta");
+  await clica('[data-ct-aba="dia"]'); await w(600);
+  confere(/Lançados em/i.test(await pg.locator("#pane-f").innerText()) && await pg.locator("#pane-f .ct-linha").count() > 0, "Do dia a dia sem a lista de gastos");
+  await clica('[data-ct-ed]'); await w(600);
+  confere(await pg.locator("dialog[open]").count() === 1, "Editar não abriu");
+});
 await teste("Corrigir erros: Meses da conta fixa marca e desmarca qualquer mês, com Desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator("#mais button", { hasText: /Contas (e entradas )?fixas/ }).first().evaluate((e) => e.click()); await w(900);
+  await pg.locator('#mais [data-mais="f"]').first().evaluate((e) => e.click()); await w(900);
   await clica("[data-meses]"); await w(600);
   const antes = await pg.evaluate(() => ({ pg: document.querySelectorAll('#dlgBody [data-a="nao"]').length, lis: document.querySelectorAll("#dlgBody .meses-fixa li").length }));
   confere(antes.lis >= 3, "poucos meses na lista da conta: " + antes.lis);

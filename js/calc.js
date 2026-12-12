@@ -422,6 +422,28 @@ export function diaADiaDoMes(c, fmt = (v) => String(v)) {
 }
 
 /**
+ * A tela Contas, em três abas, cada uma com total, pago e falta (as três usam a mesma regra do Extrato e do Início):
+ *  - mes: as contas fixas do mês (menos as de todo dia) e, à parte, as entradas fixas (total, recebido e o que ainda entra);
+ *  - previstas: o que ainda vai vencer ou venceu e falta pagar (contas fora do cartão, de todo dia inclusive, e faturas abertas), com o que já foi pago adiantado;
+ *  - dia: os gastos que variam (lançados fora do cartão, que é o "dia a dia" do Extrato) mais as contas de todo dia.
+ * O que vai na fatura do cartão entra no total, mas não em pago nem em falta: é pago junto com a fatura.
+ * @param {ReturnType<typeof calcMes>} c
+ */
+export function contasPorAba(c, hoje) {
+  const soma = (a) => round2(a.reduce((t, x) => t + Number(x.valor), 0)), paga = (o) => c.pagosSet.has(o.id + "|" + o.chave), diaria = (o) => o.repete === "diario";
+  const fixas = c.fx.filter((o) => !diaria(o)), aVista = fixas.filter((o) => !noCartao(o));
+  const mes = { itens: fixas, total: soma(fixas), pago: soma(aVista.filter(paga)), falta: soma(aVista.filter((o) => !paga(o))), naFatura: soma(fixas.filter(noCartao)),
+    entradas: { itens: c.fr, total: round2(c.frT), recebido: soma(c.fr.filter((o) => o.data <= hoje)), falta: soma(c.fr.filter((o) => o.data > hoje)) } };
+  const aindaVence = c.fx.filter((o) => !noCartao(o) && (!paga(o) || o.data >= hoje)), faturas = c.fat.filter((f) => Number(f.valor) > 0 && (f.status !== "Paga" || String(f.vencimento).slice(0, 10) >= hoje));
+  const pagasP = soma(aindaVence.filter(paga)) + soma(faturas.filter((f) => f.status === "Paga")), totalP = soma(aindaVence) + soma(faturas);
+  const previstas = { itens: aindaVence, faturas, total: round2(totalP), pago: round2(pagasP), falta: round2(totalP - pagasP) };
+  const todoDia = c.fx.filter(diaria), lancados = c.it.filter((x) => x.tipo === "Despesa" && !noCartao(x));
+  const diaPagas = soma(todoDia.filter((o) => !noCartao(o) && paga(o))), diaCartao = soma(todoDia.filter(noCartao)), lancTotal = soma(lancados);
+  const dia = { lancados, todoDia, lancadosTotal: lancTotal, todoDiaTotal: soma(todoDia), total: round2(lancTotal + soma(todoDia)), pago: round2(lancTotal + diaPagas), falta: round2(soma(todoDia) - diaCartao - diaPagas), naFatura: diaCartao };
+  return { mes, previstas, dia };
+}
+
+/**
  * Quanto ainda dá para gastar HOJE. O saldo do mês já desconta o que foi gasto hoje, então a conta volta
  * esse gasto: a fatia do dia = (saldo + gasto de hoje) ÷ dias que restam (contando hoje); o que sobra dela é o que ainda cabe.
  * Só existe no mês atual; sem sobra no mês, a fatia é zero e `resta` fica negativo (quanto já passou).

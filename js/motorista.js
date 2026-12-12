@@ -204,6 +204,17 @@ export function kmPorDia(turnos, veic, diasSemana = 6) {
 }
 
 /**
+ * A meta do dia em três medidas lado a lado: por dia, por hora e por km. Uma só é guardada (o dia); as outras duas são contas dele.
+ * horasDia: horas que a pessoa roda por dia. kmDia: km por dia de trabalho (kmPorDia). Sem horas ou sem km, aquela medida vem null.
+ * `de` diz qual medida a pessoa digitou ("dia", "hora" ou "km"); o resultado devolve as três já batendo entre si.
+ */
+export function metaEmTresMedidas({ valor, de = "dia", horasDia = 0, kmDia = 0 }) {
+  const v = Number(valor) > 0 ? Number(valor) : 0, h = Number(horasDia) > 0 ? Number(horasDia) : 0, k = Number(kmDia) > 0 ? Number(kmDia) : 0;
+  const dia = de === "hora" ? (h ? r2(v * h) : 0) : de === "km" ? (k ? r2(v * k) : 0) : r2(v);
+  return { dia, hora: dia > 0 && h ? r2(dia / h) : null, km: dia > 0 && k ? r2(dia / k) : null };
+}
+
+/**
  * Quanto rodar por dia para fechar o mês sem ficar no vermelho (ou sobrando `extra`).
  * saldoSemHoje: o saldo do mês sem contar o que o motorista já ganhou hoje, para a meta de hoje não ficar mudando durante o dia.
  * restam: dias do mês que faltam, contando hoje. diasSemana: quantos dias por semana ele roda.

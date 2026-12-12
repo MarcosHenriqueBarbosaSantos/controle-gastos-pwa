@@ -656,3 +656,65 @@ button.lt{cursor:pointer;min-height:44px;border-radius:10px} button.lt:focus-vis
 .sobra-aviso b{display:block}.sobra-aviso span{display:block;margin-top:2px}
 .icone-atalho.com-num{width:auto;padding:0 16px 0 12px;border-radius:22px;gap:8px;grid-auto-flow:column;font:inherit;color:var(--ink)}
 .icone-atalho.com-num b{font-size:15px;font-weight:700}
+
+/* Minhas metas: três números lado a lado (dia, hora e km) e o ícone com o número nos outros lugares */
+.hero .hero-ico.com-num{width:auto;padding:0 14px 0 10px;border-radius:22px;grid-auto-flow:column;gap:8px;font:inherit;font-size:15px;font-weight:700}
+.mm-form{display:grid;gap:12px;margin:18px 0 8px}
+.mm-form .pn-h{margin:10px 0 0}
+.mm-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mm-dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mm-form .f{display:grid;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.mm-form .in{min-height:52px;font-size:18px;font-weight:700;color:var(--ink)}
+.mm-form .in:disabled{opacity:.45}
+.mm-form .hint{margin:0}
+.mm-salva{min-height:56px;font-size:17px;border-radius:16px;margin-top:6px}
+
+/* Contas: três abas e linhas limpas */
+.mot-abas.tres{grid-template-columns:repeat(3,1fr)}
+.ct-lista{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);overflow:hidden}
+.ct-linha{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:14px 16px;border-top:1px solid var(--border)}
+.ct-linha:first-child{border-top:0}
+.ct-t{display:grid;gap:2px;min-width:0}
+.ct-t b{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.ct-t small{font-size:13px;color:var(--muted)}
+.ct-v{font-size:17px;font-weight:700;text-align:right}
+.ct-acts{grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:6px}
+.ct-acts:empty{display:none}
+.ct-acts .chk{min-height:40px;padding:0 16px}
+.ct-acts .act{min-height:40px;min-width:44px}
+.tag.atras{background:rgba(255,107,107,.16);color:#ff8a8a}
+
+/* Jornada: o botão em formato livre (rodando e parada) e os quatro números que importam */
+.jn-circulo{position:relative;display:grid;place-items:center;align-content:center;gap:4px;width:min(72vw,232px);aspect-ratio:1;margin:18px auto 14px;padding:0;border:0;color:var(--on-series);font:inherit;text-align:center;cursor:pointer;
+  background:var(--series);border-radius:58% 42% 55% 45%/48% 56% 44% 52%;box-shadow:0 0 0 10px var(--series-soft),0 18px 48px var(--glow);animation:jnForma 9s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.jn-circulo:active{transform:scale(.97)}
+.jn-circulo:focus-visible{outline:3px solid var(--ink);outline-offset:6px}
+@keyframes jnForma{50%{border-radius:46% 54% 44% 56%/56% 44% 56% 44%}}
+.jn-inicia i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(3,24,32,.14)}
+.jn-inicia i .ic{width:34px;height:34px}
+.jn-inicia b{font-size:22px;line-height:1.15;max-width:7ch;font-weight:800}
+.jn-roda{display:grid;justify-items:center;gap:6px;padding:8px 0 4px;background:none;box-shadow:none}
+.jn-roda-bt{width:min(74vw,248px);margin:10px auto 6px;gap:2px;background:conic-gradient(var(--on-series) calc(var(--pct,0)*1%),transparent 0) padding-box,var(--series);box-shadow:0 0 0 10px var(--series-soft),0 18px 48px var(--glow)}
+.jn-roda-bt::before{content:"";position:absolute;inset:14px;border-radius:inherit;background:var(--series);z-index:0}
+.jn-roda-bt>*{position:relative;z-index:1}
+.jn-roda-bt small{font-size:13px;font-weight:700;opacity:.8}
+.jn-roda-bt .mot-cron{font-size:clamp(34px,10.5vw,44px);font-weight:800;color:var(--on-series);letter-spacing:-.02em}
+.jn-roda-bt span{font-size:13px;font-weight:600;opacity:.75}
+.jn-roda.pausa .jn-roda-bt{background:var(--surface-2);color:var(--ink);animation:none;box-shadow:0 0 0 2px var(--border) inset,0 0 0 10px rgba(255,255,255,.03)}
+.jn-roda.pausa .jn-roda-bt::before{background:var(--surface-2)}
+.jn-roda.pausa .jn-roda-bt .mot-cron,.jn-roda.pausa .jn-roda-bt small,.jn-roda.pausa .jn-roda-bt span{color:var(--ink-2)}
+.jn-encerra{min-height:48px;padding:0 28px;border-radius:999px;border:0;background:transparent;box-shadow:inset 0 0 0 2px var(--bad);color:var(--bad);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.jn-encerra.arm{background:var(--bad);color:#fff}
+.jn-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 12px;padding:14px 6px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.jn-nums>p,.jn-nums>.jn-meta{display:grid;gap:4px;justify-items:center;margin:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:center}
+.jn-nums b{font-size:clamp(13px,3.9vw,16.5px);white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.jn-nums small{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+.jn-nums small .ic{width:13px;height:13px}
+.jn-nums .bom b{color:var(--good)} .jn-nums .abaixo b{color:var(--bad)}
+.jn-meta{cursor:pointer;border-radius:12px} .jn-meta b{color:var(--series)}
+.jn-mais{margin:8px 0}
+.jn-mais>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--series);font-weight:700;font-size:15px}
+.jn-mais>summary::-webkit-details-marker{display:none}
+.jn-mais>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.jn-mais[open]>summary::after{transform:rotate(-135deg)}
+@media (prefers-reduced-motion:reduce){.jn-circulo{animation:none}}
