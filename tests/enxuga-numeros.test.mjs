@@ -38,8 +38,8 @@ test("A frase curta do dia a dia é igual nas telas e só fala do cartão quando
   const c = calcMes(demo("2026-11-14"), "2026-11", "2026-11-14");
   assert.match(diaADiaDoMes(c, brl).nota, /^Fora do cartão\. No cartão \(R\$ 279,70\): vai para a fatura\.$/);
   assert.equal(diaADiaDoMes({ ...c, comprasCartao: 0 }, brl).nota, "Fora do cartão.");
-  // Extrato, Planejar (duas vezes) e o resumo do mês montam a frase pela mesma função.
-  assert.ok((app.match(/diaADiaDoMes\(c, brl\)/g) || []).length >= 4);
+  // Extrato e o resumo do mês montam a frase pela mesma função (o Planejar deixou de repetir a frase na v351).
+  assert.ok((app.match(/diaADiaDoMes\(c, brl\)/g) || []).length >= 2);
   assert.ok(!/não descontam agora|não entram agora/.test(app), "sobrou a frase antiga do Planejar");
 });
 
@@ -68,9 +68,9 @@ test("O dinheiro acaba num dia e cabe um valor por dia: as duas contas partem do
 test("O texto do dinheiro que acaba fala do ritmo de agora, e o 'cabem hoje' fala até que dia dura", () => {
   assert.match(app, /No ritmo de agora, o dinheiro acaba/);
   assert.ok(!/repartindo o mês em/.test(app));
-  // Rodada v347: as duas telas dizem só "até o dia 30 · 17 dias" (sem a frase de apoio), com o mesmo dia final.
-  assert.match(app, /até o dia \$\{dim\(mKey\(hj\)\)\} · \$\{pg\.restam\}/);
-  assert.match(app, /até o dia \$\{dim\(S\.mes\)\} · \$\{s\.restam\}/);
+  // Rodada v351: o Início mostra só o valor do "Ainda cabem hoje" (sem a linha "até o dia 30 · 17 dias"); o Planejar também tirou o "Cabe por dia" (o número é o mesmo do Início).
+  assert.ok(!/até o dia \$\{dim\(mKey\(hj\)\)\} · \$\{pg\.restam\}/.test(app));
+  assert.ok(!/até o dia \$\{dim\(S\.mes\)\} · \$\{s\.restam\}/.test(app));
 });
 
 test("Início do motorista: o atraso não traz um terceiro valor de 'falta'", () => {
@@ -80,7 +80,7 @@ test("Início do motorista: o atraso não traz um terceiro valor de 'falta'", ()
   assert.equal(l.valor, "");
   assert.equal(l.titulo, "2 contas atrasadas");
   assert.match(app, /linhaContasMot\(!dMot\)/);
-  assert.match(app, /já descontando o que você tem/);
+  assert.match(app, /`Faltam \$\{brl\(meta\.falta\)\} para cobrir \$\{mesNome\}`/);   // uma linha só (v351)
   assert.ok(!/Recomendada pelas contas: falta ganhar/.test(app));
 });
 
@@ -91,12 +91,13 @@ test("Mercado: mês sem compra não mostra R$ 0,00 ao lado da média", () => {
   assert.ok(!/neste mês: <b>\$\{brl\(noMes\)\}<\/b> · compra média/.test(app));
 });
 
-test("Comunidade e Desafios: um cartão só, com um texto só", () => {
+test("Comunidade e Desafios: um texto só; o cartão saiu do Início (o Mais e a jornada rodando levam até lá)", () => {
   assert.equal(TEXTO_COMUNIDADE, "Salas e desafios com os amigos");
   assert.ok(!/Compare com os seus amigos|Compare os seus ganhos com os amigos/.test(app), "sobrou um dos dois textos antigos");
   assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
-  assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1);
-  assert.equal((app.match(/id="motDsResumo"/g) || []).length, 1);
+  assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 0, "o cartão Comunidade voltou ao Início");
+  assert.match(app, /titulo: "Seu dia a dia", ids: \["motorista", "mercado", "salas"\]/, "a Comunidade precisa estar na lista do Mais");
+  assert.match(app, /motComunidade/, "a Comunidade precisa continuar na jornada rodando");
 });
 
 test("Lançar: 'Tirar' no lugar de 'Retirar', sem mudar o que é gravado", () => {

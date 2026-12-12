@@ -3134,11 +3134,19 @@ body.tc-aberta{overflow:hidden}
 .ip-claro .ip-l.tot{margin-top:2px;padding-top:5px;border-top:1px solid var(--border);font-weight:700}
 /* Início geral: um número só, o aviso em uma linha e a nota da saúde do dinheiro */
 .hero-aviso{margin:10px 0 0;font-size:16px;font-weight:600;line-height:1.35}
-.hero-nota{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px 14px;border:0;border-radius:16px;background:rgba(255,255,255,.14);color:inherit;font:inherit;text-align:left;cursor:pointer}
-.hero-nota .hn-num{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#fff;color:#0b2545;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero-nota{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font:inherit;cursor:pointer}
+.hero-nota .hn-num{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:#0b2545;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .hero-nota.n-boa .hn-num{box-shadow:0 0 0 3px #7ee2a0}.hero-nota.n-atencao .hn-num{box-shadow:0 0 0 3px #ffd166}.hero-nota.n-ruim .hn-num{box-shadow:0 0 0 3px #ff8a80}
-.hero-nota .hn-tx{flex:1;display:grid}.hero-nota small{font-size:13px;opacity:.85}.hero-nota b{font-size:17px}
-.hero-nota>svg{width:20px;height:20px;opacity:.8}
+/* O estado do mês em uma linha: a frase (toque abre o mês dia a dia) e a nota da saúde do dinheiro, em bolinha. */
+.hero-estado{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.hero-estado .hero-aviso{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;line-height:1.35}
+.hero-aviso-bt{text-wrap:balance;display:flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+.hero-aviso-bt .ic{flex:none;width:18px;height:18px;opacity:.7}
+.hero-info{display:inline-grid;place-items:center;width:44px;height:44px;margin:-14px -8px -14px 0;padding:0;border:0;background:none;color:inherit;vertical-align:middle;cursor:pointer;opacity:.75}
+.hero-info .ic{width:18px;height:18px}
+.hero-bts{display:flex;align-items:center;gap:8px}
+.hero-valor-bt{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hero-valor-bt .ic{flex:none;width:22px;height:22px;opacity:.6}
 .hero .hm-links{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:6px}
 .nota-rot{margin:-6px 0 10px;font-weight:700}.nota-rot.n-boa{color:#14632d}.nota-rot.n-atencao{color:#8a5a00}.nota-rot.n-ruim{color:#b42318}
 .nota-partes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
@@ -3475,3 +3483,8 @@ body.lancando .modo-barra{display:none}
 @media (max-width:900px){ .top{top:calc(env(safe-area-inset-top,0px) + var(--modo-h))!important} }
 @media (min-width:901px){ .modo-barra{margin-inline:0;border-radius:0 0 14px 14px} }
 .perfil-foto{width:88px;height:88px;border-radius:50%;background:var(--surface-2) center/cover no-repeat;border:1px solid var(--border);display:grid;place-items:center;font-size:34px;font-weight:700;margin:4px auto 10px}
+.rota-sobra{margin:14px 0 4px;border-top:1px solid var(--border)}
+.rota-sobra>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+/* Análise do mês só com o que não está em outro lugar: por categoria, custo acumulado e últimos meses.
+   A sobra, as caixinhas, as contas fixas, as faturas e o limite moram no Planejar e em Contas e Cartões. */
+.wrap[data-view="analise"] #grafSobraSec,.wrap[data-view="analise"] #kpis,.wrap[data-view="analise"] #insight,.wrap[data-view="analise"] #teto,.wrap[data-view="analise"] #metas{display:none!important}

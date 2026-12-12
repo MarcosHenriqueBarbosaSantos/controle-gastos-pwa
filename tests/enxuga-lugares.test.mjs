@@ -25,10 +25,10 @@ test("Tudo que saiu da barra de cima tem outro caminho (Baixar e Ajustes)", () =
   for (const id of ["btnFerramentas", "btnLimites", "btnAjuda", "btnSugerir", "btnSair"]) assert.ok(new RegExp(`\\["${id}"`).test(app), `o Ajustes do tablet perdeu ${id}`);
 });
 
-test("Início: uma ação só (Lançar gasto); Recebi, Escanear e Falar estão no Lançar e no Mais", () => {
-  const nav = app.slice(app.indexOf('<nav class="acoes-ini um"'), app.indexOf("</nav>", app.indexOf('<nav class="acoes-ini um"')));
-  assert.equal((nav.match(/data-acao=/g) || []).length, 1);
-  assert.ok(/data-acao="lancar"/.test(nav));
+test("Início: sem o botão grande Lançar gasto (o botão do meio da barra faz isso); Recebi, Escanear e Falar estão no Lançar e no Mais", () => {
+  assert.ok(!/class="acoes-ini/.test(app), "o botão Lançar gasto voltou ao Início");
+  assert.ok(!/<span>Lançar gasto<\/span>/.test(app));
+  assert.match(html, /data-nav="mais" class="mais">[\s\S]*?Lançar<\/button>/, "a barra de baixo perdeu o botão Lançar");
   // O Lançar tem Câmera, Falar e o tipo Entrada.
   assert.ok(html.includes('id="btnLer"') && html.includes('id="btnVoz"') && html.includes('data-t="Receita"'));
   // O Escanear e importar (que só abria pelo Início) agora está nas ferramentas do Mais e na busca.
