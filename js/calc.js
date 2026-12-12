@@ -90,6 +90,32 @@ export function ocorrencias(fixos, m, tipo = "Despesa") {
 const foraDoMes = (st) => new Set(st.foraDoMes || []);
 const contasDoMes = (st, m) => { const fora = foraDoMes(st); return ocorrencias(st.fixos, m).filter((o) => !fora.has(o.id + "|" + o.chave)); };
 
+/**
+ * Todos os meses de uma conta ou entrada fixa, do começo até o mês que vem, para marcar ou desmarcar qualquer um
+ * (inclusive meses passados). Conta que repete toda semana ou todo dia: só os últimos 2 meses, para a lista não crescer.
+ * Cada linha: { chave, data, mes, valor, estado } com estado "paga", "a pagar", "atrasada", "na fatura" ou "fora"
+ * (conta) e "recebida", "prevista" ou "fora" (entrada). `fora` = a pessoa tirou aquele mês.
+ */
+export function mesesDaFixa(st, id, hoje) {
+  const f = (st.fixos || []).find((x) => x.id === id); if (!f) return [];
+  const ent = f.tipo === "Receita", fora = foraDoMes(st), pagos = new Set((st.pagos || []).map((p) => p.fixo_id + "|" + p.mes));
+  const fimM = addM(mKey(hoje), 1), ini = mKey(f.desde), sem = f.repete === "semanal" || f.repete === "diario";
+  let de = ini; if (mesesEntre(de, fimM) > (sem ? 2 : 36)) de = addM(fimM, -(sem ? 2 : 36));
+  const out = [];
+  for (let m = de; m <= fimM; m = addM(m, 1)) {
+    ocorrencias([f], m, ent ? "Receita" : "Despesa").forEach((o) => {
+      const k = o.id + "|" + o.chave;
+      let estado;
+      if (fora.has(k)) estado = "fora";
+      else if (ent) estado = o.data <= hoje ? "recebida" : "prevista";
+      else if (noCartao(o)) estado = "na fatura";
+      else estado = pagos.has(k) ? "paga" : o.data < hoje ? "atrasada" : "a pagar";
+      out.push({ id: o.id, chave: o.chave, data: o.data, mes: m, valor: Number(o.valor), estado });
+    });
+  }
+  return out.sort((a, b) => b.data.localeCompare(a.data));
+}
+
 export const CARTAO = "Cartão de crédito";
 export const CAT_FATURA = "Faturas de cartão";
 const noCartao = (x) => x.forma === CARTAO;
@@ -276,7 +302,9 @@ export function calcMes(st, m, hoje) {
   const sum = (a) => round2(a.reduce((s, x) => s + Number(x.valor), 0));
   const it = st.lancamentos.filter((x) => mKey(x.data) === m);
   const recLanc = sum(it.filter((x) => x.tipo === "Receita"));   // entradas lançadas à mão
-  const fr = ocorrencias(st.fixos, m, "Receita");                 // entradas fixas: entram sozinhas, por mês ou por semana
+  const frTodas = ocorrencias(st.fixos, m, "Receita"), foraSet = foraDoMes(st);
+  const fr = frTodas.filter((o) => !foraSet.has(o.id + "|" + o.chave));             // entradas fixas: entram sozinhas, por mês ou por semana (menos as que a pessoa marcou "não recebi")
+  const foraFr = frTodas.filter((o) => foraSet.has(o.id + "|" + o.chave));          // as entradas que ficaram de fora deste mês
   const frT = sum(fr);
   const rec = round2(recLanc + frT);
   const desp = it.filter((x) => x.tipo === "Despesa");
@@ -307,7 +335,7 @@ export function calcMes(st, m, hoje) {
     ? round2(projetaDiaADia(st, m, desp.filter((x) => !noCartao(x)), dias, n) + fxCusto + fatT) : custo;
   // Entradas fixas que ainda não chegaram: no mês atual, as de dia posterior a hoje; em mês futuro, todas.
   const frAReceber = fase === "futuro" ? frT : fase === "atual" ? sum(fr.filter((o) => Number(o.data.slice(8, 10)) > dias)) : 0;
-  return { it, rec, entraPrevisto, recLanc, fr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
+  return { it, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
     fat, fatT, fatAberta, custo, saldo, fase, dias, n, proj };
 }
 
@@ -650,6 +678,28 @@ export function contasEmAtraso(st, hoje, desde = null) {
   const por = new Map();
   itens.forEach((i) => { const x = por.get(i.mes) || { mes: i.mes, n: 0, total: 0 }; x.n++; x.total = round2(x.total + i.valor); por.set(i.mes, x); });
   return { itens, total: round2(itens.reduce((t, i) => t + i.valor, 0)), porMes: [...por.values()].sort((a, b) => a.mes.localeCompare(b.mes)) };
+}
+
+/**
+ * A lista de atraso explicada e agrupada, para o Início e a tela de atrasadas mostrarem exatamente a mesma coisa.
+ * `at` é o resultado de contasEmAtraso; `soMes` (opcional): "AAAA-MM" deixa só as contas daquele mês de origem; "<AAAA-MM" deixa só as de meses antes dele.
+ * @returns {{n:number,total:number,itens:object[],grupos:{mes:string,n:number,total:number,itens:object[]}[],mesesAnteriores:number,atrasoDoMes:number,
+ *   repetidas:{titulo:string,n:number}[],resumo:string}} grupos do mais antigo para o mais novo; cada item ganha `atraso` (dias, positivo).
+ */
+export function atrasoExplicado(at, hoje, soMes = "") {
+  const cur = mKey(hoje), itens = (at?.itens || []).filter((x) => !soMes || (soMes[0] === "<" ? x.mes < soMes.slice(1) : x.mes === soMes)).map((x) => ({ ...x, atraso: Math.max(1, -Number(x.dias || 0)) }));
+  itens.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
+  const por = new Map();
+  itens.forEach((x) => { const g = por.get(x.mes) || { mes: x.mes, n: 0, total: 0, itens: [] }; g.n++; g.total = round2(g.total + x.valor); g.itens.push(x); por.set(x.mes, g); });
+  const grupos = [...por.values()].sort((a, b) => a.mes.localeCompare(b.mes));
+  const mesesAnteriores = itens.filter((x) => x.mes < cur).length, atrasoDoMes = itens.length - mesesAnteriores;
+  const cont = new Map(); itens.forEach((x) => { if (x.tipo === "fixo") cont.set(x.titulo, (cont.get(x.titulo) || 0) + 1); });
+  const repetidas = [...cont.entries()].filter(([, n]) => n >= 3).map(([titulo, n]) => ({ titulo, n })).sort((a, b) => b.n - a.n);
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  let resumo = "";
+  if (itens.length) resumo = mesesAnteriores && atrasoDoMes ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores e ${plural(atrasoDoMes, "conta", "contas")} deste mês, sem pagamento marcado.`
+    : mesesAnteriores ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores sem pagamento marcado.` : `${plural(atrasoDoMes, "conta", "contas")} deste mês que já venceu sem pagamento marcado.`;
+  return { n: itens.length, total: round2(itens.reduce((t, x) => t + x.valor, 0)), itens, grupos, mesesAnteriores, atrasoDoMes, repetidas, resumo };
 }
 
 /**
@@ -1279,7 +1329,7 @@ export function calendarioDoMes(st, m, hoje) {
   const noDia = (data) => porDia[Math.min(n, Math.max(1, Number(data.slice(8, 10)))) - 1];
   c.fx.filter((o) => !noCartao(o)).forEach((o) => noDia(o.data).contas.push({ tipo: "fixo", id: o.id, chave: o.chave, data: o.data, titulo: o.descricao, valor: Number(o.valor), situacao: sit(o.data, c.pagosSet.has(o.id + "|" + o.chave)) }));
   c.fat.forEach((f) => noDia(f.vencimento).contas.push({ tipo: "fatura", id: f.id || null, auto: Boolean(f.auto), cartao_id: f.cartao_id || null, cartao: f.cartao, data: f.vencimento, titulo: `Fatura ${f.cartao}`, valor: Number(f.valor), situacao: sit(f.vencimento, f.status === "Paga") }));
-  c.fr.forEach((o) => noDia(o.data).entradas.push({ id: o.id, titulo: o.descricao, valor: Number(o.valor) }));
+  c.fr.forEach((o) => noDia(o.data).entradas.push({ id: o.id, chave: o.chave, titulo: o.descricao, valor: Number(o.valor) }));
   const ordem = ["atrasada", "hoje", "a vencer", "paga"];
   let aPagar = 0, pago = 0, entra = 0;
   porDia.forEach((d) => {

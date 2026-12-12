@@ -55,7 +55,7 @@ test("Km do painel: Hoje só leva a Carro; o campo mora em Carro", () => {
 });
 
 test("Calendário: o motorista só tem em Finanças; quem não é motorista tem no Mais", () => {
-  assert.match(app, /S\.prefs\.motorista\?\.usa \? "" : linha\("cal"/);
+  assert.match(app, /emMot\(\) \? "" : linha\("cal"/);
   assert.ok(app.includes('id="mabCal"'), "Finanças perdeu o ícone do calendário");
   assert.match(app, /k === "cal"\) calendario/, "a busca perdeu o caminho do calendário");
 });

@@ -3447,3 +3447,31 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 /* v347: barra de cima com 3 botões (Buscar, Baixar, Ajustes). Os outros ficam no HTML, escondidos, porque o app os usa por dentro;
    Ferramentas, Planejar, Ajuda, Sugerir e Sair estão em Mais e na barra de baixo. */
 .top .actions #btnInstall,.top .actions #btnExport,.top .actions #btnFerramentas,.top .actions #btnLimites,.top .actions #btnAjuda,.top .actions #btnSugerir,.top .actions .who{display:none}
+
+/* Contas em atraso: lista rolável, agrupada por mês, com os botões de cada conta embaixo do nome */
+.atras-rolagem{max-height:46vh;overflow-y:auto;margin:6px 0 10px;border-top:1px solid var(--grid);overscroll-behavior:contain}
+.atras-mes-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 2px 4px;position:sticky;top:0;background:var(--surface,var(--bg));z-index:1}
+.atras-mes-t b{font-size:14px} .atras-mes-t span{font-size:12px;color:var(--muted);flex:1 1 auto}
+.atras-lista{max-height:none!important;overflow:visible!important;margin:0!important;border-top:0!important}
+.atras-lista li{grid-template-columns:minmax(0,1fr) auto!important}
+.atras-lista li>span:first-child small{display:block;font-size:12px;color:var(--muted)}
+.atras-lista li>span.atras-acoes{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px}
+.atras-acoes .btn{min-height:40px;width:auto;flex:1 1 auto;padding-inline:10px}
+.atras-mes-t .btn{width:auto}
+.atras-rolagem{max-height:52vh}
+.meses-fixa small.ok{color:var(--good)} .meses-fixa small.bad{color:var(--bad)}
+
+/* Modo do app: dois lados no mesmo app (Finanças e Motorista), sempre à vista no topo, com o perfil ao lado */
+#app{--modo-h:44px}
+.modo-barra{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;display:flex;align-items:center;gap:10px;height:var(--modo-h);margin-inline:-16px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+.modo-troca{display:flex;flex:1;max-width:320px;margin-inline:auto;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.modo-troca button{flex:1;min-height:34px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font-weight:600;font-size:14px;cursor:pointer;position:relative}
+.modo-troca button[aria-pressed="true"]{background:var(--series);color:var(--on-series,#031820)}
+.modo-troca.discreto{max-width:220px;opacity:.8} .modo-troca.discreto button{min-height:30px;font-size:12.5px;font-weight:500}
+.modo-troca button .ponto{position:absolute;top:5px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.modo-perfil{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2) center/cover no-repeat;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;display:grid;place-items:center;padding:0}
+.modo-barra::after{content:"";flex:none;width:34px}
+body.lancando .modo-barra{display:none}
+@media (max-width:900px){ .top{top:calc(env(safe-area-inset-top,0px) + var(--modo-h))!important} }
+@media (min-width:901px){ .modo-barra{margin-inline:0;border-radius:0 0 14px 14px} }
+.perfil-foto{width:88px;height:88px;border-radius:50%;background:var(--surface-2) center/cover no-repeat;border:1px solid var(--border);display:grid;place-items:center;font-size:34px;font-weight:700;margin:4px auto 10px}

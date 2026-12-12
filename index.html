@@ -120,6 +120,10 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
 <!-- App -->
 <a class="pular" href="#resumo">Ir para o conteúdo</a>
 <div id="app" class="wrap" role="main" aria-label="Meus Gastos" hidden>
+  <div class="modo-barra" id="modoBarra">
+    <button class="modo-perfil" id="modoPerfil" type="button" aria-label="Seu perfil: nome e foto"></button>
+    <div class="modo-troca" id="modoTroca" role="group" aria-label="Modo do app"><button type="button" data-modo="fin">Finanças</button><button type="button" data-modo="mot">Motorista</button></div>
+  </div>
   <div class="top">
     <div>
       <div class="eyebrow">Meus gastos</div>

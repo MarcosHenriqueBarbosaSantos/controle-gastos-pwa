@@ -314,7 +314,8 @@ export function linhasDoAno(st, ano, ate = "") {
     l.push({ data: x.data, tipo: x.tipo, categoria: x.categoria, descricao: x.descricao || "", forma: x.forma === "Retirada" ? "Retirada" : x.forma || "", valor: Number(x.valor), origem: "Lançamento" }));
   for (let k = 1; k <= 12; k++) {
     const m = `${ano}-${pad(k)}`;
-    for (const tipo of ["Despesa", "Receita"]) ocorrencias(st.fixos, m, tipo).forEach((o) =>
+    const fora = new Set(st.foraDoMes || []);   // conta ou entrada que a pessoa deixou de fora do mês não entra no relatório
+    for (const tipo of ["Despesa", "Receita"]) ocorrencias(st.fixos, m, tipo).filter((o) => !fora.has(o.id + "|" + o.chave)).forEach((o) =>
       l.push({ data: o.data, tipo, categoria: o.categoria, descricao: o.descricao || "", forma: o.forma || "", valor: Number(o.valor), origem: "Fixo" }));
   }
   return l.filter((x) => !ate || x.data <= ate).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));

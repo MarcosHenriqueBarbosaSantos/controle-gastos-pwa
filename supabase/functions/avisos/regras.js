@@ -112,7 +112,9 @@ export function calcMes(st, m, hoje) {
   const sum = (a) => round2(a.reduce((s, x) => s + Number(x.valor), 0));
   const it = st.lancamentos.filter((x) => mKey(x.data) === m);
   const recLanc = sum(it.filter((x) => x.tipo === "Receita"));
-  const fr = ocorrencias(st.fixos, m, "Receita");
+  const frTodas = ocorrencias(st.fixos, m, "Receita"), foraSet = foraDoMes(st);
+  const fr = frTodas.filter((o) => !foraSet.has(o.id + "|" + o.chave));
+  const foraFr = frTodas.filter((o) => foraSet.has(o.id + "|" + o.chave));
   const frT = sum(fr);
   const rec = round2(recLanc + frT);
   const desp = it.filter((x) => x.tipo === "Despesa");
@@ -140,7 +142,7 @@ export function calcMes(st, m, hoje) {
   const proj = fase === "atual" && dias > 0
     ? round2(projetaDiaADia(st, m, desp.filter((x) => !noCartao(x)), dias, n) + fxCusto + fatT) : custo;
   const frAReceber = fase === "futuro" ? frT : fase === "atual" ? sum(fr.filter((o) => Number(o.data.slice(8, 10)) > dias)) : 0;
-  return { it, rec, entraPrevisto, recLanc, fr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
+  return { it, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
     fat, fatT, fatAberta, custo, saldo, fase, dias, n, proj };
 }
 export function sequenciaDeDias(st, hoje, semGasto = []) {

@@ -890,6 +890,57 @@ await teste("Encerrar sozinho: sem auto=1 continua a pergunta, e auto=1 sem jorn
   confere(!(await dlgAberto(pg)) && (await motSalvo(pg)).turnos.length === n, "mexeu em algo sem jornada rodando");
 });
 
+await teste("Corrigir erros: Meses da conta fixa marca e desmarca qualquer mês, com Desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: /Contas (e entradas )?fixas/ }).first().evaluate((e) => e.click()); await w(900);
+  await clica("[data-meses]"); await w(600);
+  const antes = await pg.evaluate(() => ({ pg: document.querySelectorAll('#dlgBody [data-a="nao"]').length, lis: document.querySelectorAll("#dlgBody .meses-fixa li").length }));
+  confere(antes.lis >= 3, "poucos meses na lista da conta: " + antes.lis);
+  if (process.env.PRINTS) await pg.screenshot({ path: process.env.PRINTS + "/meses-da-conta.png" });
+  await clica('#dlgBody [data-a="paga"]'); await w(700);   // marca um mês passado como pago
+  const depois = await pg.evaluate(() => document.querySelectorAll('#dlgBody [data-a="nao"]').length);
+  confere(depois === antes.pg + 1, "o mês não ficou pago");
+  await clica('#dlgBody [data-a="nao"]'); await w(700);   // e volta para não pago
+  confere(await pg.evaluate(() => document.querySelectorAll('#dlgBody [data-a="nao"]').length) === antes.pg, "o mês não voltou para a pagar");
+});
+await teste("Dois lados: o interruptor troca Finanças e Motorista sem perder nada", "#motorista", async ({ pg, w, clica }) => {
+  await w(800);
+  confere(await pg.locator("#modoTroca").isVisible(), "o interruptor não está à vista");
+  await clica('#modoTroca [data-modo="fin"]'); await w(800);
+  const fin = await pg.evaluate(() => ({ jornada: !!document.querySelector('#bnav [data-nav="mot"]'), modo: document.body.classList.contains("modo-mot"), txt: document.getElementById("app").innerText }));
+  confere(!fin.jornada && !fin.modo, "o lado Finanças ainda tem a barra do motorista");
+  confere(!/jornada|rodar|corrida|Uber|99\b/i.test(fin.txt.replace(/Modo do app|Motorista/g, "")), "apareceu coisa de motorista no lado Finanças: " + (fin.txt.match(/jornada|rodar|corrida|Uber|99\b/i) || [""])[0]);
+  const guardado = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2")).prefs.motorista.turnos.length);
+  confere(guardado > 0, "os turnos do motorista sumiram");
+  await clica('#modoTroca [data-modo="mot"]'); await w(800);
+  confere(await pg.evaluate(() => !!document.querySelector('#bnav [data-nav="mot"]') && document.body.classList.contains("modo-mot")), "não voltou para o lado Motorista");
+});
+await teste("Perfil: tocar no círculo do topo e mudar o nome", "#demo", async ({ pg, w, clica, aviso }) => {
+  await clica("#modoPerfil"); await w(500);
+  confere(await pg.locator("#apNome").count() === 1 && await pg.locator("#pfTroca").count() === 1, "o perfil não tem nome e foto");
+  await pg.locator("#apNome").fill("Marcos"); await clica("#apSalva"); await w(700);
+  confere(/Marcos/.test(await pg.locator("#app").innerText()), "o nome novo não apareceu no bom-dia");
+  confere((await pg.locator("#modoPerfil").innerText()).trim() === "M", "o círculo do topo não mostra a inicial");
+});
+// ---------- Contas em atraso: o aviso do Início e a lista mostram as mesmas contas ----------
+await teste("Contas em atraso: aviso e lista iguais, por mês, rolável, com as três ações", "#demo", async ({ pg, w, clica }) => {
+  await w(2500);   // deixa a demonstração terminar de gravar antes de mexer nos dados dela
+  await pg.evaluate(() => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); d.fixos.push({ id: "t-aluguel", tipo: "Despesa", descricao: "Aluguel teste", categoria: "Moradia", dia: 5, valor: 100, desde: "2026-01-01", ate: null, repete: "mensal" }, { id: "t-agua", tipo: "Despesa", descricao: "Água teste", categoria: "Moradia", dia: 6, valor: 50, desde: "2026-01-01", ate: null, repete: "mensal" }); localStorage.setItem(k, JSON.stringify(d)); });
+  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500); await pg.waitForSelector("#heroAtras", { timeout: 8000 }).catch(async () => { throw new Error("sem aviso de atraso no Início: " + limpa(await pg.locator("body").innerText()).slice(0, 300)); }); await w(500);
+  const hero = limpa(await pg.locator("#heroAtras").first().innerText());
+  const tot = dinheiro(hero), n = Number((hero.match(/em (\d+) contas?/) || [])[1]);
+  await clica("#heroAtras"); await w(700);
+  const lista = await pg.evaluate(() => ({ lis: document.querySelectorAll("#dlgBody .atras-lista li").length, meses: document.querySelectorAll("#dlgBody .atras-mes").length, rola: getComputedStyle(document.getElementById("atrRolagem")).overflowY, pg: document.querySelectorAll("#dlgBody [data-pg]").length, esq: document.querySelectorAll("#dlgBody [data-esq]").length, ed: document.querySelectorAll("#dlgBody [data-ed]").length, txt: document.getElementById("dlgBody").innerText }));
+  confere(lista.lis === n, `o aviso diz ${n} contas e a lista mostra ${lista.lis}`);
+  confere(limpa(lista.txt).includes(tot), `o total do aviso (${tot}) não aparece na lista`);
+  confere(lista.meses >= 2 && lista.rola === "auto", "sem grupos por mês ou sem rolagem");
+  confere(lista.pg === n && lista.ed === n && lista.esq >= 1, "faltam Já paguei, Não é mais devida ou Editar em cada conta");
+  confere(/de meses anteriores/.test(lista.txt) && /dias? de atraso/.test(lista.txt), "sem a frase de porquê ou sem os dias de atraso");
+  if (process.env.PRINTS) await pg.screenshot({ path: process.env.PRINTS + "/atraso-lista.png" });
+  await clica("[data-esq]"); await w(600);
+  confere(/ficou fora/.test(await pg.evaluate(() => document.getElementById("toast")?.textContent || "")), "Não é mais devida sem aviso");
+  await clica("#toast button"); await w(600);   // Desfazer
+});
 // ---------- Acessibilidade das telas principais ----------
 for (const [nome, hash, aba] of [["Início", "#demo", "inicio"], ["Extrato", "#demo", "l"], ["Planejar", "#demo", "m"], ["Mais", "#demo", "menu"], ["Jornada", "#motorista", "mot"]]) {
   await teste(`Acessibilidade sem problema grave: ${nome}`, hash, async ({ pg, w, clica }) => {
