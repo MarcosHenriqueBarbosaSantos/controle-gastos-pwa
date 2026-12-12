@@ -1,7 +1,9 @@
 // Dia de trabalho do motorista (funções puras, sem tela). Fuso: o do aparelho.
 // Uber: o dia vai das 04:00 às 03:59 do dia seguinte. 99, inDrive e os outros: dia do calendário.
 // Horas rodadas e jornada seguem o corte do Uber (04:00).
-import { isoLocal } from "./motorista.js";
+// (Não importa nada: motorista.js é quem usa este módulo.)
+const pad2 = (n) => String(n).padStart(2, "0");
+const isoLocal = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 
 export const CORTE_UBER = 4;
 
@@ -61,3 +63,51 @@ export const horasPorDiaDosTurnos = (turnos, agora = Date.now()) => {
   (turnos || []).forEach((t) => horasPorDia(t, agora).forEach(({ dia, ms }) => por.set(dia, (por.get(dia) || 0) + ms)));
   return por;
 };
+
+/* ---------- Turnos fatiados por dia (para as contas do Início, Jornada, Ganhos e metas) ---------- */
+
+/** O dia de trabalho de um turno (ou de uma fatia dele): o dia em que começou, pelo corte das 04:00. */
+export const diaDoTurno = (t) => t?._dia || diaDeTrabalho(t?.ini);
+
+/** O instante em que o ganho do turno foi lançado: o fim do turno (ou `ganhoEm`, se um dia for guardado). */
+export const quandoDoGanho = (t) => (Number(t?.ganhoEm) > 0 ? Number(t.ganhoEm) : Number(t?.fim) > 0 ? Number(t.fim) : Number(t?.ini));
+
+/** O dia do ganho de um app no turno: pelo corte daquele app, no instante em que foi lançado.
+ *  Turno lançado à mão para um dia escolhido ("Lançar o dia", prints) guarda `diaGanho`: aí todos os apps vão para esse dia. */
+export const diaDoGanhoDoApp = (t, app) => (/^\d{4}-\d{2}-\d{2}$/.test(t?.diaGanho || "") ? t.diaGanho : diaDoApp(app, quandoDoGanho(t)));
+
+const positivo = (v) => (Number(v) > 0 ? Number(v) : 0);
+const parte = (total, ms, totalMs, ultimo, dado) => (ultimo ? Math.round((total - dado) * 100) / 100 : totalMs > 0 ? Math.round((total * ms * 100) / totalMs) / 100 : 0);
+
+/**
+ * Divide um turno encerrado em fatias, uma por dia de trabalho: horas (horasPorDia), km, gasto e viagens na proporção das horas,
+ * e o dinheiro de cada app no dia do corte DAQUELE app, no instante em que foi lançado.
+ * Turno que cabe num dia só volta como ele mesmo (o mesmo objeto). Cada fatia tem `_dia` e `_de` (o turno de verdade);
+ * ini/fim da fatia só servem para duracaoMs: o tempo da fatia é exatamente o das horas daquele dia.
+ */
+export function fatiasDoTurno(t) {
+  if (!t || t._dia || !(Number(t.fim) > 0)) return [t];
+  const hs = horasPorDia(t), base = hs[0]?.dia || diaDeTrabalho(t.ini);
+  const apps = Object.entries(t.apps || {}).filter(([, v]) => positivo(v) > 0), viagensApp = Object.entries(t.viagensApp || {}).filter(([, v]) => positivo(v) > 0);
+  const diaApp = (k) => diaDoGanhoDoApp(t, k);
+  const dias = [...new Set([...hs.map((h) => h.dia), ...apps.map(([k]) => diaApp(k)), ...viagensApp.map(([k]) => diaApp(k))])];
+  if (dias.length <= 1 && (dias[0] || base) === base) return [t];
+  if (!dias.length) return [t];
+  dias.sort();
+  const msDe = (d) => hs.find((h) => h.dia === d)?.ms || 0, totalMs = hs.reduce((s, h) => s + h.ms, 0), comHoras = dias.filter((d) => hs.some((h) => h.dia === d)), ultimoComHoras = comHoras[comHoras.length - 1] || dias[dias.length - 1];
+  const dado = { km: 0, comb: 0, kmPass: 0, viagens: 0 };
+  return dias.map((dia) => {
+    const ms = msDe(dia), ultimo = dia === ultimoComHoras, f = { _dia: dia, _de: t, ini: dia === hs[0]?.dia ? t.ini : inicioDoDia(dia), pausado: 0, apps: {}, viagensApp: {} };
+    f.fim = f.ini + ms;
+    apps.forEach(([k, v]) => { if (diaApp(k) === dia) f.apps[k] = v; });
+    viagensApp.forEach(([k, v]) => { if (diaApp(k) === dia) f.viagensApp[k] = v; });
+    for (const c of ["km", "comb", "kmPass", "viagens"]) { const tot = positivo(t[c]); const v = tot > 0 ? parte(tot, ms, totalMs, ultimo, dado[c]) : (t[c] ?? 0); f[c] = v; dado[c] += tot > 0 ? v : 0; }
+    return { ...t, ...f, pausado: 0 };
+  });
+}
+
+/** A lista de turnos com os que cruzam o corte (ou têm ganho em dias diferentes) trocados por fatias. O resto fica igual. */
+export const fatiaTurnos = (turnos) => (turnos || []).flatMap(fatiasDoTurno);
+
+/** Os dias de trabalho em que o turno aparece (um ou mais, se cruzar o corte ou tiver ganho em dias diferentes). */
+export const diasDoTurno = (t) => [...new Set(fatiasDoTurno(t).map(diaDoTurno))].sort();

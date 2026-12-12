@@ -4,6 +4,7 @@
  * km é tudo o que o carro andou, com ou sem passageiro: é sobre ele que o custo do carro incide.
  * kmPass é a parte com passageiro, quando a pessoa informa. kmEst marca o km total que o app estimou. */
 import { custoDoVeiculo } from "./extras.js";
+import { diaDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp } from "./dia.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
@@ -114,7 +115,7 @@ export function combustivelDoMes(turnos, veic, lancamentos, hoje) {
  * Sem o carro preenchido, desconta só o combustível que a pessoa informou.
  */
 export function resumoTurnos(turnos, de, ate, veic) {
-  const lista = (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate);
+  const lista = fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= ate);
   const sum = (f) => r2(lista.reduce((s, t) => s + f(t), 0));
   const ganho = sum(ganhoDoTurno), km = sum((t) => Number(t.km) || 0), viagens = lista.reduce((s, t) => s + (Number(t.viagens) || 0), 0);
   const comb = sum((t) => Number(t.comb) || 0), ms = lista.reduce((s, t) => s + duracaoMs(t), 0);
@@ -134,6 +135,15 @@ export function resumoTurnos(turnos, de, ate, veic) {
     ganhoPorViagem: viagens > 0 ? r2(ganho / viagens) : null };
 }
 
+/** Esta fatia é de um dia em que a pessoa rodou de verdade? Fatia só com dinheiro (o 99 lançado depois da meia-noite) não faz do dia um dia rodado. */
+export const rodouNoDia = (f) => duracaoMs(f) > 0 || duracaoMs(f._de || f) <= 0;
+
+/** O resultado de UM turno inteiro (todas as fatias dele, se cruzar o corte das 04:00 ou tiver ganho em dias diferentes). */
+export function resumoDoTurno(t, veic) {
+  const dias = fatiasDoTurno(t).map((f) => diaDoTurno(f)).sort();
+  return resumoTurnos([t], dias[0], dias[dias.length - 1], veic);
+}
+
 /**
  * "Sua semana", no domingo e na segunda: a semana de segunda a domingo que está terminando (domingo) ou que acabou (segunda),
  * com a semana anterior para comparar. Sem jornada na semana, devolve null.
@@ -151,7 +161,7 @@ export const VAZIO_PADRAO = 40;
 /** A parte dos km que a pessoa roda sem passageiro, nos últimos 30 dias. Com menos de 3 turnos informados, devolve null. */
 export function vazioDoMotorista(turnos, hoje) {
   const [a, m, d] = hoje.split("-").map(Number), de = isoLocal(new Date(a, m - 1, d - 29).getTime());
-  const lista = (turnos || []).filter((t) => t.fim && !t.kmEst && Number(t.kmPass) > 0 && Number(t.km) > 0 && isoLocal(t.ini) >= de && isoLocal(t.ini) <= hoje);
+  const lista = fatiaTurnos(turnos).filter((t) => t.fim && !t.kmEst && Number(t.kmPass) > 0 && Number(t.km) > 0 && diaDoTurno(t) >= de && diaDoTurno(t) <= hoje);
   if (lista.length < 3) return null;
   const total = lista.reduce((s, t) => s + Number(t.km), 0), pass = lista.reduce((s, t) => s + Number(t.kmPass), 0);
   return Math.round((Math.max(0, total - pass) / total) * 100);
@@ -197,7 +207,7 @@ export function barrasDoPeriodo(turnos, per, iso, veic) {
 /** Km que a pessoa costuma rodar por dia de trabalho: a média dos últimos turnos; sem histórico, vem do "Meu carro ou moto". */
 export function kmPorDia(turnos, veic, diasSemana = 6) {
   const por = new Map();
-  (turnos || []).filter((t) => t.fim && Number(t.km) > 0).slice(-30).forEach((t) => { const d = isoLocal(t.ini); por.set(d, (por.get(d) || 0) + Number(t.km)); });
+  fatiaTurnos(turnos).filter((t) => t.fim && Number(t.km) > 0).slice(-30).forEach((t) => { const d = diaDoTurno(t); por.set(d, (por.get(d) || 0) + Number(t.km)); });
   if (por.size >= 2) return r2([...por.values()].reduce((s, v) => s + v, 0) / por.size);
   const km = Number(veic?.kmMes);
   return km > 0 ? r2(km / (Math.max(1, Math.min(7, diasSemana)) * 4.33)) : 0;
@@ -292,7 +302,7 @@ export function turnoValeNoDesafio(t) {
 export function placarDosDias(turnos, dias, veic, perfil) {
   const porKm = custoTotalPorKm(veic) || 0;
   return dias.flatMap((dia) => {
-    const doDia = (turnos || []).filter((t) => turnoValeNoDesafio(t) && isoLocal(t.ini) === dia);
+    const doDia = fatiaTurnos(turnos).filter((t) => turnoValeNoDesafio(t._de || t) && diaDoTurno(t) === dia);
     return [...new Set(doDia.map((t) => categoriaDoTurno(t, perfil)))].map((categoria) => {
       const r = resumoTurnos(doDia.filter((t) => categoriaDoTurno(t, perfil) === categoria), dia, dia, veic);
       return { dia, categoria, ganho: r.ganho, gastos: r.comb, custoCarro: r2(r.km * porKm), km: r.km, ms: r.ms, viagens: r.viagens, lucro: r.lucro };
@@ -437,7 +447,7 @@ export function reservaDoCarro(veic, { turnos = [], lancamentos = [], hoje, dias
   if (!d.temVeiculo || !todas.length) return null;
   const mes = hoje.slice(0, 7), nomes = new Set([NOME_RESERVA_CARRO, ...(ativas.carro ? [] : todas.map((x) => x.nome))]);
   const porMes = r2(itens.reduce((t, x) => t + x.porMes, 0)), porDia = r2(porMes / d.diasMes);
-  const diasRodados = new Set((turnos || []).filter((t) => t.fim && isoLocal(t.ini).slice(0, 7) === mes && isoLocal(t.ini) <= hoje).map((t) => isoLocal(t.ini))).size;
+  const diasRodados = new Set(fatiaTurnos(turnos).filter((t) => t.fim && rodouNoDia(t) && diaDoTurno(t).slice(0, 7) === mes && diaDoTurno(t) <= hoje).map((t) => diaDoTurno(t))).size;
   const devia = r2(porDia * diasRodados);
   const guardou = r2((lancamentos || []).filter((x) => x.tipo === "Reserva" && nomes.has(x.categoria) && String(x.data).slice(0, 7) === mes && x.forma !== "Já tinha")
     .reduce((t, x) => t + (x.forma === "Retirada" ? -1 : 1) * (Number(x.valor) || 0), 0));
@@ -593,7 +603,7 @@ export function ganhosPorDia(turnos, ate, veic, n = 7) {
 
 export function ganhoPorApp(turnos, de, ate) {
   const por = {}, viagens = {};
-  (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate).forEach((t) => {
+  fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= ate).forEach((t) => {
     for (const [k, v] of Object.entries(t.apps || {})) if (Number(v) > 0) por[k] = r2((por[k] || 0) + Number(v));
     for (const [k, v] of Object.entries(t.viagensApp || {})) if (Number(v) > 0) viagens[k] = (viagens[k] || 0) + Number(v);
   });
@@ -604,9 +614,9 @@ export function ganhoPorApp(turnos, de, ate) {
 /** O dia da semana em que a hora rendeu mais (precisa de pelo menos 2 dias diferentes para comparar). Devolve { dia: 0..6, ganhoPorHora } ou null. */
 export function melhorDiaDaSemana(turnos, de, ate) {
   const por = new Map();
-  (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate).forEach((t) => {
-    const d = new Date(t.ini).getDay(), a = por.get(d) || { ganho: 0, ms: 0, datas: new Set() };
-    a.ganho += ganhoDoTurno(t); a.ms += duracaoMs(t); a.datas.add(isoLocal(t.ini)); por.set(d, a);
+  fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= ate).forEach((t) => {
+    const d = data(diaDoTurno(t)).getDay(), a = por.get(d) || { ganho: 0, ms: 0, datas: new Set() };
+    a.ganho += ganhoDoTurno(t); a.ms += duracaoMs(t); a.datas.add(diaDoTurno(t)); por.set(d, a);
   });
   const cand = [...por.entries()].filter(([, a]) => a.ms >= 3600000).map(([dia, a]) => ({ dia, ganhoPorHora: r2(a.ganho / (a.ms / 3600000)) })).sort((x, y) => y.ganhoPorHora - x.ganhoPorHora);
   return cand.length >= 2 ? cand[0] : null;
@@ -619,8 +629,8 @@ export function melhorDiaDaSemana(turnos, de, ate) {
 export function ritmoHistorico(turnos, ate, janela = 30) {
   const ini = isoLocal(new Date(`${ate}T12:00:00`).getTime() - (janela - 1) * 864e5);
   const por = new Map();
-  (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= ini && isoLocal(t.ini) <= ate).forEach((t) => {
-    const d = isoLocal(t.ini), a = por.get(d) || { ganho: 0, ms: 0, gh: 0 }; a.ganho += ganhoDoTurno(t); a.ms += duracaoMs(t); if (duracaoMs(t) > 0) a.gh += ganhoDoTurno(t); por.set(d, a);
+  fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= ini && diaDoTurno(t) <= ate).forEach((t) => {
+    const d = diaDoTurno(t), a = por.get(d) || { ganho: 0, ms: 0, gh: 0 }; a.ganho += ganhoDoTurno(t); a.ms += duracaoMs(t); if (duracaoMs(t) > 0) a.gh += ganhoDoTurno(t); por.set(d, a);
   });
   const dias = [...por.values()].filter((a) => a.ganho > 0);
   if (dias.length < 2) return null;
@@ -634,7 +644,7 @@ export function ritmoHistorico(turnos, ate, janela = 30) {
  */
 export function corridasPrevistas(turnos, hoje, diasSemana = 6) {
   const ritmo = ritmoHistorico(turnos, hoje); if (!ritmo) return { valor: 0, dias: 0, porDia: 0 };
-  const [a, m, d] = hoje.split("-").map(Number), fim = new Date(a, m, 0).getDate(), rodouHoje = (turnos || []).some((t) => t.fim && isoLocal(t.ini) === hoje);
+  const [a, m, d] = hoje.split("-").map(Number), fim = new Date(a, m, 0).getDate(), rodouHoje = fatiaTurnos(turnos).some((t) => t.fim && diaDoTurno(t) === hoje);
   const dias = Math.ceil(((fim - d + (rodouHoje ? 0 : 1)) * Math.max(1, Math.min(7, Number(diasSemana) || 6))) / 7);
   return { valor: r2(dias * ritmo.ganhoMedioDia), dias, porDia: ritmo.ganhoMedioDia };
 }
@@ -657,12 +667,12 @@ export function alcanceDaMeta({ meta, hist, custoDia = 0 }) {
  * Serve para atualizar o "Meu carro ou moto" quando ela passa a rodar mais ou menos do que informou. Arredonda de 10 em 10 km.
  */
 export function kmRealPorMes(turnos, ate) {
-  const t = (turnos || []).filter((x) => x.fim && Number(x.km) > 0 && isoLocal(x.ini) <= ate);
+  const t = fatiaTurnos(turnos).filter((x) => x.fim && Number(x.km) > 0 && diaDoTurno(x) <= ate);
   if (!t.length) return null;
-  const dia = (iso) => new Date(`${iso}T12:00:00`).getTime(), primeiro = isoLocal(Math.min(...t.map((x) => x.ini)));
+  const dia = (iso) => new Date(`${iso}T12:00:00`).getTime(), primeiro = diaDeTrabalho(Math.min(...t.map((x) => x.ini)));
   const dias = Math.min(30, Math.round((dia(ate) - dia(primeiro)) / 864e5) + 1);
   if (dias < 14) return null;
-  const ini = isoLocal(dia(ate) - 29 * 864e5), total = t.filter((x) => isoLocal(x.ini) >= ini).reduce((s2, x) => s2 + Number(x.km), 0);
+  const ini = isoLocal(dia(ate) - 29 * 864e5), total = t.filter((x) => diaDoTurno(x) >= ini).reduce((s2, x) => s2 + Number(x.km), 0);
   return Math.round(((total / dias) * 30) / 10) * 10;
 }
 
@@ -705,7 +715,7 @@ export function ajusteDoVeiculo({ lancamentos, turnos, veic, hoje, kmDiaEstimado
   const mes = String(hoje).slice(0, 7);
   const lancado = r2((lancamentos || []).filter((x) => ehGastoDoVeiculo(x) && String(x.data).slice(0, 7) === mes && String(x.data).slice(0, 10) <= hoje).reduce((t, x) => t + (Number(x.valor) || 0), 0));
   const por = new Map();
-  (turnos || []).filter((t) => t.fim && isoLocal(t.ini).slice(0, 7) === mes && isoLocal(t.ini) < hoje).forEach((t) => { const d = isoLocal(t.ini); por.set(d, (por.get(d) || 0) + (Number(t.km) > 0 ? Number(t.km) : 0)); });
+  fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t).slice(0, 7) === mes && diaDoTurno(t) < hoje).forEach((t) => { const d = diaDoTurno(t); por.set(d, (por.get(d) || 0) + (Number(t.km) > 0 ? Number(t.km) : 0)); });
   const km = r2([...por.values()].reduce((s, v) => s + (v > 0 ? v : kmDiaEstimado), 0)), rodado = r2(km * custoKm);
   return { ajuste: r2(lancado - rodado), lancado, km, rodado, custoKm };
 }
@@ -716,7 +726,7 @@ export function ajusteDoVeiculo({ lancamentos, turnos, veic, hoje, kmDiaEstimado
  * O motorista que folga num dia vê esse dia também: a tela deixa claro que só lança quem rodou.
  */
 export function diasSemGanho(turnos, hoje, n = 7) {
-  const com = new Set((turnos || []).filter((t) => t.fim && ganhoDoTurno(t) > 0).map((t) => isoLocal(t.ini)));
+  const com = new Set(fatiaTurnos(turnos).filter((t) => t.fim && ganhoDoTurno(t._de || t) > 0 && rodouNoDia(t)).map((t) => diaDoTurno(t)));
   const [a, m, d] = hoje.split("-").map(Number), dias = [];
   for (let i = n; i >= 1; i--) { const iso = isoLocal(new Date(a, m - 1, d - i, 12).getTime()); if (!com.has(iso)) dias.push(iso); }
   return dias;
@@ -940,7 +950,7 @@ export const NIVEIS_MOTORISTA = [
 ];
 /** Os números do trabalho: dias rodados (com ganho ou km), km somados, metas batidas e a maior sequência de dias seguidos rodando. */
 export function trabalhoDoMotorista(turnos = [], batidas = []) {
-  const dias = [...new Set((turnos || []).filter((t) => t.fim && (ganhoDoTurno(t) > 0 || Number(t.km) > 0)).map((t) => isoLocal(t.ini)))].sort();
+  const dias = [...new Set(fatiaTurnos(turnos).filter((t) => t.fim && rodouNoDia(t) && (ganhoDoTurno(t._de || t) > 0 || Number(t.km) > 0)).map((t) => diaDoTurno(t)))].sort();
   let seq = 0, atual = 0, ant = null;
   for (const d of dias) { atual = ant && diasEntreIso(ant, d) === 2 ? atual + 1 : 1; seq = Math.max(seq, atual); ant = d; }
   const km = Math.round((turnos || []).filter((t) => t.fim).reduce((s, t) => s + (Number(t.km) > 0 ? Number(t.km) : 0), 0));
@@ -1064,7 +1074,7 @@ export function painelDoPeriodo(turnos, per, hoje, veic) {
  */
 export function curvaDoFaturamento(turnos, per, hoje) {
   const p = ["dia", "semana", "mes"].includes(per) ? per : "dia", { de, ate } = periodoDe(p, hoje);
-  const lista = (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate);
+  const lista = fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= ate);
   const total = r2(lista.reduce((s, t) => s + ganhoDoTurno(t), 0));
   if (!(total > 0)) return null;
   if (p === "dia") {
@@ -1075,7 +1085,7 @@ export function curvaDoFaturamento(turnos, per, hoje) {
     return { pts, total };
   }
   const n = Math.round((data(ate) - data(de)) / 864e5) + 1, dias = new Map();
-  lista.forEach((t) => { const d = isoLocal(t.ini); dias.set(d, (dias.get(d) || 0) + ganhoDoTurno(t)); });
+  lista.forEach((t) => { const d = diaDoTurno(t); dias.set(d, (dias.get(d) || 0) + ganhoDoTurno(t)); });
   const pts = [{ x: 0, v: 0 }]; let soma = 0;
   for (let i = 0; i < n; i++) {
     const d0 = data(de), iso = isoLocal(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getTime());
@@ -1112,11 +1122,13 @@ const soGanho = (o) => { const r = {}; for (const [k, v] of Object.entries(o || 
  * o que a bolinha leu ou a pessoa anotou (`parcialApps`), que logo entra no extrato. Assim o mesmo dinheiro não é contado duas vezes.
  * `antesDe` e `semId` deixam de fora o próprio turno e os que vieram depois dele.
  */
-export function contadoNoDia(turnos, iso, { antesDe = Infinity, semId = null } = {}) {
-  const por = {};
-  (turnos || []).filter((t) => t.fim && t.id !== semId && Number(t.ini) < antesDe && isoLocal(t.ini) === iso).forEach((t) => {
+export function contadoNoDia(turnos, ref, { antesDe = Infinity, semId = null } = {}) {
+  // `ref` é o instante de agora (ms): cada app conta pelo próprio corte do dia (Uber 04h, 99 e inDrive meia-noite).
+  // Com uma data (AAAA-MM-DD), todos os apps são comparados com essa data.
+  const por = {}, doApp = (k) => (typeof ref === "number" ? diaDoApp(k, ref) : ref);
+  (turnos || []).filter((t) => t.fim && t.id !== semId && Number(t.ini) < antesDe).forEach((t) => {
     const fonte = somaValores(t.apps) > 0 ? t.apps : t.semGanho ? t.parcialApps : null;
-    for (const [k, v] of Object.entries(soGanho(fonte))) por[k] = r2((por[k] || 0) + v);
+    for (const [k, v] of Object.entries(soGanho(fonte))) if (diaDoGanhoDoApp(t, k) === doApp(k)) por[k] = r2((por[k] || 0) + v);
   });
   return por;
 }
@@ -1125,8 +1137,8 @@ export function contadoNoDia(turnos, iso, { antesDe = Infinity, semId = null } =
  * começa pelo que o app já contou hoje e, se a bolinha leu mais, pelo que ela leu. `lido` = { uber: 223.48 }.
  * origem: "contado" (já há ganho de hoje), "bolinha" (só a leitura) ou "vazio".
  */
-export function passoGanhoDeAntes({ turnos = [], hoje, lido = {} } = {}) {
-  const contado = contadoNoDia(turnos, hoje), l = soGanho(lido), campos = {};
+export function passoGanhoDeAntes({ turnos = [], hoje, agora = null, lido = {} } = {}) {
+  const contado = contadoNoDia(turnos, agora ?? hoje), l = soGanho(lido), campos = {};
   for (const k of new Set([...Object.keys(contado), ...Object.keys(l)])) campos[k] = Math.max(contado[k] || 0, l[k] || 0);
   const totalContado = somaValores(contado);
   return { contado, totalContado, campos, origem: totalContado > 0 ? "contado" : somaValores(l) > 0 ? "bolinha" : "vazio" };
@@ -1150,7 +1162,7 @@ export function ganhoDeAntes(digitado, contado = {}) {
  * (por isso a soma da bolinha da jornada o conta como "já lançado hoje" e não de novo).
  */
 export function turnoDeAntes({ id, apps, ini }) {
-  const t = Number(ini), quando = isoLocal(t - 1000) === isoLocal(t) ? t - 1000 : t;
+  const t = Number(ini), quando = isoLocal(t - 1000) === isoLocal(t) && diaDeTrabalho(t - 1000) === diaDeTrabalho(t) ? t - 1000 : t;
   return { id, manual: true, deAntes: true, categoria: "", ini: quando, fim: quando, pausado: 0, apps: soGanho(apps), viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb: 0, rid: null, cids: [] };
 }
 /**

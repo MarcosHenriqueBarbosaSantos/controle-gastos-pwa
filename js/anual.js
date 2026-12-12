@@ -4,7 +4,8 @@
    os km e as horas. Sai em PDF, em planilha (CSV) ou em texto para o WhatsApp.
    Não é declaração nem conselho de imposto: é o resumo organizado do que a pessoa registrou no app.
    As contas são puras (tests/anual.test.mjs); a tela só monta o texto. */
-import { APPS, isoLocal, duracaoMs, ganhoDoTurno } from "./motorista.js";
+import { APPS, duracaoMs, ganhoDoTurno } from "./motorista.js";
+import { diaDoTurno, fatiaTurnos } from "./dia.js";
 import { linhasDoAno, pdfDeLinhas } from "./extras.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -44,19 +45,19 @@ export const ehCorridaParticular = (x) => x?.tipo === "Receita" && /^corrida par
  */
 export function resumoAnualDoMotorista({ st, turnos = [], ano, ate = "" }) {
   const de = `${ano}-01-01`, fim = ate && ate < `${ano}-12-31` ? ate : `${ano}-12-31`;
-  const doAno = (turnos || []).filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= fim);
+  const doAno = fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= fim);   // o dia de cada turno é o dia de trabalho (04:00 às 03:59); o ano e o mês continuam do calendário
   const nomes = Object.fromEntries(APPS);
   const porApp = {}, viagensApp = {}, meses = Array.from({ length: 12 }, (_, i) => ({ m: `${ano}-${String(i + 1).padStart(2, "0")}`, apps: 0, particular: 0, carro: 0 }));
   const idx = (iso) => Number(String(iso).slice(5, 7)) - 1;
-  let km = 0, ms = 0, viagens = 0, semGanho = 0; const dias = new Set();
+  let km = 0, ms = 0, viagens = 0; const dias = new Set(), semGanhoSet = new Set();
   for (const t of doAno) {
-    if (!(ganhoDoTurno(t) > 0)) semGanho++;
-    meses[idx(isoLocal(t.ini))].km = r2((meses[idx(isoLocal(t.ini))].km || 0) + (Number(t.km) > 0 ? Number(t.km) : 0));
+    if (!(ganhoDoTurno(t._de || t) > 0)) semGanhoSet.add(t._de || t);
+    meses[idx(diaDoTurno(t))].km = r2((meses[idx(diaDoTurno(t))].km || 0) + (Number(t.km) > 0 ? Number(t.km) : 0));
     for (const [k, v] of Object.entries(t.apps || {})) if (Number(v) > 0) porApp[k] = r2((porApp[k] || 0) + Number(v));
     for (const [k, v] of Object.entries(t.viagensApp || {})) if (Number(v) > 0) viagensApp[k] = (viagensApp[k] || 0) + Number(v);
-    meses[idx(isoLocal(t.ini))].apps = r2(meses[idx(isoLocal(t.ini))].apps + ganhoDoTurno(t));
+    meses[idx(diaDoTurno(t))].apps = r2(meses[idx(diaDoTurno(t))].apps + ganhoDoTurno(t));
     km += Number(t.km) > 0 ? Number(t.km) : 0; ms += duracaoMs(t); viagens += Number(t.viagens) > 0 ? Number(t.viagens) : 0;
-    if (ganhoDoTurno(t) > 0 || Number(t.km) > 0) dias.add(isoLocal(t.ini));
+    if (ganhoDoTurno(t) > 0 || Number(t.km) > 0) dias.add(diaDoTurno(t));
   }
   const apps = Object.entries(porApp).map(([k, ganho]) => ({ app: k, nome: nomes[k] || k, ganho, viagens: viagensApp[k] || 0 })).sort((a, b) => b.ganho - a.ganho);
   const linhas = linhasDoAno({ lancamentos: st?.lancamentos || [], fixos: st?.fixos || [] }, ano, fim);
@@ -71,7 +72,7 @@ export function resumoAnualDoMotorista({ st, turnos = [], ano, ate = "" }) {
   const gastoCarro = r2(Object.values(gastos).reduce((s, v) => s + v, 0));
   return {
     ano, ate: fim, apps, ganhoApps, particular, nRecibos, ganho, gastos, gastoCarro, resultado: r2(ganho - gastoCarro),
-    km: r2(km), horas: Math.round(ms / 3600000), dias: dias.size, viagens, semGanho,
+    km: r2(km), horas: Math.round(ms / 3600000), dias: dias.size, viagens, semGanho: semGanhoSet.size,
     meses: meses.map((x) => ({ ...x, km: x.km || 0, comb: x.comb || 0, ganho: r2(x.apps + x.particular) })), itensCarro,
     temDados: ganho > 0 || gastoCarro > 0 || km > 0,
   };

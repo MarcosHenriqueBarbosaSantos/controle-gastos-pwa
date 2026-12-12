@@ -23,13 +23,13 @@ const limpa = (t) => String(t || "").replace(/\s+/g, " ");   // o app põe um es
 const dinheiro = (t) => { const m = limpa(t).match(/R\$ ?[\d.]+,\d{2}/); return m ? m[0] : null; };
 
 /** Cada teste ganha uma página nova na demonstração (geral ou de motorista), com a data fixa para os números não mudarem. */
-async function teste(nome, hash, fn) {
+async function teste(nome, hash, fn, agora = "2026-11-14T10:00:00") {
   if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) return;   // SO="jornada" npm run telas: só os testes com essa palavra (várias, separadas por |)
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", isMobile: true, hasTouch: true });
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());   // nada de fora do computador: sem internet o teste não trava esperando fonte ou biblioteca
   const pg = await ctx.newPage(), erros = [];
   pg.on("pageerror", (e) => erros.push(e.message));
-  await pg.clock.install({ time: new Date("2026-11-14T10:00:00") });
+  await pg.clock.install({ time: new Date(agora) });
   const w = (ms) => pg.waitForTimeout(ms);
   const clica = (s) => pg.locator(s).first().evaluate((e) => e.click(), null, { timeout: 5000 });
   const fecha = () => pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
@@ -219,6 +219,31 @@ await teste("Motorista: jornada inteira (iniciar, pausar, continuar, encerrar, l
   await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
   confere(/atualizado/i.test(await aviso()), "não salvou os ganhos lançados depois");
 });
+// Madrugada: o dia do motorista vai das 04:00 às 03:59. Às 02:00 de sábado ainda é sexta; passando das 04:00 vira sábado.
+await teste("Madrugada: às 02:00 o hoje do motorista ainda é o dia anterior, e depois das 04:00 vira o dia novo em todas as telas", "#motorista", async ({ pg, w, clica, aviso }) => {
+  const hojeDoApp = () => pg.evaluate(async () => { const { diaDeTrabalho } = await import("./js/dia.js"); return diaDeTrabalho(Date.now()); });
+  confere((await hojeDoApp()) === "2026-11-13", "às 02:00 de sábado o dia de trabalho devia ser sexta (13/11)");
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await inicia(pg, w);
+  await pg.clock.fastForward("03:30:00"); await w(600);   // 05:30: passou do corte
+  confere((await hojeDoApp()) === "2026-11-14", "às 05:30 de sábado o dia de trabalho devia ser sábado (14/11)");
+  await clica("#motParar"); await w(200); await clica("#motParar"); await w(900);
+  await clica("#fjLanca"); await w(800);
+  await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
+  confere(/atualizado/i.test(await aviso()), "não salvou os ganhos");
+  // Início: "Hoje" é sábado, só com o que caiu depois das 04:00 (o ganho foi lançado às 05:30)
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  const inicio = limpa(await pg.locator(".hero-mot").first().innerText());
+  confere(/R\$ ?150,00/.test(inicio) || /150/.test(inicio), "o Início não mostra o ganho de hoje (R$ 150,00): " + inicio.slice(0, 200));
+  // Ganhos do dia: mesmo valor, e só 1h30 (as 2h antes das 04:00 ficam na sexta)
+  await clica('#bnav [data-nav="mot"]'); await w(600);
+  await pg.evaluate(() => document.getElementById("motVerMais")?.click()); await w(500);
+  await clica("#motGanhos").catch(() => {}); await w(900);
+  const ganhos = limpa(await pg.locator("#pane-mot").innerText());
+  confere(/Hoje/.test(ganhos), "a tela Ganhos não abriu no dia de hoje: " + ganhos.slice(0, 160));
+  confere(/R\$ ?150,00/.test(ganhos), "a tela Ganhos não mostra os R$ 150,00 de hoje: " + ganhos.slice(0, 300));
+  confere(/1h ?30/.test(ganhos), "a tela Ganhos devia mostrar 1h30 de hoje (2h ficaram na sexta): " + ganhos.slice(0, 300));
+}, "2026-11-14T02:00:00");
 await teste("Motorista: categoria e km do painel só na primeira vez; aviso da troca de óleo", "#motorista", async ({ pg, w, clica, fecha }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   confere(!(await pg.locator(".mot-dia-base .ds-chips").count()), "a escolha de categoria apareceu antes do Iniciar (devia vir na pergunta)");

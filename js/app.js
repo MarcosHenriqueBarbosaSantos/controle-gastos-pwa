@@ -26,10 +26,11 @@ import { ganhoContraGasto } from "./ganhogasto.js";
 import { ligaCapturaDeErros, montaErro } from "./erros.js";
 import { linhaDaSemana } from "./semana.js";
 import { criaConversa } from "./chat.js";
+import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada } from "./motorista.js";
+import { perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -51,6 +52,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const ddmmaa = (iso) => `${ddmm(iso)}/${iso.slice(2, 4)}`;
 const hoje = () => toISO(new Date());
+/** "Hoje" do motorista: o dia de trabalho (04:00 às 03:59). Contas e gastos de finanças continuam em hoje(), o dia do calendário. */
+const hojeMot = () => diaDeTrabalho(Date.now());
+/** As horas da jornada em andamento que caem no dia de trabalho de hoje (se ela começou antes das 04:00 de hoje, a parte de ontem fica de fora). */
+const msAtivoHoje = (a) => horasPorDia(a, Date.now()).find((x) => x.dia === hojeMot())?.ms || 0;
+/** O dia de trabalho de `n` dias atrás (n = 1 é "ontem" do motorista). */
+const diaMAntes = (n) => { const [a, m, d] = hojeMot().split("-").map(Number); return toISO(new Date(a, m - 1, d - n, 12)); };
 const nomeMes = (m) => MESES[Number(m.slice(5)) - 1];
 
 /* Ícones: desenhados em linha, herdam a cor do texto. */
@@ -744,7 +751,7 @@ function avisoDeRenovacao() {
   if (!a?.cobranca || !a.ativo || !a.ate || a.pelo_par || S.store?.kind !== "supabase") return;
   if (a.origem === "teste") {
     const f = Math.round((Date.UTC(+a.ate.slice(0, 4), +a.ate.slice(5, 7) - 1, +a.ate.slice(8, 10)) - Date.UTC(+hoje().slice(0, 4), +hoje().slice(5, 7) - 1, +hoje().slice(8, 10))) / 86400000);
-    const feito = resumoDoTeste(motDados().turnos, seteDiasAntes(a.ate), hoje(), S.prefs.veiculo || {}), extra = feito ? ` Até aqui, você registrou ${brl(feito.ganho)} rodando.` : " Seus dados ficam guardados.";
+    const feito = resumoDoTeste(motDados().turnos, seteDiasAntes(a.ate), hojeMot(), S.prefs.veiculo || {}), extra = feito ? ` Até aqui, você registrou ${brl(feito.ganho)} rodando.` : " Seus dados ficam guardados.";
     return showBanner(f <= 0 ? `Hoje é o último dia do seu teste grátis.${extra}` : `Faltam ${f} ${f === 1 ? "dia" : "dias"} do seu teste grátis.${extra}`,
       LINK_COMPRA ? [[`Assinar por ${PRECO_PLANO}`, () => open(linkCompra(), "_blank", "noopener")]] : []);
   }   // quem usa a assinatura da outra pessoa não é quem renova
@@ -806,7 +813,7 @@ function mesesNoTopo(mostrar) {
 /* ================= render ================= */
 function render() {
   S.data.foraDoMes = S.prefs.foraDoMes || [];
-  const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hoje(), motDados().diasSemana) : null;
+  const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hojeMot(), motDados().diasSemana) : null;
   S.prevCorridas = prevCorridas; S.data.corridasPrevistas = prevCorridas?.valor || 0;
   const [y, mo] = S.mes.split("-").map(Number);
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
@@ -1531,7 +1538,7 @@ function renderKpis(c) {
   ${""/* Uma ação só no Início: lançar. Recebi, Escanear e Falar estão dentro do Lançar (Entrada, Câmera, Falar); Escanear e importar está em Mais. */}
   ${atualM && !dMot ? `<nav class="acoes-ini um" aria-label="Lançar"><button type="button" class="ai-forte" data-acao="lancar">${ico("mais")}<span>Lançar gasto</span></button></nav>` : ""}
   ${atualM && !semEnt || atualM && dMot ? htmlFuncoesIni(dMot) : ""}
-  ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = isoLocal(t.ini), qd = d === hoje() ? "de hoje" : d === isoLocal(Date.now() - 864e5) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
+  ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = diaT(t), qd = d === hojeMot() ? "de hoje" : d === diaMAntes(1) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
   ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel, mm.ficha.combustivel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. A troca de óleo e as peças contam por ele. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
   ${""/* os cartões "Meta de hoje / Meus planos" saíram: o topo e os blocos de funções já levam até lá */}
   ${""/* Compartilhar a semana: fica em Jornada › Ganhos (Início mais curto) */}
@@ -1688,7 +1695,7 @@ function ligaMotoristaIni() {
   ligaFuncoesIni();
   if ($("heroVer")) $("heroVer").onclick = () => ($("heroVer").closest(".hero").nextElementSibling || $("resumo2")).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   $("resumo").querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => { motoristaTela(); motEntra(b.dataset.motSub); }));
-  if ($("semanaShare")) $("semanaShare").onclick = () => { const r = resumoTurnos(motDados().turnos, isoLocal(Date.now() - 6 * 864e5), hoje(), S.prefs.veiculo || {}); compartilharResultadoMot("Últimos 7 dias", r); };
+  if ($("semanaShare")) $("semanaShare").onclick = () => { const r = resumoTurnos(motDados().turnos, diaMAntes(6), hojeMot(), S.prefs.veiculo || {}); compartilharResultadoMot("Últimos 7 dias", r); };
   $("resumo").querySelectorAll("[data-oleo]").forEach((b) => (b.onclick = () => pecaTela(b.dataset.oleo || "oleo")));
   $("resumo").querySelectorAll("[data-odo-velho]").forEach((b) => (b.onclick = () => { motAba = "carro"; motoristaTela(); }));   // o km do painel mora na aba Carro
   $("resumo").querySelectorAll("[data-ganho-falta]").forEach((b) => (b.onclick = () => { motoristaTela(); motEntra("edit-" + b.dataset.ganhoFalta); }));
@@ -2880,7 +2887,7 @@ function htmlDiarios() {
  */
 function combustivelAviso() {
   if (!S.loaded || !emMot()) return null;
-  const r = combustivelDoMes(motDados().turnos, S.prefs.veiculo, S.data.lancamentos, hoje());
+  const r = combustivelDoMes(motDados().turnos, S.prefs.veiculo, S.data.lancamentos, hojeMot());
   if (!r) return null;
   const visto = Number(S.prefs.combOculto?.[mKey(hoje())]) || 0;
   return r.falta >= COMB_MIN_AVISO && r.falta >= visto + COMB_MIN_AVISO ? r : null;
@@ -2908,7 +2915,7 @@ async function lancaCombustivelEstimado(valor) {
 function reservaDoCarroAgora(partes = S.prefs.reservaCarro?.partes) {
   if (!S.loaded || !emMot()) return null;
   const m = motDados();
-  return reservaDoCarro(S.prefs.veiculo, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hoje(), diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas: S.prefs.reservasMot || {}, partes });
+  return reservaDoCarro(S.prefs.veiculo, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hojeMot(), diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas: S.prefs.reservasMot || {}, partes });
 }
 /** Como a pessoa quer ser lembrada de guardar: "diario" (marca Guardei todo dia rodado), "mensal", "nenhum" ou "" (nunca escolheu). */
 const avisoDaReserva = () => S.prefs.reservaCarro?.aviso || "";
@@ -2931,7 +2938,7 @@ function diasDaReserva(r) {
   return [0, 1, 2, 3].map((n) => {
     const dt = new Date(`${hj}T12:00:00`); dt.setDate(dt.getDate() - n); const d = toISO(dt);
     const marca = marcas[d], estado = marca?.e || (guardouNoDia(d) ? "ok" : "falta");
-    return { d, n, estado, id: marca?.id || null, rodou: n === 0 || turnos.some((t) => t.fim && isoLocal(t.ini) === d) };
+    return { d, n, estado, id: marca?.id || null, rodou: n === 0 || fatiaTurnos(turnos).some((t) => t.fim && diaT(t) === d && rodouNoDia(t)) };
   }).filter((x) => x.n === 0 || (x.estado === "falta" && x.rodou));
 }
 /** "Guardar hoje R$ X para a Reserva do carro: Guardei / Hoje não": o lembrete diário de quem escolheu guardar todo dia rodado. */
@@ -2966,7 +2973,7 @@ function htmlReservaCarro(dMot) {
       <div class="comb-acoes"><button type="button" class="btn primary" id="resGuarda" data-v="${Math.round(r.falta)}">Guardar ${brl(Math.round(r.falta))} agora</button><button type="button" class="btn" id="resDepois">Agora não</button></div>
       <small>Esse dinheiro paga a manutenção, o IPVA e o seguro quando chegarem.</small></section>`;
   }
-  const m = motDados(), k = dMot ? metaVsKm({ meta: dMot.meta, turnos: m.turnos, hoje: hoje(), veic: S.prefs.veiculo, diasSemana: m.diasSemana }) : null;
+  const m = motDados(), k = dMot ? metaVsKm({ meta: dMot.meta, turnos: m.turnos, hoje: hojeMot(), veic: S.prefs.veiculo, diasSemana: m.diasSemana }) : null;
   const km = k && S.prefs.kmOculto !== mKey(hoje()) ? `<section class="res-carro km" aria-label="Meta e km"><h3>Com esses km, a meta não fecha</h3>
       <p class="ocultavel">No seu ritmo (${brl(k.ganhoPorKm)} por km e ${Math.round(k.kmAtual)} km por dia) você faz uns <b>${brl(k.fazPorDia)}</b> por dia. A meta é <b>${brl(k.brutoDia)}</b>. Para chegar: rodar uns <b>${Math.round(k.kmPreciso)} km por dia</b> (${Math.round(k.faltaKm)} a mais), ou fazer <b>${brl(k.ganhoKmPreciso)} por km</b>.</p>
       <div class="comb-acoes"><button type="button" class="btn" id="kmVer">Ver minha meta</button><button type="button" class="btn" id="kmEntendi">Entendi</button></div></section>` : "";
@@ -3135,7 +3142,7 @@ function htmlAgora(c, dMot) {
   const hj = hoje(), pg = dMot || semEntradaNoMes(c) ? null : podeGastarHoje(c, gastoAVistaDoDia(S.data, hj)), prox = proximosVencimentos(S.data, hj, 30)[0], a = metaPrincipal(metasEmAndamento(S.data, S.prefs.metas, hj));
   const quando = (d) => (d <= 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`);
   const cartao = (k, rot, val, sub) => `<button type="button" class="agora-c" data-agora="${k}"><small>${rot}</small><b class="ocultavel">${val}</b><span>${sub}</span></button>`;
-  return `<section class="agora" aria-label="Agora"><div class="agora-lista">${dMot ? (() => { const r7 = resumoTurnos(dMot.m.turnos, isoLocal(Date.now() - 6 * 864e5), hj, dMot.veicD); return cartao("semana", "Últimos 7 dias", brl(r7.ganho), r7.n ? `${r7.n} ${r7.n === 1 ? "jornada" : "jornadas"}. Ver ganhos` : "Nenhuma jornada ainda"); })()
+  return `<section class="agora" aria-label="Agora"><div class="agora-lista">${dMot ? (() => { const r7 = resumoTurnos(dMot.m.turnos, diaMAntes(6), dMot.hj, dMot.veicD); return cartao("semana", "Últimos 7 dias", brl(r7.ganho), r7.n ? `${r7.n} ${r7.n === 1 ? "jornada" : "jornadas"}. Ver ganhos` : "Nenhuma jornada ainda"); })()
     : pg ? cartao("hoje", pg.resta >= 0 ? "Cabem hoje" : "Passou hoje", brl(Math.abs(pg.resta)), "Entenda esse valor") : cartao("hoje", "Hoje", "Anotar", "Lançar um gasto")}${a ? cartao("meta", "Minha meta", `${a.pct}%`, esc(a.destino)) : cartao("planos", "Meus planos", "Criar", "Férias, casa, carro")}</div>
     </section>`;
 }
@@ -4053,8 +4060,8 @@ function mostraLimiteDaCat() {
 }
 /** Quanto vale 1 hora da pessoa (informado em "Quanto vale minha hora" ou, sem isso, o lucro por hora dos turnos). */
 function minhaHora() {
-  const hj = hoje(), m = motDados();
-  return valorDaHora(S.prefs.hora, m.turnos.length ? resumoTurnos(m.turnos, toISO(new Date(Date.now() - 30 * 864e5)), hj, S.prefs.veiculo || {}) : null);
+  const hj = hojeMot(), m = motDados();
+  return valorDaHora(S.prefs.hora, m.turnos.length ? resumoTurnos(m.turnos, diaMAntes(30), hj, S.prefs.veiculo || {}) : null);
 }
 /** " · X de trabalho" para somar ao resumo de um valor; vazio se a pessoa ainda não tem o valor da hora. */
 function emHoras(valor, complemento = "") {
@@ -5880,7 +5887,7 @@ function ganhoGastoTela(mes) {
   const hj = hoje(), c = calcMes(S.data, mes, hj), m = motDados();
   const entradas = [...c.fr.map((f) => ({ data: f.data, valor: f.valor })), ...c.it.filter((x) => x.tipo === "Receita").map((x) => ({ data: x.data, valor: x.valor }))];
   const custos = itensDoCusto(c).map((i) => ({ data: i.data, valor: i.valor }));
-  const horasTurnos = m.turnos.filter((t) => t.fim && mKey(isoLocal(t.ini)) === mes).reduce((s, t) => s + duracaoMs(t), 0) / 36e5;
+  const horasTurnos = fatiaTurnos(m.turnos).filter((t) => t.fim && mKey(diaT(t)) === mes).reduce((s, t) => s + duracaoMs(t), 0) / 36e5;
   const r = ganhoContraGasto({ entradas, custos, horasTurnos, horasSemana: Number(S.prefs.hora?.horasSemana) || 0, mes, hojeISO: hj });
   const nome = nomeMes(mes);
   if (!r) return openDlg(`<h3>Ganho contra gasto</h3><p class="hint">Em ${nome} ainda não há entradas nem gastos. Quando houver, o app mostra aqui quanto você ganhou, quanto gastou e quanto sobrou.</p><div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
@@ -5895,7 +5902,7 @@ function ganhoGastoTela(mes) {
     <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
 }
 function minhaHoraTela() {
-  const r30 = () => { const m = motDados(); return m.turnos.length ? resumoTurnos(m.turnos, toISO(new Date(Date.now() - 30 * 864e5)), hoje(), S.prefs.veiculo || {}) : null; };
+  const r30 = () => { const m = motDados(); return m.turnos.length ? resumoTurnos(m.turnos, diaMAntes(30), hojeMot(), S.prefs.veiculo || {}) : null; };
   ferramentaDeConta({ titulo: "Quanto vale minha hora", chave: "hora", semDinheiro: ["horasSemana"],
     intro: "Veja quanto custa cada compra em horas do seu trabalho. Informe o que você recebe por mês, já líquido, e quantas horas trabalha por semana. Quem dirige por aplicativo pode deixar em branco: o app usa o lucro por hora dos turnos.",
     grupos: [["Seu trabalho", [["renda", "Quanto você recebe por mês (R$)", "3.000"], ["horasSemana", "Horas trabalhadas por semana", "44"]]]],
@@ -5920,7 +5927,7 @@ function meuVeiculo() {
     calcula: (v) => {
       const r = custoDoVeiculo(v); if (!r) return null;
       const transp = new Map(catMap(c)).get("Transporte") || 0, pctRenda = c.rec > 0 ? Math.round((r.bolso / c.rec) * 100) : null;
-      const real = kmRealPorMes(motDados().turnos, hoje()), usado = Number(v.kmMes) || 0;
+      const real = kmRealPorMes(motDados().turnos, hojeMot()), usado = Number(v.kmMes) || 0;
       const aviso = real && Math.abs(real - usado) / Math.max(usado, 1) >= 0.1 ? `<p class="hint" style="margin:10px 0 0">Pelos seus turnos, você roda cerca de <b>${real.toLocaleString("pt-BR")} km por mês</b>${usado ? ` (aqui está ${usado.toLocaleString("pt-BR")})` : ""}. <button class="link" type="button" data-usa-km="${real}">Usar ${real.toLocaleString("pt-BR")} km</button></p>` : "";
       const cb = combustivelPorKm(v), compara = cb.alcool !== null && cb.gasolina !== null ? `<p class="hint" style="margin:10px 0 0">Por km: álcool ${brl(cb.alcool)}, gasolina ${brl(cb.gasolina)}. A conta usa ${cb.melhor === "alcool" ? "o álcool" : "a gasolina"}, que está mais em conta.</p>` : "";
       return { rotulo: "Custa por mês", valor: brl(r.total), mini: [["Por dia", brl(r.porDia)], [r.porKm ? "Por km" : "Por ano", r.porKm ? brl(r.porKm) : brl(r.porAno)], ["Do seu bolso", brl(r.bolso)]],
@@ -6045,7 +6052,7 @@ function abrirGanhos(per, iso) { motPer = per; ganData = iso; if (motSub === "ga
 /** O nome do período no alto da tela: "28 de out. de 2026", "26 de out. a 1 de nov.", "outubro de 2026" ou "2026". */
 function tituloDoPeriodo(per, iso) {
   const curta = (x, o) => new Date(`${x}T12:00:00`).toLocaleDateString("pt-BR", o), { de, ate } = periodoDe(per, iso);
-  if (per === "dia") return iso === hoje() ? `Hoje, ${curta(iso, { day: "numeric", month: "short" })}` : curta(iso, { day: "numeric", month: "short", year: "numeric" });
+  if (per === "dia") return iso === hojeMot() ? `Hoje, ${curta(iso, { day: "numeric", month: "short" })}` : curta(iso, { day: "numeric", month: "short", year: "numeric" });
   if (per === "semana") return `${curta(de, { day: "numeric", month: "short" })} a ${curta(ate, { day: "numeric", month: "short" })}`;
   return per === "mes" ? `${nomeMes(de.slice(0, 7))} de ${de.slice(0, 4)}` : de.slice(0, 4);
 }
@@ -6065,9 +6072,9 @@ function blocoKm(r, pctRef, porKm) {
 const jornadasSemGanho = () => motDados().turnos.filter((t) => t.fim && t.semGanho && !(somaValores(t.apps || {}) > 0)).slice(-5).reverse();
 const pendentesHtml = () => { const l = jornadasSemGanho(); if (!l.length) return "";
   return `<section class="gan-pend" aria-label="Falta lançar"><b>${l.length === 1 ? "1 jornada sem ganho lançado" : `${l.length} jornadas sem ganho lançado`}</b>
-    ${l.map((t) => `<button type="button" class="gan-pend-it" data-medit="${esc(t.id)}"><span>${ddmm(isoLocal(t.ini))} · ${horasCurtas(duracaoMs(t))}</span><span>Lançar ganhos</span></button>`).join("")}</section>`; };
+    ${l.map((t) => `<button type="button" class="gan-pend-it" data-medit="${esc(t.id)}"><span>${ddmm(diaT(t))} · ${horasCurtas(duracaoMs(t))}</span><span>Lançar ganhos</span></button>`).join("")}</section>`; };
 function paneGanhos(host) {
-  const m = motDados(), veic = S.prefs.veiculo || {}, hj = hoje(), iso = ganData || hj, per = motPer, { de, ate } = periodoDe(per, iso), fim = ate < hj ? ate : hj;
+  const m = motDados(), veic = S.prefs.veiculo || {}, hj = hojeMot(), iso = ganData || hj, per = motPer, { de, ate } = periodoDe(per, iso), fim = ate < hj ? ate : hj;
   const r = resumoTurnos(m.turnos, de, ate, veic), barras = barrasDoPeriodo(m.turnos, per, iso, veic), max = Math.max(...barras.map((b) => b.ganho)), nomeApp = Object.fromEntries(APPS), apps = ganhoPorApp(m.turnos, de, ate);
   const proxima = andaPeriodo(per, iso, 1), temProxima = periodoDe(per, proxima).de <= hj, tr = (v, f = brl) => (v === null ? "—" : f(v)), porKm = custoTotalPorKm(veic);
   const stat = (rot, v) => `<p><b class="ocultavel">${v}</b><small>${rot}</small></p>`, tile = (rot, v) => `<div class="mot-t"><small>${rot}</small><b class="ocultavel">${v}</b></div>`;
@@ -6080,9 +6087,9 @@ function paneGanhos(host) {
     <ul class="gan-ls">${r.comCarro ? `<li><span>Custo do veículo<small class="ocultavel">${virg(r.km)} km × ${brl(porKm)}</small></span><b class="ocultavel">− ${brl(r.custo)}</b></li>` : `<li><span>Gastos lançados</span><b class="ocultavel">− ${brl(r.custo)}</b></li>`}<li class="tot"><span>Sobrou</span><b class="ocultavel">${brl(r.lucro)}</b></li></ul>
     ${r.comCarro ? `<button class="link link-toque" type="button" id="ganCusto">De onde vem esse custo</button>` : `<p class="hint">Falta o custo do carro nessa conta. <button class="link" type="button" id="motVeic">Preencher agora</button></p>`}</section>` : "";
   const melhor = melhorDiaDaSemana(m.turnos, "0000-01-01", hj), DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-  const lista = m.turnos.filter((t) => t.fim && isoLocal(t.ini) >= de && isoLocal(t.ini) <= ate).slice(-8).reverse().map((t) => { const rr = resumoTurnos([t], isoLocal(t.ini), isoLocal(t.ini), veic);
-    return `<li><span class="d">${ddmm(isoLocal(t.ini))}</span><button type="button" class="hist-abrir" data-medit="${esc(t.id)}" aria-label="Editar o turno de ${ddmm(isoLocal(t.ini))}"><span>${horasCurtas(duracaoMs(t))}${Number(t.km) > 0 ? ` · ${virg(t.km)} km` : ""}<small>lucro ${brl(rr.lucro)}${rr.lucroPorHora !== null ? ` · ${brl(rr.lucroPorHora)} por hora` : ""}</small></span></button><b>${brl(ganhoDoTurno(t))}</b>
-      <button class="del x" type="button" data-mdel="${esc(t.id)}" aria-label="Apagar o turno de ${ddmm(isoLocal(t.ini))}" title="Apaga o turno e os lançamentos que ele criou">×</button></li>`; }).join("");
+  const lista = m.turnos.filter((t) => t.fim && diaT(t) >= de && diaT(t) <= ate).slice(-8).reverse().map((t) => { const rr = resumoDoTurno(t, veic);
+    return `<li><span class="d">${ddmm(diaT(t))}</span><button type="button" class="hist-abrir" data-medit="${esc(t.id)}" aria-label="Editar o turno de ${ddmm(diaT(t))}"><span>${horasCurtas(duracaoMs(t))}${Number(t.km) > 0 ? ` · ${virg(t.km)} km` : ""}<small>lucro ${brl(rr.lucro)}${rr.lucroPorHora !== null ? ` · ${brl(rr.lucroPorHora)} por hora` : ""}</small></span></button><b>${brl(ganhoDoTurno(t))}</b>
+      <button class="del x" type="button" data-mdel="${esc(t.id)}" aria-label="Apagar o turno de ${ddmm(diaT(t))}" title="Apaga o turno e os lançamentos que ele criou">×</button></li>`; }).join("");
   host.innerHTML = `<div id="motRoot" class="gan">
     ${m.ativo ? `<button class="mot-voltar" type="button" id="ganVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar à jornada</button>` : ""}
     ${pendentesHtml()}
@@ -6116,7 +6123,7 @@ function paneGanhos(host) {
   host.querySelectorAll("[data-mdel]").forEach((b) => armDelete(b, async () => {
     const mm = motDados(), t = mm.turnos.find((x) => x.id === b.dataset.mdel); if (!t) return;
     for (const id of [t.rid, ...(t.cids || [t.cid])].filter(Boolean)) if (lancPorId(id)) await apagaLancamento(id);
-    gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== t.id) }); enviaPlacar([isoLocal(t.ini)]); render(); toast((t.cids || []).some(Boolean) ? "Turno apagado, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`); render();
+    gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== t.id) }); enviaPlacar(diasDoTurno(t)); render(); toast((t.cids || []).some(Boolean) ? "Turno apagado, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`); render();
   }, "Toque de novo"));
 }
 function blocoPorCategoria(m, de, ate, veic) {
@@ -6125,18 +6132,18 @@ function blocoPorCategoria(m, de, ate, veic) {
 }
 /** As contas do dia do motorista: a meta, se ela cabe no ritmo da pessoa e a regra de aceite. */
 function painelDoMotorista() {
-  const m = motDados(), hj = hoje(), mes = mKey(hj);
+  const m = motDados(), hj = hojeMot(), mes = mKey(hj);   // "hoje" do motorista: dia de trabalho (04:00 às 03:59)
   const veicD = S.prefs.veiculo || {}, cvk = custoVariavelPorKm(veicD) || 0, c = calcMes(S.data, mes, hj);
   const doDia = resumoTurnos(m.turnos, hj, hj, veicD);
   const kmDiaEst = kmPorDia(m.turnos, veicD, m.diasSemana), ajuste = ajusteDoVeiculo({ lancamentos: S.data.lancamentos, turnos: m.turnos, veic: veicD, hoje: hj, kmDiaEstimado: kmDiaEst });
   // Com o carro preenchido, abastecer não mexe na meta (o combustível já está no custo por km): o que conta é o que foi rodado, não o que saiu do caixa.
-  const caixaHoje = round2(m.turnos.filter((t) => t.fim && isoLocal(t.ini) === hj).reduce((s, t) => s + ganhoDoTurno(t) - (ajuste.custoKm ? 0 : Number(t.comb) || 0), 0));
+  const caixaHoje = round2(m.turnos.filter((t) => t.fim && diaT(t) === hj).reduce((s, t) => s + ganhoDoTurno(t) - (ajuste.custoKm ? 0 : Number(t.comb) || 0), 0));
   const meta = metaDoDia({ saldoSemHoje: round2(c.saldo - caixaHoje + ajuste.ajuste), extra: m.extra, restam: c.n - c.dias + 1, diasSemana: m.diasSemana, kmDia: kmPorDia(m.turnos, veicD, m.diasSemana), custoKm: cvk });
   const ritmo = ritmoHistorico(m.turnos, hj), alc = alcanceDaMeta({ meta, hist: ritmo, custoDia: meta.custoDia });
   // Se a meta está acima do melhor dia da pessoa, o "está valendo a pena?" compara com o ritmo normal dela: cobrar um número que ela não alcança só desanima.
   const liqRef = alc.nivel === "fora" && alc.liquidoMedioDia > 0 ? alc.liquidoMedioDia : meta.liquidoDia, refNormal = alc.nivel === "fora" && alc.liquidoMedioDia > 0;
   // Regra para decorar: com o outro app na tela não dá para abrir este e calcular no tempo da corrida.
-  const r30 = resumoTurnos(m.turnos, toISO(new Date(Date.now() - 30 * 864e5)), hj, veicD), kmh = r30.ms >= 3600000 && r30.km > 0 ? r30.km / (r30.ms / 3600000) : 0;
+  const r30 = resumoTurnos(m.turnos, diaMAntes(30), hj, veicD), kmh = r30.ms >= 3600000 && r30.km > 0 ? r30.km / (r30.ms / 3600000) : 0;
   const regra = faixasDaCorrida(regraDeAceite({ custoKm: custoTotalPorKm(veicD) || cvk, minimoHora: liqRef > 0 && m.horasDia > 0 ? round2(liqRef / m.horasDia) : 0, kmPorHora: kmh }), S.prefs.faixasCorrida);   // o motorista pode escolher as próprias faixas
   // Quem decide a meta é o motorista: o app recomenda pelas contas (meta.recomendada) e, se ele escolheu a dele, é ela que vale em todas as telas.
   const recomendada = meta.coberto ? 0 : meta.brutoDia;
@@ -6226,7 +6233,7 @@ function cobre(s, meta) {
 function htmlSemanaMot(m, hj, meta) {
   const s = semanaDoMotorista(m.turnos, hj, S.prefs.veiculo || {}); if (!s) return "";
   // O melhor dia para rodar, pelos últimos 60 dias (o que mais rende por hora). Só com dois dias diferentes ou mais.
-  const melhor = melhorDiaDaSemana(m.turnos, toISO(new Date(Date.now() - 60 * 864e5)), hj);
+  const melhor = melhorDiaDaSemana(m.turnos, diaMAntes(60), hj);
   // A meta da semana que vem: a meta de hoje por dia vezes os dias que a pessoa roda. Com as contas cobertas, não tem meta a cumprir.
   // Se o motorista escolheu a meta da semana (Minhas metas), é ela que aparece.
   const dias = Number(m.diasSemana) || 6, propriaSem = Number(m.metas?.semana) > 0 ? round2(Number(m.metas.semana)) : 0, proxima = propriaSem || (meta && !meta.coberto && meta.brutoDia > 0 ? round2(meta.brutoDia * dias) : 0);
@@ -6242,19 +6249,19 @@ function htmlSemanaMot(m, hj, meta) {
 let diaParaLancar = "";
 function diaSemJornada(m) {
   if (!m.turnos.length) return "";
-  const primeiro = isoLocal(Math.min(...m.turnos.map((t) => t.ini))), folgas = S.prefs.folgas || [], hj = hoje();
+  const primeiro = diaDeTrabalho(Math.min(...m.turnos.map((t) => t.ini))), folgas = S.prefs.folgas || [], hj = hojeMot();
   for (let i = 1; i <= 3; i++) {
-    const d = isoLocal(Date.now() - i * 864e5);
+    const d = diaMAntes(i);
     if (d >= hj || d < primeiro) continue;
-    if (m.ativo && isoLocal(m.ativo.ini) <= d) continue;
-    if (folgas.includes(d) || m.turnos.some((t) => isoLocal(t.ini) === d)) continue;
+    if (m.ativo && diaDeTrabalho(m.ativo.ini) <= d) continue;
+    if (folgas.includes(d) || fatiaTurnos(m.turnos).some((t) => diaT(t) === d && rodouNoDia(t))) continue;
     return d;
   }
   return "";
 }
 function htmlPerguntaDia(m) {
   const d = diaSemJornada(m); if (!d) return "";
-  const rot = d === isoLocal(Date.now() - 864e5) ? "Ontem" : `${DIAS_SEMANA[diaDaSemana(d)][0].toUpperCase()}${DIAS_SEMANA[diaDaSemana(d)].slice(1)}, ${ddmm(d)}`;
+  const rot = d === diaMAntes(1) ? "Ontem" : `${DIAS_SEMANA[diaDaSemana(d)][0].toUpperCase()}${DIAS_SEMANA[diaDaSemana(d)].slice(1)}, ${ddmm(d)}`;
   return `<div class="mot-pergunta" role="group" aria-label="Dia sem jornada"><b>${rot} não tem jornada. Você rodou?</b><div><button type="button" class="btn sm primary" id="mpRodei" data-dia="${d}">Rodei: lançar o dia</button><button type="button" class="btn sm" id="mpFolga" data-dia="${d}">Não, folguei</button></div></div>`;
 }
 /** O aviso do rodízio de São Paulo pela placa: hoje, amanhã (rode mais hoje) ou só o lembrete de cadastrar. */
@@ -6306,8 +6313,8 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
 const htmlTresMot = (tit, hora, km, viagem, pe = "") => `<section class="mot-tres" aria-label="${tit}"><h3>${tit}</h3><div>${[["Por hora", hora], ["Por km", km], ["Por viagem", viagem]].map(([r, v]) => `<p><small>${r}</small><b class="ocultavel">${v === null ? "—" : brl(v)}</b></p>`).join("")}</div>${pe ? `<small class="ocultavel">${pe}</small>` : ""}</section>`;
 /** Quanto está rendendo: hoje, ou os últimos 7 dias enquanto hoje não tem jornada. */
 function htmlRitmoMot({ m, hj, veicD, doDia }) {
-  const r = doDia.n ? doDia : resumoTurnos(m.turnos, toISO(new Date(Date.now() - 6 * 864e5)), hj, veicD);
-  const media = resumoTurnos(m.turnos.filter((t) => isoLocal(t.ini) !== hj), toISO(new Date(Date.now() - 30 * 864e5)), hj, veicD), dif = doDia.n && r.ms >= 1800000 && media.ms >= 3600000 ? round2(r.ganhoPorHora - media.ganhoPorHora) : null;
+  const r = doDia.n ? doDia : resumoTurnos(m.turnos, diaMAntes(6), hj, veicD);
+  const media = resumoTurnos(fatiaTurnos(m.turnos).filter((t) => diaT(t) !== hj), diaMAntes(30), hj, veicD), dif = doDia.n && r.ms >= 1800000 && media.ms >= 3600000 ? round2(r.ganhoPorHora - media.ganhoPorHora) : null;
   const pe = [r.lucroPorHora === null || r.ms < 1800000 ? "" : `Depois dos custos, ${brl(r.lucroPorHora)} por hora.`, dif === null || !dif ? "" : `${brl(Math.abs(dif))} ${dif > 0 ? "acima" : "abaixo"} da sua média por hora.`].filter(Boolean).join(" ");
   return r.n ? htmlTresMot(doDia.n ? "Hoje você está ganhando" : "Seus últimos 7 dias", r.ms >= 1800000 ? r.ganhoPorHora : null, r.ganhoPorKm, r.ganhoPorViagem, pe) : "";
 }
@@ -6363,7 +6370,7 @@ async function entraNoRankingSeQuiser(d) {
     const atual = await S.store.rankingGeral("hora", "", "semana");
     if (atual?.participo) return;
     await S.store.rankingEntrar({ apelido: d.apelido, carro: d.carro, categoria: d.categoria });
-    await enviaPlacar(Array.from({ length: 30 }, (_, i) => toISO(new Date(Date.now() - i * 864e5))));
+    await enviaPlacar(Array.from({ length: 30 }, (_, i) => diaMAntes(i)));
     rkDados = null;
   } catch { /* o ranking é opcional: se falhar, o desafio segue normal */ }
 }
@@ -6405,7 +6412,7 @@ function paneRanking(host) {
   if ($("rkSair")) armDelete($("rkSair"), async () => { try { await S.store.rankingSair(); rkDados = null; paneRanking(host); } catch (e) { toast(erroDoDesafio(e)); } }, "Toque de novo para sair");
   if ($("rkEntrar")) $("rkEntrar").onclick = async () => {
     const apelido = $("rkApelido").value.trim(); if (!apelido) { $("rkMsg").textContent = ERROS_DESAFIO.falta_nome; return; }
-    try { await S.store.rankingEntrar({ apelido, carro: $("rkCarro").value.trim(), categoria: $("rkMinhaCat").value }); guardaApelido(apelido); await enviaPlacar(Array.from({ length: 30 }, (_, i) => toISO(new Date(Date.now() - i * 864e5)))); rkDados = null; vibra(30); paneRanking(host); }
+    try { await S.store.rankingEntrar({ apelido, carro: $("rkCarro").value.trim(), categoria: $("rkMinhaCat").value }); guardaApelido(apelido); await enviaPlacar(Array.from({ length: 30 }, (_, i) => diaMAntes(i))); rkDados = null; vibra(30); paneRanking(host); }
     catch (e) { $("rkMsg").textContent = erroDoDesafio(e); }
   };
 }
@@ -6446,22 +6453,22 @@ const recibo = criaRecibo({ $, esc, brl, parseMoney, toast: (t) => toast(t), hoj
   } });
 /* Lançar por prints: mora em js/prints.js. Aqui entregamos como gravar um dia e o que já foi lançado. */
 let printsChegados = null;   // prints que vieram pelo Compartilhar do aparelho
-const lancarPrints = criaLancarPrints({ $, esc, brl, nm, toast: (t) => toast(t), hoje, lerHoras, voltar: () => motSai(), deps: { carregaLeitor, preparaImagem },
+const lancarPrints = criaLancarPrints({ $, esc, brl, nm, toast: (t) => toast(t), hoje: hojeMot, lerHoras, voltar: () => motSai(), deps: { carregaLeitor, preparaImagem },
   apps: () => { const meus = appsDoPerfil(motDados().perfil, Object.keys(Object.assign({}, ...motDados().turnos.map((t) => t.apps || {})))), todos = APPS.filter(([k]) => APPS_POR_VEICULO[motDados().perfil?.veiculo === "moto" ? "moto" : "carro"].includes(k));
     return [...meus, ...todos.filter(([k]) => !meus.some(([m]) => m === k))]; },   // os seus primeiro, depois os outros do mesmo tipo de veículo
   lado: (n, i) => S.prefs.motorista?.printLados?.[`${n}-${i}`] || null,
   guardaLado: (n, i, a) => { const m = S.prefs.motorista || (S.prefs.motorista = {}); m.printLados = { ...(m.printLados || {}), [`${n}-${i}`]: a }; salvaPrefs(); },
-  jaTem: (dia, a) => round2(motDados().turnos.filter((t) => t.fim && isoLocal(t.ini) === dia).reduce((s2, t) => s2 + (Number(t.apps?.[a]) || 0), 0)),
+  jaTem: (dia, a) => round2(fatiaTurnos(motDados().turnos).filter((t) => t.fim && diaT(t) === dia).reduce((s2, t) => s2 + (Number(t.apps?.[a]) || 0), 0)),
   gravaDia: (d) => gravaDiaDosApps(d) });
 /** Grava um dia lançado sem jornada (como "Lançar o dia"): o ganho vai para o Extrato e o dia vira um turno manual. */
 async function gravaDiaDosApps({ dia, apps, viagensApp = {}, km = 0, viagens = 0, ms = 0 }) {
   const ganho = round2(Object.values(apps).reduce((a, b) => a + b, 0)); if (!(ganho > 0) || !dia) return false;
-  const ini = dia === hoje() ? Math.max(new Date(`${dia}T00:01:00`).getTime(), Date.now() - ms) : new Date(`${dia}T06:00:00`).getTime();
+  const ini = dia === hojeMot() ? Math.max(new Date(`${dia}T04:00:00`).getTime(), Date.now() - ms) : new Date(`${dia}T04:00:00`).getTime();   // o dia de trabalho começa às 04:00: até 24h cabem num dia só
   const nomes = APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + "), catR = cats("Receita").find((x) => /extra|app|motor/i.test(x)) || cats("Receita")[0];
   let criados = [];
   if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: `Ganhos: ${nomes}`, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return false;
   criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
-  const mm = motDados(), turno = { id: crypto.randomUUID(), manual: true, porPrint: true, categoria: categoriaAtual(), ini, fim: ini + ms, pausado: 0, apps, viagensApp, gastos: {}, viagens, km, comb: 0, rid: criados[0]?.id || null, cids: [] };
+  const mm = motDados(), turno = { id: crypto.randomUUID(), manual: true, porPrint: true, diaGanho: dia, categoria: categoriaAtual(), ini, fim: ini + ms, pausado: 0, apps, viagensApp, gastos: {}, viagens, km, comb: 0, rid: criados[0]?.id || null, cids: [] };
   gravaMot({ ...mm, turnos: [...mm.turnos, turno].sort((a, b) => a.ini - b.ini) });
   enviaPlacar([dia]); uso("prints_lancados");
   return true;
@@ -6479,7 +6486,7 @@ function paneDesafios(host) {
   if (dsLista === null) {
     host.innerHTML = `<div id="motRoot"><p class="mot-ver">Carregando os desafios…</p></div>`;
     (async () => {
-      const dias = Array.from({ length: 30 }, (_, i) => toISO(new Date(Date.now() - i * 864e5)));
+      const dias = Array.from({ length: 30 }, (_, i) => diaMAntes(i));
       try { await enviaPlacar(dias); dsLista = await S.store.desafiosMeus(); dsErro = ""; }
       catch { dsLista = []; dsErro = "Os desafios não estão disponíveis agora. Tente mais tarde."; }
       if (motSub === "desafios") paneDesafios($("pane-mot"));
@@ -6654,7 +6661,7 @@ function fechamentoDoDia(dia) {
 
 /** Lançar o dia sem jornada: um formulário curto, para quem esqueceu de iniciar ou prefere anotar no fim do dia. */
 function paneLancarDia(host) {
-  const hj = hoje();
+  const hj = hojeMot();
   const faltam = diasSemGanho(motDados().turnos, hj), DS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const rotDia = (iso) => `${DS[new Date(iso + "T12:00:00").getDay()]} ${ddmm(iso)}`;
   host.innerHTML = `<div id="motRoot"><h3 class="mot-h" style="margin-top:0">Lançar o dia</h3><p class="hint" style="margin:0 0 10px">Copie o que cada app mostra. Este lançamento vale para o seu resultado, mas não conta nos desafios: lá só entra jornada iniciada no app.</p>
@@ -6686,10 +6693,10 @@ function paneLancarDia(host) {
     if (!(v.ganho > 0)) return erro("Informe quanto você ganhou.");
     if (!v.ms) return erro("Informe as horas trabalhadas, por exemplo 8:30.");
     if (v.ganho > VALOR_MAX || v.gasto > VALOR_MAX) return erro(ALTO_DEMAIS);
-    if (!dia || dia > hoje()) return erro("Confira o dia.");
+    if (!dia || dia > hojeMot()) return erro("Confira o dia.");
     if (erroDoKm(v)) return erro(erroDoKm(v));
-    const inicioDoDia = new Date(`${dia}T00:01:00`).getTime();
-    const ini = dia === hoje() ? Math.max(inicioDoDia, Date.now() - v.ms) : new Date(`${dia}T06:00:00`).getTime();
+    const inicioDoDia = new Date(`${dia}T04:00:00`).getTime();   // o dia de trabalho começa às 04:00: até 24h cabem num dia só
+    const ini = dia === hojeMot() ? Math.max(inicioDoDia, Date.now() - v.ms) : inicioDoDia;
     const nomes = APPS.filter(([k]) => v.apps[k]).map(([, n]) => n).join(" + "), base = { data: dia, import_key: null, cartao_id: null, parcelas: 1 };
     const catR = cats("Receita").find((x) => /extra|app|motor/i.test(x)) || cats("Receita")[0], catD = cats("Despesa").find((x) => /transp/i.test(x)) || cats("Despesa")[0];
     const rows = [{ ...base, descricao: `Ganhos: ${nomes}`, tipo: "Receita", categoria: catR, forma: "", valor: round2(v.ganho) }];
@@ -6698,10 +6705,10 @@ function paneLancarDia(host) {
     if (!(await grava(async () => { criados = await S.store.addLancamentos(rows); }))) return;
     criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
     const categoria = $("mdCat")?.value || "";
-    const turno = { id: crypto.randomUUID(), manual: true, categoria, ini, fim: ini + v.ms, pausado: 0, apps: v.apps, viagensApp: v.viagensApp, gastos: {}, viagens: v.viagens, km: v.km, kmPass: v.kmPass, kmEst: v.kmEst, odoIni: v.odoIni, odoFim: v.odoFim, comb: round2(v.gasto), rid: criados.find((g) => g.tipo === "Receita")?.id || null, cids: criados.filter((g) => g.tipo === "Despesa").map((g) => g.id) };
+    const turno = { id: crypto.randomUUID(), manual: true, diaGanho: dia, categoria, ini, fim: ini + v.ms, pausado: 0, apps: v.apps, viagensApp: v.viagensApp, gastos: {}, viagens: v.viagens, km: v.km, kmPass: v.kmPass, kmEst: v.kmEst, odoIni: v.odoIni, odoFim: v.odoFim, comb: round2(v.gasto), rid: criados.find((g) => g.tipo === "Receita")?.id || null, cids: criados.filter((g) => g.tipo === "Despesa").map((g) => g.id) };
     const mm = motDados(), r = contaDoDia(v); gravaMot({ ...mm, turnos: [...mm.turnos, turno].sort((a, b) => a.ini - b.ini), perfil: mm.perfil ? { ...mm.perfil, categoria: categoria || mm.perfil.categoria } : null });
     enviaPlacar([dia]); vibra(30);
-    const proximo = diasSemGanho(motDados().turnos, hoje()).filter((d) => d !== dia).pop();
+    const proximo = diasSemGanho(motDados().turnos, hojeMot()).filter((d) => d !== dia).pop();
     if (proximo) { diaParaLancar = proximo; paneLancarDia(host); diaParaLancar = ""; window.scrollTo(0, 0); toast(`Dia ${ddmm(dia)} salvo. Rodou também em ${rotDia(proximo)}? Lance aqui, ou toque em Voltar.`); return; }
     motSai();
     toast(`Dia salvo: ${brl(r.porHora)} por hora${r.porKm === null ? "" : ` e ${brl(r.porKm)} por km`}. Não conta nos desafios.`);
@@ -6790,7 +6797,7 @@ function tiraReserva(k) {
 }
 /** Quem roda por conta própria não tem férias, 13º nem carro novo pagos por ninguém: aqui o app faz a conta e, com o aceite, já deixa guardado na meta. */
 function paneReservas(host) {
-  const m = motDados(), hj = hoje(), veic = S.prefs.veiculo || {}, r30 = resumoTurnos(m.turnos, toISO(new Date(Date.now() - 30 * 864e5)), hj, veic);
+  const m = motDados(), hj = hojeMot(), veic = S.prefs.veiculo || {}, r30 = resumoTurnos(m.turnos, diaMAntes(30), hj, veic);
   const d = reservasDoMotorista(veic, { diasSemana: m.diasSemana, lucroMes: r30.comCarro ? r30.lucro : 0, veiculo: m.perfil?.veiculo }), ativas = S.prefs.reservasMot || {}, ate = addM(mKey(hj), 12);
   const linha = (x) => `<li><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small><small class="ocultavel">${brl(x.porDia)} por dia rodado · ${brl(x.porMes)} por mês</small></span>${ativas[x.k] ? `<button class="btn sm" type="button" data-rs-tira="${x.k}">Tirar da meta</button>` : `<button class="btn sm primary" type="button" data-rs-liga="${x.k}">Guardar</button>`}</li>`;
   const somaAtiva = round2(Object.values(ativas).reduce((t, x) => t + x.porMes, 0));
@@ -6990,9 +6997,9 @@ function perguntaAntesDeIniciar() {
  * Fechar o quadro sem escolher não começa a jornada.
  */
 function passoGanhoDeAntes_(odoIni, depois) {
-  const m = motDados(), hj = hoje();
+  const m = motDados(), hj = hojeMot();
   let lido = {}; try { const l = JSON.parse(localStorage.getItem(CH_LIDO_HOJE) || "null"); if (l?.dia === hj) lido = l.apps || {}; } catch { /* nada */ }
-  const p = passoGanhoDeAntes({ turnos: m.turnos, hoje: hj, lido }), lista = appsDaJornada({ parcialApps: p.campos });
+  const p = passoGanhoDeAntes({ turnos: m.turnos, hoje: hj, agora: Date.now(), lido }), lista = appsDaJornada({ parcialApps: p.campos });
   const dica = p.origem === "contado" ? `Hoje o app já contou <b>${brl(p.totalContado)}</b>. Se faltar algum valor, corrija.` : p.origem === "bolinha" ? "A bolinha leu estes valores hoje. Confira." : "Digite o que cada app mostra hoje.";
   openDlg(`<h3>Você já ganhou algo hoje?</h3><p class="hint" style="font-size:16px">${dica}</p>
     <form id="caForm" class="dlg-form" autocomplete="off"><div class="ag-grid${lista.length === 1 ? " um" : ""}">${lista.map(([k, n]) => `<label class="ag">${esc(n)} (R$)<input class="in money" data-ca="${k}" inputmode="decimal" placeholder="0,00" value="${p.campos[k] > 0 ? esc(virg(p.campos[k])) : ""}"><small class="hint" data-ca-aviso="${k}" hidden></small></label>`).join("")}</div>
@@ -7024,7 +7031,7 @@ async function lancaGanhoDeAntes(apps) {
   let criados = []; if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: desc, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return false;
   criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
   const mm = motDados(), t = turnoDeAntes({ id: crypto.randomUUID(), apps, ini }); t.rid = criados[0]?.id || null;
-  gravaMot({ ...mm, turnos: [...mm.turnos, t] }); enviaPlacar([dia]); return true;
+  gravaMot({ ...mm, turnos: [...mm.turnos, t] }); enviaPlacar(diasDoTurno(t)); return true;
 }
 /** Encerrar sozinho (tocou em "Encerrar às HH:MM" na notificação): encerra na hora no horário pedido e avisa por 10 segundos, com Desfazer. */
 function encerraAutomatico(ea) {
@@ -7088,7 +7095,7 @@ function htmlEssenciaisParada(d) {
 function htmlPainelTopo(d) {
   const p = painelDoPeriodo(d.m.turnos, painelPer, d.hj, d.veicD), tr = (v, f) => (v === null || v === undefined ? "—" : f(v));
   // Em Hoje, a linha da última jornada de hoje que tem trajeto (com o app Android e a bolinha)
-  const lt = p.per === "dia" ? linhaDaJornada([...d.m.turnos].reverse().find((t) => t.fim && isoLocal(t.ini) === d.hj && trilhas()[t.ini])) : null;
+  const lt = p.per === "dia" ? linhaDaJornada([...d.m.turnos].reverse().find((t) => t.fim && diaT(t) === d.hj && trilhas()[t.ini])) : null;
   return `<section class="pn-topo" id="pnTopo" aria-label="Seus números ${NOME_DO_PAINEL[p.per]}">
     <div class="pn-cab"><small>${dataPorExtenso(d.hj)}</small><div class="pn-chips" role="group" aria-label="Período">${PERIODOS_DO_PAINEL.map(([k, n]) => `<button type="button" data-pn-per="${k}" aria-pressed="${k === p.per}">${n}</button>`).join("")}</div></div>
     <p class="pn-rot">Faturamento ${NOME_DO_PAINEL[p.per]}</p>
@@ -7103,7 +7110,7 @@ function htmlPainelTopo(d) {
 function ligaPainelTopo(host) {
   const sec = host.querySelector("#pnTopo"); if (!sec) return;
   sec.querySelectorAll("[data-pn-per]").forEach((b) => (b.onclick = () => { painelPer = b.dataset.pnPer; sec.outerHTML = htmlPainelTopo(painelDoMotorista()); ligaPainelTopo(host); host.querySelector(`[data-pn-per="${painelPer}"]`)?.focus(); }));
-  sec.querySelector("#motVerMais").onclick = () => abrirGanhos(painelPer, hoje());
+  sec.querySelector("#motVerMais").onclick = () => abrirGanhos(painelPer, hojeMot());
   sec.querySelectorAll("[data-lt-mapa]").forEach((b) => (b.onclick = () => { motAba = "mapa"; mapaSel = null; render(); scrollTo(0, 0); }));
 }
 /** Ganhos da semana por app: nome, valor e a parte de cada um, numa barra. Com um app só, não aparece (repetiria o total). */
@@ -7117,7 +7124,7 @@ const htmlGrupoMot = (tit, linhas) => (linhas.filter(Boolean).length ? `<section
 const linhaMot = (attr, tit, sub = "") => `<button type="button" class="mot-aba-linha" ${attr}><span><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${ico("chev")}</button>`;
 /** Finanças (contas, quanto custam por dia de trabalho e os gastos do mês) e Carro (km do painel, ficha, saúde, custos). */
 function paneAbaMot(host, aba) {
-  const hj = hoje(), mes = mKey(hj), m = motDados(), d = painelDoMotorista();
+  const hj = hojeMot(), mes = mKey(hj), m = motDados(), d = painelDoMotorista();
   let corpo = "";
   if (aba === "contas") {   // Finanças: o que deve e o que vence, quanto as contas custam por dia de trabalho e os gastos do mês
     const at = contasEmAtraso(S.data, hj, S.prefs.saldoDesde), chave = (x) => `${x.tipo}|${x.id || x.cartao_id}|${x.data}`, ja = new Set(at.itens.map(chave));
@@ -7399,10 +7406,10 @@ function paneMot() {
   if (m.ativo && motAba !== "resumo") {   // jornada em andamento: uma tela só com o cronômetro, no estilo "dirigindo"
     const a = m.ativo, pausada = Boolean(a.pausaIni), gastosTot = gastosDaJornada(a);
     // Jornada antiga sem km: o lembrete fica em "Mais opções", com um ponto no botão, para a tela de dirigir ficar limpa.
-    const limiteKm = isoLocal(Date.now() - 7 * 864e5), tSemKm = [...m.turnos].reverse().find((x) => x.fim && !(Number(x.km) > 0) && isoLocal(x.ini) >= limiteKm);
-    const rotSemKm = tSemKm ? (isoLocal(tSemKm.ini) === hoje() ? "hoje, de antes" : isoLocal(tSemKm.ini) === isoLocal(Date.now() - 864e5) ? "ontem" : ddmm(isoLocal(tSemKm.ini))) : "";
-    const faltam = diasSemGanho(m.turnos, hoje()), esq = jornadaEsquecida(a);
-    const quando = isoLocal(a.ini) === hoje() ? `hoje às ${hhmm(a.ini)}` : isoLocal(a.ini) === isoLocal(Date.now() - 864e5) ? `ontem às ${hhmm(a.ini)}` : `em ${ddmm(isoLocal(a.ini))} às ${hhmm(a.ini)}`;
+    const limiteKm = diaMAntes(7), tSemKm = [...m.turnos].reverse().find((x) => x.fim && !(Number(x.km) > 0) && diaT(x) >= limiteKm);
+    const rotSemKm = tSemKm ? (diaT(tSemKm) === hojeMot() ? "hoje, de antes" : diaT(tSemKm) === diaMAntes(1) ? "ontem" : ddmm(diaT(tSemKm))) : "";
+    const faltam = diasSemGanho(m.turnos, hojeMot()), esq = jornadaEsquecida(a);
+    const quando = diaDeTrabalho(a.ini) === hojeMot() ? `hoje às ${hhmm(a.ini)}` : diaDeTrabalho(a.ini) === diaMAntes(1) ? `ontem às ${hhmm(a.ini)}` : `em ${ddmm(diaDeTrabalho(a.ini))} às ${hhmm(a.ini)}`;
     const caixa = (id, ic, rot, sub = "") => `<button type="button" class="mot-caixa" ${id}><span class="ic-c">${ico(ic)}</span><b>${rot}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
     const tile = (id, ic, rot, extra = "") => `<button type="button" class="mot-tile" ${id}${extra}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
     const vivoIni = vivo();   // antes do desenho: o anel do botão usa o % da meta que ele calcula
@@ -7429,7 +7436,7 @@ function paneMot() {
       </div></div>`;
     motEntrou = false; ligaAbasMot(host);
     host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
-    const outroDia = () => { diaParaLancar = faltam.length ? faltam[faltam.length - 1] : isoLocal(Date.now() - 864e5); motEntra("dia"); diaParaLancar = ""; };
+    const outroDia = () => { diaParaLancar = faltam.length ? faltam[faltam.length - 1] : diaMAntes(1); motEntra("dia"); diaParaLancar = ""; };
     if ($("motOutroDia")) $("motOutroDia").onclick = outroDia; if ($("motFaltam")) $("motFaltam").onclick = outroDia;
     if ($("motComunidade")) $("motComunidade").onclick = () => motEntra("salas");   // rodando, a comunidade fica a um toque
     if (tSemKm) $("motMais").querySelector(".ic-box").insertAdjacentHTML("beforeend", `<i class="mot-ponto" aria-hidden="true"></i>`);
@@ -7443,7 +7450,7 @@ function paneMot() {
         <div class="mot-op-fim"><button class="btn" type="button" data-close>Fechar</button><button class="link mot-descartar" type="button" id="motDescartar">Descartar esta jornada</button></div>`);
       $("dlgBody").querySelectorAll("[data-mot-op]").forEach((b) => (b.onclick = () => { $("dlg").close(); acaoRapida(b.dataset.motOp); }));
       $("motComida").onclick = () => { $("dlg").close(); lancaGastoMot("Alimentação"); };
-      $("motDiasAnt").onclick = () => { $("dlg").close(); abrirGanhos("dia", isoLocal(Date.now() - 864e5)); };
+      $("motDiasAnt").onclick = () => { $("dlg").close(); abrirGanhos("dia", diaMAntes(1)); };
       $("motDiaEsq").onclick = () => { $("dlg").close(); outroDia(); };
       $("motPrints").onclick = () => { $("dlg").close(); motEntra("prints"); };
       $("motOdoOp").onclick = () => { $("dlg").close(); anotaPainelMot(); };
@@ -7604,7 +7611,7 @@ async function salvaGanhoDoTurno(id, apps) {
   let criados = []; if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: desc, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return false;
   criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
   const mm = motDados(); gravaMot({ ...mm, turnos: mm.turnos.map((x) => (x.id === id ? { ...x, apps: { ...apps }, rid: criados[0]?.id || null } : x)) });
-  enviaPlacar([dia]); return true;
+  enviaPlacar(diasDoTurno({ ...t, apps })); return true;
 }
 /** Logo depois de encerrar: o turno num cartão só (horas, o ganho já anotado e a meta de hoje) e o atalho para lançar os ganhos. */
 function resumoDoEncerrar(turno) {
@@ -7629,14 +7636,14 @@ function descartaJornadaAtiva() {
 /** Descarta uma jornada já encerrada. O ganho que ela lançou no extrato sai junto; Desfazer devolve os dois. */
 /** Minhas jornadas: todas as jornadas, das mais novas para as mais antigas, cada uma num cartão com Ver e editar e Descartar (para teste ou engano). */
 let jornLimite = 20;
-const diaDaJornada = (iso) => { const hj = isoLocal(Date.now()), ont = isoLocal(Date.now() - 864e5); if (iso === hj) return "Hoje"; if (iso === ont) return "Ontem";
+const diaDaJornada = (iso) => { const hj = hojeMot(), ont = diaMAntes(1); if (iso === hj) return "Hoje"; if (iso === ont) return "Ontem";
   const n = new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" }); return `${n.charAt(0).toUpperCase()}${n.slice(1).replace("-feira", "")}, ${ddmm(iso)}`; };
 function paneJornadas(host) {
   const m = motDados(), veic = painelDoMotorista().veicD, fim = m.turnos.filter((t) => t.fim).sort((a, b) => b.ini - a.ini);
   const hora = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const cards = fim.slice(0, jornLimite).map((t) => {
-    const r = resumoTurnos([t], isoLocal(t.ini), isoLocal(t.ini), veic), semGanho = !(r.ganho > 0), curta = duracaoMs(t) < 10 * 60000;
-    return `<li class="jn-c${semGanho ? " sem" : ""}"><div class="jn-top"><span class="jn-d"><b>${esc(diaDaJornada(isoLocal(t.ini)))}</b><small>${hora(t.ini)} às ${hora(t.fim)}</small></span><b class="jn-g ocultavel">${semGanho ? "Sem ganho" : brl(r.ganho)}</b></div>
+    const r = resumoDoTurno(t, veic), semGanho = !(r.ganho > 0), curta = duracaoMs(t) < 10 * 60000;
+    return `<li class="jn-c${semGanho ? " sem" : ""}"><div class="jn-top"><span class="jn-d"><b>${esc(diaDaJornada(diaT(t)))}</b><small>${hora(t.ini)} às ${hora(t.fim)}</small></span><b class="jn-g ocultavel">${semGanho ? "Sem ganho" : brl(r.ganho)}</b></div>
       <div class="jn-tags"><span>${horasCurtas(duracaoMs(t))}</span>${Number(t.km) > 0 ? `<span>${virg(t.km)} km</span>` : ""}${t.pausado >= 300000 ? `<span>${horasCurtas(t.pausado)} de pausa</span>` : ""}${curta ? `<span class="av">Muito curta: foi teste?</span>` : ""}</div>
       <div class="jn-bts"><button type="button" class="btn" data-jver="${esc(t.id)}">${semGanho ? "Lançar o ganho" : "Ver e editar"}</button><button type="button" class="btn perigo-leve" data-jdel="${esc(t.id)}">Descartar</button></div></li>`;
   }).join("");
@@ -7650,15 +7657,15 @@ function paneJornadas(host) {
 }
 async function descartaTurno(id, fica = false) {
   const mm = motDados(), t = mm.turnos.find((x) => x.id === id); if (!t) return;
-  const l = t.rid ? lancPorId(t.rid) : null, dia = isoLocal(t.ini);
+  const l = t.rid ? lancPorId(t.rid) : null, dias = diasDoTurno(t);
   if (l && !(await grava(() => S.store.deleteLancamento(l.id)))) return;
   if (l) S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== l.id);
-  gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== id) }); enviaPlacar([dia]);
+  gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== id) }); enviaPlacar(dias);
   if (!fica) motSai(); render();
   toastDesfazer(l ? "Jornada descartada. O ganho dela saiu do extrato." : "Jornada descartada.", async () => {
     let rid = null;
     if (l) { let criados = []; if (!(await grava(async () => { const { id: _x, ...resto } = l; criados = await S.store.addLancamentos([resto]); }))) return; criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) })); rid = criados[0]?.id || null; }
-    const m2 = motDados(); gravaMot({ ...m2, turnos: [...m2.turnos, { ...t, rid: l ? rid : t.rid }].sort((x, y) => x.ini - y.ini) }); enviaPlacar([dia]); render(); toast("A jornada voltou.");
+    const m2 = motDados(); gravaMot({ ...m2, turnos: [...m2.turnos, { ...t, rid: l ? rid : t.rid }].sort((x, y) => x.ini - y.ini) }); enviaPlacar(dias); render(); toast("A jornada voltou.");
   });
 }
 function fecharTurno() {
@@ -7674,7 +7681,7 @@ function paneMotSub(host) {
     const t = m.turnos.find((x) => x.id === motSub.slice(5));
     if (!t) { motSub = null; return render(); }
     const hm = (ms) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
-    host.innerHTML = topo(t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Lançar os ganhos" : "Editar o turno", `Turno de ${ddmm(isoLocal(t.ini))}. ${t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Digite quanto cada app pagou e os km rodados." : "Corrija o que faltou ou errou;"} o ganho também muda no extrato. Os gastos lançados nesse turno ficam como estão (mude-os no Extrato).`) +
+    host.innerHTML = topo(t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Lançar os ganhos" : "Editar o turno", `Turno de ${ddmm(diaT(t))}. ${t.semGanho && !(somaValores(t.apps || {}) > 0) ? "Digite quanto cada app pagou e os km rodados." : "Corrija o que faltou ou errou;"} o ganho também muda no extrato. Os gastos lançados nesse turno ficam como estão (mude-os no Extrato).`) +
       `<form id="meForm" class="dlg-form" autocomplete="off">
       ${campoCategoria("meCat", categoriaDoTurno(t, motDados().perfil))}
       ${(() => { const sugere = t.semGanho && !(somaValores(t.apps || {}) > 0) && Object.keys(t.parcialApps || {}).length; return sugere ? `<p class="mot-sugere wide">Já preenchido com o que ${t.bolha ? "a bolinha leu na tela dos apps" : "você anotou durante a jornada"}: <b>${brl(somaValores(t.parcialApps))}</b>. Confira e salve.</p>${camposApps({ ...t, apps: t.parcialApps }, Object.keys(t.parcialApps))}` : camposApps(t, Object.keys(t.apps || {})); })()}
@@ -7705,8 +7712,8 @@ function paneMotSub(host) {
       if (ganho > 0 && l) { const patch = { valor: ganho, descricao: desc, data: dia }; if (!(await grava(() => S.store.updateLancamento(l.id, patch)))) return; Object.assign(l, patch); }
       else if (ganho > 0) { let criados = []; if (!(await grava(async () => { criados = await S.store.addLancamentos([{ data: dia, import_key: null, cartao_id: null, parcelas: 1, descricao: desc, tipo: "Receita", categoria: catR, forma: "", valor: ganho }]); }))) return; criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) })); rid = criados[0]?.id || null; }
       else if (l) { if (!(await grava(() => S.store.deleteLancamento(l.id)))) return; S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== l.id); rid = null; }
-      const mm = motDados(); gravaMot({ ...mm, turnos: mm.turnos.map((x) => (x.id === t.id ? { ...x, manual: x.manual || a.getTime() !== x.ini || b.getTime() !== x.fim || round2(km) !== round2(Number(x.km) || 0) || ganhoDoTurno({ apps }) !== ganhoDoTurno(x), categoria: $("meCat")?.value || x.categoria || "", ini: a.getTime(), fim: b.getTime(), apps, viagensApp, viagens, ...k, rid } : x)) });
-      enviaPlacar([...new Set([isoLocal(t.ini), isoLocal(a.getTime())])]);
+      const mm = motDados(); gravaMot({ ...mm, turnos: mm.turnos.map((x) => (x.id === t.id ? { ...x, manual: x.manual || a.getTime() !== x.ini || b.getTime() !== x.fim || round2(km) !== round2(Number(x.km) || 0) || ganhoDoTurno({ apps }) !== ganhoDoTurno(x), categoria: $("meCat")?.value || x.categoria || "", ini: a.getTime(), fim: b.getTime(), apps, viagensApp, viagens, ...k, ...(x.diaGanho ? { diaGanho: dia } : {}), rid } : x)) });
+      enviaPlacar([...new Set([...diasDoTurno(t), ...diasDoTurno({ ...t, apps, ini: a.getTime(), fim: b.getTime(), pausado: t.pausado })])]);
       motSai(); toast("Turno atualizado.");
     });
     return;
@@ -7747,7 +7754,7 @@ function ligaKm(depois = () => {}) {
 }
 function leKm() {
   const odoIni = odoNum($("odoIni").value), odoFim = odoNum($("odoFim").value), informado = Math.max(0, nm($("kmTot").value)), kmPass = round2(Math.max(0, nm($("kmPass").value))), kmEst = !informado && kmPass > 0;
-  const km = round2(kmEst ? kmTotalEstimado(kmPass, vazioDoMotorista(motDados().turnos, hoje()) ?? VAZIO_PADRAO) : informado);
+  const km = round2(kmEst ? kmTotalEstimado(kmPass, vazioDoMotorista(motDados().turnos, hojeMot()) ?? VAZIO_PADRAO) : informado);
   return { km, kmPass, kmEst, odoIni: odoIni || null, odoFim: odoFim > odoIni ? odoFim : null };
 }
 const erroDoKm = (k) => (k.km > 3000 ? "Esse dia tem km demais. Confira o número." : k.kmPass > k.km ? "O km com passageiro não pode passar do km total." : "");
@@ -7854,10 +7861,10 @@ function paneFechar(host) {
     uso("jornada_encerrada");
     const mm = motDados(); gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
     if (!pedeTrilha(turno.ini)) bolhaAvisa(false);
-    enviaPlacar([dia]);
+    enviaPlacar(diasDoTurno(turno));
     motSai(); vibra(30);
     toast(`Jornada salva: ${brl(ganho)} em ${horasCurtas(f2 - i2 - pausado)}${comb > 0 ? `, com ${brl(comb)} de gastos` : ""}.${turnoValeNoDesafio(turno) ? "" : " Não conta nos desafios: duração ou valores fora do normal."}`);
-    setTimeout(() => fechamentoDoDia(dia), 350);
+    setTimeout(() => fechamentoDoDia(diaDeTrabalho(f2)), 350);   // o dia em que a jornada terminou: é nele que o ganho lançado agora cai
   });
 }
 
@@ -8960,8 +8967,8 @@ function executaComando(cmd) {
     if (cmd.comando === "iniciar") { if (a) return toast("A jornada já está rodando."); motoristaTela(); return void setTimeout(() => $("motIniciar")?.click(), 400); }
     if (cmd.comando === "pausar" || cmd.comando === "continuar") return pausaOuContinua(cmd.comando);
     if (cmd.comando === "encerrar") { if (!a) return toast("Nenhuma jornada rodando."); return confirmaComando("Encerrar a jornada?", `${horasCurtas(msAndamento(a))} trabalhadas.`, "Sim, encerrar", encerraJornada); }
-    const r = resumoTurnos(m.turnos, hj, hj, S.prefs.veiculo || {});
-    const frase = fraseDaJornada({ ganho: round2(r.ganho + (a?.parcial || 0)), gasto: round2((r.n ? r.custo : 0) + (a ? gastosDaJornada(a) : 0)), ms: r.ms + (a ? msAndamento(a) : 0), ativo: Boolean(a), pausada: Boolean(a?.pausaIni) });
+    const hm = hojeMot(), r = resumoTurnos(m.turnos, hm, hm, S.prefs.veiculo || {});
+    const frase = fraseDaJornada({ ganho: round2(r.ganho + (a?.parcial || 0)), gasto: round2((r.n ? r.custo : 0) + (a ? gastosDaJornada(a) : 0)), ms: r.ms + (a ? msAtivoHoje(a) : 0), ativo: Boolean(a), pausada: Boolean(a?.pausaIni) });
     toast(frase); return falar(frase);
   }
   const fixos = S.data.fixos.filter((f) => ATIVA(f, mesH));
@@ -11489,7 +11496,7 @@ async function ofertaDoPrint(arquivo) {
 
 function guardaLidoHoje(texto) {
   const r = ganhosDaBolha(texto, {}); if (!r) return;
-  try { localStorage.setItem(CH_LIDO_HOJE, JSON.stringify({ dia: hoje(), apps: r.apps, em: Date.now() })); } catch { /* sem armazenamento: o campo fica vazio */ }
+  try { localStorage.setItem(CH_LIDO_HOJE, JSON.stringify({ dia: hojeMot(), apps: r.apps, em: Date.now() })); } catch { /* sem armazenamento: o campo fica vazio */ }
 }
 /** Os ganhos salvos pela bolinha entram na jornada em andamento (a mesma que a bolinha estava contando), como "quanto fez até agora". */
 function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
@@ -11497,7 +11504,7 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
   if (!a || (ini && ini !== a.ini)) {   // jornada já encerrada (o trajeto chegou depois): os ganhos ficam prontos no formulário dela
     const t = ini && mm.turnos.find((x) => x.ini === ini && x.semGanho && !(somaValores(x.apps || {}) > 0));
     if (!t) { if (!a && !liq) guardaLidoHoje(texto); return; }   // sem jornada: é o total de hoje que a bolinha leu, e serve para preencher o "Você já ganhou algo hoje?"
-    const dia = isoLocal(t.ini), antes = contadoNoDia(mm.turnos, dia, { antesDe: t.ini, semId: t.id });
+    const antes = contadoNoDia(mm.turnos, t.fim, { antesDe: t.ini, semId: t.id });   // pelo corte de cada app, no instante em que a jornada acabou
     const r = ganhosDaBolha(texto, liq ? {} : antes); if (!r) return;   // liq: a bolinha (v326+) já manda só o desta jornada
     t.parcialApps = r.apps; t.parcial = r.total; t.bolha = true; gravaMot(mm); return;
   }
@@ -11507,7 +11514,7 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
     mm.ativo.parcialApps = {}; mm.ativo.parcial = 0; mm.ativo.parcialBolha = false; mm.ativo.parcialEm = Date.now();
     gravaMot(mm); render(); return toast("Ganhos lidos pela bolinha zerados nesta jornada.");
   }
-  const hj = hoje(), r = ganhosDaBolha(texto, liq ? {} : contadoNoDia(mm.turnos, hj)); if (!r) return;
+  const r = ganhosDaBolha(texto, liq ? {} : contadoNoDia(mm.turnos, Date.now())); if (!r) return;   // a mesma conta do "Você já ganhou algo hoje?": cada app pelo seu corte
   if (liq && daBolha) mm.ativo.parcialApps = { ...r.apps };   // a bolinha manda o total desta jornada: substitui, inclusive para menos (corrige leitura errada)
   else {
     if (r.total <= (Number(a.parcial) || 0) - 0.005 && Object.keys(a.parcialApps || {}).length) return;   // nunca diminui o que a pessoa já lançou à mão
@@ -11639,7 +11646,7 @@ function paneMapa(host) {
   const barrasGanho = barras(gh.horas, (x) => `<span class="mb-col"><i class="mb-ganho${gh.melhor?.h === x.h ? " melhor" : ""}" style="height:${x.porHora ? Math.round((x.porHora / maxG) * 100) : 0}%"></i></span>`, (x) => `${faixaHora(x.h)}: ${x.porHora ? `${brl(x.porHora)} por hora (${String(x.horas).replace(".", ",")} h rodadas)` : "pouco tempo rodado"}`, "gh");
   const semNada = !lista.length, umTurno = sel !== "tudo";
   // os números do turno: os mesmos da aba Ganhos (horas e km da jornada, ganho e lucro do resumoTurnos); sem jornada lançada, os do GPS
-  const rr = umTurno && turno?.fim ? resumoTurnos([turno], isoLocal(turno.ini), isoLocal(turno.ini), S.prefs.veiculo || {}) : null;
+  const rr = umTurno && turno?.fim ? resumoDoTurno(turno, S.prefs.veiculo || {}) : null;
   const msTela = umTurno && turno?.fim ? duracaoMs(turno) : tempo.ms, kmTela = umTurno && Number(turno?.km) > 0 ? round2(Number(turno.km)) : km;
   const linha = pts.filter((x) => x.lat && x.lng).sort((a, b) => a.t - b.t), podeFilme = umTurno && linha.length > 1;
   const linhaTurno = umTurno ? linhaDoTurno(segs[0], paradas, { de: sel, ate: turno?.fim || null }) : null;
