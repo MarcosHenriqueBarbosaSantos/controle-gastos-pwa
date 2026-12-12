@@ -91,11 +91,12 @@ test("Mercado: mês sem compra não mostra R$ 0,00 ao lado da média", () => {
   assert.ok(!/neste mês: <b>\$\{brl\(noMes\)\}<\/b> · compra média/.test(app));
 });
 
-test("Comunidade e Desafios: um texto só; o cartão saiu do Início (o Mais e a jornada rodando levam até lá)", () => {
+test("Comunidade e Desafios: um texto só; um cartão compacto no Início do motorista (um toque abre as duas abas) e também no Mais e na jornada rodando", () => {
   assert.equal(TEXTO_COMUNIDADE, "Salas e desafios com os amigos");
   assert.ok(!/Compare com os seus amigos|Compare os seus ganhos com os amigos/.test(app), "sobrou um dos dois textos antigos");
   assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
-  assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 0, "o cartão Comunidade voltou ao Início");
+  assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1, "o Início do motorista precisa de UM cartão Comunidade (nem zero, nem dois)");
+  assert.match(app, /const com = dMot \? `<button type="button" class="ci-contas ci-com/, "o cartão Comunidade só aparece para o motorista");
   assert.match(app, /titulo: "Seu dia a dia", ids: \["motorista", "mercado", "salas"\]/, "a Comunidade precisa estar na lista do Mais");
   assert.match(app, /motComunidade/, "a Comunidade precisa continuar na jornada rodando");
 });

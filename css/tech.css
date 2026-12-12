@@ -544,7 +544,6 @@ button.saudacao{display:block;border:0;background:none;padding:0;text-align:left
 :root:not([data-tema="claro"]) .acoes-ini button[data-acao] .ic,:root:not([data-tema="claro"]) .mot-caixa .ic-c{background:#1a1b1e;color:var(--series)}
 :root:not([data-tema="claro"]) .agora-c::after,:root:not([data-tema="claro"]) table.lanc tr:not(.dia)::after{background:#1a1b1e;color:var(--series)}
 /* v332: Jornada organizada por blocos (número grande em cima, lista embaixo, chips). A Jornada é sempre escura. */
-.mot-abas.cinco{grid-template-columns:repeat(5,1fr)} .mot-abas.cinco button{font-size:13px}
 .pn-topo{display:grid;justify-items:center;gap:4px;text-align:center;padding:14px 14px 10px;margin:0 0 12px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);color:var(--ink)}
 .pn-cab{display:grid;justify-items:center;gap:8px;width:100%} .pn-cab>small{font-size:13px;color:var(--muted)}
 .pn-chips{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--border)}
@@ -593,7 +592,6 @@ button.saudacao{display:block;border:0;background:none;padding:0;text-align:left
 .pn-apps small{font-weight:600;color:var(--muted);margin-left:4px}
 .pn-dia{padding-top:0}
 #listas .mot-dia.cheia.pn-dia,.mot-dia.cheia.pn-dia{margin:0 0 12px;padding:0;min-height:0;background:none;box-shadow:none;border-radius:0}
-.mot-abas.cinco .mot-aba-alerta{top:5px;right:5px;min-width:9px;width:9px;height:9px;padding:0;font-size:0;line-height:0;box-shadow:0 0 0 2px var(--surface-2)}
 .pn-grupo+.mot-tres,.sem-grande+.mot-tres{margin-top:12px}
 .pn-grupo .actions{margin-top:10px}
 .mot-aba-topo.pn-num{justify-items:center}

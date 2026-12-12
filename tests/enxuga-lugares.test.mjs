@@ -49,17 +49,18 @@ test("Meta: o ícone leva à tela Minhas metas e não sobrou outra tela de meta"
   assert.ok(!app.includes("Dias e horas de trabalho"), "sobrou a tela separada de dias e horas");
 });
 
-test("Km do painel: Hoje só leva a Carro; o campo mora em Carro", () => {
+test("Km do painel: o campo mora só em Carro (o Hoje não repete o atalho)", () => {
   assert.ok(!/htmlAntesDeSair/.test(app) && !/antes-sair/.test(app));
-  assert.match(app, /data-mot-aba-ir="carro"/);
+  assert.ok(!/tileC\('data-mot-aba-ir="carro"'/.test(app), "o atalho Km do painel voltou ao Hoje");
   assert.ok(app.includes('id="mabOdo"'), "a aba Carro perdeu o botão do km do painel");
   assert.ok(!/Km atual do painel/.test(app));
   assert.match(app, /data-odo-velho[\s\S]{0,120}motAba = "carro"/);
 });
 
-test("Calendário: o motorista só tem em Finanças; quem não é motorista tem no Mais", () => {
-  assert.match(app, /emMot\(\) \? "" : linha\("cal"/);
-  assert.ok(app.includes('id="mabCal"'), "Finanças perdeu o ícone do calendário");
+test("Calendário: o motorista e quem não é motorista têm no Mais (as contas saíram da Jornada)", () => {
+  assert.match(app, /linha\("cal", "agenda", "Calendário de vencimentos"/);
+  assert.ok(!/emMot\(\) \? "" : linha\("cal"/.test(app), "o motorista ficou sem o Calendário no Mais");
+  assert.ok(!app.includes('id="mabCal"'), "sobrou o ícone de calendário da antiga aba Finanças");
   assert.match(app, /k === "cal"\) calendario/, "a busca perdeu o caminho do calendário");
 });
 

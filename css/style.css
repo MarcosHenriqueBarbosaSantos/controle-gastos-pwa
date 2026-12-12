@@ -2377,6 +2377,9 @@ button.ct-linha:not(:disabled){cursor:pointer}
 /* jornada rodando: um ponto no botão Jornada da barra de baixo, em qualquer tela */
 .bnav [data-nav="mot"][data-ativo="1"]{position:relative}
 .bnav [data-nav="mot"][data-ativo="1"]::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--series,#5ED3FF);box-shadow:0 0 0 2px var(--bg,#000000)}
+/* motorista com conta atrasada: uma bolinha vermelha no Mais da barra de baixo */
+.bnav [data-nav="menu"][data-alerta="1"]{position:relative}
+.bnav [data-nav="menu"][data-alerta="1"]::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--bad,#f37373);box-shadow:0 0 0 2px var(--bg,#000000)}
 .mot-ganho-rap small{font-size:12.5px;color:var(--muted)}
 /* Jornada: barra até a meta de hoje, lembrete de atualizar o ganho e o botão de ler o print. */
 .mot-meta-bar{height:8px;margin:12px 0 4px;border-radius:999px;background:var(--sunk);overflow:hidden} .mot-meta-bar i{display:block;height:100%;border-radius:inherit;background:var(--good)}
@@ -2910,9 +2913,9 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .lp-sem-st.ok{background:var(--good-soft)}
 .lp-sem-dias>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 
-/* v280: abas do modo motorista (Hoje, Ganhos, Gastos, Contas, Carro) */
-.mot-abas.cinco{grid-template-columns:repeat(5,1fr);gap:2px;padding:3px;position:sticky;top:0;z-index:5}
-.mot-abas.cinco button{font-size:13px;min-height:42px;padding:0 2px;position:relative}
+/* abas do modo motorista (Hoje, Ganhos, Carro) */
+.mot-abas.jornada{grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;position:sticky;top:0;z-index:5}
+.mot-abas.jornada button{font-size:14px;min-height:42px;padding:0 2px;position:relative}
 .mot-aba-alerta{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:#c62828;color:#fff;font-size:10px;line-height:16px;font-weight:700}
 .mot-aba-pane{display:grid;gap:10px;margin:8px 0 90px}
 .mot-aba-topo{display:grid;gap:2px;padding:16px;border-radius:16px;background:#0b2545;color:#fff}
@@ -3103,6 +3106,7 @@ body.tc-aberta{overflow:hidden}
 .ci-contas b{font-size:17px}
 .ci-contas .tx span{font-size:14px;color:var(--ink-2)}
 .ci-contas>svg{flex:none;width:20px;height:20px;color:var(--ink-2)}
+.ci-contas.ci-com{margin-top:8px;padding:10px 16px}.ci-contas.ci-com .ava{width:36px;height:36px;border-radius:12px}.ci-contas.ci-com .ava svg{width:20px;height:20px}.ci-contas.ci-com b{font-size:15px}.ci-contas.ci-com .tx span{font-size:13px}
 .ci-contas.warn .ava{background:#fff2d6;color:#8a5a00}
 .ci-contas.bad{border-color:#f3b6b6}.ci-contas.bad .ava{background:#fde4e4;color:#b42318}.ci-contas.bad b{color:#b42318}
 .fn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
@@ -3125,7 +3129,7 @@ body.tc-aberta{overflow:hidden}
 .md-como>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .md-como .ip-lista{color:var(--ink)}
 .md-como[open]{padding-bottom:12px}
-@media (max-width:700px){.ci-contas{width:calc(100% - 24px);margin:12px 12px 0}.fn-grid{margin:10px 12px 4px}}
+@media (max-width:700px){.ci-contas{width:calc(100% - 24px);margin:12px 12px 0}.ci-contas.ci-com{margin:8px 12px 0}.fn-grid{margin:10px 12px 4px}}
 /* explicação do número em diálogo */
 .ip-claro .ip-lista{display:grid;gap:10px;margin:4px 0}
 .ip-claro .ip{display:grid;gap:5px;padding:12px 14px;border-radius:14px;background:var(--surface-2,#eef3fa);color:var(--ink);font-size:15px;line-height:1.4}
@@ -3281,9 +3285,6 @@ body.tc-aberta{overflow:hidden}
 .fx-regua input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #0b2545;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:grab}
 .fx-regua input::-moz-range-thumb{pointer-events:auto;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #0b2545;cursor:grab}
 .fx-regua input::-webkit-slider-runnable-track{background:none}
-/* v303: seis abas na Jornada (entrou Mapa) */
-.mot-abas.cinco{grid-template-columns:repeat(6,1fr)}
-.mot-abas.cinco button{font-size:12.5px}
 /* v303: telas por assunto */
 .as-tit{margin:14px 12px 6px;font-weight:700;font-size:15px}
 .as-linha{display:flex;gap:8px;overflow-x:auto;padding:0 12px 6px;scrollbar-width:none}.as-linha::-webkit-scrollbar{display:none}
@@ -3378,12 +3379,6 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .mm-ano{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--border)}
 .mm-ano p{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0;font-size:14px;color:var(--ink-2)}
 .mm-ano b{color:var(--ink);font-size:16px}
-.mm-nivel{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.mm-nivel .ic-box{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--series-soft);color:var(--series)}
-.mm-nivel .ic-box svg{width:24px;height:24px}
-.mm-nivel .tx{flex:1;display:grid;gap:4px}
-.mm-nivel small{font-size:13px;color:var(--ink-2)}
-.mm-nivel b{font-size:16px}
 .mm-nivel-dlg{display:grid;gap:6px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2)}
 .mm-nivel-dlg .t{font-size:13.5px;color:var(--ink-2)}
 .mm-nivel-dlg summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--series)}

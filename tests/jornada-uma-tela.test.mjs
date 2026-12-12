@@ -8,7 +8,8 @@ test("Jornada parada: botão Iniciar em formato livre e quatro números à vista
   assert.match(app, /class="jn-circulo jn-inicia"[^>]*id="motIniciar"/);
   assert.match(app, /function htmlEssenciaisParada\(d\)/);
   for (const rot of ["Feito hoje", "Por hora", "Por km", "Meta"]) assert.ok(app.includes(`<small>${rot}</small>`) || app.includes(`${rot}</small>`), `faltou ${rot}`);
-  assert.match(app, /<details class="jn-mais"><summary>Hoje, semana e mês<\/summary>/);
+  assert.match(app, /<details class="jn-mais jn-periodo"><summary>Hoje, semana e mês<\/summary>/, "o seletor Hoje/Semana/Mês mora em Ganhos");
+  assert.ok(!/<details class="jn-mais"><summary>Hoje, semana e mês/.test(app), "o seletor voltou ao Hoje");
 });
 test("Jornada rodando: o círculo pausa e continua, o resto fica em 'Mais números' e lembra se estava aberto", () => {
   assert.match(app, /class="jn-circulo jn-roda-bt" id="motCirc"/);

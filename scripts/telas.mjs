@@ -123,7 +123,7 @@ await teste("Motorista: a barra de baixo tem o Mais no lugar do Mercado, sem tr�
   const nomes = await pg.evaluate(() => [...document.querySelectorAll("#bnav button")].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 0).sort((x, y) => x.r.left - y.r.left).map((x) => x.b.innerText.trim()));   // na ordem em que aparecem na tela
   confere(nomes.join(",") === "Início,Mais,Lançar,Jornada,Extrato", `barra do motorista: ${nomes.join(",")}`);
   await clica('#bnav [data-nav="mot"]'); await w(600);
-  confere((await pg.locator(".mot-abas button:visible").count()) === 5, "as abas da Jornada devem ser só 5, sem o botão dos três pontinhos");
+  confere((await pg.locator(".mot-abas button:visible").count()) === 3, "as abas da Jornada devem ser só 3 (Hoje, Ganhos, Carro), sem o botão dos três pontinhos");
   await pg.locator('#bnav [data-nav="menu"]:visible').click({ timeout: 5000 }); await w(700);
   confere(/Lista de mercado/.test(await pg.locator("#mais").innerText()), "o Mercado sumiu do Mais do motorista");
   confere(await pg.locator('#bnav [data-nav="menu"][aria-current="page"]').count() >= 1, "o Mais da barra não ficou marcado");
@@ -235,7 +235,7 @@ await teste("Madrugada: às 02:00 o hoje do motorista ainda é o dia anterior, e
   const inicio = limpa(await pg.locator(".hero-mot").first().innerText());
   confere(/R\$ ?150,00/.test(inicio) || /150/.test(inicio), "o Início não mostra o ganho de hoje (R$ 150,00): " + inicio.slice(0, 200));
   // Ganhos do dia: mesmo valor, e só 1h30 (as 2h antes das 04:00 ficam na sexta)
-  await clica('#bnav [data-nav="mot"]'); await w(600);
+  await clica('#bnav [data-nav="mot"]'); await w(600); await clica('[data-mot-aba="resumo"]'); await w(600);   // o seletor Hoje/Semana/Mês mora em Ganhos
   await pg.evaluate(() => document.getElementById("motVerMais")?.click()); await w(500);
   await clica("#motGanhos").catch(() => {}); await w(900);
   const ganhos = limpa(await pg.locator("#pane-mot").innerText());
@@ -251,10 +251,10 @@ await teste("Motorista: categoria e km do painel só na primeira vez; aviso da t
   await clica("#motParar"); await w(200); await clica("#motParar"); await w(900);
   await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await clica('#bnav [data-nav="mot"]'); await w(800);
-  confere(/84\.120 km/.test(limpa(await pg.locator(".mot-tile", { hasText: "Km do painel" }).innerText())), "o app não lembrou o km do painel (no atalho Km do painel da aba Hoje)");
   confere(await pg.locator(".mot-cat-det").count(), "a categoria escolhida não virou uma linha só");
   confere(!(await pg.locator("#motIniciar[data-pergunta]").count()), "a pergunta da primeira vez voltou a aparecer");
   await clica('[data-mot-aba="carro"]'); await w(800);
+  confere(/84\.120 km/.test(limpa(await pg.locator("#pane-mot .car-odo").innerText())), "o app não lembrou o km do painel (no cartão da aba Carro)");
   await clica('[data-peca="oleo"]'); await w(500); await pg.locator("#pecaKm").fill("75000"); await clica("#pecaForm button[type=submit]"); await w(900);
   await fecha(); await clica('[data-mot-aba="carro"]'); await w(800);
   confere(/880 km/.test(limpa(await pg.locator("#pane-mot").innerText())), "a saúde do carro não mostra quanto falta para o óleo");
@@ -324,14 +324,13 @@ await teste("Motorista: faixas de corrida só se ajustam no Leitor, com os mesmo
   confere(await pg.locator("#fx-km-r").count(), "o botão de ajustar não abriu as faixas");
   await fecha(); await clica('[data-mot-aba="carro"]'); await w(800);
   confere(!(await pg.locator("#mabFaixas").count()), "a aba Carro ainda edita as faixas");
-  const carroTx = limpa(await pg.locator("#pane-mot [data-leitor]").first().innerText().catch(() => ""));
-  confere(carroTx.includes(boa) && carroTx.includes(ruim), `a aba Carro (${carroTx}) não bate com o Leitor`);
+  confere(!(await pg.locator("#pane-mot [data-leitor]").count()), "a aba Carro repete o Leitor de corridas (ele mora só no Hoje)");
   await clica("#mabCusto"); await w(700);
   const custo = limpa(await pg.locator("#dlgBody").innerText());
   confere(custo.includes(boa) && custo.includes(ruim) && !(await pg.locator("#dlgBody input").count()), "Custo por km mostra outro número ou deixa editar a faixa");
-  await fecha(); await clica('[data-mot-aba="contas"]'); await w(700);
+  await fecha(); await clica('[data-mot-aba="carro"]'); await w(700);
   const fin = limpa(await pg.locator("#pane-mot").innerText());
-  confere(!/Salário de autônomo/.test(fin) && /Reserva do carro/.test(fin), "a aba Finanças não mostra a Reserva do carro (ou ainda a chama de Salário de autônomo)");
+  confere(!/Salário de autônomo/.test(fin) && /Reserva do carro/.test(fin), "a aba Carro não mostra a Reserva do carro (ou ainda a chama de Salário de autônomo)");
   await pg.evaluate(() => document.getElementById("btnBuscarM")?.click() || document.getElementById("btnBuscar")?.click()); await w(500);
   await pg.locator("#bgQ").fill("salário"); await w(400);
   confere(/Reserva do carro/.test(await pg.locator("#bgRes").innerText()), "a busca por salário não achou a Reserva do carro");
@@ -412,29 +411,43 @@ await teste("Motorista: aba Carro com km do painel grande, ficha do carro e Troq
   await clica("#mabFicha"); await w(500); await clica('[data-fc-comb="eletrico"]'); await clica("#fcForm button[type=submit]"); await w(700);
   confere(!(await pg.locator('[data-peca="oleo"]').count()), "carro elétrico ainda mostra troca de óleo");
 });
-await teste("Motorista: abas Hoje, Ganhos, Mapa, Finanças e Carro; painel Hoje/Semana/Mês bate com o Nesta semana", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: abas Hoje, Ganhos e Carro; painel Hoje/Semana/Mês bate com o Nesta semana; contas só no Início e no Mais", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   const abas = await pg.evaluate(() => [...document.querySelectorAll("[data-mot-aba]")].map((b) => b.firstChild.textContent.trim()));
-  confere(abas.join(",") === "Hoje,Ganhos,Mapa,Finanças,Carro", "abas da Jornada: " + abas.join(","));
+  confere(abas.join(",") === "Hoje,Ganhos,Carro", "abas da Jornada: " + abas.join(","));
   confere(/Feito hoje/.test(await pg.locator(".jn-nums").first().innerText()) && /Por hora/.test(await pg.locator(".jn-nums").first().innerText()), "faltaram os números que importam à vista (feito hoje, por hora, por km, meta)");
-  await clica(".jn-mais summary"); await w(300);   // o detalhe de hoje, semana e mês fica a um toque
+  confere(!(await pg.locator("#pnTopo").count()), "o seletor Hoje, semana e mês ainda está no Hoje (ele mora em Ganhos)");
+  await clica('[data-mot-aba="resumo"]'); await w(700);
+  await clica(".jn-periodo summary"); await w(300);   // o detalhe de hoje, semana e mês fica a um toque, em Ganhos
   confere(/Faturamento hoje/i.test(await pg.locator("#pnTopo .pn-rot").innerText()), "o painel não abriu em Hoje");
   await clica('[data-pn-per="semana"]'); await w(400);
   confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o chip Semana não ficou marcado");
   const fat = dinheiro(await pg.locator("#pnTopo .pn-valor").innerText()), luc = dinheiro(await pg.locator("#pnTopo [data-pn-lucro]").innerText());
-  await clica('[data-mot-aba="resumo"]'); await w(700);
   const sem = limpa(await pg.locator("#motGanhos .sg-topo").innerText());
   confere(fat && sem.includes(fat), `faturamento da semana no painel (${fat}) diferente do Nesta semana (${sem})`);
   confere(luc && sem.includes(luc), `lucro da semana no painel (${luc}) diferente do "Depois dos custos do carro" (${sem})`);
-  await clica('[data-mot-aba="contas"]'); await w(700);
-  const fin = limpa(await pg.locator("#pane-mot").innerText());
-  confere(/Suas contas custam por dia de trabalho R\$/.test(fin) && /Gastos de novembro/i.test(fin) && /Já paguei/.test(fin), "Finanças sem contas, custo por dia ou gastos do mês");
-  await clica('[data-mot-aba="agora"]'); await w(600);
-  confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o painel esqueceu o período escolhido ao voltar para Hoje");
+  confere(!(await pg.locator('[data-mot-aba="contas"], [data-mot-aba="mapa"]').count()), "a Jornada ainda tem a aba Finanças ou Mapa");
+  confere(await pg.locator('#bnav [data-nav="menu"][data-alerta="1"]').count() === 1, "a bolinha vermelha de conta atrasada não foi para o Mais da barra");
+  confere(!(await pg.locator("#pane-mot .mot-aba-alerta").count()), "sobrou bolinha de atraso dentro da Jornada");
+  await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="f"]'); await w(900);
+  const ct = limpa(await pg.locator("#pane-f").innerText());
+  confere(/Do mês/.test(ct) && /Previstas/.test(ct), "Mais > Contas não abriu a tela Contas com as abas");
+  await clica('[data-ct-aba="previstas"]'); await w(500);
+  confere(/Já paguei/.test(limpa(await pg.locator("#pane-f").innerText())), "as contas atrasadas perderam o Já paguei em Mais > Contas");
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="resumo"]'); await w(600); await clica('[data-mot-sub="metaconta"]'); await w(700);
+  const metaC = limpa(await pg.locator("#pane-mot").innerText());
+  confere(/Suas contas custam por dia de trabalho R\$/.test(metaC) && /Falta ganhar no mês/.test(metaC) && await pg.locator("#motExMeta").count() && await pg.locator("#motEntKm").count(), "Como a meta é feita sem o custo por dia, a conta ou os dois botões");
+  await pg.evaluate(() => document.getElementById("listaVoltar")?.click()); await w(500);
+  await clica('[data-mot-aba="resumo"]'); await w(600); await clica(".jn-periodo summary"); await w(300);
+  confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o painel esqueceu o período escolhido ao voltar para Ganhos");
 });
-await teste("Motorista: aba Mapa com o mapa no topo, o turno se desenhando e o vídeo do turno", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa no topo, o turno se desenhando e o vídeo do turno", "#motorista", async ({ pg, w, clica }) => {
   await pg.route(/tile\.openstreetmap|cdn\.jsdelivr/, (r) => r.abort());   // sem internet: o app desenha o trajeto sozinho
-  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="mapa"]'); await w(1500);
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('.mot-tiles-comecar [data-mot-sub="mapa"]'); await w(1200);   // 2 toques: Jornada > Mapa
+  confere(await pg.locator("#mapaWrap").count(), "o ícone Mapa do Hoje não abriu o mapa");
+  await pg.evaluate(() => document.getElementById("listaVoltar")?.click()); await w(600);
+  confere(await pg.locator('[data-mot-aba="agora"][aria-pressed="true"]').count(), "o Voltar do mapa não trouxe de volta o Hoje");
+  await clica('[data-mot-aba="resumo"]'); await w(600); await clica('[data-mot-sub="mapa"]'); await w(1500);   // Ganhos > Mapa do turno
   const ordem = await pg.evaluate(() => [...document.querySelectorAll("#motRoot .mapa-sec h3")].map((h) => h.textContent.trim().replace(/:.*/, "")));
   const quer = ["Seu turno no mapa", "Resumo do turno", "Mais oferta boa", "Suas paradas", "Ofertas curtas ou longas", "Todas as regiões"];
   confere(quer.every((t, i) => ordem.indexOf(t) >= 0 && (i === 0 || ordem.indexOf(t) > ordem.indexOf(quer[i - 1]))), "blocos fora da ordem: " + ordem.join(" | "));
@@ -538,7 +551,7 @@ for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral
     };
     // O número do Início que a caixinha mexe: no geral, "Livre para gastar" (cai); no motorista, "falta ganhar" (sobe). Lido sempre no Início.
     const livre = async () => { await clica('#bnav [data-nav="inicio"]'); await w(600);
-      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/falta ganhar R\$\s*[\d.]+,\d{2}/i) || [""])[0]); };
+      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/(?:falta ganhar|Faltam) R\$\s*[\d.]+,\d{2}/i) || [""])[0]); };
     const sinal = tipoTela === "geral" ? -1 : 1, saldoCaixa = async () => {
       await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400);
       const v = reais(await pg.locator(".caixa-valor").innerText()); return v;
@@ -567,7 +580,7 @@ for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral
     const livre1 = reais(await livre()), caixa1 = await saldoCaixa(); await fecha();
     confere(Math.abs((caixa1 - caixa0) - 100) < 0.01, `a caixinha devia subir 100 (${caixa0} para ${caixa1})`);
     confere(Math.abs(sinal * (livre1 - livre0) - 100) < 0.01, `o número do Início devia mudar 100 (${livre0} para ${livre1})`);
-    if (tipoTela === "geral") { const cabe1 = await cabe(); confere(Math.abs((cabe0 - cabe1) - 100 / 17) < 0.02, `o "cabe por dia" devia cair 100/17 (${cabe0} para ${cabe1})`); }
+    // O "cabe por dia" saiu do Planejar na v351; o número do Início (acima) é a prova de que a caixinha mexe no que sobra.
     // Tirar mais do que tem: avisa e não grava
     await guarda("#cxRetirar", "5000");
     confere(/só tem/i.test(limpa(await pg.locator("#gqMsg").innerText())), "tirar mais do que tem devia avisar");
@@ -637,10 +650,10 @@ await teste("Motorista: o Extrato tem o número Saiu e o Início tem só dois n�
   confere(!/R\$ 1\.347,80/.test(ini), "o valor do atraso voltou ao Início (terceiro número de falta)");
   confere(!/Recomendada pelas contas/.test(ini), "sobrou o texto antigo da meta");
 });
-await teste("Motorista: Início sem a grade repetida e sem cartão Comunidade (ela abre pelo Mais); Jornada parada sem meta, contas nem Comunidade", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: Início sem a grade repetida e com UM cartão Comunidade compacto; Jornada parada sem meta, contas nem Comunidade", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="inicio"]'); await w(900);
   confere((await pg.locator('.fn-grid').count()) === 0, "a grade de 9 atalhos continua no Início do motorista");
-  confere((await pg.locator('[data-fn="comunidade"]').count()) === 0, "o cartão Comunidade voltou ao Início (ela está no Mais)");
+  confere((await pg.locator('[data-fn="comunidade"]').count()) === 1, "o Início do motorista precisa de UM cartão Comunidade compacto");
   confere((await pg.locator('[data-fn="desafios"]').count()) === 0, "sobrou o atalho Desafios separado");
   confere(/Iniciar jornada/.test(await pg.locator(".hero").first().innerText()), "sem o Iniciar jornada no topo do Início");
   await clica('#bnav [data-nav="mot"]'); await w(900);
@@ -648,6 +661,11 @@ await teste("Motorista: Início sem a grade repetida e sem cartão Comunidade (e
   confere(/Iniciar jornada/.test(j), "a Jornada parada perdeu o Iniciar jornada");
   confere(!/Meta de hoje|Minhas jornadas|Comunidade|Desafios|atrasada|Falta pagar/.test(j), "a Jornada parada ainda repete o que mora no Início: " + j.slice(0, 200));
   confere(/Leitor de corridas/.test(j) && /Lançar o dia/.test(j), "a Jornada perdeu o leitor ou o Lançar o dia");
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  await clica('[data-fn="comunidade"]'); await w(900);   // um toque no Início: Comunidade e Desafios juntos
+  const abasIni = await pg.evaluate(() => [...document.querySelectorAll("#comAbas button")].map((b) => b.textContent.trim()));
+  confere(abasIni.join("|") === "Comunidade|Desafios", "o cartão do Início não abre Comunidade com as duas abas: " + abasIni.join("|"));
+  await pg.evaluate(() => document.getElementById("listaVoltar")?.click()); await w(600);
   await clica('#bnav [data-nav="inicio"]'); await w(800);
   await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="salas"]'); await w(900);
   const abas = await pg.evaluate(() => [...document.querySelectorAll("#comAbas button")].map((b) => b.textContent.trim()));
@@ -668,19 +686,19 @@ await teste("Meta: mora em Ganhos; o ícone do Início e o do Planejar levam at�
   await clica("[data-ir-metas]"); await w(900);
   confere(await pg.locator("#mmCard").isVisible(), "o atalho do Planejar não levou a Minhas metas");
 });
-await teste("Km do painel: só em Carro; o Hoje tem só o atalho", "#motorista", async ({ pg, w, clica }) => {
+await teste("Km do painel: só em Carro; o Hoje não repete", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   confere(!(await pg.locator(".mot-painel, #motOdoIni, .antes-sair").count()), "o Hoje ainda tem o campo ou a linha do km do painel");
-  confere(await pg.locator('.mot-tile[data-mot-aba-ir="carro"]').count() === 1, "faltou o atalho Km do painel no Hoje");
-  await clica('.mot-tile[data-mot-aba-ir="carro"]'); await w(800);
-  confere(/Km do painel/.test(await pg.locator("#pane-mot").innerText()) && await pg.locator("#mabOdo").count(), "o atalho não levou à aba Carro");
+  confere(await pg.locator('.mot-tile[data-mot-aba-ir="carro"]').count() === 0, "o atalho Km do painel voltou ao Hoje");
+  confere(/Lançar o dia/.test(await pg.locator(".mot-tiles-comecar").innerText()) && /Recibo/.test(await pg.locator(".mot-tiles-comecar").innerText()) && /Mapa/.test(await pg.locator(".mot-tiles-comecar").innerText()), "a fileira do Hoje não tem Lançar o dia, Recibo e Mapa");
+  await clica('[data-mot-aba="carro"]'); await w(800);
+  confere(/Km do painel/.test(await pg.locator("#pane-mot").innerText()) && await pg.locator("#mabOdo").count(), "a aba Carro perdeu o km do painel");
 });
-await teste("Calendário: no motorista só em Finanças (Mais não tem); no geral fica no Mais", "#motorista", async ({ pg, w, clica }) => {
+await teste("Calendário: no motorista também fica no Mais (a Jornada não tem mais Finanças)", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  confere(!(await pg.locator('#mais [data-mais="cal"]').count()), "o motorista ainda tem o Calendário no Mais");
-  await clica('#bnav [data-nav="mot"]'); await w(700); await clica('[data-mot-aba="contas"]'); await w(800);
-  await clica("#mabCal"); await w(700);
-  confere(/Calendário de vencimentos/.test(await pg.locator("#dlg").innerText()), "o ícone de Finanças não abriu o calendário");
+  confere(await pg.locator('#mais [data-mais="cal"]').count() === 1, "o motorista ficou sem o Calendário no Mais");
+  await clica('#mais [data-mais="cal"]'); await w(700);
+  confere(/Calendário de vencimentos/.test(await pg.locator("#dlg").innerText()), "o Calendário do Mais não abriu");
 });
 await teste("Calendário no Mais do geral e sem frase de apoio nas linhas do Mais", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
