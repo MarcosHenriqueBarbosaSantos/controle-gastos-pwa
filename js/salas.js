@@ -3,7 +3,7 @@
    Texto e áudio curto (até 20 segundos): segure o botão para falar, solte para enviar, como o rádio dos caminhoneiros.
    Busca as mensagens novas a cada 4 segundos, só com a sala aberta. O banco está em supabase/salas.sql.
    O que a tela usa do app chega pelo objeto `app` (veja criaSalas). */
-import { juntaMsgs } from "./chat.js";
+import { juntaMsgs, erroGeral } from "./chat.js";
 
 /** Avisos de um toque, para quem está dirigindo: viram uma mensagem de texto comum da sala. */
 export const AVISOS_RAPIDOS = ["Rodízio aqui", "Corrida boa aqui", "Evitar aqui", "Blitz aqui", "Trânsito parado"];
@@ -15,7 +15,7 @@ const ERROS = {
   longa: "Mensagem longa demais (até 280 letras).",
   vazia: "Escreva alguma coisa antes de mandar.",
   fora_da_sala: "Você não está mais nesta sala. Volte à lista e entre de novo.",
-  sem_apelido: "Escolha um apelido para entrar nas salas.",
+  sem_apelido: "Escreva um apelido no campo de cima para entrar.",
   sem_nome: "Dê um nome para a sala.",
   codigo_invalido: "Esse código não existe. Confira com quem te convidou.",
   sala_cheia: "Essa sala já tem 30 pessoas.",
@@ -31,6 +31,7 @@ const ERROS = {
 /** A frase para a pessoa a partir do erro do servidor (supabase/salas.sql). */
 export function erroDaSala(e) {
   const msg = String(e?.message ?? e ?? "");
+  const geral = erroGeral(e); if (geral) return geral;
   const achado = Object.entries(ERROS).find(([k]) => msg.includes(k));
   if (achado) return achado[1];
   if (msg.includes("salas_lista") || msg.includes("function") || msg.includes("does not exist")) return "As salas ainda não foram ligadas no servidor.";
@@ -76,7 +77,7 @@ export function tipoDeGravacao(MR) {
 
 /** A mensagem que a pessoa manda aos amigos para entrarem numa sala privada. */
 export function textoDoConvite(nome, codigo) {
-  return `Entra na minha sala "${nome}" no Meus Gastos. Abra o app (meugastos.com.br), vá em Jornada, Comunidade, Entrar com código, e digite: ${codigo}`;
+  return `Entra na minha sala "${nome}" no Meus Gastos: toque no link e pronto. https://meugastos.com.br/#sala=${codigo} (se preferir, abra o app, vá em Comunidade e digite o código ${codigo})`;
 }
 
 /**
@@ -278,20 +279,22 @@ export function criaSalas(app) {
       })();
       return;
     }
-    const g = agrupaSalas(lista);
+    const g = agrupaSalas(lista), CONV = app.codigoConvite?.() || "", NOVO = `    <section class="sala-amigos"><h3 class="mot-h">Conversar só com amigos</h3><p class="${CONV ? "sala-convidou-txt" : "hint"}">${CONV ? "Você foi convidado para uma sala. Escreva seu apelido ali em cima e toque em Entrar." : "Crie uma sala e mande o convite, ou entre com o código que um amigo passou."}</p>
+    <form class="sala-novo" id="slCria" autocomplete="off"><input class="in" id="slNome" maxlength="40" placeholder="Nome da sala" aria-label="Nome da sala privada" enterkeyhint="done"><button class="btn primary" type="submit">Criar sala</button></form>
+    <form class="sala-novo" id="slCod" autocomplete="off"><input class="in" id="slCodigo" maxlength="8" placeholder="Código do convite" aria-label="Código da sala" autocapitalize="characters" value="${esc(app.codigoConvite?.() || "")}"><button class="btn" type="submit">Entrar</button></form></section>
+`;
     host.innerHTML = `<div id="motRoot" class="sala">
     <button class="mot-voltar" type="button" id="slSai"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
-    <p class="hint">Converse com outros motoristas por texto ou áudio curto: segure o botão, fale e solte.</p>
+    <p class="hint">Converse com outros motoristas por texto ou áudio curto. Para entrar numa sala, escreva seu apelido e toque nela.</p>
     ${erroLista ? `<p class="auth-msg err" role="alert">${esc(erroLista)}</p>` : ""}
     <label class="f">Seu apelido nas salas<input class="in" id="slApelido" maxlength="24" value="${esc(app.apelido())}" placeholder="Como os outros vão te chamar" autocomplete="nickname"></label>
     <p class="auth-msg err" id="slMsgLista" role="alert"></p>
-    ${g.privada.length ? `<h3 class="mot-h">Minhas salas privadas</h3>${g.privada.map(linha).join("")}` : ""}
+    ${NOVO}${g.privada.length ? `<h3 class="mot-h">Minhas salas privadas</h3>${g.privada.map(linha).join("")}` : ""}
     <h3 class="mot-h">Pontos de demanda</h3>${g.local.map(linha).join("") || `<p class="chat-vazio">Nenhuma sala ainda.</p>`}
     <h3 class="mot-h">Salas da cidade</h3>${g.cidade.map(linha).join("") || `<p class="chat-vazio">Nenhuma sala ainda.</p>`}
-    <h3 class="mot-h">Só com os amigos</h3>
-    <form class="sala-novo" id="slCria" autocomplete="off"><input class="in" id="slNome" maxlength="40" placeholder="Nome da sala (ex.: Eu e meu irmão)" aria-label="Nome da sala privada"><button class="btn" type="submit">Criar sala</button></form>
-    <form class="sala-novo" id="slCod" autocomplete="off"><input class="in" id="slCodigo" maxlength="8" placeholder="Código que o amigo passou" aria-label="Código da sala" autocapitalize="characters"><button class="btn" type="submit">Entrar</button></form></div>`;
+</div>`;
     $("slSai").onclick = () => { para(); lista = null; app.voltar(); };
+    if (CONV && !$("slApelido").value) setTimeout(() => $("slApelido")?.focus({ preventScroll: true }), 300);
     $("slApelido").addEventListener("change", () => app.guardaApelido($("slApelido").value));
     host.querySelectorAll("[data-sala]").forEach((b) => (b.onclick = () => abreSala(host, lista.find((s) => s.id === b.dataset.sala))));
     const ocupado = (f, v) => f.querySelectorAll("button, input").forEach((x) => (x.disabled = v));
@@ -307,7 +310,7 @@ export function criaSalas(app) {
       e.preventDefault(); const ap = apelidoOuErro(); if (!ap) return; const cod = codigoLimpo($("slCodigo").value);
       if (cod.length < 6) { $("slMsgLista").textContent = erroDaSala(new Error("codigo_invalido")); return $("slCodigo").focus(); }
       ocupado($("slCod"), true);
-      try { const r = await app.store().salaEntrarCodigo(cod, ap); app.guardaApelido(ap); atual = { id: r.id, nome: r.nome, tipo: "privada", codigo: r.codigo, dono: false }; vista = "sala"; erro = ""; lista = null; tela(host); }
+      try { const r = await app.store().salaEntrarCodigo(cod, ap); app.guardaApelido(ap); app.limpaConvite?.(); atual = { id: r.id, nome: r.nome, tipo: "privada", codigo: r.codigo, dono: false }; vista = "sala"; erro = ""; lista = null; tela(host); }
       catch (er) { $("slMsgLista").textContent = erroDaSala(er); ocupado($("slCod"), false); }
     });
   }

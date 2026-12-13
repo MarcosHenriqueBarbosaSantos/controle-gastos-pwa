@@ -358,6 +358,35 @@ await teste("Motorista: conversa do desafio envia mensagem", "#motorista", async
   confere((await pg.locator(".chat-m").count()) === antes + 1, "a mensagem não apareceu na conversa");
 });
 
+await teste("Motorista: desafios sem grupo mostra duas ações; criar com Enter mostra o convite no topo", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="salas"]'); await w(900);
+  await clica('#comAbas [data-com="desafios"]'); await w(1500);
+  confere((await pg.locator("#dsIrCriar").count()) === 1 && (await pg.locator("#dsIrEntrar").count()) === 1, "faltaram os botões Criar um desafio e Tenho um código");
+  await clica("#dsCriar").catch(() => {});   // sem apelido nem nome: precisa explicar o que falta, perto do botão
+  await w(300);
+  confere(/apelido/i.test(await pg.locator("#dsMsg").innerText()), "sem apelido, o app não explicou o que fazer");
+  await clica("#dsIrCriar"); await w(500);
+  await pg.locator("#dsApelido").fill("Teste"); await pg.locator("#dsNome").fill("Turma"); await pg.locator("#dsNome").press("Enter"); await w(1500);
+  confere((await pg.locator(".ds-novo #dsWhats").count()) === 1, "depois de criar, o convite não apareceu no topo");
+  confere(/DEMO2026/.test(await pg.locator(".ds-novo .ds-codigo").innerText()), "o código não apareceu junto do convite");
+});
+await teste("Motorista: link de convite abre as regras sem digitar código e entra com um toque", "#motorista", async ({ pg, w, clica }) => {
+  await pg.evaluate(() => localStorage.setItem("cg-desafio-cod", "ABC12345"));
+  await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="salas"]'); await w(900);
+  await clica('#comAbas [data-com="desafios"]'); await w(1800);
+  confere(/Convite/.test(await pg.locator("#pane-mot").innerText()), "o convite não abriu sozinho");
+  await pg.locator("#dsApelidoPrev").fill("Convidado"); await clica("#dsAceito"); await w(1500);
+  confere((await pg.locator(".ds-hero").count()) === 1, "depois de aceitar, o desafio não abriu");
+  confere(!(await pg.evaluate(() => localStorage.getItem("cg-desafio-cod"))), "o código do convite não foi limpo");
+});
+await teste("Motorista: conversa tem o botão de chamar amigos", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="salas"]'); await w(900);
+  await clica('#comAbas [data-com="desafios"]'); await w(1500);
+  await pg.locator("#dsApelido").fill("Teste"); await clica("#dsIrCriar"); await pg.locator("#dsNome").fill("Turma"); await clica("#dsCriar"); await w(1500);
+  await clica("#dsChat"); await w(1200);
+  confere((await pg.locator("#chatConvida").count()) === 1, "a conversa não tem o botão Chamar amigos");
+  await pg.evaluate(() => { document.querySelectorAll(".chat-x").forEach((b) => b.click()); });
+});
 await teste("Motorista: Comunidade abre sala, manda texto e cria sala privada com código", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(800);
   await clica('#mais [data-mais="salas"]'); await w(900);

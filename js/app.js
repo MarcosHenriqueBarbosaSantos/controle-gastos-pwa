@@ -25,7 +25,7 @@ import { NOVIDADES } from "./novidades.js";
 import { ganhoContraGasto } from "./ganhogasto.js";
 import { ligaCapturaDeErros, montaErro } from "./erros.js";
 import { linhaDaSemana } from "./semana.js";
-import { criaConversa } from "./chat.js";
+import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
@@ -348,6 +348,7 @@ async function boot() {
   // #criar (botão "Testar 7 dias grátis" do site): abre a tela de entrada já em "Criar conta".
   else if (location.hash === "#sou-motorista") { try { localStorage.setItem("cg-sou-mot", "1"); } catch { /* nada */ } S.querCriar = true; S.atalho = "motorista"; history.replaceState(null, "", location.pathname); }
   else if (location.hash.startsWith("#desafio=")) { try { localStorage.setItem("cg-desafio-cod", location.hash.slice(9).toUpperCase()); } catch { /* nada */ } S.atalho = "desafios"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
+  else if (location.hash.startsWith("#sala=")) { try { localStorage.setItem("cg-sala-cod", location.hash.slice(6).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)); } catch { /* nada */ } S.atalho = "comunidade"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash === "#criar") { S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash === "#entrar") { S.querEntrar = true; history.replaceState(null, "", location.pathname); }   // o "Entrar" do site: quem já tem conta cai direto na aba Entrar
   try { localStorage.removeItem("cg-modo"); } catch { /* nada */ }   // versões antigas guardavam a demonstração para sempre
@@ -6353,7 +6354,7 @@ function panePerfilMot(host) {
 function veioDoSiteMotorista() { try { return localStorage.getItem("cg-sou-mot") === "1"; } catch { return false; } }
 function temConviteGuardado() { try { return Boolean(localStorage.getItem("cg-desafio-cod")); } catch { return false; } }
 let dsTodos = false, dsBusca = "", dsCat = "";   // ranking grande: ver todos e a busca
-let dsPrevia = null, dsRegras = { gastos: true, carro: false, vence: "km" }, dsCritDe = "", dsLista = null, dsAberto = "", dsCrit = "hora", dsErro = "", dsVista = "grupos", rkCrit = "hora", rkCat = "", rkPer = "semana", rkDados = null, dsDias = 7;
+let dsPrevia = null, dsRegras = { gastos: true, carro: false, vence: "km" }, dsCritDe = "", dsLista = null, dsAberto = "", dsCrit = "hora", dsErro = "", dsFalha = "", dsNovo = "", dsConviteVisto = "", dsVista = "grupos", rkCrit = "hora", rkCat = "", rkPer = "semana", rkDados = null, dsDias = 7;
 async function enviaPlacar(dias) {
   const m = motDados();
   try { await S.store.placarEnviar?.(dias, placarDosDias(m.turnos, dias, S.prefs.veiculo || {}, m.perfil)); } catch { /* sem internet: vai de novo ao abrir os desafios */ }
@@ -6374,8 +6375,19 @@ async function entraNoRankingSeQuiser(d) {
     rkDados = null;
   } catch { /* o ranking é opcional: se falhar, o desafio segue normal */ }
 }
-const ERROS_DESAFIO = { categoria_fora: "Sua categoria não pode entrar nesse desafio.", codigo_invalido: "Esse código não existe. Confira com quem convidou.", encerrado: "Esse desafio já terminou.", cheio: "Esse desafio já está cheio.", removido: "Você foi removido desse desafio.", so_dono: "Só quem criou o desafio pode remover alguém.", sem_membro: "Essa pessoa já saiu do desafio.", proprio: "Você não pode remover a si mesmo. Use Sair deste desafio.", falta_nome: "Preencha o nome e o apelido.", limite: "Você já tem 5 desafios em andamento." };
-const erroDoDesafio = (e) => Object.entries(ERROS_DESAFIO).find(([k]) => String(e?.message).includes(k))?.[1] || "Não deu para falar com o servidor. Tente de novo.";
+const ERROS_DESAFIO = { categoria_fora: "Sua categoria não pode entrar nesse desafio.", codigo_invalido: "Esse código não existe. Confira com quem convidou.", encerrado: "Esse desafio já terminou.", cheio: "Esse desafio já está cheio.", removido: "Você foi removido desse desafio.", so_dono: "Só quem criou o desafio pode remover alguém.", sem_membro: "Essa pessoa já saiu do desafio.", proprio: "Você não pode remover a si mesmo. Use Sair deste desafio.", falta_nome: "Preencha o nome e o apelido.", sem_nome_desafio: "Dê um nome ao desafio. Pode ser o nome da turma, por exemplo.", limite: "Você já tem 5 desafios em andamento.", periodo_invalido: "Escolha Hoje, 7 dias ou 30 dias.", aceite_regras: "Leia as regras e toque em Aceito para entrar." };
+const erroDoDesafio = (e) => erroGeral(e) || Object.entries(ERROS_DESAFIO).find(([k]) => String(e?.message).includes(k))?.[1] || "Não deu para falar com o servidor. Tente de novo.";
+/** Volta ao começo da tela depois de criar ou entrar num desafio (o convite fica no topo). */
+function topoDaTela() { try { ($("listaTitulo") || document.body).scrollIntoView({ block: "start" }); scrollTo(0, 0); } catch { /* nada */ } }
+/** Mostra o erro perto do botão que a pessoa tocou: rola até ele e avisa também por toast, porque o texto pode estar fora da tela. */
+function avisaDesafio(el, texto) { if (el) { el.textContent = texto; try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* nada */ } } toast(texto); }
+/** Convite com um toque: abre o compartilhar do aparelho; sem ele, copia; sem copiar, abre o WhatsApp. */
+async function convidaPara(nome, codigo) {
+  const link = `https://meugastos.com.br/#desafio=${codigo}`, texto = `Bora se desafiar? No Meus Gastos dá para ver quem rende mais de verdade rodando. Entra no desafio "${nome}": ${link}`;
+  try { if (navigator.share) { await navigator.share({ text: texto }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(texto); toast("Convite copiado. Cole no WhatsApp ou onde quiser."); return; } catch { /* sem copiar */ }
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
 const NO_CRITERIO = { hora: "por hora", km: "por km", sobra: "no que sobrou", total: "em faturamento", dia: "no melhor dia", geral: "na pontuação geral" };
 const htmlRegras = (regras) => { const r = regrasEmTexto(regras); return `<ul class="ds-regras">${r.slice(0, 3).map((t) => `<li>${t}</li>`).join("")}</ul><p class="ds-letra">${r.slice(3).join(" ")}</p>`; };
 const abasDesafio = () => `<div class="ds-abas" role="group" aria-label="Desafios">${[["grupos", "Meus grupos"], ["ranking", "Ranking geral"]].map(([k, n]) => `<button type="button" data-ds-vista="${k}" aria-pressed="${dsVista === k}">${n}</button>`).join("")}</div>`;
@@ -6477,65 +6489,102 @@ async function gravaDiaDosApps({ dia, apps, viagensApp = {}, km = 0, viagens = 0
 const resumoAnual = criaResumoAnual({ $, esc, brl, toast: (t) => toast(t), hoje, voltar: () => motSai(), baixa: (n, b) => baixaArquivo(n, b), uso: () => uso("resumo_anual"), lancar: () => acaoRapida("lancar"), ganhos: () => motEntra("ganhos"),
   dados: () => ({ st: S.data, turnos: motDados().turnos }), meus: () => { const m = S.prefs.recibo || {}; return { nome: m.nome, doc: m.doc, carro: m.carro, placa: m.placa }; } });
 /* Conversa do desafio: mora em js/chat.js. Aqui só entregamos o que ela usa do app. */
-const conversa = criaConversa({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition, voltar: () => { motSub = "desafios"; render(); } });
+const conversa = criaConversa({ convidar: (d) => convidaPara(d.nome, d.codigo), $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition, voltar: () => { motSub = "desafios"; render(); } });
 /* Comunidade: salas de conversa com texto e áudio curto. Mora em js/salas.js. */
 const salas = criaSalas({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition,
-  apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai() });
+  apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai(),
+  codigoConvite: () => { try { return localStorage.getItem("cg-sala-cod") || ""; } catch { return ""; } }, limpaConvite: () => { try { localStorage.removeItem("cg-sala-cod"); } catch { /* nada */ } } });
 function paneDesafios(host) {
   if (dsVista === "ranking") return paneRanking(host);
   if (dsLista === null) {
+    if (dsFalha) {   // não deu para carregar: nada de tela de "sem desafios" (a pessoa pode ter grupos); explica e deixa tentar de novo
+      host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<div class="ds-caixa-erro" role="alert"><b>Não deu para abrir os desafios.</b><span>${esc(dsFalha)}</span><button class="btn primary" type="button" id="dsTentar">Tentar de novo</button></div></div>`;
+      ligaAbasDesafio(host); $("dsTentar").onclick = () => { dsFalha = ""; paneDesafios(host); };
+      return;
+    }
     host.innerHTML = `<div id="motRoot"><p class="mot-ver">Carregando os desafios…</p></div>`;
     (async () => {
       const dias = Array.from({ length: 30 }, (_, i) => diaMAntes(i));
-      try { await enviaPlacar(dias); dsLista = await S.store.desafiosMeus(); dsErro = ""; }
-      catch { dsLista = []; dsErro = "Os desafios não estão disponíveis agora. Tente mais tarde."; }
+      try { await enviaPlacar(dias); dsLista = await S.store.desafiosMeus(); dsErro = ""; dsFalha = ""; }
+      catch (e) { dsLista = null; dsFalha = erroDoDesafio(e); }
       if (motSub === "desafios") paneDesafios($("pane-mot"));
     })();
     return;
+  }
+  // Quem chegou por um link: o app já busca o desafio e mostra as regras, sem digitar código nenhum.
+  let conviteGuardado = ""; try { conviteGuardado = localStorage.getItem("cg-desafio-cod") || ""; } catch { /* nada */ }
+  if (conviteGuardado && !dsPrevia && dsConviteVisto !== conviteGuardado) {
+    dsConviteVisto = conviteGuardado;
+    const ja = dsLista.find((d) => String(d.codigo).toUpperCase() === conviteGuardado.toUpperCase());
+    if (ja) { dsAberto = ja.id; try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } }
+    else {
+      host.innerHTML = `<div id="motRoot"><p class="mot-ver">Abrindo o convite…</p></div>`;
+      (async () => {
+        const vei = motDados().perfil?.veiculo || "carro";
+        try {
+          const ver = await S.store.desafioVer(conviteGuardado);
+          dsPrevia = { ...ver, dados: { codigo: conviteGuardado, apelido: S.prefs.apelidoDesafio || "", carro: cadastrosDe(S.prefs, "veiculo", vei === "moto" ? "Minha moto" : "Meu carro").ativo.nome, categoria: motDados().perfil?.categoria || CATEGORIAS_DO_GRUPO[vei][0], ranking: S.prefs.rankingAuto !== false } };
+        } catch (e) {
+          const m = String(e?.message || "");
+          if (/codigo_invalido|encerrado/.test(m)) { try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } dsErro = `${erroDoDesafio(e)} Peça um convite novo a quem chamou você.`; }
+          else dsErro = `${erroDoDesafio(e)} O código do convite ficou salvo: ${conviteGuardado}.`;
+        }
+        if (motSub === "desafios") paneDesafios($("pane-mot"));
+      })();
+      return;
+    }
   }
   if (dsPrevia) {   // antes de entrar: as regras na frente, sem conseguir pular
     const p = dsPrevia;
     host.innerHTML = `<div id="motRoot" class="ds"><small class="ds-quando">Convite · ${p.pessoas} ${p.pessoas === 1 ? "pessoa" : "pessoas"} no desafio</small><h2 class="mot-frase">${esc(p.nome)}</h2>
       <h3 class="mot-h">Regras do desafio</h3>${htmlRegras(p.regras)}
       ${categoriaPodeEntrar(p.regras, p.dados.categoria) ? "" : `<label class="f">Sua categoria neste desafio<select class="in" id="dsCatPrev">${p.regras.categorias.map((k) => `<option>${esc(k)}</option>`).join("")}</select></label>`}
+      ${p.dados.apelido ? "" : `<label class="f">Como você quer aparecer? (seu apelido)<input class="in" id="dsApelidoPrev" maxlength="24" placeholder="ex.: Falcão" autocomplete="nickname"></label>`}
       <button class="btn primary mot-regra-ok" type="button" id="dsAceito">Aceito as regras e quero entrar</button><button class="link link-toque" type="button" id="dsRecusa">Agora não</button>
       <p class="auth-msg err" id="dsMsg" role="alert"></p></div>`;
     $("dsRecusa").onclick = () => { dsPrevia = null; paneDesafios(host); };
     $("dsAceito").onclick = async () => {
-      try { const r = await S.store.desafioEntrar({ ...p.dados, categoria: $("dsCatPrev")?.value || p.dados.categoria }); guardaApelido(p.dados.apelido); S.prefs.rankingAuto = p.dados.ranking; salvaPrefs(); await entraNoRankingSeQuiser(p.dados); gravaMot(motDados()); dsAberto = r?.id || ""; dsPrevia = null; dsLista = null; try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } vibra(30); paneDesafios(host); }
-      catch (e) { $("dsMsg").textContent = erroDoDesafio(e); }
+      if ($("dsApelidoPrev")) { const ap = $("dsApelidoPrev").value.trim(); if (!ap) return avisaDesafio($("dsMsg"), ERROS_DESAFIO.falta_nome); p.dados.apelido = ap; }
+      try { const r = await S.store.desafioEntrar({ ...p.dados, categoria: $("dsCatPrev")?.value || p.dados.categoria }); guardaApelido(p.dados.apelido); S.prefs.rankingAuto = p.dados.ranking; salvaPrefs(); await entraNoRankingSeQuiser(p.dados); gravaMot(motDados()); dsAberto = r?.id || ""; dsPrevia = null; dsLista = null; try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } vibra(30); paneDesafios(host);  topoDaTela(); }
+      catch (e) { avisaDesafio($("dsMsg"), erroDoDesafio(e)); }
     };
     return;
   }
   const atual = dsLista.find((d) => d.id === dsAberto) || dsLista[0];
   const veiculo = motDados().perfil?.veiculo || "carro", nomeCarro = cadastrosDe(S.prefs, "veiculo", veiculo === "moto" ? "Minha moto" : "Meu carro").ativo.nome;
   let codigoGuardado = ""; try { codigoGuardado = localStorage.getItem("cg-desafio-cod") || ""; } catch { /* nada */ }
-  const eu = atual?.membros.find((x) => x.eu), form = `
-    <label class="f">Seu apelido<input class="in" id="dsApelido" maxlength="24" placeholder="ex.: Falcão" value="${esc(eu?.apelido || S.prefs.apelidoDesafio || "")}"></label>
-    <label class="f">Veículo<input class="in" id="dsCarro" maxlength="30" value="${esc(eu?.carro || nomeCarro)}"></label>
-    <label class="f">Categoria<select class="in" id="dsCat">${CATEGORIAS_DO_GRUPO[veiculo].map((k) => `<option${k === (eu?.categoria || motDados().perfil?.categoria) ? " selected" : ""}>${k}</option>`).join("")}</select></label>
-    <label class="check sm"><input type="checkbox" id="dsRankAuto"${S.prefs.rankingAuto === false ? "" : " checked"}> Aparecer também no ranking geral<small class="hint"> Todos veem apelido, veículo, categoria e resultado.</small></label>`;
-  const novo = `<section class="ds-bloco"><h3 class="mot-h" style="margin-top:0">Você no desafio</h3>${form}
-      <details class="ds-op"${codigoGuardado ? " open" : ""}><summary>Entrar com um código</summary><label class="f">Código do desafio<input class="in ds-cod" id="dsCodigo" maxlength="8" autocapitalize="characters" value="${esc(codigoGuardado)}" placeholder="ex.: A1B2C3D4"></label>
-      <button class="btn primary" type="button" id="dsEntrar">Ver as regras do desafio</button></details>
-      <details class="ds-op"><summary>Criar um desafio novo</summary><label class="f">Nome do desafio<input class="in" id="dsNome" maxlength="40" placeholder="ex.: Galera da noite"></label>
-      <div class="ds-chips" role="group" aria-label="Duração">${[[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${k === dsDias}">${n}</button>`).join("")}</div>
-      <h3 class="mot-h">Regras do desafio</h3>
+  const eu = atual?.membros.find((x) => x.eu), catAtual = eu?.categoria || motDados().perfil?.categoria || CATEGORIAS_DO_GRUPO[veiculo][0], carroAtual = eu?.carro || nomeCarro, form = `
+    <label class="f">Seu apelido (é como os outros te veem)<input class="in" id="dsApelido" maxlength="24" placeholder="ex.: Falcão" autocomplete="nickname" value="${esc(eu?.apelido || S.prefs.apelidoDesafio || "")}"></label>
+    <details class="ds-dados"><summary>Veículo e ranking<small>${esc(carroAtual)} · ${esc(catAtual)} · pode mudar</small></summary>
+    <label class="f">Veículo<input class="in" id="dsCarro" maxlength="30" value="${esc(carroAtual)}"></label>
+    <label class="f">Categoria<select class="in" id="dsCat">${CATEGORIAS_DO_GRUPO[veiculo].map((k) => `<option${k === catAtual ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+    <label class="check sm"><input type="checkbox" id="dsRankAuto"${S.prefs.rankingAuto === false ? "" : " checked"}> Aparecer também no ranking geral<small class="hint"> Todos veem apelido, veículo, categoria e resultado.</small></label></details>`;
+  const regraFrase = () => `Vence quem ${({ km: "sobra mais por km", hora: "ganha mais por hora", sobra: "fica com mais dinheiro no fim", total: "fatura mais", geral: "faz mais pontos" })[dsRegras.vence] || "sobra mais por km"}`;
+  const novo = `<section class="ds-bloco">${atual ? `<h3 class="mot-h" style="margin-top:0">Você no desafio</h3>` : `<div class="ds-acoes"><button class="btn primary" type="button" id="dsIrCriar">Criar um desafio</button><button class="btn" type="button" id="dsIrEntrar">Tenho um código</button></div>`}${form}
+      <details class="ds-op"${codigoGuardado ? " open" : ""}><summary>Entrar com um código</summary><label class="f">Código do desafio (quem criou te passa)<input class="in ds-cod" id="dsCodigo" maxlength="8" autocapitalize="characters" value="${esc(codigoGuardado)}" placeholder="ex.: A1B2C3D4"></label>
+      <button class="btn primary" type="button" id="dsEntrar">Ver as regras e entrar</button></details>
+      <details class="ds-op"><summary>Criar um desafio novo</summary><label class="f">Nome do desafio<input class="in" id="dsNome" maxlength="40" placeholder="ex.: Galera da noite" enterkeyhint="done"></label>
+      <p class="mot-ver">Quanto tempo dura?</p><div class="ds-chips" role="group" aria-label="Duração">${[[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]].map(([k, n]) => `<button type="button" data-dias="${k}" aria-pressed="${k === dsDias}">${n}</button>`).join("")}</div>
+      <details class="ds-regras-op"><summary>Regras<small id="dsRegraFrase">${regraFrase()}. Toque para mudar.</small></summary>
       <p class="mot-ver">Quem vence?</p><div class="ds-chips" role="group" aria-label="Quem vence">${VENCE_DESAFIO.map(([k, n]) => `<button type="button" data-vence="${k}" aria-pressed="${k === dsRegras.vence}">${n}</button>`).join("")}</div>
       ${veiculo === "carro" ? `<p class="mot-ver">Quais apps contam neste desafio?</p><div class="ds-chips" role="group" aria-label="Apps que contam">${APPS_DO_DESAFIO.map(([k, n]) => `<button type="button" data-ds-app="${k}" aria-pressed="${appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro).includes(k)}">${n}</button>`).join("")}</div><p class="mot-ver" id="dsAppsFrase"></p>` : ""}
       <label class="check"><input type="checkbox" id="dsRegraGastos"${dsRegras.gastos ? " checked" : ""}> Descontar combustível, pedágio e outros gastos lançados</label>
       <label class="check"><input type="checkbox" id="dsRegraCarro"${dsRegras.carro ? " checked" : ""}> Descontar o custo do carro por km</label>
-      <p class="mot-ver">Depois de criado, as regras não mudam. Quem entrar vê e aceita antes.</p>
-      <button class="btn primary" type="button" id="dsCriar">Criar desafio</button></details><p class="auth-msg err" id="dsMsg" role="alert">${esc(dsErro)}</p></section>`;
+      <p class="mot-ver">Depois de criado, as regras não mudam. Quem entrar vê e aceita antes.</p></details>
+      <button class="btn primary" type="button" id="dsCriar">Criar desafio</button></details><p class="auth-msg err" id="dsMsg" role="alert"></p></section>`;
+  const avisoTopo = dsErro ? `<div class="ds-caixa-erro" role="alert"><b>${esc(dsErro)}</b></div>` : ""; dsErro = "";
   if (!atual) {
-    host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">Quem está ganhando mais de verdade?</h2><p class="mot-ver">Monte um grupo com amigos e compare um dia, uma semana ou um mês. Só entra quem tem o código, e ninguém vê as suas contas.</p>
-      <details class="ds-como"${S.prefs.apelidoDesafio ? "" : " open"}><summary>Como funciona</summary><ol class="ds-passos"><li><b>1</b><span><strong>Crie ou entre.</strong> Chame os amigos pelo WhatsApp ou use um código.</span></li><li><b>2</b><span><strong>Lance o seu dia.</strong> O app calcula por hora, por km e o que sobrou, só com os totais.</span></li><li><b>3</b><span><strong>Veja o ranking.</strong> Todos veem o mesmo placar.</span></li></ol></details>${novo}</div>`;
+    host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">Quem está ganhando mais de verdade?</h2><p class="mot-ver">Crie o primeiro desafio e chame os amigos. Vocês comparam um dia, uma semana ou um mês. Só entra quem tem o código, e ninguém vê as suas contas.</p>
+      ${avisoTopo}
+      ${novo}
+      <details class="ds-como"><summary>Como funciona</summary><ol class="ds-passos"><li><b>1</b><span><strong>Crie ou entre.</strong> Chame os amigos pelo WhatsApp ou use um código.</span></li><li><b>2</b><span><strong>Lance o seu dia.</strong> O app calcula por hora, por km e o que sobrou, só com os totais.</span></li><li><b>3</b><span><strong>Veja o ranking.</strong> Todos veem o mesmo placar.</span></li></ol></details></div>`;
   } else {
     if (dsCritDe !== atual.id) { dsCrit = atual.regras?.vence || "km"; dsCritDe = atual.id; }   // abre no critério que decide este desafio
     const cats = [...new Set(atual.membros.map((m) => m.categoria).filter(Boolean))].sort(), catAtiva = cats.includes(dsCat) ? dsCat : "";
     const totais = totaisDoDesafio(atual.membros.filter((m) => !catAtiva || m.categoria === catAtiva), atual.regras), rank = rankingDoDesafio(totais, dsCrit), minha = rank.find((x) => x.eu), hj = hoje(), acabou = atual.fim < hj;
     const nomeCrit = NO_CRITERIO[dsCrit], fmt = (m) => (m.valor === null ? "—" : dsCrit === "geral" ? `${m.valor} pts` : `${brl(m.valor)}${dsCrit === "hora" ? "/h" : dsCrit === "km" ? "/km" : ""}`);
     const titulo = minha?.pos === 1 ? `Você lidera ${nomeCrit}.` : minha?.pos ? `Você está em ${minha.pos}º ${nomeCrit}.` : "Lance o seu dia para entrar no placar.";
+    const convidarNoTopo = !acabou && (dsNovo === atual.id || atual.membros.length <= 1);
     const faltam = Math.round((new Date(`${atual.fim}T12:00:00`) - new Date(`${hj}T12:00:00`)) / 864e5);
     // A posição na última vez que a pessoa abriu o desafio fica neste aparelho: se mudou, ela é avisada (só no critério que decide o desafio).
     let mudou = "";
@@ -6568,6 +6617,7 @@ function paneDesafios(host) {
     const quandoTxt = acabou ? "encerrado" : faltam === 0 ? "termina hoje" : `faltam ${faltam} ${faltam === 1 ? "dia" : "dias"}`;
     host.innerHTML = `<div id="motRoot" class="ds ds2">${abasDesafio()}
       ${dsLista.length > 1 ? `<div class="ds-meus" role="group" aria-label="Meus desafios"><p class="ds-meus-t">Meus desafios · toque para abrir</p>${dsLista.map((d) => { const r = resumoDoDesafio(d, hj); return `<button type="button" class="ds-meu${d.id === atual.id ? " on" : ""}" data-ds="${esc(d.id)}" aria-pressed="${d.id === atual.id}" aria-label="${esc(d.nome)}: ${r.pos ? `você está em ${r.pos}º de ${r.qtd}` : "sem posição ainda"}"><span class="n"><b>${esc(d.nome)}</b><small>${r.acabou ? "encerrado" : r.faltam === 0 ? "termina hoje" : `faltam ${r.faltam} ${r.faltam === 1 ? "dia" : "dias"}`} · por ${r.critNome}</small></span><span class="p">${r.pos ? `<b class="${r.pos === 1 ? "um" : ""}">${r.pos}º</b><small>de ${r.qtd}</small>` : `<small>sem posição</small>`}</span></button>`; }).join("")}</div>` : ""}
+      ${avisoTopo}${convidarNoTopo ? `<section class="ds-novo"><span class="tx"><b>${dsNovo === atual.id ? "Desafio criado! Agora chame a galera." : "Você está sozinho aqui. Chame a galera."}</b><span>Mande o convite: quem tocar no link entra direto. Ou passe o código.</span></span><p class="ds-codigo" aria-label="Código do desafio">${esc(atual.codigo)}</p><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button><button class="btn" type="button" id="dsLinkTopo">Copiar o convite</button></section>` : ""}
       <section class="ds-hero${minha?.pos === 1 ? " lider" : ""}"><small class="ds-quando">Desafio · ${quandoTxt} · ${atual.membros.length} ${atual.membros.length === 1 ? "pessoa" : "pessoas"}</small><h3 class="ds-nome">${esc(atual.nome)}</h3>
         ${minha?.pos ? `<div class="ds-pos"><b>${minha.pos}º</b><span>de ${qtd} no ranking</span></div>` : ""}
         <h2 class="mot-frase">${titulo}</h2>${mudou}
@@ -6580,7 +6630,7 @@ function paneDesafios(host) {
       ${cats.length > 1 ? `<div class="ds-chips ds-cats" role="group" aria-label="Categoria"><button type="button" data-dscat="" aria-pressed="${!catAtiva}">Todas as categorias</button>${cats.map((k) => `<button type="button" data-dscat="${esc(k)}" aria-pressed="${catAtiva === k}">${esc(k)}</button>`).join("")}</div>` : ""}
       ${acabou && rank[0]?.pos ? `<section class="ds-fim"><b>Desafio encerrado</b><span>Vencedor${catAtiva ? ` em ${esc(catAtiva)}` : ""}: <b>${esc(rank[0].apelido)}</b> (${fmt(rank[0])})</span><button class="btn primary" type="button" id="dsRevanche">Fazer uma revanche</button></section>` : ""}
       ${blocoRanking()}
-      ${acabou ? "" : `<section class="ds-conv"><span class="tx"><b>Chame os amigos</b><span>Quanto mais gente no desafio, mais divertido.</span></span><button class="btn primary" type="button" id="dsWhats">Chamar no WhatsApp</button></section>`}
+      ${acabou || convidarNoTopo ? "" : `<section class="ds-conv"><span class="tx"><b>Chame os amigos</b><span>Quanto mais gente no desafio, mais divertido.</span></span><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button></section>`}
       <details class="ds-mais"><summary><span class="tx"><b>Mais opções</b><span>Código, placar, regras e outros desafios</span></span></summary><div class="ds-mais-corpo">
         ${acabou ? "" : `<p class="ds-codigo">${esc(atual.codigo)}</p><p class="hint" style="margin:0;text-align:center">O código do desafio, para quem não usa o link.</p><button class="btn" type="button" id="dsLink">Copiar link do desafio</button>`}
         <button class="btn" type="button" id="dsPlacar">Compartilhar o placar</button>
@@ -6609,7 +6659,8 @@ function paneDesafios(host) {
     host.querySelectorAll("[data-ds]").forEach((b) => (b.onclick = () => { dsCat = ""; dsTodos = false; dsBusca = ""; dsAberto = b.dataset.ds; paneDesafios(host); }));
     // O link abre o app já no desafio: serve para o WhatsApp, a bio do Instagram ou qualquer outro lugar.
     const linkDoDesafio = `https://meugastos.com.br/#desafio=${atual.codigo}`, convite = `Bora se desafiar? No Meus Gastos dá para ver quem rende mais de verdade rodando. Entra no meu desafio: ${linkDoDesafio}`;
-    if ($("dsWhats")) $("dsWhats").onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(convite)}`, "_blank", "noopener");
+    if ($("dsWhats")) $("dsWhats").onclick = () => convidaPara(atual.nome, atual.codigo);
+    if ($("dsLinkTopo")) $("dsLinkTopo").onclick = async () => { try { await navigator.clipboard.writeText(convite); toast("Convite copiado. Cole no WhatsApp ou onde quiser."); } catch { toast(`Código: ${atual.codigo}`); } };
     if ($("dsPlacar")) $("dsPlacar").onclick = () => {   // o placar de agora: imagem para o grupo, ou só o texto
       const medalha = ["🥇", "🥈", "🥉"], pos = rank.filter((x) => x.pos).slice(0, 8);
       const linhas = pos.map((x) => `${medalha[x.pos - 1] || `${x.pos}º`} ${x.apelido}: ${fmt(x)}`);
@@ -6617,25 +6668,30 @@ function paneDesafios(host) {
       compartilharPlacarDoDesafio(atual.nome, nomeCrit, pos.map((x) => ({ pos: x.pos, apelido: x.apelido, eu: x.eu, sub: [x.carro, x.categoria].filter(Boolean).join(" · "), valor: fmt(x) })), texto);
     };
     if ($("dsLink")) $("dsLink").onclick = async () => { try { await navigator.clipboard.writeText(linkDoDesafio); toast("Link copiado. Cole na bio ou nos stories."); } catch { toast(linkDoDesafio); } };
-    if ($("dsChat")) $("dsChat").onclick = () => { conversa.abre({ id: atual.id, nome: atual.nome }); motEntra("chat"); };
+    if ($("dsChat")) $("dsChat").onclick = () => { conversa.abre({ id: atual.id, nome: atual.nome, codigo: atual.fim < hj ? "" : atual.codigo }); motEntra("chat"); };
     armDelete($("dsSair"), async () => { try { await S.store.desafioSair(atual.id); dsLista = null; paneDesafios(host); } catch (e) { toast(erroDoDesafio(e)); } }, "Toque de novo para sair");
   }
   ligaAbasDesafio(host);
   const dados = () => ({ apelido: $("dsApelido").value.trim(), carro: $("dsCarro").value.trim(), categoria: $("dsCat").value, ranking: Boolean($("dsRankAuto")?.checked) });
   $("dsApelido").addEventListener("change", () => guardaApelido($("dsApelido").value));
-  const age = async (f) => {
-    if (!dados().apelido) { $("dsMsg").textContent = ERROS_DESAFIO.falta_nome; return; }
-    try { const r = await f(); const d0 = dados(); guardaApelido(d0.apelido); S.prefs.rankingAuto = d0.ranking; salvaPrefs(); await entraNoRankingSeQuiser(d0); gravaMot(motDados()); dsAberto = r?.id || ""; dsLista = null; dsErro = ""; try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } vibra(30); paneDesafios(host); }
-    catch (e) { $("dsMsg").textContent = erroDoDesafio(e); }
+  const age = async (f, criou = false) => {
+    if (!dados().apelido) { $("dsApelido").focus(); return avisaDesafio($("dsMsg"), "Escreva um apelido para os outros te reconhecerem."); }
+    try { const r = await f(); const d0 = dados(); guardaApelido(d0.apelido); S.prefs.rankingAuto = d0.ranking; salvaPrefs(); await entraNoRankingSeQuiser(d0); gravaMot(motDados()); dsAberto = r?.id || ""; dsNovo = criou ? dsAberto : ""; dsLista = null; dsErro = ""; try { localStorage.removeItem("cg-desafio-cod"); } catch { /* nada */ } vibra(30); paneDesafios(host);  topoDaTela(); }
+    catch (e) { avisaDesafio($("dsMsg"), erroDoDesafio(e)); }
   };
+  const abreOp = (i, foco) => { const d = [...host.querySelectorAll("details.ds-op")][i]; if (!d) return; d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(() => $(foco)?.focus({ preventScroll: true }), 250); };
+  if ($("dsIrCriar")) $("dsIrCriar").onclick = () => abreOp(1, $("dsApelido").value.trim() ? "dsNome" : "dsApelido");
+  if ($("dsIrEntrar")) $("dsIrEntrar").onclick = () => abreOp(0, $("dsApelido").value.trim() ? "dsCodigo" : "dsApelido");
   $("dsEntrar").onclick = async () => {
-    if (!dados().apelido) { $("dsMsg").textContent = ERROS_DESAFIO.falta_nome; return; }
+    if (!dados().apelido) { $("dsApelido").focus(); return avisaDesafio($("dsMsg"), "Escreva um apelido para os outros te reconhecerem."); }
     const codigo = $("dsCodigo").value.trim();
-    if (!codigo) { $("dsMsg").textContent = ERROS_DESAFIO.codigo_invalido; return; }
+    if (!codigo) return avisaDesafio($("dsMsg"), "Digite o código que a pessoa te passou, ou toque no link do convite.");
     try { dsPrevia = { ...(await S.store.desafioVer(codigo)), dados: { ...dados(), codigo } }; paneDesafios(host); }
-    catch (e) { $("dsMsg").textContent = erroDoDesafio(e); }
+    catch (e) { avisaDesafio($("dsMsg"), erroDoDesafio(e)); }
   };
-  $("dsCriar").onclick = () => age(() => { const nome = $("dsNome").value.trim(); if (!nome) throw new Error("falta_nome"); dsRegras = { ...dsRegras, gastos: $("dsRegraGastos").checked, carro: $("dsRegraCarro").checked, ...(veiculo === "carro" ? { categorias: dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro } : {}) }; if (!categoriaPodeEntrar(dsRegras, dados().categoria)) throw new Error("categoria_fora"); return S.store.desafioCriar({ ...dados(), nome, dias: dsDias, regras: dsRegras }); });
+  $("dsCodigo")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("dsEntrar").click(); } });
+  $("dsNome")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("dsCriar").click(); } });
+  $("dsCriar").onclick = () => age(() => { const nome = $("dsNome").value.trim(); if (!nome) { $("dsNome").focus(); throw new Error("sem_nome_desafio"); } dsRegras = { ...dsRegras, gastos: $("dsRegraGastos").checked, carro: $("dsRegraCarro").checked, ...(veiculo === "carro" ? { categorias: dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro } : {}) }; if (!categoriaPodeEntrar(dsRegras, dados().categoria)) throw new Error("categoria_fora"); return S.store.desafioCriar({ ...dados(), nome, dias: dsDias, regras: dsRegras }); }, true);
   const fraseApps = () => { const el = $("dsAppsFrase"); if (el) { const n = appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro); el.textContent = n.length === APPS_DO_DESAFIO.length ? "Todos os apps contam." : `Contam só: ${APPS_DO_DESAFIO.filter(([k]) => n.includes(k)).map(([, nome]) => nome).join(", ").replace(/, ([^,]*)$/, " e $1")}.`; } };
   host.querySelectorAll("[data-ds-app]").forEach((b) => (b.onclick = () => {
     const ativos = new Set(appsDasCategorias(dsRegras.categorias || CATEGORIAS_DO_GRUPO.carro)), k = b.dataset.dsApp;
@@ -6645,7 +6701,7 @@ function paneDesafios(host) {
     host.querySelectorAll("[data-ds-app]").forEach((x) => x.setAttribute("aria-pressed", ativos.has(x.dataset.dsApp))); fraseApps();
   }));
   fraseApps();
-  host.querySelectorAll("[data-vence]").forEach((b) => (b.onclick = () => { dsRegras = { ...dsRegras, vence: b.dataset.vence }; host.querySelectorAll("[data-vence]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+  host.querySelectorAll("[data-vence]").forEach((b) => (b.onclick = () => { dsRegras = { ...dsRegras, vence: b.dataset.vence }; host.querySelectorAll("[data-vence]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const f = $("dsRegraFrase"); if (f) f.textContent = `${regraFrase()}. Toque para mudar.`; }));
   host.querySelectorAll("[data-dias]").forEach((b) => (b.onclick = () => { dsDias = Number(b.dataset.dias); host.querySelectorAll("[data-dias]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
 }
 
@@ -7525,7 +7581,7 @@ function paneMot() {
 /** Ao parar o turno: confere o que foi lançado e cria a entrada e os gastos no extrato. */
 /** Entra numa subtela da jornada (ganho, gastos, ajustes ou fechamento): ganha uma entrada no histórico para o Voltar do celular. */
 function motEntra(sub) {
-  if (sub === "desafios") dsLista = null;
+  if (sub === "desafios") { dsLista = null; dsNovo = ""; dsFalha = ""; }
   if (sub === "salas") salas.abre();
   if (sub === "fechar") motFechando = true; else motSub = sub;
   try { history.pushState({ sub: true, motsub: true }, ""); } catch { /* sem histórico: o Voltar da tela resolve */ }

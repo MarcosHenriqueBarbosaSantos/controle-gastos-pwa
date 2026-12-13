@@ -8,7 +8,10 @@ test("erroDaSala traduz os erros do servidor para frases simples", () => {
   assert.equal(erroDaSala(new Error("salas_demais")), "Você já criou 5 salas privadas. Saia de uma para criar outra.");
   assert.equal(erroDaSala(new Error("audio_sumiu")), "Esse áudio já foi apagado (os áudios ficam 3 dias).");
   assert.equal(erroDaSala(new Error("Could not find the function public.salas_lista")), "As salas ainda não foram ligadas no servidor.");
-  assert.equal(erroDaSala(new Error("Failed to fetch")), "Não deu para falar com o servidor. Tente de novo.");
+  assert.equal(erroDaSala(new Error("Failed to fetch")), "Sem internet agora. Confira o sinal e toque para tentar de novo.");
+  assert.equal(erroDaSala(new Error("sem_login")), "Sua conta saiu do app. Entre de novo (Ajustes, Entrar) e volte aqui.");
+  assert.equal(erroDaSala(new Error("JWT expired")), "Sua conta saiu do app. Entre de novo (Ajustes, Entrar) e volte aqui.");
+  assert.equal(erroDaSala(new Error("algo estranho")), "Não deu para falar com o servidor. Tente de novo.");
   assert.equal(erroDaSala(undefined), "Não deu para falar com o servidor. Tente de novo.");
 });
 
@@ -59,4 +62,10 @@ test("textoDoConvite leva o nome e o código da sala", () => {
   assert.match(t, /Eu e meu irmão/);
   assert.match(t, /ABC123/);
   assert.match(t, /meugastos\.com\.br/);
+});
+
+test("o convite da sala traz um link que abre direto e o código, para quem não usa o link", () => {
+  const t = textoDoConvite("Turma", "XY12Z9");
+  assert.match(t, /meugastos\.com\.br\/#sala=XY12Z9/);
+  assert.match(t, /código XY12Z9/);
 });

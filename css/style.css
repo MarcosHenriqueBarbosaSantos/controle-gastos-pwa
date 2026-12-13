@@ -3483,3 +3483,23 @@ body.lancando .modo-barra{display:none}
 /* Análise do mês só com o que não está em outro lugar: por categoria, custo acumulado e últimos meses.
    A sobra, as caixinhas, as contas fixas, as faturas e o limite moram no Planejar e em Contas e Cartões. */
 .wrap[data-view="analise"] #grafSobraSec,.wrap[data-view="analise"] #kpis,.wrap[data-view="analise"] #insight,.wrap[data-view="analise"] #teto,.wrap[data-view="analise"] #metas{display:none!important}
+
+/* v353: Comunidade e Desafios mais fáceis para quem chega pela primeira vez. */
+.chat-topo{display:flex;align-items:center;justify-content:space-between;gap:10px} .chat-topo .btn{flex:none;min-height:40px;margin:0}
+.chat-vazio b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px} .chat-vazio span{display:block;font-size:14px}
+.chat-sug{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.ds-acoes{display:grid;gap:10px;margin:14px 0 6px} .ds-acoes .btn{min-height:56px;justify-content:center;font-size:16px;margin:0}
+.ds-caixa-erro{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--bad) 50%,var(--border));background:color-mix(in srgb,var(--bad) 10%,var(--surface));margin:12px 0}
+.ds-caixa-erro b{font-size:15px} .ds-caixa-erro .btn{min-height:48px;margin:0;justify-content:center}
+.ds-dados,.ds-regras-op{border:1px solid var(--border);border-radius:14px;background:var(--surface);margin:10px 0;overflow:hidden}
+.ds-dados>summary,.ds-regras-op>summary{display:grid;gap:2px;min-height:52px;padding:8px 14px;cursor:pointer;list-style:none;font-weight:700;font-size:14px;align-content:center} .ds-dados>summary::-webkit-details-marker,.ds-regras-op>summary::-webkit-details-marker{display:none}
+.ds-dados>summary small,.ds-regras-op>summary small{font-weight:400;color:var(--muted);font-size:13px}
+.ds-dados>*:not(summary),.ds-regras-op>*:not(summary){margin-left:14px;margin-right:14px} .ds-dados>*:last-child,.ds-regras-op>*:last-child{margin-bottom:14px}
+.ds-novo{display:grid;gap:8px;padding:16px;border-radius:18px;border:1px solid var(--series);background:var(--series-soft);margin:10px 0}
+.ds-novo .tx{display:grid;gap:2px} .ds-novo .tx span{font-size:13px;color:var(--ink-2)}
+.ds-novo .ds-codigo{margin:4px 0}
+.ds-novo .btn{min-height:52px;justify-content:center;margin:0}
+.sala-amigos{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--series);background:var(--series-soft);margin:12px 0}
+.sala-amigos .hint{margin:0}
+.sala-amigos .mot-h{margin:0}
+.sala-convidou{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--series);background:var(--series-soft);margin:12px 0}

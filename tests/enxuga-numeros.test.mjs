@@ -92,7 +92,7 @@ test("Mercado: mês sem compra não mostra R$ 0,00 ao lado da média", () => {
 });
 
 test("Comunidade e Desafios: um texto só; um cartão compacto no Início do motorista (um toque abre as duas abas) e também no Mais e na jornada rodando", () => {
-  assert.equal(TEXTO_COMUNIDADE, "Salas e desafios com os amigos");
+  assert.equal(TEXTO_COMUNIDADE, "Converse com motoristas e dispute desafios com amigos");
   assert.ok(!/Compare com os seus amigos|Compare os seus ganhos com os amigos/.test(app), "sobrou um dos dois textos antigos");
   assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
   assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1, "o Início do motorista precisa de UM cartão Comunidade (nem zero, nem dois)");

@@ -520,7 +520,7 @@ export function fraseDoDia({ meta, ganhoHoje = 0, brl, semContas = false }) {
 
 /** A conta que pede atenção agora: as atrasadas primeiro, depois a próxima a vencer. Sem nada a pagar, devolve null. */
 /** O texto do cartão único "Comunidade" (salas e desafios), quando ainda não há posição em nenhum desafio. Um texto só, em todas as telas. */
-export const TEXTO_COMUNIDADE = "Salas e desafios com os amigos";
+export const TEXTO_COMUNIDADE = "Converse com motoristas e dispute desafios com amigos";
 
 export function linhaDasContas({ proximas = [], atraso = { itens: [], total: 0 }, brl, valorDoAtraso = true }) {
   const n = atraso.itens.length;
