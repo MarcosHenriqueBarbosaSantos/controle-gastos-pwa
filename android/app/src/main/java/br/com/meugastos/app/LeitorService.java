@@ -235,6 +235,7 @@ public class LeitorService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null) return;
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { try { BolhaService.recolocaAba(); } catch (Throwable t) { Registro.erro(this, "LeitorService.recolocaAba", t); } }   // outro app veio para a frente: confere se a aba continua no lugar (no máximo 1 vez a cada 1,5 s)
         if (e.getPackageName() != null && !e.getPackageName().toString().equals(getPackageName())) ultimoPacote = e.getPackageName().toString();
         if (appDoPacote(e.getPackageName()) == null) {
             // outra janela abriu por cima (outro app, a tela inicial): confere se o chat ainda está aberto (o teclado não conta: a janela do app continua)

@@ -95,7 +95,7 @@ public class BolhaService extends Service {
     private android.location.LocationManager lm;
     private android.location.LocationListener ouvinte;
     private double lat = 0, lng = 0, ultLat = 0, ultLng = 0; private long locEm = 0, ultT = 0;
-    private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } try { confereEsquecida(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereEsquecida", t); } h.postDelayed(this, 20000); } };
+    private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } try { confereEsquecida(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereEsquecida", t); } try { confereAba(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereAba", t); } h.postDelayed(this, 20000); } };
     // Jornada esquecida aberta (AvisoJornada): as posições da jornada, só em memória, para saber se a pessoa está parada. Só a linha principal mexe aqui.
     private final Posicoes posicoes = new Posicoes(); private long posIni = 0;
     private void confereEsquecida() { AvisoJornada.confere(this, ini, pausaIni, posIni == ini ? posicoes : null); }
@@ -255,66 +255,153 @@ public class BolhaService extends Service {
         }
     }
 
-    /** A aba no cantinho da tela: um retângulo fino colado na borda (esquerda ou direita), que não atrapalha e é difícil de tocar sem querer. */
+    /**
+     * A aba no cantinho da tela, colada na borda (esquerda ou direita).
+     * A JANELA da aba é grande (48 x 96 dp, o mínimo que o Android pede para o dedo acertar); o DESENHO é menor (24 x 72 dp, colado na borda)
+     * e o resto é área de toque invisível do lado de dentro. Assim ela fica discreta e fácil de pegar.
+     * O lugar (lado e altura) é guardado: a altura como fração da tela (Aba.java), então girar o celular não joga a aba para fora.
+     * A parte de baixo da tela (onde fica o "Aceitar" do Uber) é zona segura: a aba nunca fica ali.
+     */
     private boolean naDireita = false;
-    private int larguraAba() { return (int) (20 * getResources().getDisplayMetrics().density); }
+    private boolean tocandoAba = false;   // dedo na aba agora: ninguém mexe nela
+    private int telaL0 = 0, telaA0 = 0;   // tamanho da tela quando a aba foi colocada (mudou: girou, recoloca)
+    private long ultConfAba = 0;
+    private int larguraAba() { return (int) (48 * getResources().getDisplayMetrics().density); }
+    private int alturaAba() { return (int) (96 * getResources().getDisplayMetrics().density); }
     private void pintaAba() {
         if (bolha == null) return;
         float d = getResources().getDisplayMetrics().density, r = 12 * d;
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         int cor = ini <= 0 ? Color.parseColor("#121315") : pausaIni > 0 ? Color.parseColor("#1a1b1e") : Color.parseColor("#3dd5f3");
-        g.setColor(Color.argb(225, Color.red(cor), Color.green(cor), Color.blue(cor)));
+        g.setColor(Color.argb(235, Color.red(cor), Color.green(cor), Color.blue(cor)));
         g.setCornerRadii(naDireita ? new float[]{r, r, 0, 0, 0, 0, r, r} : new float[]{0, 0, r, r, r, r, 0, 0});   // arredondada só do lado de dentro
         g.setStroke((int) (1.5f * d), ini > 0 && pausaIni <= 0 ? Color.parseColor("#031820") : Color.parseColor("#3dd5f3"));
-        bolha.setBackground(g);
-        bolha.setTextColor(ini > 0 && pausaIni <= 0 ? Color.parseColor("#031820") : Color.WHITE);   // em cima do verde, letra escura
+        int dentro = (int) (24 * d), vert = (int) (12 * d);   // o que sobra da janela é só área de toque, sem desenho
+        int esq = naDireita ? dentro : 0, dir = naDireita ? 0 : dentro;
+        bolha.setBackground(new android.graphics.drawable.InsetDrawable(g, esq, vert, dir, vert));
+        bolha.setPadding(esq, vert, dir, vert);
+        bolha.setTextColor(ini > 0 && pausaIni <= 0 ? Color.parseColor("#031820") : Color.WHITE);   // em cima do ciano, letra escura
+    }
+    private float fracaoGuardada(int telaAltura) {
+        android.content.SharedPreferences pr = prefs();
+        if (pr.contains("abaYp")) return pr.getFloat("abaYp", Aba.FRACAO_PADRAO);
+        if (pr.contains("abaY")) return Aba.fracaoDoY(pr.getInt("abaY", 0), telaAltura);   // guardado por versões antigas, em pixels
+        return Aba.FRACAO_PADRAO;
+    }
+    /** Põe a aba no lugar guardado, na tela de agora (a primeira vez, depois de girar, ou se ela saiu do lugar). */
+    private void colocaAba(boolean atualiza) {
+        if (lp == null) return;
+        DisplayMetrics m = medidas(); float d = getResources().getDisplayMetrics().density;
+        lp.width = larguraAba(); lp.height = alturaAba();
+        lp.x = Aba.xDaBorda(naDireita, m.widthPixels, lp.width);
+        lp.y = Aba.yDaFracao(fracaoGuardada(m.heightPixels), m.heightPixels, lp.height, d);
+        telaL0 = m.widthPixels; telaA0 = m.heightPixels;
+        if (atualiza && bolha != null) { try { wm().updateViewLayout(bolha, lp); } catch (Exception ignorado) { } pintaAba(); mostraRelogio(); }
+    }
+    /** Confere se a aba está viva e no lugar: se o celular girou, se saiu da tela ou se a janela se perdeu, recoloca sozinha. */
+    private void confereAba() {
+        if (!ligado || tocandoAba) return;
+        if (ini > 0 && pausaIni > 0) return;   // pausada: sem aba de propósito
+        if (bolha == null) {   // a tentativa anterior de pôr a aba falhou (ex.: a permissão voltou depois): tenta de novo
+            if (Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)) passo("mostraBolha", this::mostraBolha);
+            return;
+        }
+        if (!bolha.isAttachedToWindow()) {   // a janela se perdeu: põe de novo
+            colocaAba(false);
+            try { wm().addView(bolha, lp); pintaAba(); mostraRelogio(); acordaAba(); } catch (Exception e) { Registro.erro(this, "confereAba.addView", e); }
+            return;
+        }
+        DisplayMetrics m = medidas();
+        boolean girou = m.widthPixels != telaL0 || m.heightPixels != telaA0;
+        if (girou || Aba.foraDaTela(lp.x, lp.y, lp.width, lp.height, m.widthPixels, m.heightPixels)) colocaAba(true);
+    }
+    /** O Uber/99 mudou de tela: depois de um instante (a tela assenta), confere a aba. No máximo uma vez a cada 1,5 s. */
+    static void recolocaAba() {
+        BolhaService b = eu; if (b == null) return;
+        long t = System.currentTimeMillis();
+        if (t - b.ultConfAba < 1500) return;
+        b.ultConfAba = t;
+        b.h.postDelayed(() -> b.passo("confereAba", b::confereAba), 600);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration nova) {
+        super.onConfigurationChanged(nova);
+        passo("giro", () -> { fechaMenu(); escondeLixeira(); h.postDelayed(() -> passo("confereAba", this::confereAba), 300); h.postDelayed(() -> passo("confereAba", this::confereAba), 1500); });
+    }
+    private void trocaLado() {
+        naDireita = !naDireita;
+        prefs().edit().putBoolean("abaDireita", naDireita).apply();
+        colocaAba(true);
+        acordaAba();
     }
     private void mostraBolha() {
-        bolha = new TextView(this);
-        bolha.setTextColor(Color.WHITE);
-        bolha.setTextSize(13);
-        bolha.setTypeface(null, android.graphics.Typeface.BOLD);
-        bolha.setGravity(Gravity.CENTER);
-        bolha.setContentDescription("Meus Gastos: tocar para ver as opções");
-        float d = getResources().getDisplayMetrics().density;
+        if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; }
+        final TextView aba = new TextView(this);
+        bolha = aba;
+        aba.setTextColor(Color.WHITE);
+        aba.setTextSize(16);
+        aba.setTypeface(null, android.graphics.Typeface.BOLD);
+        aba.setGravity(Gravity.CENTER);
+        aba.setContentDescription("Meus Gastos: tocar para ver as opções");
+        final float d = getResources().getDisplayMetrics().density;
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        lp = new WindowManager.LayoutParams(larguraAba(), (int) (64 * d), tipo, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
+        // IN_SCREEN: o y conta a partir do topo da tela de verdade; sem isso, quando o Uber esconde ou mostra a barra de cima, a aba pulava de lugar
+        lp = new WindowManager.LayoutParams(larguraAba(), alturaAba(), tipo,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        android.content.SharedPreferences pr = prefs();
-        naDireita = pr.getBoolean("abaDireita", true);
-        lp.x = naDireita ? medidas().widthPixels - larguraAba() : 0; lp.y = pr.getInt("abaY", (int) (medidas().heightPixels * 0.42));
+        lp.setTitle("Meus Gastos aba");
+        if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;   // celular deitado: a aba continua na borda, não no recuo do entalhe
+        naDireita = prefs().getBoolean("abaDireita", true);
+        colocaAba(false);
         pintaAba(); mostraRelogio();
-        bolha.setOnTouchListener(new View.OnTouchListener() {
-            float x0, y0; int px, py; boolean moveu;
+        final float folga = Aba.folgaDoToque(android.view.ViewConfiguration.get(this).getScaledTouchSlop(), d);
+        aba.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; int px, py; boolean moveu, segurou;
+            final Runnable seguraRecolhe = () -> {   // segurar parado: recolhe a aba na hora (fica discreta) e fecha o painel
+                if (moveu || bolha != aba) return;
+                segurou = true; fechaMenu();
+                try { aba.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Exception ignorado) { }
+                h.removeCallbacks(recolhe); aba.animate().cancel(); aba.animate().alpha(Aba.ALFA_RECOLHIDA).setDuration(200).start();
+            };
             @Override public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getAction()) {
+                switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false; acordaAba(); return true;
+                        x0 = e.getRawX(); y0 = e.getRawY(); px = lp.x; py = lp.y; moveu = false; segurou = false; tocandoAba = true;
+                        acordaAba(); h.removeCallbacks(seguraRecolhe); h.postDelayed(seguraRecolhe, 700);
+                        return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (Math.abs(e.getRawX() - x0) > 14 || Math.abs(e.getRawY() - y0) > 14) {
-                            if (!moveu) { mostraLixeira(); fechaMenu(); }
-                            moveu = true;
-                            lp.x = px + (int) (e.getRawX() - x0); lp.y = py + (int) (e.getRawY() - y0);
-                            if (bolha != null) wm().updateViewLayout(bolha, lp);
-                            marcaLixeira(pertoDaLixeira(e.getRawX(), e.getRawY()));
-                        }
+                        if (!moveu && !Aba.passouDaFolga(e.getRawX() - x0, e.getRawY() - y0, folga)) return true;   // tremida do dedo não é arrasto
+                        if (!moveu) { moveu = true; h.removeCallbacks(seguraRecolhe); acordaAba(); mostraLixeira(); fechaMenu(); }
+                        lp.x = px + (int) (e.getRawX() - x0); lp.y = py + (int) (e.getRawY() - y0);
+                        if (bolha != null) { try { wm().updateViewLayout(bolha, lp); } catch (Exception ignorado) { } }
+                        marcaLixeira(pertoDaLixeira(e.getRawX(), e.getRawY()));
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:   // o sistema tomou o toque (gesto de voltar da borda, por exemplo): volta ao lugar guardado
+                        h.removeCallbacks(seguraRecolhe); tocandoAba = false; escondeLixeira();
+                        if (moveu) colocaAba(true);
                         return true;
                     case MotionEvent.ACTION_UP:
+                        h.removeCallbacks(seguraRecolhe); tocandoAba = false;
+                        if (segurou) return true;   // foi "segurar para recolher": não abre o painel
                         if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); return true; }
                         boolean tira = pertoDaLixeira(e.getRawX(), e.getRawY()); escondeLixeira();
                         if (tira) { Toast.makeText(BolhaService.this, "Botão desligado. Para ligar de novo: Jornada › Ligar a bolinha", Toast.LENGTH_LONG).show(); stopSelf(); return true; }
-                        // solta: gruda na borda mais perto e guarda o lugar
-                        naDireita = e.getRawX() > medidas().widthPixels / 2f;
-                        lp.x = naDireita ? medidas().widthPixels - larguraAba() : 0;
-                        lp.y = Math.max(0, Math.min(medidas().heightPixels - lp.height, lp.y));
-                        if (bolha != null) { wm().updateViewLayout(bolha, lp); pintaAba(); mostraRelogio(); }
-                        prefs().edit().putBoolean("abaDireita", naDireita).putInt("abaY", lp.y).apply();
+                        // solta: gruda na borda mais perto, fora da zona segura de baixo, e guarda o lugar
+                        DisplayMetrics m = medidas();
+                        naDireita = Aba.soltouNaDireita(e.getRawX(), m.widthPixels);
+                        lp.x = Aba.xDaBorda(naDireita, m.widthPixels, lp.width);
+                        lp.y = Aba.limitaY(lp.y, m.heightPixels, lp.height, d);
+                        if (bolha != null) { try { wm().updateViewLayout(bolha, lp); } catch (Exception ignorado) { } pintaAba(); mostraRelogio(); }
+                        prefs().edit().putBoolean("abaDireita", naDireita).putFloat("abaYp", Aba.fracaoDoY(lp.y, m.heightPixels)).remove("abaY").apply();
                         return true;
                 }
                 return false;
             }
         });
-        wm().addView(bolha, lp);
+        if (Build.VERSION.SDK_INT >= 29) {   // pede ao Android para não tratar o toque na aba como gesto de voltar (o sistema pode ignorar em janela flutuante)
+            aba.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { try { v.setSystemGestureExclusionRects(java.util.Collections.singletonList(new android.graphics.Rect(0, 0, r - l, b - t))); } catch (Exception ignorado) { } });
+        }
+        try { wm().addView(aba, lp); }
+        catch (Exception e) { bolha = null; Registro.erro(this, "mostraBolha.addView", e); return; }   // sem isso a aba ficava "criada" mas fora da tela, e nunca era refeita
         acordaAba();
     }
 
@@ -343,14 +430,14 @@ public class BolhaService extends Service {
     }
     private void escondeLixeira() { if (lixeira != null) { try { wm().removeView(lixeira); } catch (Exception ignorado) { } lixeira = null; } }
     /** Parada, a aba fica quase transparente para não atrapalhar; ao tocar, volta ao normal. */
-    private final Runnable recolhe = () -> { if (bolha != null && menu == null) bolha.animate().alpha(0.35f).setDuration(400).start(); };
-    private void acordaAba() { if (bolha == null) return; bolha.animate().cancel(); bolha.setAlpha(1f); h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
+    private final Runnable recolhe = () -> { if (bolha != null && menu == null) bolha.animate().alpha(Aba.ALFA_RECOLHIDA).setDuration(400).start(); };
+    private void acordaAba() { if (bolha == null) return; bolha.animate().cancel(); bolha.setAlpha(1f); h.removeCallbacks(recolhe); h.postDelayed(recolhe, Aba.RECOLHE_MS); }
 
     /** A aba mostra só uma setinha (ou || pausada); o tempo da jornada aparece no topo do menu. */
     private void mostraRelogio() {
         if (bolha == null) return;
         pintaAba();
-        bolha.setTextSize(13);
+        bolha.setTextSize(16);
         bolha.setText(ini > 0 && pausaIni > 0 ? "||" : naDireita ? "‹" : "›");
     }
     /** Minutos trabalhados na jornada (sem as pausas). */
@@ -501,7 +588,7 @@ public class BolhaService extends Service {
         try { abreMenu0(); }
         catch (Throwable t) {
             Registro.erro(this, "BolhaService.abreMenu", t);
-            if (menu != null) { try { wm().removeView(menu); } catch (Throwable ignorado) { } menu = null; }
+            quitaMenu();
             try { Toast.makeText(this, "Não deu para abrir a lista de corridas. Tente de novo.", Toast.LENGTH_SHORT).show(); } catch (Throwable ignorado) { }
         }
     }
@@ -884,6 +971,7 @@ public class BolhaService extends Service {
             bts.add(acao("Cartão menor", () -> { float t2 = Math.max(0.6f, prefs().getFloat("cartaoTam", 1f) - 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao("Cartão maior", () -> { float t2 = Math.min(1.8f, prefs().getFloat("cartaoTam", 1f) + 0.1f); prefs().edit().putFloat("cartaoTam", t2).apply(); Toast.makeText(this, "Cartão em " + Math.round(t2 * 100) + "%", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao("Ver o cartão", () -> { fechaMenu(); Oferta ex = Oferta.le("UberX\nR$ 22,40\n4 min (1,2 km)\nRua A, 10\n18 min (8,2 km)\nRua B, 20\nAceitar", "Uber", fk, fh, fm); if (ex != null) { appDaVez = "Uber"; mostraCartao(ex); } }));
+            bts.add(acao(lp != null && lp.x > m.widthPixels / 2 ? "Aba para a esquerda" : "Aba para a direita", () -> { trocaLado(); reabrePainel(); }));
             bts.add(acao("Cartão no lugar inicial", () -> { prefs().edit().remove("cartaoX").remove("cartaoY").apply(); Toast.makeText(this, "O cartão volta a aparecer no alto, no meio", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao(Coleta.ligada(this) ? "Ajudar a leitura: ligado" : "Ajudar a leitura: desligado", () -> {
                 if (Coleta.ligada(this)) {   // desligar não pede nada
@@ -924,20 +1012,26 @@ public class BolhaService extends Service {
         if (rolagem > 0) { final int y = rolagem; sv.post(() -> sv.scrollTo(0, y)); }
         int largura = Math.min((int) (m.widthPixels * 0.88f), (int) (380 * d));
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.MATCH_PARENT, tipo,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
-        mp.gravity = Gravity.TOP | (aDireita ? Gravity.END : Gravity.START);
+        // A janela é a tela toda: a gaveta fica de um lado e o resto é uma cortina transparente. Tocar na cortina fecha o painel e o toque
+        // NÃO passa para o Uber/99 por baixo (antes, o toque que fechava também apertava o que estava embaixo, até o "Aceitar").
+        WindowManager.LayoutParams mp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, tipo,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        mp.gravity = Gravity.TOP | Gravity.START;
+        android.widget.FrameLayout raiz = new android.widget.FrameLayout(this);
+        View cortina = new View(this);
+        cortina.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_UP) fechaMenu(); return true; });
+        raiz.addView(cortina, new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        raiz.addView(sv, new android.widget.FrameLayout.LayoutParams(largura, android.widget.FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP | (aDireita ? Gravity.END : Gravity.START)));
         // fechar: tocar fora ou deslizar para o lado da borda
         final float[] x0 = {0};
         sv.setOnTouchListener((v, e) -> {
-            if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { fechaMenu(); return true; }
             if (e.getAction() == MotionEvent.ACTION_DOWN) x0[0] = e.getRawX();
             if (e.getAction() == MotionEvent.ACTION_UP) { float dx = e.getRawX() - x0[0]; if ((aDireita && dx > 120 * d) || (!aDireita && dx < -120 * d)) { fechaMenu(); return true; } }
             return false;
         });
-        menu = sv;
+        menu = sv; menuRaiz = raiz;
         acordaAba(); h.removeCallbacks(recolhe);
-        try { wm().addView(sv, mp); } catch (Exception e) { menu = null; return; }
+        try { wm().addView(raiz, mp); } catch (Exception e) { menu = null; menuRaiz = null; return; }
         if (painelAnimar) { sv.setTranslationX(aDireita ? largura : -largura); sv.animate().translationX(0).setDuration(220).start(); }
     }
 
@@ -946,7 +1040,9 @@ public class BolhaService extends Service {
         try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, AvisoBancoService.class), 0); return true; } catch (Exception e) { return false; }
     }
 
-    private void fechaMenu() { if (menu != null) { try { wm().removeView(menu); } catch (Exception ignorado) { } menu = null; } h.removeCallbacks(recolhe); h.postDelayed(recolhe, 5000); }
+    private View menuRaiz;   // a janela do painel (a gaveta `menu` fica dentro dela)
+    private void quitaMenu() { if (menuRaiz != null) { try { wm().removeView(menuRaiz); } catch (Throwable ignorado) { } } menuRaiz = null; menu = null; }
+    private void fechaMenu() { quitaMenu(); h.removeCallbacks(recolhe); h.postDelayed(recolhe, Aba.RECOLHE_MS); }
 
     /** Abre o Meus Gastos num atalho: pausar, encerrar ou a jornada. */
     private void abreSite(String atalho) {
@@ -1267,12 +1363,16 @@ public class BolhaService extends Service {
 
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         final int largura = Math.min(medidas().widthPixels - (int) (24 * d), (int) (380 * d * Math.max(1f, esc)));
+        // IN_SCREEN: o lugar do cartão conta a partir do topo da tela de verdade (não pula quando o Uber mostra ou esconde a barra de cima)
         final WindowManager.LayoutParams cp = new WindowManager.LayoutParams(largura, WindowManager.LayoutParams.WRAP_CONTENT, tipo,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         // sempre no mesmo lugar: onde a pessoa deixou arrastando (ou no alto, no meio)
         cp.gravity = Gravity.TOP | Gravity.LEFT;
         cp.x = prefs().getInt("cartaoX", (medidas().widthPixels - largura) / 2); cp.y = prefs().getInt("cartaoY", (int) (36 * d));
         cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); cp.y = Math.max(0, Math.min(cp.y, medidas().heightPixels - (int) (80 * d)));
+        // zona segura: o cartão não desce até o "Aceitar" do Uber/99 (embaixo); se já está grande, sobe
+        final Runnable guardaZona = () -> { c.measure(View.MeasureSpec.makeMeasureSpec(largura, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); cp.y = Aba.cartaoY(cp.y, c.getMeasuredHeight(), medidas().heightPixels, d); };
+        guardaZona.run();
         // um toque no cartão abre ou fecha os detalhes
         final boolean[] aberto = {false};
         final Runnable alterna = () -> {
@@ -1280,6 +1380,7 @@ public class BolhaService extends Service {
             if (aberto[0]) { preencheDetalhes(det, o, esc, pintado, d, toque, ac); det.setVisibility(View.VISIBLE); } else det.setVisibility(View.GONE);
             if (tSeta != null) tSeta.setText(aberto[0] ? "˄" : "˅");
             renovaPrazoDoCartao();
+            guardaZona.run();   // com os detalhes abertos o cartão cresce: sobe para não cobrir o "Aceitar"
             try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { }
         };
         // arrastar o cartão muda o lugar dele, e o lugar fica guardado para os próximos
@@ -1293,7 +1394,7 @@ public class BolhaService extends Service {
                     if (mexeu[0]) { cp.x = (int) (ini2[2] + dx); cp.y = (int) Math.max(0, ini2[3] + dy); try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } }
                     return true;
                 case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL:
-                    if (mexeu[0]) { prefs().edit().putInt("cartaoX", cp.x).putInt("cartaoY", cp.y).apply(); Toast.makeText(this, "Pronto: o cartão vai aparecer sempre aqui", Toast.LENGTH_SHORT).show(); }
+                    if (mexeu[0]) { guardaZona.run(); try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } prefs().edit().putInt("cartaoX", cp.x).putInt("cartaoY", cp.y).apply(); Toast.makeText(this, "Pronto: o cartão vai aparecer sempre aqui", Toast.LENGTH_SHORT).show(); }
                     else if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) alterna.run();   // só tocou, não arrastou
                     renovaPrazoDoCartao();
                     return true;

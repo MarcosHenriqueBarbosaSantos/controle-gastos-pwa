@@ -60,8 +60,6 @@ test("Cores novas só ciano, verde e vermelho (sem âmbar nos blocos da v357)", 
   assert.ok(!/#e0a100|#ffc56b|var\(--warn\)/.test(bloco), "apareceu âmbar no bloco novo");
 });
 
-test("v357: versão, cache e novidades andam juntas", () => {
-  assert.match(ler("js/config.js"), /APP_VERSAO = "357"/);
-  assert.match(ler("sw.js"), /meus-gastos-v357/);
-  assert.match(novidades, /^[\s\S]*?\{ versao: "357"/);
+test("v357 continua nas novidades", () => {
+  assert.match(novidades, /versao: "357"/);
 });
