@@ -3,7 +3,7 @@ import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
 import { diaADiaDoMes, notaDoDinheiro, fixosDoMes, agendaDaRota, CATS_PADRAO, RETIRADA, JA_TINHA, FORMAS, MESES, MES3, pad, toISO, mKey, addM, parseMoney, round2, VALOR_MAX, calcMes, catMap, custoAcumulado,
   categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasPorAba, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, cartoesAVista, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
-  faturasAte, faturasDoMes, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, atrasoExplicado, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
+  faturasAte, faturasDoMes, chaveFaturaFora, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, atrasoExplicado, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
   andamentoDaMeta, metasEmAndamento, sugestaoDaMeta, situacaoDaMeta, metasAGuardarNoMes, combinadosDoMes , buscaLancamentos, maisUsados, categoriaAprendida, ultimoParecido, descricoesParecidas, ultimosMeses, comparaCategorias , calendarioDoMes, agendaDoMes, estadoDoMes, sobraDoMes, sobraDiaADia, mesDaVez, lancamentoRepetido, fixoRepetido, repetidosDoMes, chaveDoPar,
   comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, mesesDaFixa, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
 import { leEtiquetaDePreco } from "./etiqueta.js";
@@ -2315,13 +2315,13 @@ function detalheVencimento(x) {
     <div class="actions">
       ${x.semValor ? `<button class="btn primary" type="button" id="dvAcao">Informar valor</button>` : x.tipo === "repetida" ? `<button class="btn primary" type="button" id="dvAcao">Virar conta fixa</button>` : `<button class="btn primary" type="button" id="dvPagar">Já paguei</button>${x.tipo === "fixo" || x.tipo === "fatura" ? `<button class="btn" type="button" id="dvEditar">Editar${x.tipo === "fixo" ? " conta" : " fatura"}</button>` : ""}`}
       <button class="btn" type="button" id="dvCal">Ver no calendário</button><button class="btn" type="button" data-close>Fechar</button></div>
-    ${x.tipo === "fixo" && !x.semValor ? `<div class="dv-mais"><p class="hint">Não vai pagar agora?</p><button class="btn" type="button" id="dvAmanha">Lembrar amanhã</button><button class="btn" type="button" id="dvFora">Não pagar este mês</button><p class="hint">"Não pagar este mês" tira a conta só de ${nomeMes(mKey(x.data))}: ela volta no mês seguinte e nada é apagado.</p></div>` : ""}`);
+    ${(x.tipo === "fixo" || x.tipo === "fatura") && !x.semValor ? `<div class="dv-mais"><p class="hint">Não vai pagar agora?</p>${x.tipo === "fixo" ? `<button class="btn" type="button" id="dvAmanha">Lembrar amanhã</button>` : ""}<button class="btn" type="button" id="dvFora">${x.tipo === "fatura" ? "Não é mais devida" : "Não pagar este mês"}</button><p class="hint">${x.tipo === "fatura" ? "\"Não é mais devida\" tira só esta fatura das contas e dos atrasos. Nada é apagado: dá para voltar a contar em Cartões." : `"Não pagar este mês" tira a conta só de ${nomeMes(mKey(x.data))}: ela volta no mês seguinte e nada é apagado.`}</p></div>` : ""}`);
   if ($("dvOrdem")) $("dvOrdem").onclick = () => equilibrioTela();
   if ($("dvPagar")) $("dvPagar").onclick = () => { $("dvPagar").disabled = true; $("dlg").close(); pagarConta(x); };
   if ($("dvEditar")) $("dvEditar").onclick = () => abrirItem(x.tipo === "fixo" ? { k: "fixo", id: x.id } : { k: "fatura", id: x.id || null, cartao_id: x.cartao_id || null, cartao: x.cartao, venc: x.data });
   if ($("dvCal")) $("dvCal").onclick = () => calendario(mKey(x.data), x.data);
   if ($("dvAmanha")) $("dvAmanha").onclick = () => { $("dlg").close(); const k = `${x.id}|${x.chave}`, ad = { ...(S.prefs.adiados || {}) }; ad[k] = toISO(new Date(Date.now() + 864e5)); S.prefs.adiados = ad; salvaPrefs(); render(); toastDesfazer(`Certo, ${x.titulo} volta a aparecer amanhã.`, () => { const a2 = { ...(S.prefs.adiados || {}) }; delete a2[k]; S.prefs.adiados = a2; salvaPrefs(); render(); }); };
-  if ($("dvFora")) $("dvFora").onclick = () => { $("dlg").close(); const k = `${x.id}|${x.chave}`, mes = nomeMes(mKey(x.data)); mudaFora([k], true); toastDesfazer(`${x.titulo} ficou fora de ${mes}.`, () => mudaFora([k], false)); };
+  if ($("dvFora")) $("dvFora").onclick = () => { $("dlg").close(); const k = chaveForaDe(x), mes = nomeMes(mKey(x.data)); mudaFora([k], true); toastDesfazer(`${x.titulo} ficou fora de ${mes}.`, () => mudaFora([k], false)); };
   if ($("dvAcao")) $("dvAcao").onclick = async () => {
     $("dlg").close();
     if (x.semValor) return editarFatura({ ...x, vencimento: x.data, itens: [], calculado: 0, valor: 0, valor_fixo: false, status: "Aberta" });
@@ -2355,21 +2355,22 @@ function htmlAlertaMot() {
 function atrasadasTela(soMes = "", rolagem = 0) {
   const at = contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde), ex = atrasoExplicado(at, hoje(), soMes);
   if (!ex.n) { if ($("dlg").open) $("dlg").close(); render(); return toast("Nenhuma conta atrasada."); }
-  const esquecer = ex.itens.filter((x) => x.tipo === "fixo"), dias = (n) => `${n} ${n === 1 ? "dia" : "dias"} de atraso`;
+  const esquecer = ex.itens.filter((x) => !x.semValor && (x.tipo === "fixo" || x.tipo === "fatura")), dias = (n) => `${n} ${n === 1 ? "dia" : "dias"} de atraso`;
   const dica = ex.repetidas[0] ? `<p class="hint" style="margin:0 0 10px"><b>${esc(ex.repetidas[0].titulo)}</b> aparece ${ex.repetidas[0].n} vezes porque é uma conta fixa de todo mês e esses meses nunca foram marcados como pagos. Se já pagou, use <b>Já paguei todas</b> em cada mês.</p>` : "";
-  openDlg(`<h3>Contas em atraso</h3><p class="hint" style="margin:0 0 6px">${esc(ex.resumo)} No total, ${brl(ex.total)}. Já pagou? Toque em <b>Já paguei</b>. Não existe mais? <b>Não é mais devida</b> tira só aquele mês, sem apagar nada.</p>${dica}
+  openDlg(`<h3>Contas em atraso</h3><p class="hint" style="margin:0 0 6px">${esc(ex.resumo)} No total, ${brl(ex.total)}. Já pagou? Toque em <b>Já paguei</b>. Não existe mais? <b>Não é mais devida</b> tira só aquela conta ou fatura, sem apagar nada.</p>${dica}
     <div class="atras-rolagem" id="atrRolagem">${ex.grupos.map((g, gi) => `<section class="atras-mes"><div class="atras-mes-t"><b>${nomeMes(g.mes)} de ${g.mes.slice(0, 4)}</b><span>${g.n} ${g.n === 1 ? "conta" : "contas"} · ${brl(g.total)}</span>${g.n > 1 ? `<button class="btn sm" type="button" data-gp="${gi}">Já paguei todas de ${nomeMes(g.mes)}</button>` : ""}</div>
       <ul class="itens atras-lista">${g.itens.map((x) => `<li><span><b>${esc(x.titulo)}</b><small>venceu ${ddmm(x.data)} · ${dias(x.atraso)}</small></span><b>${brl(x.valor)}</b>
-        <span class="atras-acoes"><button class="btn sm" type="button" data-pg="${ex.itens.indexOf(x)}">Já paguei</button>${x.tipo === "fixo" ? `<button class="btn sm leve" type="button" data-esq="${ex.itens.indexOf(x)}">Não é mais devida</button>` : ""}<button class="btn sm leve" type="button" data-ed="${ex.itens.indexOf(x)}">Editar</button></span></li>`).join("")}</ul></section>`).join("")}</div>
+        <span class="atras-acoes"><button class="btn sm" type="button" data-pg="${ex.itens.indexOf(x)}">Já paguei</button>${x.tipo === "fixo" || x.tipo === "fatura" ? `<button class="btn sm leve" type="button" data-esq="${ex.itens.indexOf(x)}">Não é mais devida</button>` : ""}<button class="btn sm leve" type="button" data-ed="${ex.itens.indexOf(x)}">Editar</button></span></li>`).join("")}</ul></section>`).join("")}</div>
     ${soMes && at.itens.length > ex.n ? `<button class="btn" type="button" id="atrVerTodas">Ver todas as contas atrasadas (${at.itens.length})</button>` : ""}
-    ${esquecer.length > 1 ? `<button class="btn" type="button" id="atrEsquecer">Não é mais devida: todas as contas fixas desta lista</button>` : ""}
+    ${esquecer.length > 1 ? `<button class="btn" type="button" id="atrEsquecer">Não é mais devida: todas as contas desta lista</button>` : ""}
     <div class="actions">${ex.n > 1 ? `<button class="btn primary" type="button" id="atrTodas">Já paguei todas</button>` : ""}<button class="btn" type="button" id="atrOrdem">Não dá para pagar agora</button><button class="btn" type="button" id="atrDepois">Lembrar daqui a 7 dias</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   const rol = $("atrRolagem"); if (rol && rolagem) rol.scrollTop = rolagem;
   const guarda = () => ($("atrRolagem") ? $("atrRolagem").scrollTop : 0), de = (b, dado) => ex.itens[Number(b.dataset[dado])];
   document.querySelectorAll("#dlgBody [data-pg]").forEach((b) => (b.onclick = async () => { const r = guarda(); b.disabled = true; await pagarConta(de(b, "pg")); atrasadasTela(soMes, r); }));
   document.querySelectorAll("#dlgBody [data-esq]").forEach((b) => (b.onclick = () => {
-    const r = guarda(), x = de(b, "esq"), k = `${x.id}|${x.chave}`;
-    mudaFora([k], true); toastDesfazer(`${x.titulo} ficou fora de ${nomeMes(x.mes)}. Nada foi apagado.`, () => mudaFora([k], false)); atrasadasTela(soMes, r);
+    const r = guarda(), x = de(b, "esq"), k = chaveForaDe(x);
+    mudaFora([k], true); atrasadasTela(soMes, r);   // a lista se refaz primeiro: se era a última conta, o aviso "Nenhuma conta atrasada" não pode cobrir o Desfazer
+    toastDesfazer(`${x.titulo} ficou fora de ${nomeMes(x.mes)}. Nada foi apagado.`, () => mudaFora([k], false));
   }));
   document.querySelectorAll("#dlgBody [data-ed]").forEach((b) => (b.onclick = () => {
     const x = de(b, "ed"); $("dlg").close();
@@ -2381,7 +2382,7 @@ function atrasadasTela(soMes = "", rolagem = 0) {
     toastDesfazer(`${g.n} contas de ${nomeMes(g.mes)} marcadas como pagas.`, async () => { for (const x of g.itens) await mudaPago(x, false); render(); });
     atrasadasTela(soMes, r);
   }));
-  if ($("atrEsquecer")) armDelete($("atrEsquecer"), () => { const ks = esquecer.map((x) => `${x.id}|${x.chave}`); mudaFora(ks, true); atrasadasTela(soMes); toastDesfazer(`${ks.length} contas ficaram de fora. Nada foi apagado.`, () => mudaFora(ks, false)); }, "Toque de novo para confirmar");
+  if ($("atrEsquecer")) armDelete($("atrEsquecer"), () => { const ks = esquecer.map(chaveForaDe); mudaFora(ks, true); atrasadasTela(soMes); toastDesfazer(`${ks.length} contas ficaram de fora. Nada foi apagado.`, () => mudaFora(ks, false)); }, "Toque de novo para confirmar");
   if ($("atrVerTodas")) $("atrVerTodas").onclick = () => atrasadasTela("");
   $("atrOrdem").onclick = () => equilibrioTela();
   $("atrDepois").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 7); S.prefs.atrasAdiado = toISO(d); salvaPrefs(); $("dlg").close(); render(); toast("Combinado. Em 7 dias o Início mostra essas contas de novo. Elas continuam na lista de atrasadas."); };
@@ -3152,6 +3153,8 @@ function htmlAgora(c, dMot) {
     </section>`;
 }
 /** Deixa uma conta de fora só daquele mês, ou traz de volta. Nada é apagado e a conta segue nos próximos meses. */
+/** A chave de "fora do mês" de uma conta atrasada ou de um vencimento: conta fixa (id|mês) ou fatura (fatura|cartão|mês). */
+const chaveForaDe = (x) => (x.tipo === "fatura" ? chaveFaturaFora({ cartao_id: x.cartao_id || null, id: x.id }, mKey(x.data || x.mes)) : `${x.id}|${x.chave}`);
 function mudaFora(chaves, fora) {
   const lista = new Set(S.prefs.foraDoMes || []);
   chaves.forEach((k) => (fora ? lista.add(k) : lista.delete(k)));
@@ -3337,13 +3340,13 @@ function selTrocaCat() {
 }
 function selApaga() {
   const ids = [...S.sel].filter(lancPorId), n = ids.length; if (!n) return;
-  openDlg(`<h3>Apagar ${n === 1 ? "1 lançamento" : `${n} lançamentos`}?</h3><p class="hint">Eles saem do app. Não dá para desfazer depois de confirmar.</p>
+  openDlg(`<h3>Apagar ${n === 1 ? "1 lançamento" : `${n} lançamentos`}?</h3><p class="hint">Eles saem do app. Logo depois aparece o botão Desfazer.</p>
     <div class="actions"><button class="btn primary" type="button" id="selApagaOk">Apagar</button><button class="btn" type="button" data-close>Voltar</button></div>`);
   $("selApagaOk").onclick = async () => {
-    $("selApagaOk").disabled = true; let feitos = 0;
-    for (const id of ids) if (await apagaLancamento(id)) feitos++;
+    $("selApagaOk").disabled = true;
+    const feitos = await apagaVarios(ids, (q) => `${q === 1 ? "Lançamento apagado" : `${q} lançamentos apagados`}.`);
     $("dlg").close(); S.sel = null; render();
-    toast(feitos === n ? `${n === 1 ? "Lançamento apagado" : `${n} lançamentos apagados`}.` : `${feitos} de ${n} apagados. Os outros não saíram: tente de novo.`);
+    if (feitos < n) toast(`${feitos} de ${n} apagados. Os outros não saíram: tente de novo.`);
   };
 }
 /** O maior gasto do mês na tela (só com 5 gastos ou mais): ganha a marca "maior do mês" no Extrato. */
@@ -3663,22 +3666,7 @@ function paneF(c) {
     const fim = pago ? fimDoPrazo(id, mes) : "";
     mudaPago(x, pago).then((ok) => { if (ok && fim) toastOuFlash(fim); });
   }));
-  host.querySelectorAll("[data-end]").forEach((b) => armDelete(b, async () => {
-    const f = S.data.fixos.find((z) => z.id === b.dataset.end); if (!f) return;
-    const ate = addM(S.mes, -1), { user_id, ...copia } = f, ateAntes = f.ate || null, ent = f.tipo === "Receita";
-    const aviso = `${ent ? "Entrada" : "Conta"} ${f.descricao} encerrada a partir de ${nomeMes(S.mes)}.`;
-    if (ate < mKey(f.desde)) {
-      if (!(await grava(() => S.store.deleteFixo(f.id)))) return render();
-      S.data.fixos = S.data.fixos.filter((z) => z.id !== f.id);
-      render();
-      toastDesfazer(aviso, async () => { let novo; if (await grava(async () => { novo = await S.store.addFixo(copia); })) { S.data.fixos.push(novo || copia); render(); } });
-      return;
-    }
-    if (await grava(() => S.store.updateFixo(f.id, { ate: ate + "-01" }))) {
-      f.ate = ate + "-01"; render();
-      toastDesfazer(aviso, async () => { if (await grava(() => S.store.updateFixo(f.id, { ate: ateAntes }))) { f.ate = ateAntes; render(); } });
-    } else render();
-  }));
+  host.querySelectorAll("[data-end]").forEach((b) => armDelete(b, () => encerraFixo(b.dataset.end)));
   $("formFx").addEventListener("submit", async (e) => {
     e.preventDefault();
     const v = parseMoney($("xVal").value); if (!(v > 0) || v > VALOR_MAX) { if (v > VALOR_MAX) toast(ALTO_DEMAIS); $("xVal").focus(); return; }
@@ -3728,11 +3716,19 @@ function htmlProximasFaturas() {
     <div class="prox-fat">${meses.map((x) => { const acabam = x.itens.filter((i) => i.ultima).length;
       return `<details><summary><span class="m">${nomeMes(x.m)}${x.m.slice(0, 4) !== S.mes.slice(0, 4) ? " de " + x.m.slice(0, 4) : ""}</span><span class="b" aria-hidden="true"><i style="width:${Math.round((x.total / maior) * 100)}%"></i></span><b class="ocultavel">${brl(x.total)}</b><small>${x.itens.length} ${x.itens.length === 1 ? "item" : "itens"}${acabam ? ` · ${acabam === 1 ? "1 parcela acaba" : `${acabam} parcelas acabam`}` : ""}</small></summary><ul>${x.itens.map(item).join("")}</ul></details>`; }).join("")}</div>`;
 }
+/** Apaga uma fatura lançada à mão, com Desfazer. */
+async function apagaFatura(id) {
+  const { user_id, ...copiaF } = S.data.faturas.find((z) => z.id === id) || {};
+  if (await grava(() => S.store.deleteFatura(id))) {
+    S.data.faturas = S.data.faturas.filter((z) => z.id !== id); render();
+    if (copiaF.id) toastDesfazer("Fatura apagada.", async () => { let nova; if (await grava(async () => { nova = await S.store.addFatura(copiaF); })) { S.data.faturas.push(nova || copiaF); render(); } });
+  }
+}
 function paneC(c) {
   const host = $("pane-c"), hj = hoje(), cartoes = S.data.cartoes;
   // Faturas na tela: as que vencem no mês e as de meses anteriores que ainda estão em aberto.
-  const vis = faturasAte(S.data, S.mes).filter((x) => mKey(x.vencimento) === S.mes || x.status !== "Paga");
-  const atrasadas = round2(vis.filter((x) => mKey(x.vencimento) < S.mes).reduce((t, x) => t + x.valor, 0));
+  const vis = faturasAte(S.data, S.mes, true).filter((x) => mKey(x.vencimento) === S.mes || x.status !== "Paga" || x.fora);
+  const atrasadas = round2(vis.filter((x) => !x.fora && mKey(x.vencimento) < S.mes).reduce((t, x) => t + x.valor, 0));
   // Próxima fatura em aberto de cada cartão, para mostrar ao lado do nome.
   const futuras = faturasAte(S.data, addM(mKey(hj), 2)).filter((x) => x.auto && x.status !== "Paga" && x.vencimento >= hj);
   const usados = new Set([...S.data.lancamentos, ...S.data.fixos].map((x) => x.cartao_id).filter(Boolean));
@@ -3755,8 +3751,8 @@ function paneC(c) {
         <span class="sub">vence em ${venc}${x.auto ? ` · ${x.itens.length} ${x.itens.length === 1 ? "compra" : "compras"}` : " · lançada à mão"}</span></span></td>
       <td class="hide-sm" style="color:var(--ink-2);font-size:13px">${x.auto ? `${x.itens.length} ${x.itens.length === 1 ? "compra" : "compras"}` : "Lançada à mão"}</td>
       <td class="num">${brl(x.valor)}</td>
-      <td class="st"><button type="button" class="chk ${paga ? "on" : x.vencimento < hj ? "late" : "off"}" data-st="${i}">${paga ? "✓ Paga" : x.vencimento < hj ? "○ Atrasada" : "○ A pagar"}</button></td>
-      <td class="acts">${paga ? "" : `<button class="act" type="button" data-fcopia="${i}">Copiar valor</button>`}<button class="act" type="button" data-fat="${i}">${x.auto ? "Ver compras" : "Editar"}</button>${x.auto ? "" : `<button class="del" type="button" data-cdel="${esc(x.id)}" aria-label="Excluir"><span class="hide-sm">Excluir</span><span class="show-sm">${ico("lixo")}</span></button>`}</td></tr>`;
+      <td class="st">${x.fora ? `<button type="button" class="chk off" data-fvolta="${i}" title="Esta fatura está fora das contas. Toque para voltar a contar">↺ Fora das contas</button>` : `<button type="button" class="chk ${paga ? "on" : x.vencimento < hj ? "late" : "off"}" data-st="${i}">${paga ? "✓ Paga" : x.vencimento < hj ? "○ Atrasada" : "○ A pagar"}</button>`}</td>
+      <td class="acts">${paga || x.fora ? "" : `<button class="act" type="button" data-fcopia="${i}">Copiar valor</button>`}<button class="act" type="button" data-fat="${i}">${x.auto ? "Ver compras" : "Editar"}</button>${x.auto ? "" : `<button class="del" type="button" data-cdel="${esc(x.id)}" aria-label="Excluir"><span class="hide-sm">Excluir</span><span class="show-sm">${ico("lixo")}</span></button>`}</td></tr>`;
   };
   const fatMes = calcMes(S.data, S.mes, hoje()).fatT;
   host.innerHTML = `${fatMes ? `<div class="tela-frase"><h2 class="ocultavel">${brl(fatMes)} em faturas em ${nomeMes(S.mes)}.</h2></div>` : ""}<h3 class="sub-h">Meus cartões</h3>
@@ -3794,6 +3790,7 @@ function paneC(c) {
     else { const f = S.data.faturas.find((z) => z.id === x.id); if (f && await grava(() => S.store.updateFatura(f.id, { status }))) f.status = status; }
     render();
   }));
+  host.querySelectorAll("[data-fvolta]").forEach((b) => (b.onclick = () => { const x = vis[Number(b.dataset.fvolta)]; mudaFora([chaveFaturaFora(x, mKey(x.vencimento))], false); toast(`Fatura ${x.cartao} voltou a contar.`); }));
   host.querySelectorAll("[data-fcopia]").forEach((b) => (b.onclick = async () => {   // o valor pronto para colar no app do banco
     const x = vis[Number(b.dataset.fcopia)], txt = x.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     try { await navigator.clipboard.writeText(txt); toast(`Valor copiado: ${brl(x.valor)}. Cole no app do banco para pagar.`); } catch { toast(`Valor da fatura: ${brl(x.valor)}.`); }
@@ -3803,14 +3800,7 @@ function paneC(c) {
   $("lerFatura").onclick = () => abrirLeitor("fatura");
   if ($("impExtrato")) $("impExtrato").onclick = abrirExtrato;
   $("expCartao").onclick = () => exportarCartao("", "fatura");
-  host.querySelectorAll("[data-cdel]").forEach((b) => armDelete(b, async () => {
-    const id = b.dataset.cdel;
-    const { user_id, ...copiaF } = S.data.faturas.find((z) => z.id === id) || {};
-    if (await grava(() => S.store.deleteFatura(id))) {
-      S.data.faturas = S.data.faturas.filter((z) => z.id !== id); render();
-      if (copiaF.id) toastDesfazer("Fatura apagada.", async () => { let nova; if (await grava(async () => { nova = await S.store.addFatura(copiaF); })) { S.data.faturas.push(nova || copiaF); render(); } });
-    }
-  }));
+  host.querySelectorAll("[data-cdel]").forEach((b) => armDelete(b, () => apagaFatura(b.dataset.cdel)));
   host.querySelectorAll("[data-ked]").forEach((b) => (b.onclick = () => editarCartao(b.dataset.ked)));
   host.querySelectorAll("[data-klim]").forEach((b) => (b.onclick = () => editarCartao(b.dataset.klim, true)));
   host.querySelectorAll("[data-kon]").forEach((b) => (b.onclick = async () => {
@@ -4189,7 +4179,7 @@ function toastAcao(t, rotulo, acao, dura = 7000) {
   el.querySelector("button").onclick = () => { el.hidden = true; clearTimeout(toastT); acao(); };
   clearTimeout(toastT); if (dura) toastT = setTimeout(() => (el.hidden = true), dura);
 }
-const toastDesfazer = (t, desfazer) => toastAcao(t, "Desfazer", desfazer);
+const toastDesfazer = (t, desfazer, dura) => toastAcao(t, "Desfazer", desfazer, dura);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && comMenuLateral() && !$("dlg").open) fecharLancar(); });
 function abrirLancar() {
   document.body.classList.add("lancando"); ofereceCopiado(); $("flash").textContent = ""; diaOutroAberto = false; formaDoCostume(); syncDiaChips();
@@ -5227,16 +5217,17 @@ function desafioEconomia() {
         <p class="hint" style="margin:6px 0 8px">${brl(a.guardado)} de ${brl(a.total)} em <b>${esc(d.caixinha)}</b>. ${a.comecou ? `Semana ${a.atual} de ${a.semanas}.` : ""}${a.atrasadas.length ? ` ${a.atrasadas.length === 1 ? "1 semana ficou" : a.atrasadas.length + " semanas ficaram"} para trás: sem problema, dá para guardar a qualquer momento.` : ""}</p>
         <div class="d-sem" role="group" aria-label="Semanas do desafio">${Array.from({ length: a.semanas }, (_, i) => i + 1).map((n) => {
           const feita = a.feitas.includes(n), cls = feita ? "feita" : n < a.atual ? "atras" : n === a.atual ? "atual" : "";
-          return `<button type="button" class="${cls}" data-sem="${n}" ${feita ? "disabled" : ""} aria-label="Semana ${n}: ${brl(valorDaSemana(d, n))}${feita ? ", guardada" : ""}">${feita ? "✓" : n}</button>`;
+          return `<button type="button" class="${cls}" data-sem="${n}" aria-label="Semana ${n}: ${brl(valorDaSemana(d, n))}${feita ? ", guardada. Toque para desmarcar" : ""}">${feita ? "✓" : n}</button>`;
         }).join("")}</div>
         <div class="actions"><button class="btn primary sm" type="button" data-prox="${a.proxima}" ${a.concluido || !a.comecou ? "disabled" : ""}>${proxRot}</button>
-          ${a.feitas.length ? `<button class="btn sm" type="button" data-desfaz>Desfazer a última</button>` : ""}<button class="link" type="button" data-apaga>Apagar desafio</button></div></div>`;
+          ${a.feitas.length ? `<button class="btn sm" type="button" data-desfaz>Desfazer a última</button>` : ""}<button class="btn sm" type="button" data-edita>Editar</button><button class="link" type="button" data-apaga>Apagar desafio</button></div></div>`;
     }).join("")}
     <div class="actions">${ids.length < 5 ? `<button class="btn" type="button" id="dNovo">Novo desafio</button>` : ""}<button class="btn primary" type="button" data-close>Fechar</button></div>`);
   const dlg = $("dlgBody");
   dlg.querySelectorAll(".desafio").forEach((box) => {
     const id = box.dataset.d;
-    box.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => marcaSemana(id, Number(b.dataset.sem))));
+    box.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => (desafiosDe()[id]?.feitas.includes(Number(b.dataset.sem)) ? desfazSemana(id, Number(b.dataset.sem)) : marcaSemana(id, Number(b.dataset.sem)))));
+    box.querySelector("[data-edita]").onclick = () => editaDesafio(id);
     box.querySelector("[data-prox]").onclick = (e) => marcaSemana(id, Number(e.currentTarget.dataset.prox));
     box.querySelector("[data-desfaz]")?.addEventListener("click", () => desfazSemana(id));
     box.querySelector("[data-apaga]").onclick = () => apagaDesafio(id);
@@ -5251,25 +5242,55 @@ async function marcaSemana(id, n) {
   if (!ok) return;
   S.data.lancamentos.push(novo ? { ...novo, valor: Number(novo.valor) } : row);
   d.feitas = [...d.feitas, n]; d.ids = { ...(d.ids || {}), [n]: novo?.id || row.id }; salvaPrefs();
-  render(); desafioEconomia();
-  toast(`Semana ${n} guardada: ${brl(v)} em ${d.caixinha}.` + recadoDaMeta(antes, andamentoDaMeta(S.data, d.caixinha, S.prefs.metas?.[d.caixinha], hoje()), false));
+  render(); if ($("dlg").open) desafioEconomia();
+  toastDesfazer(`Semana ${n} guardada: ${brl(v)} em ${d.caixinha}.` + recadoDaMeta(antes, andamentoDaMeta(S.data, d.caixinha, S.prefs.metas?.[d.caixinha], hoje()), false), () => desfazSemana(id, n, false));
 }
-async function desfazSemana(id) {
+/** Tira a marca de uma semana (a última, se não disser qual) e o lançamento dela na caixinha. Com Desfazer, que marca de novo. */
+async function desfazSemana(id, qual = 0, comAviso = true) {
   const d = desafiosDe()[id]; if (!d?.feitas.length) return;
-  const n = Math.max(...d.feitas), lid = d.ids?.[n];
+  const n = qual && d.feitas.includes(qual) ? qual : Math.max(...d.feitas), lid = d.ids?.[n];
   if (lid && S.data.lancamentos.some((x) => x.id === lid)) {
     const ok = await grava(() => S.store.deleteLancamento(lid)); if (!ok) return;
     S.data.lancamentos = S.data.lancamentos.filter((x) => x.id !== lid);
   }
   d.feitas = d.feitas.filter((x) => x !== n); if (d.ids) delete d.ids[n]; salvaPrefs();
-  render(); desafioEconomia(); toast(`Semana ${n} desfeita: o lançamento saiu da caixinha ${d.caixinha}.`);
+  render(); if ($("dlg").open) desafioEconomia();
+  if (comAviso) toastDesfazer(`Semana ${n} desmarcada: o lançamento saiu da caixinha ${d.caixinha}.`, () => marcaSemana(id, n));
+  else toast(`Semana ${n} desfeita: o lançamento saiu da caixinha ${d.caixinha}.`);
+}
+/** Mudar o nome, o começo e a quantidade de semanas de um desafio. O valor de cada semana já guardada não muda. */
+function editaDesafio(id) {
+  const d = desafiosDe()[id]; if (!d) return;
+  const maisAlta = d.feitas.length ? Math.max(...d.feitas) : 4;
+  openDlg(`<h3>Editar o desafio</h3><form id="deForm" class="dlg-form" autocomplete="off">
+    <label class="f wide">Nome<input class="in" id="deNome" maxlength="40" value="${esc(d.nome)}"></label>
+    <label class="f">Quantas semanas<input class="in" id="deSem" inputmode="numeric" value="${esc(d.semanas)}"></label>
+    <label class="f">Começa em<input class="in" id="deIni" type="date" value="${esc(d.inicio)}"></label>
+    <p class="hint wide" style="margin:0">A caixinha (${esc(d.caixinha)}) e o valor de cada semana não mudam. ${d.feitas.length ? `Como a semana ${maisAlta} já foi guardada, o desafio não pode ter menos semanas que isso.` : ""}</p>
+    <p class="auth-msg err wide" id="deMsg" role="alert"></p>
+    <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="deVolta">Cancelar</button><button class="btn perigo" type="button" id="deApaga">${ico("lixo")}Apagar desafio</button></div></form>`);
+  $("deVolta").onclick = () => desafioEconomia();
+  $("deApaga").onclick = () => apagaDesafio(id);
+  $("deForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const semanas = Math.round(Number($("deSem").value)), inicio = $("deIni").value;
+    if (!(semanas >= 4 && semanas <= 104)) return void ($("deMsg").textContent = "Escolha de 4 a 104 semanas.");
+    if (d.feitas.length && semanas < maisAlta) return void ($("deMsg").textContent = `A semana ${maisAlta} já foi guardada: use ${maisAlta} semanas ou mais.`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return void ($("deMsg").textContent = "Confira a data de começo.");
+    const antes = { nome: d.nome, semanas: d.semanas, inicio: d.inicio };
+    Object.assign(d, { nome: $("deNome").value.trim().slice(0, 40) || d.nome, semanas, inicio }); salvaPrefs(); desafioEconomia();
+    toastDesfazer("Desafio salvo.", () => { Object.assign(d, antes); salvaPrefs(); desafioEconomia(); });
+  });
 }
 function apagaDesafio(id) {
   const d = desafiosDe()[id]; if (!d) return;
   openDlg(`<h3>Apagar o desafio?</h3><p class="hint" style="margin:0 0 12px">O desafio <b>${esc(d.nome)}</b> some desta lista. O dinheiro que você já guardou continua na caixinha ${esc(d.caixinha)}.</p>
     <div class="actions"><button class="btn" type="button" id="dSim">Apagar desafio</button><button class="btn" type="button" id="dNao">Voltar</button></div>`);
   $("dNao").onclick = () => desafioEconomia();
-  $("dSim").onclick = () => { const o = { ...desafiosDe() }; delete o[id]; S.prefs.desafios = o; salvaPrefs(); desafioEconomia(); };
+  $("dSim").onclick = () => {
+    const o = { ...desafiosDe() }, copia = o[id]; delete o[id]; S.prefs.desafios = o; salvaPrefs(); desafioEconomia();
+    toastDesfazer(`Desafio ${copia.nome} apagado.`, () => { S.prefs.desafios = { ...desafiosDe(), [id]: copia }; salvaPrefs(); desafioEconomia(); toast("O desafio voltou."); });
+  };
 }
 function novoDesafio() {
   const lista = cats("Reserva");
@@ -5428,6 +5449,23 @@ async function apagaComDesfazer(id, depois) {
   toastDesfazer(`Apagado: ${x.descricao || x.categoria} · ${brl(x.valor)}.`, async () => {
     let novo; if (await grava(async () => { [novo] = await S.store.addLancamentos([copia]); })) { desfeito = true; const g = novo || copia; S.data.lancamentos.push({ ...g, valor: Number(g.valor) }); render(); depois?.(); }
   });
+}
+/**
+ * Apaga vários lançamentos de uma vez, sempre com "Desfazer" (as cópias voltam, com a foto do comprovante).
+ * `texto(n)` diz o que aparece no aviso; `depois` roda quando apagar e quando desfazer. Devolve quantos saíram.
+ */
+async function apagaVarios(ids, texto, depois) {
+  const alvo = ids.map(lancPorId).filter(Boolean), feitos = [];
+  for (const x of alvo) { const { enviando, pendente, user_id, ...copia } = x; if (await apagaLancamento(x.id, true)) feitos.push(copia); }
+  if (!feitos.length) return 0;
+  let desfeito = false;
+  const fotos = feitos.map((c) => c.comprovante).filter(Boolean);
+  if (fotos.length) setTimeout(() => { if (!desfeito) fotos.forEach((f) => Promise.resolve(S.store.apagaComprovante?.(f)).catch(() => { /* nada */ })); }, 120000);
+  vibra(); render(); depois?.();
+  toastDesfazer(texto(feitos.length), async () => {
+    let novos = []; if (await grava(async () => { novos = await S.store.addLancamentos(feitos); })) { desfeito = true; S.data.lancamentos.push(...(novos || []).map((g) => ({ ...g, valor: Number(g.valor) }))); render(); depois?.(); toast("Voltou."); }
+  });
+  return feitos.length;
 }
 /** Deslizar uma linha para a esquerda apaga (a tela decide o que fazer). Vale para qualquer lista: `seletor` diz quais linhas deslizam. */
 function ligaDeslizarLinha(host, seletor, aoApagar) {
@@ -5768,7 +5806,11 @@ function mercado() {
       inp.onblur = () => fim(true);
     }));
     $("dlgBody").querySelectorAll("[data-pega]").forEach((b) => (b.onclick = () => { edita(b.dataset.pega, (x) => { x.pego = !x.pego; }); vibra?.(); desenha(); }));
-    $("dlgBody").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { muda((m) => { m.itens = m.itens.filter((x) => x.id !== b.dataset.x); m.apagados = [...m.apagados, { id: b.dataset.x, t: agora() }]; }); desenha(); }));
+    $("dlgBody").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => {
+      const tirado = listaDe().itens.find((x) => x.id === b.dataset.x);
+      muda((m) => { m.itens = m.itens.filter((x) => x.id !== b.dataset.x); m.apagados = [...m.apagados, { id: b.dataset.x, t: agora() }]; }); desenha();
+      if (tirado) toastDesfazer(`${tirado.nome || "Item"} saiu da lista.`, () => { muda((m) => { m.itens = [...m.itens, { ...tirado, id: crypto.randomUUID() }]; }); if ($("mlRoot")) desenha(); });   // volta com um código novo: o outro aparelho já pode ter recebido o aviso de que o antigo saiu
+    }));
     $("dlgBody").querySelectorAll("[data-menos]").forEach((b) => (b.onclick = () => { edita(b.dataset.menos, (x) => { x.qtd = Math.max(1, Math.round((Number(x.qtd) || 1) - 1)); }); desenha(); }));
     $("dlgBody").querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => { edita(b.dataset.mais, (x) => { x.qtd = Math.min(99, Math.round((Number(x.qtd) || 1) + 1)); }); desenha(); }));
     $("dlgBody").querySelectorAll("[data-preco]").forEach((i) => (i.onchange = () => { const v = avaliaConta(i.value) ?? parseMoney(i.value); const id = i.dataset.preco, jaPego = listaDe().itens.find((z) => z.id === id)?.pego; edita(id, (x) => { x.preco = v > 0 && v <= VALOR_MAX ? round2(v) : 0; if (x.preco > 0 && !x.pego) x.pego = true; }); tarde(desenha);
@@ -5818,7 +5860,8 @@ function mercado() {
     if ($("mlCasal")) $("mlCasal").onclick = () => abrirCasal();
     if ($("mlLimpa")) $("mlLimpa").onclick = () => {
       if (!confirmaLimpar) { confirmaLimpar = true; desenha(); $("dlgBody").querySelector(".ml-opc").open = true; return void setTimeout(() => { if (confirmaLimpar) { confirmaLimpar = false; if ($("mlRoot")) desenha(); } }, 4000); }
-      confirmaLimpar = false; const t = agora(); muda((m) => { m.apagados = [...m.apagados, ...m.itens.map((x) => ({ id: x.id, t }))]; m.itens = []; }); desenha();
+      confirmaLimpar = false; const t = agora(), tinha = listaDe().itens; muda((m) => { m.apagados = [...m.apagados, ...m.itens.map((x) => ({ id: x.id, t }))]; m.itens = []; }); desenha();
+      toastDesfazer(`Lista limpa: ${tinha.length === 1 ? "1 item saiu" : `${tinha.length} itens saíram`}.`, () => { muda((m) => { m.itens = [...tinha.map((x) => ({ ...x, id: crypto.randomUUID() })), ...m.itens]; }); if ($("mlRoot")) desenha(); });
     };
     if ($("mlManda")) $("mlManda").onclick = async () => {
       const texto = textoDaLista(listaDe().itens);
@@ -5869,7 +5912,11 @@ function ferramentaDeConta({ titulo, intro, grupos, chave, semDinheiro = [], cal
     document.querySelectorAll("[data-cad]").forEach((b) => (b.onclick = () => muda({ tipo: "trocar", id: b.dataset.cad })));
     $("cadNovo").onclick = () => muda({ tipo: "novo", id: crypto.randomUUID(), nome: `${varios.rotulo} ${cad.lista.length + 1}` });
     $("cadNome").addEventListener("change", (e) => { const nome = e.target.value.trim(); if (nome) { Object.assign(S.prefs, mudaCadastro(S.prefs, chave, varios.nome, { tipo: "renomear", nome })); salvaPrefs(); varios.reabre(); } });
-    if ($("cadApagar")) armDelete($("cadApagar"), () => muda({ tipo: "apagar" }), "Toque de novo para apagar");
+    if ($("cadApagar")) armDelete($("cadApagar"), () => {
+      const antes = { [chave]: S.prefs[chave], [`${chave}Lista`]: S.prefs[`${chave}Lista`], [`${chave}Ativo`]: S.prefs[`${chave}Ativo`] }, nome = cad.ativo.nome;
+      muda({ tipo: "apagar" });
+      toastDesfazer(`${nome} apagado.`, () => { Object.assign(S.prefs, antes); salvaPrefs(); varios.reabre(); toast(`${nome} voltou.`); });
+    }, "Toque de novo para apagar");
   }
   const le = () => Object.fromEntries([...document.querySelectorAll("#dlgBody [data-k]")].map((i) => [i.dataset.k, nm(i.value)]));
   const conta = () => {
@@ -6123,8 +6170,17 @@ function paneGanhos(host) {
   host.querySelectorAll("[data-medit]").forEach((b) => (b.onclick = () => { motEditaDaJornada = false; motEntra("edit-" + b.dataset.medit); }));
   host.querySelectorAll("[data-mdel]").forEach((b) => armDelete(b, async () => {
     const mm = motDados(), t = mm.turnos.find((x) => x.id === b.dataset.mdel); if (!t) return;
-    for (const id of [t.rid, ...(t.cids || [t.cid])].filter(Boolean)) if (lancPorId(id)) await apagaLancamento(id);
-    gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== t.id) }); enviaPlacar(diasDoTurno(t)); render(); toast((t.cids || []).some(Boolean) ? "Turno apagado, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`); render();
+    // Guarda uma cópia do turno e dos lançamentos dele: o Desfazer devolve tudo, com os números iguais aos de antes.
+    const ids = [t.rid, ...(t.cids || [t.cid])].filter(Boolean), copias = ids.map(lancPorId).filter(Boolean).map(({ enviando, pendente, user_id, ...c }) => c);
+    for (const id of ids) if (lancPorId(id)) await apagaLancamento(id, true);
+    gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== t.id) }); enviaPlacar(diasDoTurno(t)); render();
+    toastDesfazer((t.cids || []).some(Boolean) ? "Turno apagado, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`, async () => {
+      let novos = []; if (copias.length && !(await grava(async () => { novos = await S.store.addLancamentos(copias); }))) return;
+      novos.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
+      const novoId = (velho) => { const i = copias.findIndex((c) => c.id === velho); return i >= 0 ? novos[i]?.id || null : velho; };
+      const m2 = motDados(), volta = { ...t, rid: t.rid ? novoId(t.rid) : t.rid, ...(t.cids ? { cids: t.cids.map((c) => (c ? novoId(c) : c)) } : {}), ...(t.cid ? { cid: novoId(t.cid) } : {}) };
+      gravaMot({ ...m2, turnos: [...m2.turnos, volta].sort((x, y) => x.ini - y.ini) }); enviaPlacar(diasDoTurno(t)); render(); toast("O turno voltou.");
+    });
   }, "Toque de novo"));
 }
 function blocoPorCategoria(m, de, ate, veic) {
@@ -6849,7 +6905,11 @@ function tiraReserva(k) {
   const { [k]: r, ...resto } = S.prefs.reservasMot || {}, m = motDados(); if (!r) return;
   S.prefs.reservasMot = resto;
   gravaMot({ ...m, extra: Math.max(0, round2((Number(m.extra) || 0) - r.porMes)) });
-  toast(`${r.nome} saiu da meta do dia. A caixinha continua.`); render();
+  render();
+  toastDesfazer(`${r.nome} saiu da meta do dia. A caixinha continua.`, () => {
+    S.prefs.reservasMot = { ...(S.prefs.reservasMot || {}), [k]: r };
+    const m2 = motDados(); gravaMot({ ...m2, extra: round2((Number(m2.extra) || 0) + r.porMes) }); render();
+  });
 }
 /** Quem roda por conta própria não tem férias, 13º nem carro novo pagos por ninguém: aqui o app faz a conta e, com o aceite, já deixa guardado na meta. */
 function paneReservas(host) {
@@ -7297,8 +7357,9 @@ function paneMetas(host) {
     e.preventDefault();
     const v = (id) => { const n = parseMoney($(id).value); return n > 0 ? round2(n) : null; }, dia = v("mmDia"), metas = { semana: v("mmSem"), mes: v("mmMes"), ano: v("mmAno") }, extra = Math.max(0, parseMoney($("mmExtra").value) || 0);
     if ([dia, extra, ...Object.values(metas)].some((n) => n > VALOR_MAX)) { toast(ALTO_DEMAIS); return; }
-    gravaMot({ ...motDados(), metaDia: dia, metas: Object.fromEntries(Object.entries(metas).filter(([, n]) => n)), diasSemana: Number($("mmDias").value) || 6, horasDia: horas(), extra });
-    motSai(); toast("Metas salvas.");
+    const m0 = motDados(), antes = { metaDia: m0.metaDia, metas: m0.metas, diasSemana: m0.diasSemana, horasDia: m0.horasDia, extra: m0.extra };
+    gravaMot({ ...m0, metaDia: dia, metas: Object.fromEntries(Object.entries(metas).filter(([, n]) => n)), diasSemana: Number($("mmDias").value) || 6, horasDia: horas(), extra });
+    motSai(); toastDesfazer("Metas salvas.", () => { gravaMot({ ...motDados(), ...antes }); render(); toast("As metas voltaram como estavam."); });
   };
 }
 /** Guarda o dia em que a meta do dia foi batida (vale pontos no nível e medalhas). */
@@ -8204,7 +8265,7 @@ function arrumarRepetidos() {
   openDlg(`<div class="ext"><h3>Lançamentos em dobro</h3>
     <p class="hint" style="margin:0 0 10px;font-size:13px">Estes lançamentos vieram de importação, têm o mesmo valor e o mesmo dia, e um deles fica. O que tem o mesmo nome já vem marcado para apagar; o que tem nome diferente pode ser um gasto de verdade, então confira.</p>
     ${grupos.length ? `<div class="ext-topo"><b id="arRepSoma"></b></div><ul class="ext-lista">${grupos.map(linha).join("")}</ul>
-      <p class="hint" style="margin:8px 0 0">Apagar não dá para desfazer; baixe uma cópia antes se quiser.</p>
+      <p class="hint" style="margin:8px 0 0">Depois de apagar aparece o botão Desfazer. Se quiser, baixe uma cópia antes.</p>
       <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="arRepApaga"></button><button class="btn" type="button" id="arRepCopia">${ico("baixar")}Baixar cópia</button>${voltaArrumar}</div>`
       : `<div class="empty" style="margin-top:12px">Não achei lançamentos em dobro.</div><div class="actions" style="margin-top:12px">${voltaArrumar}</div>`}</div>`);
   $("arVolta").onclick = arrumarTela;
@@ -8217,12 +8278,11 @@ function arrumarRepetidos() {
   document.querySelectorAll("#dlgBody [data-k]").forEach((b) => (b.onchange = () => { b.checked ? marcados.add(b.dataset.k) : marcados.delete(b.dataset.k); conta(); }));
   $("arRepCopia").onclick = () => baixaCopiaDeLancamentos(sel(), "lancamentos-em-dobro");
   armDelete($("arRepApaga"), async () => {
-    const s = sel(), ids = new Set(s.map((x) => x.id));
+    const s = sel();
     $("arRepApaga").disabled = true;
-    const ok = await grava(async () => { for (let i = 0; i < s.length; i += 10) await Promise.all(s.slice(i, i + 10).map((x) => S.store.deleteLancamento(x.id))); });
-    if (!ok) { conta(); return; }
-    S.data.lancamentos = S.data.lancamentos.filter((x) => !ids.has(x.id));
-    render(); arrumarTela(); toast(`${plural(s.length, "cópia apagada", "cópias apagadas")}.`);
+    const n = await apagaVarios(s.map((x) => x.id), (q) => `${plural(q, "cópia apagada", "cópias apagadas")}.`);
+    if (!n) { conta(); return; }
+    arrumarTela();
   }, "Toque de novo para apagar");
   conta();
 }
@@ -8236,7 +8296,7 @@ function arrumarMinhasContas() {
     <form id="arNomeForm" class="dlg-form"><label class="f wide">Seu nome completo, como no banco<input class="in" id="arNome" maxlength="60" autocomplete="off" value="${esc(nome)}" placeholder="Ex.: Maria Souza Lima"></label>
       <button class="btn" type="submit">Procurar</button></form>
     ${r.itens.length ? `<div class="ext-topo"><b id="arSoma"></b></div><ul class="ext-lista">${r.itens.map(linha).join("")}</ul>
-      <p class="hint" style="margin:8px 0 0">Se o nome for muito comum, olhe a lista: desmarque o que não é seu. Apagar não dá para desfazer; baixe uma cópia antes se quiser.</p>
+      <p class="hint" style="margin:8px 0 0">Se o nome for muito comum, olhe a lista: desmarque o que não é seu. Depois de apagar aparece o botão Desfazer; se quiser, baixe uma cópia antes.</p>
       <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="arApaga"></button><button class="btn" type="button" id="arCopia">${ico("baixar")}Baixar cópia</button>${voltaArrumar}</div>`
       : `<div class="empty" style="margin-top:12px">${nome ? "Não achei transferências entre as suas contas." : "Digite o seu nome para o app procurar."}</div><div class="actions" style="margin-top:12px">${voltaArrumar}</div>`}</div>`);
   $("arVolta").onclick = arrumarTela;
@@ -8251,12 +8311,11 @@ function arrumarMinhasContas() {
   document.querySelectorAll("#dlgBody [data-k]").forEach((b) => (b.onchange = () => { b.checked ? marcados.add(b.dataset.k) : marcados.delete(b.dataset.k); conta(); }));
   $("arCopia").onclick = () => baixaCopiaDeLancamentos(sel(), "transferencias-entre-minhas-contas");
   armDelete($("arApaga"), async () => {
-    const s = sel(), ids = new Set(s.map((x) => x.id));
+    const s = sel();
     $("arApaga").disabled = true;
-    const ok = await grava(async () => { for (let i = 0; i < s.length; i += 10) await Promise.all(s.slice(i, i + 10).map((x) => S.store.deleteLancamento(x.id))); });
-    if (!ok) { conta(); return; }
-    S.data.lancamentos = S.data.lancamentos.filter((x) => !ids.has(x.id));
-    render(); arrumarTela(); toast(`${plural(s.length, "lançamento apagado", "lançamentos apagados")}.`);
+    const n = await apagaVarios(s.map((x) => x.id), (q) => `${plural(q, "lançamento apagado", "lançamentos apagados")}.`);
+    if (!n) { conta(); return; }
+    arrumarTela();
   }, "Toque de novo para apagar");
   conta();
 }
@@ -8528,8 +8587,9 @@ async function trocaFoto(tipo, nome, depois) {
   await salvaPrefs(); render(); depois?.();
 }
 async function tiraFoto(tipo, nome, depois) {
-  const f = { ...(S.prefs.fotos || {}) }; delete f[chaveFoto(tipo, nome)]; S.prefs.fotos = f;
+  const k = chaveFoto(tipo, nome), antes = S.prefs.fotos?.[k], f = { ...(S.prefs.fotos || {}) }; delete f[k]; S.prefs.fotos = f;
   await salvaPrefs(); render(); depois?.();
+  if (antes) toastDesfazer("Foto tirada.", async () => { S.prefs.fotos = { ...(S.prefs.fotos || {}), [k]: antes }; await salvaPrefs(); render(); depois?.(); });
 }
 
 /* ================= comprovante: a foto do recibo junto do lançamento =================
@@ -9256,8 +9316,17 @@ function conferirRepetidos() {
     el.querySelectorAll("[data-rapaga]").forEach((b) => armDelete(b, async () => {
       const x = p[b.dataset.rapaga]; b.disabled = true;
       if (p.tipo === "fixo") {
-        if (await grava(() => S.store.deleteFixo(x.id))) { S.data.fixos = S.data.fixos.filter((z) => z.id !== x.id); S.data.pagos = S.data.pagos.filter((z) => z.fixo_id !== x.id); }
-      } else await apagaLancamento(x.id);
+        const f0 = S.data.fixos.find((z) => z.id === x.id), marcas = S.data.pagos.filter((z) => z.fixo_id === x.id).map((z) => z.mes);
+        if (f0 && await grava(() => S.store.deleteFixo(x.id))) {
+          const { user_id, ...copia } = f0;
+          S.data.fixos = S.data.fixos.filter((z) => z.id !== x.id); S.data.pagos = S.data.pagos.filter((z) => z.fixo_id !== x.id);
+          toastDesfazer(`${f0.descricao} apagada, com o histórico dela.`, async () => {
+            let novo; if (await grava(async () => { novo = await S.store.addFixo(copia); for (const m of marcas) await S.store.setPago((novo || copia).id, m, true); })) {
+              const g = novo || copia; S.data.fixos.push(g); marcas.forEach((m) => S.data.pagos.push({ fixo_id: g.id, mes: m })); render();
+            }
+          });
+        }
+      } else { await apagaComDesfazer(x.id, () => conferirRepetidos()); return; }
       render(); conferirRepetidos();
     }));
   });
@@ -9482,7 +9551,8 @@ function editarLancamento(id) {
     ? verComprovante(x, () => editarLancamento(id))
     : anexaComprovante(x, () => editarLancamento(id)));
   armDelete($("eExcluir"), async () => {
-    if (await apagaLancamento(id)) { $("dlg").close(); render(); }
+    await apagaComDesfazer(id);   // com "Desfazer", igual ao deslizar na lista
+    if (!lancPorId(id)) $("dlg").close();
   });
   const sync = (atual) => {
     const t = $("eTipo").value, mov = t === "Reserva";
@@ -9558,6 +9628,8 @@ function editarLancamento(id) {
 /** Fatura: a lançada à mão pode ter tudo alterado; a calculada mostra as compras e deixa corrigir o valor. */
 function editarFatura(x) {
   const valorTxt = (v) => esc(Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
+  const foraDaFatura = () => { const k = chaveFaturaFora(x, mKey(x.vencimento)); $("dlg").close(); mudaFora([k], true); toastDesfazer(`Fatura ${x.cartao} fora das contas. Nada foi apagado.`, () => mudaFora([k], false)); };
+  const botaoFora = `<button class="btn" type="button" id="eFora">Não é mais devida</button>`;
   const situacao = `<label class="f">Situação<select class="in" id="eSt"><option value="Aberta"${x.status !== "Paga" ? " selected" : ""}>Em aberto</option><option value="Paga"${x.status === "Paga" ? " selected" : ""}>Paga</option></select></label>`;
   if (!x.auto) {
     const f = S.data.faturas.find((z) => z.id === x.id); if (!f) return;
@@ -9567,7 +9639,9 @@ function editarFatura(x) {
       <label class="f">Vencimento<input class="in" type="date" id="eVenc" required value="${esc(f.vencimento)}"></label>
       ${situacao}
       <p class="auth-msg err wide" id="edMsg"></p>
-      <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button>${botaoFora}<button class="btn perigo" type="button" id="eApagaF">${ico("lixo")}Apagar fatura</button></div></form>`);
+    $("eFora").onclick = foraDaFatura;
+    armDelete($("eApagaF"), async () => { $("dlg").close(); await apagaFatura(f.id); }, "Toque de novo para apagar");
     $("edForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = parseMoney($("eValor").value);
@@ -9581,7 +9655,7 @@ function editarFatura(x) {
   // Compra: toque abre a edição, o X (ou deslizar para a esquerda) apaga com Desfazer. Conta fixa no cartão se edita em Contas fixas.
   const linhaItem = (i) => (i.origem === "compra"
     ? `<li class="toca com-x" data-ic="${esc(i.id)}" tabindex="0" role="button" aria-label="Editar ${esc(i.descricao)}"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)}${i.de > 1 ? ` <span class="tag">${i.parcela}/${i.de}</span>` : ""}<span class="mini">toque para editar · deslize para apagar</span></span><b>${brl(i.valor)}</b><button class="item-x" type="button" data-xc="${esc(i.id)}" aria-label="Apagar ${esc(i.descricao)}">${ico("x")}</button></li>`
-    : `<li class="com-x"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)} <span class="tag">fixo</span><span class="mini">é uma conta fixa: edite em Contas fixas</span></span><b>${brl(i.valor)}</b><span></span></li>`);
+    : `<li class="com-x"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)} <span class="tag">fixo</span><span class="mini">é uma conta fixa: não veio neste mês? Toque em Fora do mês</span></span><b>${brl(i.valor)}</b><button class="link" type="button" data-xfora="${esc(i.id + "|" + i.chave)}" aria-label="Tirar ${esc(i.descricao)} desta fatura">Fora do mês</button></li>`);
   openDlg(`<h3>Fatura ${esc(x.cartao)}</h3>
     <p class="hint" style="margin:0">Vence em ${ddmmaa(x.vencimento)}${per ? ` · compras de ${ddmm(per.de)} a ${ddmm(per.ate)}` : ""}</p>
     <ul class="itens">${x.itens.map(linhaItem).join("")
@@ -9592,10 +9666,15 @@ function editarFatura(x) {
       ${situacao}
       <p class="hint wide" style="margin:0">O banco cobrou outro valor (juros, anuidade, alguma compra que faltou lançar)? Corrija o valor acima: ele passa a valer no lugar da soma.${x.valor_fixo ? ` <button class="link" type="button" id="eVoltar">Voltar ao valor calculado</button>` : ""}</p>
       <p class="auth-msg err wide" id="edMsg"></p>
-      <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Fechar</button></div></form>`);
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Fechar</button>${botaoFora}</div></form>`);
+  $("eFora").onclick = foraDaFatura;
   // Depois de apagar ou editar uma compra, a fatura abre de novo com o valor novo (ou fecha, se não sobrou compra).
   const refaz = () => { const nova = faturasDoMes(S.data, mKey(x.vencimento)).find((f) => f.auto && f.cartao_id === x.cartao_id); if (nova) editarFatura(nova); else $("dlg").close(); };
   $("dlgBody").querySelectorAll("[data-xc]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); apagaComDesfazer(b.dataset.xc, refaz); }));
+  $("dlgBody").querySelectorAll("[data-xfora]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.xfora, it = x.itens.find((i) => i.origem === "fixo" && `${i.id}|${i.chave}` === k);
+    mudaFora([k], true); toastDesfazer(`${it?.descricao || "A conta"} saiu desta fatura. Nada foi apagado.`, () => mudaFora([k], false)); refaz();
+  }));
   const editaItem = (id) => { editarLancamento(id); $("dlg").addEventListener("close", () => { if (!$("dlg").open) setTimeout(refaz, 0); }, { once: true }); };
   $("dlgBody").querySelectorAll("[data-ic]").forEach((li) => {
     li.onclick = (e) => { if (!e.target.closest("button") && Date.now() - fimDeslizar > 400) editaItem(li.dataset.ic); };
@@ -9628,18 +9707,48 @@ function apagarCartao(id) {
   const resumo = tem ? `Este cartão tem <b>${plural(d.compras.length, "compra lançada", "compras lançadas")}</b>${d.total ? ` (${brl(d.total)})` : ""}${d.fixos.length ? ` e <b>${plural(d.fixos.length, "conta fixa cobrada", "contas fixas cobradas")}</b> nele` : ""}.` : "Nenhuma compra nem conta fixa está ligada a este cartão.";
   openDlg(`<h3>Apagar ${esc(k.nome)}?</h3>
     <p style="margin:0 0 8px;color:var(--ink-2)">${resumo}</p>
-    <p class="hint" style="margin:0 0 12px">Apagar não dá para desfazer.${tem ? " Se quiser guardar uma cópia, baixe antes." : ""}</p>
+    <p class="hint" style="margin:0 0 12px">Depois de apagar aparece o botão Desfazer por alguns segundos.${tem ? " Se quiser guardar uma cópia, baixe antes." : ""}</p>
     <div class="caixa-mais">${tem ? `${opFerr("apTudo", "lixo", "Apagar o cartão e tudo dele", `${plural(d.compras.length, "compra", "compras")}${d.fixos.length ? ` e ${plural(d.fixos.length, "conta fixa", "contas fixas")}` : ""} também saem do app`)}
       ${opFerr("apSo", "lixo", "Apagar só o cartão", "As compras ficam no extrato, sem cartão escolhido (não entram em nenhuma fatura)")}
       ${opFerr("apBaixar", "baixar", "Baixar as compras antes", "Em Excel, PDF ou CSV")}` : opFerr("apSo", "lixo", "Apagar o cartão", "Ele some da lista de cartões")}</div>
     <div class="actions"><button class="btn" type="button" data-close>Cancelar</button></div>`);
-  const aposApagar = (msg) => { $("dlg").close(); render(); toast(msg); };
+  // Uma cópia de tudo o que depende do cartão: com ela o "Desfazer" devolve o cartão, as faturas e (se foi o caso) as compras e as contas fixas.
+  const limpa = ({ enviando, pendente, user_id, created_at, ...r }) => r;
+  const foto = { k: limpa(k), faturas: d.faturas.map(limpa), compras: d.compras.map(limpa), fixos: d.fixos.map(limpa), limite: S.prefs.limiteCartao?.[id] };
+  const marcas = new Map(d.fixos.map((f) => [f.id, S.data.pagos.filter((p) => p.fixo_id === f.id).map((p) => p.mes)]));
+  const volta = (tudo) => async () => {
+    let nk, nf = [], nl = [], nfx = [];
+    const ok = await grava(async () => {
+      nk = await S.store.addCartao(foto.k); const nid = nk.id;
+      for (const f of foto.faturas) nf.push(await S.store.addFatura({ ...f, cartao_id: nid }));
+      if (tudo) {
+        nl = await S.store.addLancamentos(foto.compras.map((x) => ({ ...x, cartao_id: nid })));
+        for (const f of foto.fixos) { const c = await S.store.addFixo({ ...f, cartao_id: nid }); nfx.push(c); for (const m of marcas.get(f.id) || []) await S.store.setPago(c.id, m, true); }
+      } else {
+        for (const x of foto.compras) await S.store.updateLancamento(x.id, { cartao_id: nid });
+        for (const f of foto.fixos) await S.store.updateFixo(f.id, { cartao_id: nid });
+      }
+    });
+    if (!ok) return;
+    const nid = nk.id;
+    S.data.cartoes.push(nk); S.data.faturas.push(...nf);
+    if (tudo) {
+      S.data.lancamentos.push(...nl.map((g) => ({ ...g, valor: Number(g.valor) }))); S.data.fixos.push(...nfx);
+      nfx.forEach((c, i) => (marcas.get(foto.fixos[i].id) || []).forEach((m) => S.data.pagos.push({ fixo_id: c.id, mes: m })));
+    } else {
+      const ids = new Set(foto.compras.map((x) => x.id)), idsF = new Set(foto.fixos.map((x) => x.id));
+      S.data.lancamentos.forEach((x) => { if (ids.has(x.id)) x.cartao_id = nid; }); S.data.fixos.forEach((x) => { if (idsF.has(x.id)) x.cartao_id = nid; });
+    }
+    if (foto.limite && nid !== id) { S.prefs.limiteCartao = { ...(S.prefs.limiteCartao || {}), [nid]: foto.limite }; salvaPrefs(); }
+    render(); toast(`${k.nome} voltou.`);
+  };
+  const aposApagar = (msg, tudo) => { $("dlg").close(); render(); toastDesfazer(msg, volta(tudo), 10000); };
   $("apSo").onclick = async () => {
     if (!(await grava(() => S.store.deleteCartao(id)))) return;
     // Como no banco: as compras ficam sem cartão e os registros de fatura daquele cartão somem.
     S.data.cartoes = S.data.cartoes.filter((z) => z.id !== id); S.data.faturas = S.data.faturas.filter((z) => z.cartao_id !== id);
     [...S.data.lancamentos, ...S.data.fixos].forEach((x) => { if (x.cartao_id === id) x.cartao_id = null; });
-    aposApagar(`${k.nome} apagado.${tem ? " As compras continuam no extrato, sem cartão escolhido." : ""}`);
+    aposApagar(`${k.nome} apagado.${tem ? " As compras continuam no extrato, sem cartão escolhido." : ""}`, false);
   };
   if ($("apTudo")) $("apTudo").onclick = async () => {
     $("apTudo").disabled = true;
@@ -9649,12 +9758,14 @@ function apagarCartao(id) {
       await S.store.deleteCartao(id);
     });
     if (!ok) { $("apTudo").disabled = false; return; }
-    d.compras.forEach((x) => { if (x.comprovante) Promise.resolve(S.store.apagaComprovante?.(x.comprovante)).catch(() => { /* nada */ }); });
+    // As fotos de comprovante só saem depois do prazo do Desfazer.
+    const fotos = d.compras.map((x) => x.comprovante).filter(Boolean);
+    if (fotos.length) setTimeout(() => { if (!S.data.cartoes.some((z) => z.nome === k.nome)) fotos.forEach((f) => Promise.resolve(S.store.apagaComprovante?.(f)).catch(() => { /* nada */ })); }, 120000);
     const fixosIds = new Set(d.fixos.map((f) => f.id)), comprasIds = new Set(d.compras.map((x) => x.id));
     S.data.lancamentos = S.data.lancamentos.filter((x) => !comprasIds.has(x.id)); S.data.fixos = S.data.fixos.filter((f) => !fixosIds.has(f.id));
     S.data.pagos = (S.data.pagos || []).filter((p) => !fixosIds.has(p.fixo_id));
     S.data.cartoes = S.data.cartoes.filter((z) => z.id !== id); S.data.faturas = S.data.faturas.filter((z) => z.cartao_id !== id);
-    aposApagar(`${k.nome} apagado, com ${plural(d.compras.length, "compra", "compras")}${d.fixos.length ? ` e ${plural(d.fixos.length, "conta fixa", "contas fixas")}` : ""}.`);
+    aposApagar(`${k.nome} apagado, com ${plural(d.compras.length, "compra", "compras")}${d.fixos.length ? ` e ${plural(d.fixos.length, "conta fixa", "contas fixas")}` : ""}.`, true);
   };
   if ($("apBaixar")) $("apBaixar").onclick = () => exportarCartao(id, "todas", () => apagarCartao(id));
 }
@@ -9724,7 +9835,8 @@ function editarCartao(id, focaLimite = false) {
     <label class="f wide">Limite do cartão (opcional)<input class="in money" id="eLim" inputmode="decimal" placeholder="ex.: 3.000,00" value="${lim ? esc(lim.toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}"></label>
     <p class="hint wide" style="margin:-6px 0 0">Está no app do banco. Com ele, o app mostra quanto ainda está livre, contando as parcelas que vão vir.</p>
     <p class="auth-msg err wide" id="edMsg"></p>
-    <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+    <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn perigo" type="button" id="eApagaK">${ico("lixo")}Apagar cartão</button></div></form>`);
+  $("eApagaK").onclick = () => apagarCartao(id);
   $("edForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const dia = (el) => Math.min(31, Math.max(1, Math.round(Number($(el).value)) || 1)), nome = $("eNome").value.trim();
@@ -9739,6 +9851,28 @@ function editarCartao(id, focaLimite = false) {
     }
   });
   if (focaLimite) setTimeout(() => $("eLim").focus(), 60);
+}
+/** Encerra a conta ou entrada fixa a partir do mês na tela (ou apaga, se ela só existia neste mês). Sempre com Desfazer: tira só daqui para a frente. */
+async function encerraFixo(id) {
+  const f = S.data.fixos.find((z) => z.id === id); if (!f) return;
+  const ate = addM(S.mes, -1), { user_id, ...copia } = f, ateAntes = f.ate || null, ent = f.tipo === "Receita";
+  const aviso = `${ent ? "Entrada" : "Conta"} ${f.descricao} encerrada a partir de ${nomeMes(S.mes)}.`;
+  if (ate < mKey(f.desde)) {
+    const marcas = S.data.pagos.filter((z) => z.fixo_id === f.id).map((z) => z.mes);   // o banco apaga as marcas de pago junto: guardo para devolver
+    if (!(await grava(() => S.store.deleteFixo(f.id)))) return render();
+    S.data.fixos = S.data.fixos.filter((z) => z.id !== f.id); S.data.pagos = S.data.pagos.filter((z) => z.fixo_id !== f.id);
+    render();
+    toastDesfazer(aviso, async () => {
+      let novo; if (await grava(async () => { novo = await S.store.addFixo(copia); for (const m of marcas) await S.store.setPago((novo || copia).id, m, true); })) {
+        const g = novo || copia; S.data.fixos.push(g); marcas.forEach((m) => S.data.pagos.push({ fixo_id: g.id, mes: m })); render();
+      }
+    });
+    return;
+  }
+  if (await grava(() => S.store.updateFixo(f.id, { ate: ate + "-01" }))) {
+    f.ate = ate + "-01"; render();
+    toastDesfazer(aviso, async () => { if (await grava(() => S.store.updateFixo(f.id, { ate: ateAntes }))) { f.ate = ateAntes; render(); } });
+  } else render();
 }
 function editarFixo(id) {
   const f = S.data.fixos.find((z) => z.id === id); if (!f) return;
@@ -9765,7 +9899,9 @@ function editarFixo(id) {
     <div class="f wide foto-linha">${avaFoto("fixo", f.descricao) || `<span class="ava">${ico("imagem")}</span>`}<span><b>Foto</b><small>aparece nas listas, para achar a conta de olho</small></span>
       <button class="btn sm" type="button" id="eFoto">${fotoDe("fixo", f.descricao) ? "Trocar" : "Colocar"}</button>${fotoDe("fixo", f.descricao) ? `<button class="btn sm" type="button" id="eSemFoto">Tirar</button>` : ""}</div>
     <p class="auth-msg err wide" id="edMsg"></p>
-    <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+    <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn perigo" type="button" id="eEncerra">${ico("lixo")}Encerrar a partir de ${nomeMes(S.mes)}</button></div>
+    <p class="hint wide" style="margin:0">Encerrar tira ${ent ? "a entrada" : "a conta"} de ${nomeMes(S.mes)} em diante. Os meses anteriores ficam como estavam, e dá para desfazer.</p></form>`);
+  armDelete($("eEncerra"), () => { $("dlg").close(); encerraFixo(id); }, "Toque de novo para encerrar");
   ligaVezes($("eVezes"), $("eAte"), () => f);
   $("eFoto").onclick = () => trocaFoto("fixo", f.descricao, () => editarFixo(id));
   if ($("eSemFoto")) $("eSemFoto").onclick = () => tiraFoto("fixo", f.descricao, () => editarFixo(id));
@@ -11380,7 +11516,7 @@ function msgsTela() {
   const desenha = () => { $("mpLista").innerHTML = lista().map((m, i) => `<li><p>${esc(m)}</p><div class="mp-bts"><button type="button" class="btn primary" data-mp-copia="${i}">Copiar</button>${i ? `<button type="button" class="btn" data-mp-sobe="${i}">Usar na bolinha</button>` : `<span class="mp-tag">Fica na bolinha</span>`}<button type="button" class="btn perigo-leve" data-mp-tira="${i}">Apagar</button></div></li>`).join("");
     document.querySelectorAll("[data-mp-copia]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(lista()[b.dataset.mpCopia]); toast("Copiada. Cole no chat do app de corrida."); } catch { toast("Não deu para copiar. Segure no texto e copie."); } }));
     document.querySelectorAll("[data-mp-sobe]").forEach((b) => (b.onclick = () => { const l = [...lista()], [m] = l.splice(Number(b.dataset.mpSobe), 1); S.prefs.msgsProntas = [m, ...l]; salvaLeitor("Essa é a mensagem da bolinha agora."); desenha(); }));
-    document.querySelectorAll("[data-mp-tira]").forEach((b) => armDelete(b, () => { S.prefs.msgsProntas = lista().filter((_, i) => i !== Number(b.dataset.mpTira)); salvaLeitor(); desenha(); }, "Toque de novo")); };
+    document.querySelectorAll("[data-mp-tira]").forEach((b) => armDelete(b, () => { const antes = lista(); S.prefs.msgsProntas = antes.filter((_, i) => i !== Number(b.dataset.mpTira)); salvaLeitor(); desenha(); toastDesfazer("Mensagem pronta apagada.", () => { S.prefs.msgsProntas = antes; salvaLeitor(); desenha(); }); }, "Toque de novo")); };
   openDlg(`<h3>Mensagens prontas</h3><p class="hint">Textos para mandar ao passageiro sem digitar. A primeira da lista fica no menu da bolinha: Copiar mensagem pronta.</p>
     <ul class="mp-lista" id="mpLista"></ul>
     <form id="mpForm" class="mp-form" autocomplete="off"><textarea class="in" id="mpTexto" rows="3" maxlength="300" placeholder="Escreva uma mensagem nova"></textarea><button class="btn" type="submit">Adicionar mensagem</button></form>
@@ -11421,6 +11557,14 @@ function pecaTela(id) {
       <div class="actions wide"><button class="btn primary" type="submit">Registrar serviço</button>${atual.km ? '<button class="btn" type="button" id="pecaTira">Parar de acompanhar</button>' : '<button class="btn" type="button" data-close>Fechar</button>'}</div></form>`);
   if ($("pecaHoje")) $("pecaHoje").onclick = () => { $("pecaKm").value = odoTxt(pn.odo); $("pecaForm").requestSubmit(); };   // um toque: a peça volta a zero no km atual (o valor pago, se digitado, vai junto)
   const salva = (painel) => { const mm = motDados(); gravaMot({ ...mm, painel }); $("dlg").close(); render(); };
+  // O que a peça tinha antes: o "Desfazer" devolve só a peça (o km do painel, que pode ter mudado depois, não é tocado).
+  const antes = id === "oleo" ? { oleoKm: p.oleoKm, oleoCada: p.oleoCada } : p.pecas?.[id];
+  const devolve = () => {
+    const pa = { ...(motDados().painel || {}) };
+    if (id === "oleo") { if (antes.oleoKm) { pa.oleoKm = antes.oleoKm; pa.oleoCada = antes.oleoCada; } else { delete pa.oleoKm; delete pa.oleoCada; } }
+    else if (antes) pa.pecas = { ...(pa.pecas || {}), [id]: antes }; else { const { [id]: _x, ...resto } = pa.pecas || {}; pa.pecas = resto; }
+    const mm = motDados(); gravaMot({ ...mm, painel: pa }); render();
+  };
   $("pecaForm").onsubmit = async (e) => {
     e.preventDefault();
     const km = odoNum($("pecaKm").value), cd = odoNum($("pecaCada").value) || peca.cada, valor = parseMoney($("pecaValor").value);
@@ -11434,13 +11578,13 @@ function pecaTela(id) {
       const row = { data: hoje(), descricao: `${peca.nome} (manutenção)`, tipo: "Despesa", categoria: catDoGastoMot("Manutenção"), forma: "Pix", valor: round2(valor), import_key: null };
       let novos; if (!(await grava(async () => { novos = await S.store.addLancamentos([row]); }))) return render();
       S.data.lancamentos.push(...novos); render();
-      toastDesfazer(`${peca.nome}: serviço registrado e ${brl(valor)} no extrato.`, async () => { for (const x of novos) await apagaLancamento(x.id); });
-    } else toast(`${peca.nome}: próxima troca perto de ${odoTxt(km + cd)} km.`);
+      toastDesfazer(`${peca.nome}: serviço registrado e ${brl(valor)} no extrato.`, async () => { for (const x of novos) await apagaLancamento(x.id); devolve(); });
+    } else toastDesfazer(`${peca.nome}: próxima troca perto de ${odoTxt(km + cd)} km.`, devolve);
   };
   if ($("pecaTira")) $("pecaTira").onclick = () => {
     const pa = { ...(motDados().painel || {}) };
     if (id === "oleo") { delete pa.oleoKm; delete pa.oleoCada; } else { const { [id]: _fora, ...resto } = pa.pecas || {}; pa.pecas = resto; }
-    salva(pa); toast(`${peca.nome}: o app não acompanha mais.`);
+    salva(pa); toastDesfazer(`${peca.nome}: o app não acompanha mais.`, devolve);
   };
 }
 

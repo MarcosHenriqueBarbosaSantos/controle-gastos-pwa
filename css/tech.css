@@ -903,3 +903,6 @@ table.lanc tr.dia + tr:not(.dia):has(+ tr.dia),table.lanc tr.dia + tr:not(.dia):
 .dlg-x{box-shadow:none;border-color:var(--fio)}
 @media (max-width:700px){.dlg-x{box-shadow:none}}
 .wrap:is([data-tab="f"],[data-tab="c"],[data-tab="l"],[data-tab="m"],[data-tab="mot"]) .tabs{display:none}   /* uma aba sozinha não ajuda: o título da tela já diz onde a pessoa está */
+
+/* v355: botão "Fora do mês" da conta fixa dentro da fatura: alvo de toque confortável e sem quebrar em três linhas */
+.itens [data-xfora]{min-height:44px;padding:0 4px;white-space:nowrap;font-size:13px}

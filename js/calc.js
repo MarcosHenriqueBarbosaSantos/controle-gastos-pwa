@@ -152,6 +152,8 @@ export function valorDasParcelas(valor, n) {
   return out;
 }
 
+/** A chave que guarda "esta fatura não é mais devida" em foraDoMes: uma por cartão (ou por fatura lançada à mão) e mês. */
+export const chaveFaturaFora = (f, m) => `fatura|${f.cartao_id || f.id}|${m}`;
 /**
  * Faturas que vencem no mês m.
  * - Lançadas à mão (sem cartão cadastrado): valem pelo valor digitado.
@@ -160,8 +162,9 @@ export function valorDasParcelas(valor, n) {
  *   ele guarda a situação (Paga/Aberta) e, quando valor_fixo é verdadeiro, o valor corrigido à mão.
  * Cada fatura calculada traz `itens` (o que compõe o valor) e `calculado` (a soma dos itens).
  */
-export function faturasDoMes(st, m) {
-  const out = st.faturas.filter((f) => !f.cartao_id && mKey(f.vencimento) === m).map((f) => ({ ...f, valor: Number(f.valor), auto: false }));
+export function faturasDoMes(st, m, comFora = false) {
+  const fora = foraDoMes(st), tira = (f) => { const o = fora.has(chaveFaturaFora(f, m)); return comFora ? { ...f, fora: o } : o ? null : f; };
+  const out = st.faturas.filter((f) => !f.cartao_id && mKey(f.vencimento) === m).map((f) => ({ ...f, valor: Number(f.valor), auto: false })).map(tira).filter(Boolean);
   const cartoes = st.cartoes || [];
   if (cartoes.length) {
     const mapa = new Map(cartoes.map((c) => [c.id, c])), itens = new Map(cartoes.map((c) => [c.id, []]));
@@ -174,29 +177,31 @@ export function faturasDoMes(st, m) {
     }
     // Um gasto fixo no cartão conta como uma compra em cada data em que acontece.
     for (const mm of [addM(m, -2), addM(m, -1), m]) for (const o of ocorrencias(st.fixos, mm)) {
+      if (fora.has(o.id + "|" + o.chave)) continue;   // a conta fixa que a pessoa tirou daquele mês não entra na fatura
       if (o.forma !== CARTAO || !mapa.has(o.cartao_id) || mesDaFatura(mapa.get(o.cartao_id), o.data) !== m) continue;
-      itens.get(o.cartao_id).push({ origem: "fixo", id: o.id, data: o.data, descricao: o.descricao, categoria: o.categoria, valor: Number(o.valor), parcela: 1, de: 1 });
+      itens.get(o.cartao_id).push({ origem: "fixo", id: o.id, chave: o.chave, data: o.data, descricao: o.descricao, categoria: o.categoria, valor: Number(o.valor), parcela: 1, de: 1 });
     }
     for (const c of cartoes) {
       const l = itens.get(c.id).sort((a, b) => a.data.localeCompare(b.data));
       const calculado = round2(l.reduce((t, i) => t + i.valor, 0));
       const reg = st.faturas.find((f) => f.cartao_id === c.id && mKey(f.vencimento) === m), fixo = Boolean(reg?.valor_fixo);
       if (!l.length && !fixo) continue;
-      out.push({ id: reg?.id ?? null, auto: true, cartao_id: c.id, cartao: c.nome, vencimento: diaNoMes(m, c.vencimento),
-        valor: fixo ? Number(reg.valor) : calculado, calculado, valor_fixo: fixo, status: reg?.status || "Aberta", itens: l });
+      const nova = { id: reg?.id ?? null, auto: true, cartao_id: c.id, cartao: c.nome, vencimento: diaNoMes(m, c.vencimento),
+        valor: fixo ? Number(reg.valor) : calculado, calculado, valor_fixo: fixo, status: reg?.status || "Aberta", itens: l };
+      const t = tira(nova); if (t) out.push(t);
     }
   }
   return out.sort((a, b) => a.vencimento.localeCompare(b.vencimento) || String(a.cartao).localeCompare(String(b.cartao)));
 }
 
 /** Todas as faturas (à mão e calculadas) do primeiro mês com movimento de cartão até o mês `ate`. */
-export function faturasAte(st, ate) {
+export function faturasAte(st, ate, comFora = false) {
   const ms = st.faturas.map((f) => mKey(f.vencimento));
   st.lancamentos.forEach((x) => { if (x.forma === CARTAO && x.cartao_id) ms.push(mKey(x.data)); });
   st.fixos.forEach((f) => { if (f.forma === CARTAO && f.cartao_id) ms.push(mKey(f.desde)); });
   const out = [];
   if (!ms.length) return out;
-  for (let m = ms.sort()[0], g = 0; m <= ate && g < 600; m = addM(m, 1), g++) out.push(...faturasDoMes(st, m));
+  for (let m = ms.sort()[0], g = 0; m <= ate && g < 600; m = addM(m, 1), g++) out.push(...faturasDoMes(st, m, comFora));
   return out;
 }
 

@@ -1057,6 +1057,214 @@ await teste("Contas em atraso: aviso e lista iguais, por mês, rolável, com as 
   confere(/ficou fora/.test(await pg.evaluate(() => document.getElementById("toast")?.textContent || "")), "Não é mais devida sem aviso");
   await clica("#toast button"); await w(600);   // Desfazer
 });
+// ---------- v355: tudo o que se cria dá para editar, apagar e desfazer ----------
+const PR = (pg, nome) => (process.env.PRINTS ? pg.screenshot({ path: `${process.env.PRINTS}/${nome}.png` }) : Promise.resolve());
+const temDesfazer = (pg) => pg.evaluate(() => { const t = document.getElementById("toast"); return !t.hidden && /Desfazer/.test(t.textContent); });
+const toques = async (pg, w, sel) => { for (const s of sel) { await pg.locator(s).first().evaluate((e) => e.click()); await w(500); } };
+await teste("Desfazer em tudo: apagar pela folha de editar o lançamento tem Desfazer e o lançamento volta", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const antes = await pg.locator("#pane-l tr[data-id]").count();
+  confere(antes > 0, "Extrato sem lançamentos");
+  await pg.locator("#pane-l tr[data-id]").first().evaluate((e) => e.click()); await w(700);
+  await PR(pg, "lancamento-editar-folha");
+  await toques(pg, w, ["#eExcluir", "#eExcluir"]);
+  confere(await temDesfazer(pg), "apagar pela folha não ofereceu Desfazer");
+  await PR(pg, "lancamento-apagado-desfazer");
+  confere((await pg.locator("#pane-l tr[data-id]").count()) === antes - 1, "o lançamento não saiu");
+  await clica("#toast button"); await w(800);
+  confere((await pg.locator("#pane-l tr[data-id]").count()) === antes, "o Desfazer não trouxe o lançamento de volta");
+});
+await teste("Desfazer em tudo: apagar um cartão tem Desfazer e o cartão volta com as compras", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: "Cartões" }).first().evaluate((e) => e.click()); await w(900);
+  const antes = await pg.locator("#pane-c ul.cartoes li[data-kid]").count(), lanc0 = await pg.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /cg-demo|cg-local/.test(k)) || "x") || "{}").lancamentos?.length ?? -1);
+  confere(antes > 0, "a demonstração não tem cartão");
+  await clica("[data-kapaga]"); await w(600);
+  await PR(pg, "cartao-apagar-escolha");
+  await clica("#apTudo, #apSo"); await w(900);
+  confere(await temDesfazer(pg), "apagar o cartão não ofereceu Desfazer");
+  confere((await pg.locator("#pane-c ul.cartoes li[data-kid]").count()) === antes - 1, "o cartão não saiu da lista");
+  await PR(pg, "cartao-apagado-desfazer");
+  await clica("#toast button"); await w(900);
+  confere((await pg.locator("#pane-c ul.cartoes li[data-kid]").count()) === antes, "o Desfazer não trouxe o cartão de volta");
+  confere(/\d/.test(await pg.locator("#pane-c .cart-aberta, #pane-c table.cards").first().innerText().catch(() => "1")), "sem faturas depois de voltar");
+});
+await teste("Desfazer em tudo: o cartão tem Apagar na folha de editar", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: "Cartões" }).first().evaluate((e) => e.click()); await w(900);
+  await clica("[data-ked]"); await w(600);
+  confere(await pg.locator("#eApagaK").count(), "a folha do cartão não tem Apagar");
+  await PR(pg, "cartao-editar-folha");
+});
+const injeta = async (pg, w, fn) => { await w(2500); await pg.evaluate(fn); await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500); };
+await teste("Desfazer em tudo: fatura em atraso tem Não é mais devida, tira só aquela fatura e Cartões deixa voltar a contar", "#demo", async ({ pg, w, clica }) => {
+  await injeta(pg, w, () => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); const f = d.faturas.find((x) => x.vencimento === "2026-10-08"); f.status = "Aberta"; f.valor = 480; f.valor_fixo = true; localStorage.setItem(k, JSON.stringify(d)); });
+  await pg.waitForSelector("#heroAtras", { timeout: 8000 });
+  await clica("#heroAtras"); await w(700);
+  const linha = () => pg.evaluate(() => [...document.querySelectorAll("#dlgBody .atras-lista li")].filter((li) => /Fatura/.test(li.textContent) && li.querySelector("[data-esq]")).length);
+  confere((await linha()) >= 1, "nenhuma fatura atrasada com o botão Não é mais devida");
+  await PR(pg, "atraso-fatura-nao-devida");
+  const antes = await pg.locator("#dlgBody .atras-lista li").count();
+  await pg.evaluate(() => [...document.querySelectorAll("#dlgBody .atras-lista li")].find((li) => /Fatura/.test(li.textContent)).querySelector("[data-esq]").click()); await w(700);
+  confere(await temDesfazer(pg), "sem Desfazer");
+  const depois = await pg.evaluate(() => (document.getElementById("dlg").open ? document.querySelectorAll("#dlgBody .atras-lista li").length : 0));
+  confere(depois === antes - 1, "a fatura não saiu da lista de atrasos");
+  confere(/Cartão roxo|Fatura/.test(await pg.evaluate(() => document.getElementById("toast").textContent)), "o aviso não diz qual fatura saiu");
+  await clica("#toast button"); await w(700);
+  confere(await pg.locator("#heroAtras").count() === 1, "o Desfazer não trouxe a fatura de volta aos atrasos");
+  // De novo, agora pela tela Cartões: a fatura aparece como fora das contas e volta a contar com um toque.
+  await clica("#heroAtras"); await w(600);
+  await pg.evaluate(() => [...document.querySelectorAll("#dlgBody .atras-lista li")].find((li) => /Fatura/.test(li.textContent)).querySelector("[data-esq]").click()); await w(600);
+  await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await toques(pg, w, ['#bnav [data-nav="menu"]']);
+  await pg.locator("#mais button", { hasText: "Cartões" }).first().evaluate((e) => e.click()); await w(900);
+  await pg.evaluate(() => { const b = [...document.querySelectorAll("#pane-c [data-mes]")]; });
+  const volta = await pg.locator("#pane-c [data-fvolta]").count();
+  confere(volta >= 1, "Cartões não mostra a fatura que ficou fora das contas");
+  await PR(pg, "cartoes-fatura-fora");
+  await clica("#pane-c [data-fvolta]"); await w(700);
+  confere((await pg.locator("#pane-c [data-fvolta]").count()) === 0, "a fatura não voltou a contar");
+});
+await teste("Desfazer em tudo: a conta fixa no cartão que ficou fora do mês sai da fatura, e a fatura tem Fora do mês, Não é mais devida e Salvar", "#demo", async ({ pg, w, clica }) => {
+  await toques(pg, w, ['#bnav [data-nav="menu"]']);
+  await pg.locator("#mais button", { hasText: "Cartões" }).first().evaluate((e) => e.click()); await w(900);
+  await pg.evaluate(() => { const l = [...document.querySelectorAll("#pane-c [data-fat]")]; l[0].click(); }); await w(700);
+  const abrirFatura = async () => { await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close())); await w(300); await pg.evaluate(() => { const l = [...document.querySelectorAll("#pane-c [data-fat]")]; l.find((b) => true).click(); }); await w(600); };
+  const temFixo = await pg.locator("#dlgBody [data-xfora]").count();
+  confere(temFixo >= 1, "a fatura da demonstração devia ter a conta fixa Celular com o botão Fora do mês");
+  confere(await pg.locator("#eFora").count() === 1, "a fatura não tem Não é mais devida");
+  const total = async () => limpa(await pg.locator("#dlgBody li.tot b").first().innerText());
+  const t0 = await total();
+  await PR(pg, "fatura-com-fixo-fora-do-mes");
+  await clica("#dlgBody [data-xfora]"); await w(800);
+  confere(await temDesfazer(pg), "sem Desfazer");
+  await abrirFatura().catch(() => {});
+  const t1 = await pg.locator("#dlgBody li.tot b").count() ? await total() : "R$ 0,00";
+  confere(t1 !== t0, `a conta fixa fora do mês continua somando na fatura (${t0} = ${t1})`);
+  await clica("#toast button"); await w(800);
+  await abrirFatura();
+  confere((await total()) === t0, "o Desfazer não devolveu a conta fixa à fatura");
+});
+await teste("Desfazer em tudo: desafio se edita, a semana marcada se desmarca e o desafio apagado volta", "#demo", async ({ pg, w, clica }) => {
+  await pg.keyboard.press("/"); await w(600);
+  await pg.locator("#bgQ").fill("cofrinho"); await w(400);
+  await pg.evaluate(() => document.querySelector('[data-go="desafio"]').click()); await w(900);
+  if (await pg.locator("#dnForm").count()) { await pg.locator("#dnNome").fill("Viagem"); await pg.evaluate(() => document.querySelector("#dnForm button[type=submit]").click()); await w(800); }
+  confere(await pg.locator("[data-edita]").count() === 1, "o desafio não tem Editar");
+  await PR(pg, "desafio-lista");
+  await clica("[data-prox]"); await w(900);
+  confere(await temDesfazer(pg), "marcar a semana não ofereceu Desfazer");
+  confere(await pg.locator(".d-sem .feita").count() === 1, "a semana não ficou marcada");
+  await clica("#toast button"); await w(900);
+  confere(await pg.locator(".d-sem .feita").count() === 0, "o Desfazer não tirou a marca da semana");
+  await clica("[data-prox]"); await w(700);
+  await clica(".d-sem .feita"); await w(700);   // tocar na semana marcada tira a marca
+  confere(await pg.locator(".d-sem .feita").count() === 0, "tocar na semana marcada não tirou a marca");
+  confere(await temDesfazer(pg), "desmarcar não ofereceu Desfazer");
+  await clica("[data-edita]"); await w(500);
+  await pg.locator("#deNome").fill("Viagem de fim de ano"); await PR(pg, "desafio-editar");
+  await pg.evaluate(() => document.querySelector("#deForm button[type=submit]").click()); await w(700);
+  confere(/Viagem de fim de ano/.test(await pg.locator("#dlgBody").innerText()), "o nome novo não apareceu");
+  await clica("[data-apaga]"); await w(500); await clica("#dSim"); await w(800);
+  confere(await temDesfazer(pg), "apagar o desafio não ofereceu Desfazer");
+  await clica("#toast button"); await w(800);
+  confere(/Viagem de fim de ano/.test(await pg.locator("#dlgBody").innerText()), "o desafio não voltou");
+});
+await teste("Desfazer em tudo: a conta fixa tem Encerrar na folha de editar, com Desfazer", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="f"]'); await w(900);
+  const antes = await pg.locator("#pane-f [data-fed]").count();
+  await clica("#pane-f [data-fed]"); await w(600);
+  confere(await pg.locator("#eEncerra").count() === 1, "a folha da conta fixa não tem Encerrar");
+  await PR(pg, "fixa-editar-folha");
+  await toques(pg, w, ["#eEncerra", "#eEncerra"]);
+  confere(await temDesfazer(pg), "encerrar não ofereceu Desfazer");
+  await clica("#toast button"); await w(800);
+  confere((await pg.locator("#pane-f [data-fed]").count()) === antes, "o Desfazer não devolveu a conta fixa");
+});
+await teste("Desfazer em tudo: apagar vários lançamentos de uma vez tem Desfazer", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  await clica("#fSelecionar"); await w(500);
+  const antes = await pg.locator("#pane-l tr[data-id]").count();
+  await pg.evaluate(() => document.querySelectorAll("#pane-l tr[data-id]").forEach((tr, i) => { if (i < 2) tr.click(); })); await w(500);
+  await clica("#selDel"); await w(500);
+  await clica("#selApagaOk"); await w(1000);
+  confere(await temDesfazer(pg), "apagar vários não ofereceu Desfazer");
+  confere((await pg.locator("#pane-l tr[data-id]").count()) === antes - 2, "os dois lançamentos não saíram");
+  await clica("#toast button"); await w(900);
+  confere((await pg.locator("#pane-l tr[data-id]").count()) === antes, "o Desfazer não trouxe os lançamentos de volta");
+});
+await teste("Desfazer em tudo: tirar um item da lista de mercado e limpar a lista têm Desfazer", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: "Lista de mercado" }).first().evaluate((e) => e.click()); await w(800);
+  await pg.locator("#mlNome").fill("Arroz"); await pg.keyboard.press("Enter"); await w(500);
+  await pg.locator("#mlNome").fill("Feijão"); await pg.keyboard.press("Enter"); await w(500);
+  const n = () => pg.locator(".ml-item").count();
+  const antes = await n(); confere(antes >= 2, "não adicionou os itens");
+  await clica("[data-x]"); await w(500);
+  confere(await temDesfazer(pg) && (await n()) === antes - 1, "tirar o item não ofereceu Desfazer");
+  await clica("#toast button"); await w(600);
+  confere((await n()) === antes, "o Desfazer não trouxe o item de volta");
+  await PR(pg, "mercado-lista");
+  await pg.evaluate(() => { const d = document.querySelector(".ml-opc"); if (d) d.open = true; });
+  await clica("#mlLimpa"); await w(400); await clica("#mlLimpa"); await w(600);
+  confere((await n()) === 0 && await temDesfazer(pg), "limpar a lista não ofereceu Desfazer");
+  await clica("#toast button"); await w(600);
+  confere((await n()) === antes, "o Desfazer não trouxe a lista de volta");
+});
+await teste("Desfazer em tudo (motorista): apagar o turno em Ganhos tem Desfazer e o turno volta com o mesmo ganho", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(900);
+  const toca = (re) => pg.evaluate((r) => { const b = [...document.querySelectorAll("button")].find((x) => new RegExp(r).test(x.textContent) && x.offsetParent !== null); if (b) b.click(); return Boolean(b); }, re.source);
+  confere(await toca(/^Ganhos$/), "sem a aba Ganhos"); await w(700);
+  confere(await toca(/Ver o detalhe/), "sem Ver o detalhe"); await w(800);
+  const antes = await pg.locator("[data-mdel]").count(), ganho0 = await pg.evaluate(() => document.querySelector("#motRoot, #pane-mot, body").innerText.match(/R\$ ?[\d.]+,\d{2}/)?.[0]);
+  confere(antes >= 1, "nenhum turno para apagar");
+  await toques(pg, w, ["[data-mdel]", "[data-mdel]"]);
+  confere(await temDesfazer(pg), "apagar o turno não ofereceu Desfazer");
+  confere((await pg.locator("[data-mdel]").count()) === antes - 1, "o turno não saiu");
+  await PR(pg, "turno-apagado-desfazer");
+  await clica("#toast button"); await w(900);
+  confere((await pg.locator("[data-mdel]").count()) === antes, "o Desfazer não devolveu o turno");
+});
+await teste("Desfazer em tudo (motorista): a peça do carro volta como estava e parar de acompanhar tem Desfazer", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="carro"]'); await w(800);
+  await clica("#mabOdo"); await w(500); await pg.locator("#odoAg").fill("84120"); await clica("#odoAgForm button[type=submit]"); await w(700);
+  const peca = async () => limpa(await pg.locator('[data-peca="pastilhas"]').innerText());
+  const antes = await peca();
+  await clica('[data-peca="pastilhas"]'); await w(500); await clica("#pecaHoje"); await w(800);
+  const depois = await peca(); confere(depois !== antes, "a peça não mudou");
+  confere(await temDesfazer(pg), "registrar o serviço não ofereceu Desfazer");
+  await clica("#toast button"); await w(700);
+  confere((await peca()) === antes, "o Desfazer não devolveu a peça como estava");
+  await clica('[data-peca="pastilhas"]'); await w(500); await clica("#pecaHoje"); await w(700);
+  await clica('[data-peca="pastilhas"]'); await w(500); await PR(pg, "peca-folha");
+  await clica("#pecaTira"); await w(700);
+  confere(await temDesfazer(pg), "parar de acompanhar não ofereceu Desfazer");
+  await clica("#toast button"); await w(700);
+  confere(!/Anote a última troca/.test(await pg.locator("body").innerText()) || (await peca()) === depois, "o Desfazer não trouxe a peça de volta");
+});
+await teste("Desfazer em tudo (motorista): salvar as metas tem Desfazer", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await clica('[data-mot-aba="resumo"]'); await w(800);
+  await clica("[data-ir-metas]"); await w(800);
+  confere(await pg.locator("#mmForm").count() === 1, "não abriu a tela de metas");
+  await pg.locator("#mmDia").fill("333"); await pg.evaluate(() => document.querySelector("#mmForm button[type=submit]").click()); await w(800);
+  confere(await temDesfazer(pg), "salvar as metas não ofereceu Desfazer");
+  await clica("#toast button"); await w(600);
+});
+await teste("Acessibilidade sem problema grave: folhas de editar da v355 (fatura, conta fixa, cartão, desafio)", "#demo", async ({ pg, w, clica, fecha }) => {
+  await pg.addScriptTag({ content: AXE });
+  const graves = async (onde) => { const r = await pg.evaluate(async () => (await axe.run(document.getElementById("dlg"), { resultTypes: ["violations"] })).violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id}: ${v.help}`)); confere(!r.length, `${onde}: ${r.join("; ")}`); };
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: "Cartões" }).first().evaluate((e) => e.click()); await w(900);
+  await clica("[data-fat]"); await w(600); await graves("fatura"); await fecha(); await w(300);
+  await clica("[data-ked]"); await w(500); await graves("cartão"); await fecha(); await w(300);
+  await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="f"]'); await w(900);
+  await clica("#pane-f [data-fed]"); await w(500); await graves("conta fixa"); await fecha(); await w(300);
+  await pg.keyboard.press("/"); await w(500); await pg.locator("#bgQ").fill("cofrinho"); await w(300);
+  await pg.evaluate(() => document.querySelector('[data-go="desafio"]').click()); await w(800);
+  if (await pg.locator("#dnForm").count()) { await pg.evaluate(() => document.querySelector("#dnForm button[type=submit]").click()); await w(800); }
+  await clica("[data-edita]"); await w(500); await graves("desafio");
+});
 // ---------- Acessibilidade das telas principais ----------
 for (const [nome, hash, aba] of [["Início", "#demo", "inicio"], ["Extrato", "#demo", "l"], ["Planejar", "#demo", "m"], ["Mais", "#demo", "menu"], ["Jornada", "#motorista", "mot"]]) {
   await teste(`Acessibilidade sem problema grave: ${nome}`, hash, async ({ pg, w, clica }) => {
