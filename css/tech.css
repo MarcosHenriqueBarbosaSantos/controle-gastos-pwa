@@ -717,3 +717,189 @@ button.lt{cursor:pointer;min-height:44px;border-radius:10px} button.lt:focus-vis
 :root .ext-faixa .ext-num small{font-size:12px;letter-spacing:.02em}
 :root .ext-faixa .ext-num b{font-size:16px}
 :root .ext-faixa .ext-num.saiu b{color:var(--ink)}
+
+/* ===== v354: acabamento visual =====
+   Uma régua só para o app inteiro (e o site, que usa as mesmas cores):
+   espaços 4/8/12/16/24; cantos 24 (quadro principal), 16 (cartões e listas), 12 (campos e botões), pílula (chips);
+   letras: rótulo 12,5, texto 15, título 17, número grande 32 a 40, sempre com algarismos de largura igual.
+   O resto fica quieto: um quadro principal por tela, o resto em listas separadas por fio fino. */
+:root{
+  --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e6:24px;
+  --rx-quadro:24px;--rx-card:16px;--rx-campo:12px;
+  --t-rotulo:12.5px;--t-corpo:15px;--t-titulo:17px;
+  --suave:cubic-bezier(.2,.8,.2,1);
+  --fio:var(--border);
+}
+body{font-variant-numeric:tabular-nums}
+input,select,textarea{font-variant-numeric:tabular-nums}
+
+/* rótulos em frase normal: nada de caixa alta com espaço entre as letras */
+.eyebrow,.sub .tp,.venc .dt span,th,table.lanc tr.dia td,.pof-leit small,.ds-cod,.mot-estado,.lt-aceito .lt-med,.pn-rot,.pn-dois small,.pn-h,.car-ficha dt,.mot-h,.gan-sec h4{text-transform:none!important;letter-spacing:0!important}
+table.lanc tr.dia td{font-size:var(--t-rotulo);font-weight:500;color:var(--muted)}
+.mot-h,.gan-sec h4,.pn-h{font-size:var(--t-rotulo);font-weight:500;color:var(--muted)}
+
+/* cantos: de 8 medidas diferentes para 3 */
+.ci-contas,.hoje-card,.sobra-pl,.caixa,.pl-det,.mot-tres,.sc-peca,.cart-card,.ext-faixa,.mais-lista,.lim-cabe,.mot-como,.pl-alerta,section.sobra-pl{border-radius:var(--rx-card)!important}
+table.lanc tr.dia + tr:not(.dia),table.lanc tr:not(.dia):first-child{border-radius:var(--rx-card) var(--rx-card) 0 0}
+table.lanc tr:not(.dia):has(+ tr.dia),table.lanc tr:not(.dia):last-child{border-radius:0 0 var(--rx-card) var(--rx-card)}
+table.lanc tr.dia + tr:not(.dia):has(+ tr.dia),table.lanc tr.dia + tr:not(.dia):last-child{border-radius:var(--rx-card)}
+.in,input.in,select.in,label.lc,.btn,.chip-op,.f-resumo,.copiado-bt{border-radius:var(--rx-campo)}
+.btn.sm,.chip{border-radius:999px}
+
+/* botões: cor lisa, sem degradê nem brilho; a resposta ao toque é um leve encolher */
+:root:not([data-tema="claro"]) .btn.primary,:root:not([data-tema="claro"]) .wrap[data-tab="mot"] #listas .btn.primary{background:var(--series);border-color:transparent;color:var(--on-series);box-shadow:none;font-weight:700}
+:root:not([data-tema="claro"]) .bnav .mais span{background:var(--series);color:var(--on-series);box-shadow:0 0 0 5px var(--bg)}
+.btn:disabled,.btn[disabled],button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.btn:not(.primary):active{background:var(--surface-2)}
+@media (hover:hover) and (pointer:fine){.btn.primary:hover{filter:none;background:color-mix(in srgb,var(--series) 88%,#fff)}}
+
+/* foco visível igual em tudo que se toca */
+:where(button,a,summary,input,select,textarea,[role="button"],[tabindex]):focus-visible{outline:2px solid var(--series);outline-offset:2px}
+:where(input,select,textarea):focus-visible{outline-offset:0;border-color:var(--series)}
+
+/* alvos de toque de 44 pontos nos pequenos */
+.btn.sm,.chip,.iconbtn,.hero-busca,.hero-info,button.link{min-height:44px}
+.hero-info{min-width:44px}
+
+/* a escolha de tipo do Extrato estava clara e azul em cima do preto: agora segue as cores do app */
+#lFiltros .seg{background:var(--surface);border:1px solid var(--fio);border-radius:var(--rx-campo);padding:var(--e1)}
+#lFiltros .seg button{border-radius:9px}
+#lFiltros .seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--ink);box-shadow:none;box-shadow:inset 0 -2px 0 var(--series)}
+:root[data-tema="claro"] #lFiltros .seg button[aria-pressed="true"]{background:var(--series-soft);color:var(--series)}
+.seg{border-radius:var(--rx-campo)}
+.seg button[aria-pressed="true"]{box-shadow:none}
+
+/* Extrato: a lista é uma lista. Cada lançamento é uma linha com fio fino embaixo, sem cartão e sem setinha. */
+.ext-num.entrou b,.ext-num.bom b{color:var(--good)} .ext-num.falta b{color:var(--warn)} .ext-num.ruim b{color:var(--bad)}
+.ext-faixa{border-width:1px 0;border-radius:0!important;background:none;margin-top:var(--e4)}
+:root .ext-faixa .ext-num{padding:var(--e3) var(--e3) var(--e3) 0}
+:root .ext-faixa .ext-num+.ext-num{padding-left:var(--e4);border-left-color:var(--fio)}
+:root .ext-faixa .ext-num small{letter-spacing:0}
+@media (max-width:700px){
+  table.lanc tr:not(.dia){grid-template-columns:minmax(0,1fr) auto!important;margin:0!important;padding:var(--e3) var(--e1) var(--e3) 0;background:none!important;border:0!important;border-bottom:1px solid var(--fio)!important;border-radius:0!important;box-shadow:none!important}
+  table.lanc tr:not(.dia)::after{display:none!important}
+  table.lanc tr:not(.dia):has(+ tr.dia),table.lanc tr:not(.dia):last-child{border-bottom-color:transparent!important;margin-bottom:var(--e1)!important}
+  table.lanc tr:not(.dia):active{background:var(--surface)!important}
+  table.lanc tr.dia{padding:var(--e6) var(--e1) var(--e2)}
+  table.lanc tr.dia:first-child{padding-top:var(--e2)}
+  table.lanc td.desc .ava{width:40px;height:40px;border-radius:var(--rx-campo)}
+  table.lanc td.num{font-size:15px}
+}
+
+/* Início: o quadro principal é liso (sem grade, sem brilho, sem borda azulada); o número é o que aparece */
+.saudacao{font-family:var(--display);font-size:var(--t-titulo);font-weight:600;letter-spacing:-.01em;color:var(--ink-2)}
+:root:not([data-tema="claro"]) .hero.banco{border:0;box-shadow:none}
+:root:not([data-tema="claro"]) .hero.banco::before{display:none!important}
+:root:not([data-tema="claro"]) .hero.banco.cheia{background:var(--surface);border-radius:0 0 var(--rx-quadro) var(--rx-quadro)}
+:root:not([data-tema="claro"]) .hero-anel .fundo{stroke:rgba(255,255,255,.1);stroke-width:6}
+:root:not([data-tema="claro"]) .hero-anel .arco{stroke:var(--series);stroke-width:6}
+:root:not([data-tema="claro"]) .hero-anel .ideal{stroke:var(--ink);stroke-width:2.5}
+.hero-anel b{font-weight:700;font-size:16px} .hero-anel small{opacity:.7}
+:root:not([data-tema="claro"]) .hero-nota .hn-num{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+:root:not([data-tema="claro"]) .hero-nota.n-boa .hn-num{box-shadow:inset 0 0 0 2px var(--good)}
+:root:not([data-tema="claro"]) .hero-nota.n-atencao .hn-num{box-shadow:inset 0 0 0 2px var(--warn)}
+:root:not([data-tema="claro"]) .hero-nota.n-ruim .hn-num{box-shadow:inset 0 0 0 2px var(--bad)}
+.hero-aviso{font-weight:500}
+:root:not([data-tema="claro"]) .hero-aviso{color:var(--ink-2)}
+/* os cartões de baixo: mesma margem, sem borda; o ícone fica neutro e o ciano fica para o que é ação */
+@media (max-width:700px){.ci-contas,.ci-contas.ci-com{width:calc(100% - 2*var(--e4));margin:var(--e3) var(--e4) 0}}
+.ci-contas,.hoje-card,.ci-contas.warn,.ci-contas.bad{border:0;background:var(--surface)}
+:root:not([data-tema="claro"]) .ci-contas .ava{background:var(--surface-2);color:var(--ink-2)}
+:root:not([data-tema="claro"]) .ci-contas.warn .ava{color:var(--warn);background:var(--warn-soft)}
+:root:not([data-tema="claro"]) .ci-contas.bad .ava{color:var(--bad);background:var(--bad-soft)}
+.ci-contas .ava,.ci-contas.ci-com .ava{border-radius:var(--rx-campo)}
+.ci-contas small{font-size:var(--t-rotulo);color:var(--muted)}
+.ci-contas .tx span{font-size:13.5px;color:var(--muted)}
+.ci-contas>svg{color:var(--muted)}
+.hoje-card{margin:var(--e3) var(--e4)}
+
+/* Seletores de aba (Hoje/Ganhos/Carro, Finanças/Motorista, Comunidade/Desafios): todos iguais, o escolhido em ciano suave */
+:root:not([data-tema="claro"]) .mot-abas,:root:not([data-tema="claro"]) .modo-troca{background:var(--surface);border:1px solid var(--fio)}
+:root:not([data-tema="claro"]) .mot-abas button[aria-pressed="true"],:root:not([data-tema="claro"]) .modo-troca button[aria-pressed="true"]{background:var(--series-soft);color:var(--series);box-shadow:inset 0 0 0 1px rgba(61,213,243,.28)}
+:root:not([data-tema="claro"]) .mot-abas button,:root:not([data-tema="claro"]) .modo-troca button{color:var(--muted);font-weight:600}
+.modo-troca{border-radius:var(--rx-campo)} .modo-troca button{border-radius:9px}
+.modo-troca.discreto{opacity:1}
+:root:not([data-tema="claro"]) #lFiltros .seg button[aria-pressed="true"]{background:var(--series-soft);color:var(--series);box-shadow:inset 0 0 0 1px rgba(61,213,243,.28)}
+
+/* Jornada: o círculo é a única peça de destaque do app. Um disco ciano liso, com um anel fino separado por um vão preto.
+   Parado, fica quieto. Rodando, respira bem devagar (só aí, e só para quem aceita movimento). */
+.jn-circulo{border-radius:50%;animation:none;background:var(--series);box-shadow:0 0 0 10px var(--bg),0 0 0 11.5px var(--series)}
+:root[data-tema="claro"] .jn-circulo{box-shadow:0 0 0 10px var(--bg),0 0 0 11.5px var(--series)}
+.jn-roda-bt{box-shadow:0 0 0 10px var(--bg),0 0 0 11.5px var(--series)}
+.jn-roda.pausa .jn-roda-bt{box-shadow:0 0 0 10px var(--bg),0 0 0 11.5px var(--muted)}
+.jn-roda.pausa .jn-roda-bt{background:var(--surface-2)}
+.jn-circulo:active{transform:scale(.98)}
+@media (prefers-reduced-motion:no-preference){
+  .jn-roda:not(.pausa) .jn-roda-bt{animation:jnRespira 5s ease-in-out infinite}
+  @keyframes jnRespira{50%{transform:scale(1.018)}}
+  .jn-circulo{transition:transform .12s var(--suave)}
+}
+.jn-inicia b{font-weight:700;letter-spacing:-.01em}
+.jn-roda-bt .mot-cron{font-weight:700;font-variant-numeric:tabular-nums}
+/* os quatro números: uma faixa com fio, não um cartão */
+.jn-nums{background:none;box-shadow:none;border-radius:0;border-block:1px solid var(--fio);padding:var(--e4) 0;margin:var(--e4) 0}
+.jn-encerra{box-shadow:inset 0 0 0 1.5px var(--bad)}
+.jn-circulo{margin:var(--e6) auto}
+.jn-roda-bt{margin-block:var(--e6)}
+.cart-card,.sobra-pl,.pl-det,.mot-tres,.lim-cabe,.mot-como,.sc-peca{border-color:transparent}
+.organiza .btn,.organiza button{border:0;background:none;color:var(--muted)}
+
+/* Planejar */
+@media (max-width:700px){
+  .pl-analise{background:var(--surface);border-radius:var(--rx-card);overflow:hidden;margin:var(--e2) 0 var(--e3)}
+  .ir-analise .mais-item,.pl-analise .mais-item{background:none;border:0;border-radius:0;box-shadow:none;margin:0}
+  .pl-analise .mais-item+.mais-item{border-top:1px solid var(--fio)}
+}
+.pl-alerta,.pl-alerta.ruim,.pl-alerta.atencao{border:0}
+.pl-alerta.ruim{background:var(--bad-soft)} .pl-alerta.atencao{background:var(--warn-soft)}
+.sobra-pl .tela-frase h2{font-size:26px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
+.sobra-pl .tela-frase p{font-size:var(--t-corpo);color:var(--muted)}
+.sobra-barra{height:8px}
+.caixa{border:0}
+.caixa .capa{height:56px;justify-content:start;padding-left:var(--e3);place-items:center start;filter:saturate(.65) brightness(.8)}
+.caixa .capa b{font-size:22px}
+.caixa .info{padding:var(--e3)}
+.caixa.nova{border:1px dashed var(--fio)}
+.pl-det>summary{min-height:56px}
+
+/* Contas e entradas fixas: linhas com fio, como o Extrato */
+@media (max-width:700px){
+  table.cards tr{background:none;border:0;border-bottom:1px solid var(--fio);border-radius:0;margin:0;padding:var(--e3) 0}
+  table.cards tbody tr:last-child{border-bottom:0}
+  table.cards tfoot tr{background:none;border:0;border-top:1px solid var(--fio);border-radius:0}
+}
+.fx-resumo{border-block:1px solid var(--fio);background:none;border-radius:0}
+.fx-resumo p{background:none;border:0}
+.sub-h{font-size:var(--t-titulo);font-weight:600;margin:var(--e6) 0 var(--e2)}
+
+/* números: uma só família (a mesma do texto, com algarismos de largura igual); a fonte de máquina fica só no relógio */
+.hero-main .v,.num,.bg-val,td.num,.casal-div span:not(.t),.mais-item .tx span b,.hero.banco .v{font-family:var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fx-resumo p:first-child{padding-left:0}
+.mot-abas:has(>button:only-child){display:none}
+
+/* Comunidade, salas e Lançar */
+:root:not([data-tema="claro"]) .com-abas{background:var(--surface);border-color:var(--fio);border-radius:var(--rx-campo)}
+.com-abas button{border-radius:9px;color:var(--muted);font-weight:600}
+:root:not([data-tema="claro"]) .com-abas button[aria-pressed="true"]{background:var(--series-soft);color:var(--series);box-shadow:inset 0 0 0 1px rgba(61,213,243,.28)}
+.sala-amigos{border:0;background:var(--surface)}
+.sala-linha{border:0;background:none;margin:0;padding-inline:0;border-radius:0;border-top:1px solid var(--fio)}
+.sala-linha:first-of-type{border-top:0}
+.sala-linha .ir{color:var(--muted)}
+:root:not([data-tema="claro"]) .chip-op[aria-pressed="true"]{background:var(--series);color:var(--on-series);box-shadow:none}
+.chip-op{border-radius:var(--rx-campo)} .cat-grade .chip-op{border-radius:var(--rx-card)}
+.btn.sm.ler,.btn.sm.ler.voz{border:0;background:var(--surface-2);color:var(--ink)}
+.btn.sm.ler .ic{color:var(--series)}
+.voltar-pill{border-color:var(--fio)}
+
+/* gráficos: uma cor só para a quantidade (a cor da categoria fica no pontinho do nome); vermelho só para o que passou do limite */
+.cat-row .bar{height:6px;background:var(--surface-2)}
+.cat-row .bar.lim{height:8px;box-shadow:none;background:var(--surface-2)}
+.cat-row .bar i{background:var(--series)}
+.cat-row.over .bar i{background:var(--bad)}
+.cat-row{margin-inline:0;padding-inline:0}
+/* Ajustes: uma lista com fios, não quatro cartões com "+" */
+.aj-det{border:0;border-bottom:1px solid var(--fio);border-radius:0;background:none;margin:0}
+.aj-det>summary{padding-inline:0}
+.dlg-x{box-shadow:none;border-color:var(--fio)}
+@media (max-width:700px){.dlg-x{box-shadow:none}}
+.wrap:is([data-tab="f"],[data-tab="c"],[data-tab="l"],[data-tab="m"],[data-tab="mot"]) .tabs{display:none}   /* uma aba sozinha não ajuda: o título da tela já diz onde a pessoa está */

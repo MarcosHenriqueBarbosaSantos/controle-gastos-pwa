@@ -3073,7 +3073,7 @@ function saudacaoDoDia() {
   // O nome vem só do que a pessoa escolheu aqui ou do e-mail da conta. O nome do recibo e o "nome como no banco"
   // podem ser de outra pessoa (o carro ou a conta no nome da esposa, por exemplo), então não servem para cumprimentar.
   const nome = nomeDaSaudacao();
-  return `<button type="button" class="saudacao" id="saudaNome" aria-label="${oi}${nome ? ", " + esc(nome) : ""}. Toque para mudar como o app chama você">${oi}${nome ? `, ${esc(nome)}` : ""} 👋</button>`;
+  return `<button type="button" class="saudacao" id="saudaNome" aria-label="${oi}${nome ? ", " + esc(nome) : ""}. Toque para mudar como o app chama você">${oi}${nome ? `, ${esc(nome)}` : ""}</button>`;
 }
 function nomeDaSaudacao() {
   if (S.prefs.apelido !== undefined) return String(S.prefs.apelido || "").trim();
