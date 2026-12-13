@@ -63,6 +63,7 @@ const nomeMes = (m) => MESES[Number(m.slice(5)) - 1];
 /* Ícones: desenhados em linha, herdam a cor do texto. */
 const ICO = {
   grafico: "M4 20h16M7 16v-5M12 16V6M17 16v-8",
+  lista: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   camera: "M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   imagem: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 17l5-5 4 4 3-3 5 5M15.5 9.5h.01",
   balao: "M4 5h16v11H9l-5 4z",
@@ -850,7 +851,7 @@ function render() {
   if (navPlano.dataset.nav !== (motUsa ? "mot" : "m")) { navPlano.dataset.nav = motUsa ? "mot" : "m"; navPlano.innerHTML = motUsa ? `${ico("carro")}Jornada` : navPlano.dataset.original; }
   document.body.classList.toggle("modo-mot", motUsa);   // celular, motorista: o Mercado sai da barra de baixo e o Mais entra no lugar (o Mercado fica no Mais)
   navPlano.dataset.ativo = motUsa && S.prefs.motorista?.ativo?.ini ? "1" : "0";   // jornada rodando: um ponto no botão, em qualquer tela
-  const onde = S.view === "inicio" || S.view === "contas" ? "inicio" : S.view === "analise" ? "m" : motUsa && S.view === "listas" && S.tab === "mot" ? "mot" : naMais || sub ? "menu" : S.tab;
+  const onde = S.view === "contas" ? "contas" : S.view === "inicio" ? "inicio" : S.view === "analise" ? "m" : motUsa && S.view === "listas" && S.tab === "mot" ? "mot" : naMais || sub ? "menu" : S.tab;
   document.querySelectorAll("#bnav button").forEach((b) => b.dataset.nav === onde ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("btnMaisM").toggleAttribute("aria-current", onde === "menu");
   { // motorista: as contas saíram da Jornada; a bolinha vermelha de "tem conta atrasada" vai para o Mais da barra de baixo (onde moram as Contas)
@@ -2139,7 +2140,9 @@ function htmlSobra(c) {
   }
   const pct = Math.min(100, s.pct), idealPct = Math.min(100, (s.ideal / s.livre) * 100), passou = s.resta < 0;
   const contaSobra = `<details class="mot-como"><summary>Como chegamos nesse número</summary><p class="hint">Entradas menos as contas que já têm dono. Cada gasto do dia a dia desconta daqui.</p>${cascata}</details>`;
-  return `<section class="sobra-pl"><div class="tela-frase"><h2 class="ocultavel">${passou ? `Você passou ${brl(Math.abs(s.resta))} do que sobrava em ${mes}.` : `Restam ${brl(s.resta)} para viver ${mes}.`}</h2><p class="ocultavel">Já foram ${brl(s.usado)} no dia a dia${s.pct !== null ? ` (${s.pct}% da sobra)` : ""}.</p></div>
+  return `<section class="sobra-pl"><div class="tela-frase"><h2 class="so-leitor ocultavel">${passou ? `Você passou ${brl(Math.abs(s.resta))} do que sobrava em ${mes}.` : `Restam ${brl(s.resta)} para viver ${mes}.`}</h2>
+      <p class="sobra-rot" aria-hidden="true">${passou ? "Passou do que sobrava" : `Restam para viver ${mes}`}</p><b class="sobra-valor ocultavel${passou ? " neg" : ""}" aria-hidden="true">${brl(Math.abs(s.resta))}</b>
+      <p class="sobra-sub ocultavel">${brl(s.usado)} usados${s.pct !== null ? ` · ${s.pct}%` : ""}</p></div>
     <div class="sobra-barra" role="img" aria-label="Usado ${s.pct}% da sobra${atual ? `; o ideal até hoje era ${Math.round(idealPct)}%` : ""}"><i style="width:${pct}%"></i>${atual ? `<em style="left:${idealPct.toFixed(1)}%" title="ideal até hoje"></em>` : ""}</div>
     ${atual ? `<p class="sobra-leg"><span><i class="u"></i>usado</span><span><i class="m"></i>ideal até hoje</span></p>` : ""}
     ${contaSobra}${c.it.some((x) => x.tipo === "Despesa" && x.forma !== CARTAO) ? "" : `<p class="hint">Nenhum gasto do dia a dia lançado ainda: a sobra está inteira.</p>`}
@@ -3212,9 +3215,10 @@ function fraseDoExtrato(c) {
   if (c.fase === "futuro") return `<h2 class="ocultavel">Devem sair ${brl(c.custo)} em ${mes}.</h2><p class="ocultavel">${c.rec > 0 ? `Devem entrar ${brl(c.rec)}.` : "Nenhuma entrada prevista."}</p>`;
   const entrou = round2(c.rec - c.frAReceber);
   // Uma faixa só com três números (o que entrou, o que saiu e o que falta pagar), no lugar de um título e três cartões.
-  const caixa = (rot, v, cls = "", attr = "") => `<div class="ext-num ${cls}"${attr}><small>${rot}</small><b class="ocultavel">${v}</b></div>`;
+  const IC = { entrou: "M12 19V5M6 11l6-6 6 6", saiu: "M12 5v14M6 13l6 6 6-6", falta: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" };
+  const caixa = (rot, v, cls = "", attr = "") => `<div class="ext-num ${cls}"${attr}><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[cls] || IC.saiu}"/></svg>${rot}</small><b class="ocultavel">${v}</b></div>`;
   const saiu = round2(c.custo - faltaPagar);
-  const nums = [caixa("Entrou", entrou > 0 ? brl(entrou) : "nada ainda", "entrou"), caixa("Saiu", brl(saiu), "saiu"), ...(faltaPagar > 0 ? [caixa("Falta pagar", brl(faltaPagar), "falta", ` data-falta-pagar="${faltaPagar}"`)] : [])];
+  const nums = [caixa("Saiu", brl(saiu), "saiu"), caixa("Entrou", entrou > 0 ? brl(entrou) : "nada ainda", "entrou"), ...(faltaPagar > 0 ? [caixa("Falta pagar", brl(faltaPagar), "falta", ` data-falta-pagar="${faltaPagar}"`)] : [])];
   return `<h2 class="so-leitor ocultavel">Saíram ${brl(saiu)} em ${mes}.</h2><div class="ext-faixa n${nums.length}" role="group" aria-label="Resumo de ${mes}">${nums.join("")}</div>`;
 }
 /** "Falta pagar" do mês de hoje: o mesmo número (faltaPagarNoMes, em calc.js) no Início, no Extrato, em Contas do mês e na Jornada. */
@@ -4299,7 +4303,8 @@ $("bnav").addEventListener("click", (e) => {
   if (n === "mais") return abrirLancar();
   if (n === "mot") return motoristaTela();
   if (n === "ferr") return ferramentas();   // calculadoras, carro, casa e as outras ferramentas
-  if (n === "merc") return mercado();       // a lista de mercado abre direto, de qualquer tela
+  if (n === "merc") return mercado();       // a lista de mercado abre direto, de qualquer tela (no celular mora no Mais)
+  if (n === "contas") return abrirContas(); // celular: as contas do mês numa tela só
   if (n === "inicio") { if (history.state?.aba || history.state?.sub) { S.paraInicio = true; return history.back(); } S.view = "inicio"; }   // a volta leva ao Início (popstate)
   else {
     if (n === "menu") S.view = "mais"; else { S.view = "listas"; S.tab = n; }
@@ -4556,6 +4561,7 @@ function renderMais(c) {
       <button class="iconbtn" type="button" data-mais="btnAjustes" aria-label="Ajustes e categorias">${ico("ajustes")}</button></div>
     ${atalhosDoMais()}
     ${grupo("Contas e cartões", [
+      linha("l", "lista", "Extrato"),
       linha("f", "fixo", "Contas", contas.length || c.fr.length ? [contas.length ? n(contas.length, "conta", "contas") : "", c.fr.length ? n(c.fr.length, "entrada", "entradas") : ""].filter(Boolean).join(" · ") : ""),
       linha("c", "cartao", "Cartões e faturas", cartoes.length ? n(cartoes.length, "cartão", "cartões") : "", "card"),
       emMot() ? linha("m", "alvo", "Planejar", nCaixinhas ? n(nCaixinhas, "caixinha", "caixinhas") : "") : "",
@@ -7234,7 +7240,7 @@ function htmlPorAppMot(turnos, de, ate) {
 }
 /** Uma lista com título, no jeito de lista de ajustes: cada linha leva a uma tela. */
 const htmlGrupoMot = (tit, linhas) => (linhas.filter(Boolean).length ? `<section class="pn-grupo" aria-label="${tit}"><h4 class="pn-h">${tit}</h4><div class="pn-lista">${linhas.filter(Boolean).join("")}</div></section>` : "");
-const linhaMot = (attr, tit, sub = "") => `<button type="button" class="mot-aba-linha" ${attr}><span><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${ico("chev")}</button>`;
+const linhaMot = (attr, tit, sub = "", icone = "") => `<button type="button" class="mot-aba-linha${icone ? " com-ico" : ""}" ${attr}>${icone ? `<span class="lm-ico" aria-hidden="true">${ico(icone)}</span>` : ""}<span><b>${tit}</b>${sub ? `<small>${sub}</small>` : ""}</span>${ico("chev")}</button>`;
 /** Finanças (contas, quanto custam por dia de trabalho e os gastos do mês) e Carro (km do painel, ficha, saúde, custos). */
 function paneCarro(host) {
   const m = motDados(), d = painelDoMotorista();
@@ -7245,20 +7251,16 @@ function paneCarro(host) {
     // A barra mostra quanto já rodou desde a troca: vazia logo depois de trocar, cheia no km da próxima.
     const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span>${x.nivel === "sem" ? "" : `<span class="sc-rodou">Rodou ${odoTxt(x.rodou) || 0} de ${odoTxt(x.cada)} km desde a troca</span><span class="sc-barra" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x.usado * 100))}%"></i></span>`}</button>`;
     const anotados = sd.itens.filter((x) => x.nivel !== "sem").sort((a, b) => a.falta - b.falta), faltam = sd.itens.filter((x) => x.nivel === "sem");
-    const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3, f = fichaDoCarro(m.ficha, 9999);
-    const contagem = [[sd.emDia, "em dia"], [sd.perto, "perto da troca"], [sd.passou, "já passou da troca"]].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`).join(" · ");
-    const campo = (rot, v) => `<div><dt>${rot}</dt><dd>${v ? esc(String(v)) : "—"}</dd></div>`;
+    const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3;
+    const pilulas = [[sd.emDia, "em dia", "bom"], [sd.perto, "perto da troca", "perto"], [sd.passou, "passou da troca", "ruim"]].filter(([n]) => n > 0).map(([n, t, k]) => `<span class="sc-pill ${k}"><b>${n}</b> ${t}</span>`).join("");
     corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo car-odo pn-num"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} <small>km</small>` : "—"}</b><span>${!pn ? "Anote o número do painel: as peças contam por ele." : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
-        <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${pn ? "Atualizar o km" : "Anotar o km do painel"}</button></div>
-      <section class="pn-grupo" aria-label="Ficha técnica"><div class="pn-h-linha"><h4 class="pn-h">Ficha técnica</h4><button class="btn sm" type="button" id="mabFicha">${fichaEmTexto(m.ficha) ? "Editar" : "Preencher"}</button></div>
-        <dl class="car-ficha">${campo("Marca", f.marca)}${campo("Modelo", f.modelo)}${campo("Ano", f.ano)}</dl>
-        <p class="car-comb" aria-label="Combustível">${COMBUSTIVEIS.map(([k, n]) => `<span class="${f.combustivel === k ? "on" : ""}">${n}</span>`).join("")}</p></section>
+      <div class="mot-aba-topo car-odo pn-num"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} <small>km</small>` : "—"}</b><span>${!pn ? "As peças contam por ele." : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
+        <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${ico("carro")}${pn ? "Atualizar o km" : "Anotar o km"}</button></div>
       <section class="pn-grupo" aria-label="Saúde do carro"><h4 class="pn-h">Saúde do carro</h4>
-      <p class="sc-resumo${sd.atencao ? " atencao" : ""}">${!pn ? "Anote o km do painel para o app acompanhar as peças." : !anotados.length ? "Anote a última troca de cada peça abaixo." : `Peças: ${contagem}.`}</p>
+      ${pn && anotados.length ? `<p class="sc-contagem">${pilulas}</p>` : `<p class="sc-resumo">${pn ? "Anote a última troca de cada peça." : "Anote o km para ver as peças."}</p>`}
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
       ${faltam.length ? `<details class="sc-mais"><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : `Peças do carro (${faltam.length})`}</summary><div class="sc-lista">${faltam.map(linha).join("")}</div></details>` : ""}</section>
-      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro para saber"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa"), linhaMot('id="mabVeic"', "Meu carro ou moto", "Consumo, km por mês, parcela e seguro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, "Quanto guardar por dia"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`)])}</section>`;
+      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabFicha"', "Ficha técnica", esc(fichaEmTexto(m.ficha) || "Marca, modelo, ano e combustível"), "carro"), linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`, "grafico"), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa", "agenda"), linhaMot('id="mabVeic"', "Meu carro ou moto", "Consumo, km por mês, parcela e seguro", "carro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, "Quanto guardar por dia", "cofre"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`, "pessoa")])}</section>`;
   }
   host.innerHTML = `<div id="motRoot" class="mot-comecar">${htmlAbasMot("carro", !m.ativo)}${corpo}</div>`;
   ligaAbasMot(host);
@@ -7373,12 +7375,12 @@ function htmlNivelMot() {
   const n = nivelMot();
   return linhaMot('id="motNivel"', "Conquistas e nível", `Nível ${n.n}: ${esc(n.nome)}`);
 }
-/** O nível no alto das Conquistas: quantos pontos, quanto falta e de onde vêm os pontos. */
+/** O nível no alto das Conquistas: um anel com o número, a barra até o próximo e (atrás de um toque) de onde vêm os pontos. */
 function htmlNivelNasConquistas() {
   if (!emMot()) return "";
   const n = nivelMot(), P = PONTOS_DO_NIVEL, t = n.trabalho;
-  return `<div class="mm-nivel-dlg"><b>Nível ${n.n}: ${esc(n.nome)}</b><span class="conq-barra"><i style="width:${Math.max(2, n.barra)}%"></i></span>
-    <span class="t">${n.proximo ? `${pontosTxt(n.pontos)}. Faltam ${pontosTxt(n.falta)} para ${esc(n.proximo.nome)}.` : `${pontosTxt(n.pontos)}. Último nível.`}</span>
+  return `<div class="mm-nivel-dlg"><div class="nivel-topo"><span class="nivel-anel" style="--p:${Math.max(2, n.barra)}" role="img" aria-label="${n.barra}% do caminho até o próximo nível"><b>${n.n}</b></span>
+    <div class="nivel-tx"><small>Nível ${n.n}</small><b>${esc(n.nome)}</b><span class="t">${n.proximo ? `${pontosTxt(n.pontos)}. Faltam ${pontosTxt(n.falta)} para ${esc(n.proximo.nome)}.` : `${pontosTxt(n.pontos)}. Último nível.`}</span></div></div>
     <details><summary>Como ganho pontos</summary><p class="hint">Cada dia rodado vale ${P.dia} pontos, cada meta do dia batida vale ${P.meta} e cada ${P.kmPorPonto} km rodados valem 1 ponto. Até agora: ${t.dias} ${t.dias === 1 ? "dia rodado" : "dias rodados"} (${pontosTxt(n.partes.dias)}), ${t.metas} ${t.metas === 1 ? "meta batida" : "metas batidas"} (${pontosTxt(n.partes.metas)}) e ${t.km.toLocaleString("pt-BR")} km (${pontosTxt(n.partes.km)}).</p></details></div>`;
 }
 /** Subiu de nível desde a última vez? Na primeira vez só anota (e marca as medalhas da jornada já ganhas como vistas, sem festa por coisa antiga). */
@@ -8093,12 +8095,16 @@ function renderConqIni(c) {
     <button class="link" type="button" id="conqVer">Ver as medalhas</button></div>`;
   $("conqVer").onclick = conquistasTela;
 }
+/** Um selo: o ícone num círculo (cheio quando ganhou, com um anel de progresso quando falta), o nome embaixo. A explicação fica para o leitor de tela e para o toque longo. */
+function seloDeConquista(c) {
+  const pct = c.feita ? 100 : Math.max(2, Math.round((c.n / c.de) * 100)), prog = c.feita ? "" : `${nConq(c, c.n)} de ${nConq(c, c.de)}`;
+  return `<li class="selo${c.feita ? " feito" : ""}" style="--p:${pct}" title="${esc(c.texto)}"><span class="selo-ico" aria-hidden="true">${ico(c.feita ? c.icone : "medalha")}</span><b>${esc(c.titulo)}</b>${prog ? `<small>${prog}</small>` : ""}<span class="so-leitor">${c.feita ? "Ganha. " : ""}${esc(c.texto)}</span></li>`;
+}
 function conquistasTela() {
-  const l = dadosDeConquistas(), item = (c) => `<li class="${c.feita ? "feita" : ""}"><span class="medalha">${ico(c.feita ? c.icone : "medalha")}</span><span><b>${esc(c.titulo)}</b><span class="t">${esc(c.texto)}</span>${c.feita ? "" : `<span class="conq-barra"><i style="width:${Math.max(2, Math.round((c.n / c.de) * 100))}%"></i></span><span class="t">${nConq(c, c.n)} de ${nConq(c, c.de)}</span>`}</span></li>`;
-  const ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
-  openDlg(`<h3>Conquistas (${ganhas.length} de ${l.length})</h3>${htmlNivelNasConquistas()}
-    ${ganhas.length ? `<ul class="conq-lista">${ganhas.map(item).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
-    ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="conq-lista">${falta.map(item).join("")}</ul>` : ""}
+  const l = dadosDeConquistas(), ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
+  openDlg(`<h3>Conquistas <span class="conq-conta">${ganhas.length} de ${l.length}</span></h3>${htmlNivelNasConquistas()}
+    ${ganhas.length ? `<ul class="selos">${ganhas.map(seloDeConquista).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
+    ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="selos">${falta.map(seloDeConquista).join("")}</ul>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
 }
 /* ---------- Assinaturas e cobranças que se repetem ---------- */
@@ -11781,7 +11787,7 @@ function trilhaDeExemplo(ini, fim = 0) {
 }
 /** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
 const COR_TRAJETO = "#3dd5f3";
-let mapaSel = null, mapaFiltro = "tudo", mapaLeaflet = null;
+let mapaSel = null, mapaFiltro = "tudo", mapaFiltrosMais = false, mapaLeaflet = null;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
   let lista = Object.keys(todas).map(Number).filter(Boolean).sort((a, b) => b - a), exemplo = null;
@@ -11810,6 +11816,7 @@ function paneMapa(host) {
   const calor = calorDasOfertas(sel === "tudo" ? ofertas : ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5), nota);   // os quadrados: onde as ofertas costumam ser boas ou ruins
   const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const rotulo = (ini) => { const t = todas[ini], fimT = m.turnos.find((x) => x.ini === ini)?.fim; return `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(ini).getDay()]} ${ddmm(isoLocal(ini))} · ${hhmm(ini)}${fimT ? ` às ${hhmm(fimT)}` : m.ativo?.ini === ini ? " (agora)" : ""}${t?.exemplo ? " (exemplo)" : ""}`; };
+  const maisFiltros = mapaFiltrosMais || ["fim", "eventos", "sem"].includes(mapaFiltro);
   const chip = (k, t) => `<button type="button" class="chip" data-mapa-f="${k}" aria-pressed="${mapaFiltro === k}">${t}</button>`;
   const maxG = Math.max(1, ...gh.horas.map((x) => x.porHora || 0));
   const barras = (horas, val, tip, cls) => `<div class="mapa-barras ${cls}" role="list">${horas.map((x) => `<div class="mb" role="listitem" aria-label="${tip(x)}" title="${tip(x)}">${val(x)}<small>${x.h % 3 === 0 ? `${x.h}h` : ""}</small></div>`).join("")}</div>`;
@@ -11833,33 +11840,34 @@ function paneMapa(host) {
   const lancar = turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : "";
   host.innerHTML = `<div id="motRoot" class="mapa-tela">
     <h2 class="so-leitor">Mapa do turno</h2>
-    ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada, com a localização permitida. Os horários abaixo já usam as suas ofertas e jornadas.</p>` : `
+    ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada.</p>` : `
     <label class="mapa-sel"><span class="so-leitor">Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
     <div class="mapa-wrap" id="mapaWrap">
-      <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("fim", "Onde terminei")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}${evs.length ? chip("eventos", "Eventos") : ""}${chip("sem", "Ocultar ofertas")}</div>
+      <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}<button type="button" class="chip" id="mapaMaisF" aria-expanded="${maisFiltros}" aria-label="Mais filtros">${maisFiltros ? "Menos" : "Mais"}</button>${maisFiltros ? `${chip("fim", "Onde terminei")}${evs.length ? chip("eventos", "Eventos") : ""}${chip("sem", "Ocultar ofertas")}` : ""}</div>
       <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
     </div>
     ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver o turno sendo desenhado no mapa">▶ Ver meu turno</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
-    ${exemplo ? `<p class="mapa-aviso">Exemplo. Com o app Android e a bolinha ligada (e a localização permitida), aqui aparece o seu trajeto de verdade.</p>` : ""}
-    ${calor.length ? `<p class="mapa-legenda"><span class="q boa"></span>mais ofertas boas <span class="q media"></span>misturado <span class="q ruim"></span>mais ruins. Os quadrados mostram as ofertas dos últimos 30 dias.</p>` : ""}
-    <section class="mapa-sec"><h3>${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
+    ${calor.length ? `<p class="mapa-legenda" aria-label="Os quadrados mostram as ofertas dos últimos 30 dias"><span class="q boa"></span>boas <span class="q media"></span>misturado <span class="q ruim"></span>ruins</p>` : ""}
+    <section class="mapa-sec mapa-destaque"><h3 class="so-leitor">${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
       <div class="mapa-res"><p><b>${horasCurtas(msTela)}</b><small>${umTurno ? "de jornada" : "rodando"}</small></p><p><b>${String(kmTela).replace(".", ",")} km</b><small>rodados</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} boa${boas !== 1 ? "s" : ""}</small></p></div>
       ${linhaTurno ? htmlLinhaDoTurno(linhaTurno) : tempo.parado ? `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>` : ""}</section>
     ${lancar}
     ${destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}`}
     <section class="mapa-sec"><h3>${phMostra.melhor ? `Mais oferta boa: ${faixaHora(phMostra.melhor.h)}` : "Mais oferta boa"}</h3>
       ${phMostra.total >= 3 ? `${barrasMais}<p class="mapa-leg"><i class="lg-boa"></i> boas <i class="lg-tot"></i> todas · ${phMostra === phTurno ? "nesta jornada" : "últimos 30 dias, de dia e de noite"}</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
+    <details class="mapa-det"><summary>Ver mais detalhes</summary>
     ${longas.length && umTurno ? `<section class="mapa-sec"><h3>Suas paradas</h3><p class="hint">Onde você ficou parado mais tempo. Cada risquinho é uma oferta que chegou enquanto estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
     ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${umTurno ? "Nesta jornada" : "Nos últimos 30 dias"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
     ${regioes.length ? `<section class="mapa-sec"><h3>Todas as regiões${umTurno ? "" : " (30 dias)"}</h3>${regioesTodas.length > regioes.length ? `<p class="hint">As ${regioes.length} com mais ofertas boas.</p>` : ""}<ol class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${umTurno && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
       <p>${r.min ? `${horasCurtas(r.min * 60000)} por lá` : ""}${r.parado ? ` · <b>${horasCurtas(r.parado * 60000)} parado</b>` : ""}</p>
       ${r.ofertas ? `<p>${r.ofertas} oferta${r.ofertas > 1 ? "s" : ""}, <b class="${r.boas ? "bom" : ""}">${r.boas} boa${r.boas !== 1 ? "s" : ""}</b>${r.porKm ? ` · ${brl(r.porKm)} por km` : ""}${r.primeiraBoa !== null && umTurno ? ` · a primeira boa tocou ${r.primeiraBoa} min depois de chegar` : ""}</p>` : `<p class="hint">Nenhuma oferta tocou aqui.</p>`}</li>`).join("")}</ol></section>` : ""}
     <section class="mapa-sec"><h3>Quanto você ganha por hora, em cada horário</h3>
-      ${gh.melhor ? `<p class="mapa-dest">Seu melhor horário: <b>${faixaHora(gh.melhor.h)}</b>, ${brl(gh.melhor.porHora)} por hora</p>${barrasGanho}<p class="mapa-leg">Pelas suas jornadas dos últimos 60 dias (o ganho de cada uma espalhado pelas horas que rodou).</p>` : `<p class="hint">Aparece depois de algumas jornadas com ganho lançado.</p>`}</section>
-    <section class="mapa-sec" id="mapaDemanda"></section>
+      ${gh.melhor ? `<p class="mapa-dest">Seu melhor horário: <b>${faixaHora(gh.melhor.h)}</b>, ${brl(gh.melhor.porHora)} por hora</p>${barrasGanho}<p class="mapa-leg">Pelas suas jornadas dos últimos 60 dias (o ganho de cada uma espalhado pelas horas que rodou).</p>` : `<p class="hint">Aparece depois de algumas jornadas com ganho lançado.</p>`}</section></details>
+    <details class="mapa-det"><summary>Avisos dos motoristas e eventos</summary><section class="mapa-sec" id="mapaDemanda"></section></details>
   </div>`;
   if ($("mapaSelJ")) $("mapaSelJ").onchange = (e) => { mapaSel = e.target.value === "tudo" ? "tudo" : Number(e.target.value); render(); };
   host.querySelectorAll("[data-mapa-f]").forEach((b) => (b.onclick = () => { mapaFiltro = b.dataset.mapaF; render(); }));
+  if ($("mapaMaisF")) $("mapaMaisF").onclick = () => { if (maisFiltros && ["fim", "eventos", "sem"].includes(mapaFiltro)) mapaFiltro = "tudo"; mapaFiltrosMais = !maisFiltros; render(); };
   if ($("mapaLanca")) $("mapaLanca").onclick = () => motEntra(`edit-${turno.id}`);
   if (turno) ligaGanhoLido(host, turno);
   $("mapaDemanda").innerHTML = htmlDemanda(); ligaDemanda($("mapaDemanda"));

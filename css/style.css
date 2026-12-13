@@ -2823,12 +2823,11 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 .mot-oleo.passou{background:#ffb4a8;color:#3a0a04}
 .mot-oleo-novo{justify-self:start}
 
-/* Menu de baixo do celular: Início, Mercado, Lançar, Jornada (ou Planejar) e Extrato. O Mais fica no topo, ao lado da lupa. */
-@media (max-width:700px){.bnav .bnav-menu{display:none}
-  /* Motorista: o Mercado sai da barra (fica no Mais) e o Mais entra no lugar, ao lado do Início. O Lançar continua no meio. */
-  body.modo-mot .bnav [data-nav="merc"]{display:none}
-  body.modo-mot .bnav .bnav-menu{display:grid}
-  body.modo-mot .bnav [data-nav="inicio"]{order:1}body.modo-mot .bnav .bnav-menu{order:2}body.modo-mot .bnav .mais{order:3}body.modo-mot .bnav [data-slot]{order:4}body.modo-mot .bnav [data-nav="l"]{order:5}}
+/* Menu de baixo do celular, igual nos dois modos: Início, Contas, Lançar (no centro), Jornada (ou Planejar) e Mais.
+   O Mercado e o Extrato continuam no HTML (o app clica neles por dentro) mas moram no Mais. No computador a barra vira menu lateral e mostra tudo, menos o Contas. */
+@media (max-width:900px){.bnav [data-nav="merc"],.bnav [data-nav="l"]{display:none}
+  .bnav [data-nav="inicio"]{order:1}.bnav .bnav-contas{order:2}.bnav .mais{order:3}.bnav [data-slot]{order:4}.bnav .bnav-menu{order:5}}
+@media (min-width:901px){.bnav .bnav-contas{display:none}}
 .hero-mes .hero-mais-bt{margin-left:4px}
 #btnMaisM[aria-current]{color:var(--series)}
 
@@ -3446,7 +3445,7 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .teto.meta-linha>svg{width:18px;height:18px;color:var(--ink-2)}
 .ci-comunidade .tx #motDsResumo:empty{display:none}
 
-.tem-versao-nova.modo-mot .bnav .bnav-menu::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--series,#5ED3FF)}
+.tem-versao-nova .bnav .bnav-menu::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--series,#5ED3FF)}
 /* v347: barra de cima com 3 botões (Buscar, Baixar, Ajustes). Os outros ficam no HTML, escondidos, porque o app os usa por dentro;
    Ferramentas, Planejar, Ajuda, Sugerir e Sair estão em Mais e na barra de baixo. */
 .top .actions #btnInstall,.top .actions #btnExport,.top .actions #btnFerramentas,.top .actions #btnLimites,.top .actions #btnAjuda,.top .actions #btnSugerir,.top .actions .who{display:none}
@@ -3503,3 +3502,6 @@ body.lancando .modo-barra{display:none}
 .sala-amigos .hint{margin:0}
 .sala-amigos .mot-h{margin:0}
 .sala-convidou{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--series);background:var(--series-soft);margin:12px 0}
+
+/* Mapa: os filtros cabem na largura do celular (o quarto, Mais, abre os outros) */
+.mapa-wrap .mapa-chips .chip{padding:0 var(--e3,12px);font-size:13px}

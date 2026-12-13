@@ -119,9 +119,9 @@ await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tu
   await pg.locator('#maisPrevia [data-p="tudo"]').click({ timeout: 5000 }); await w(800);
   confere(/Ferramentas/.test(await pg.locator("#mais").innerText()), "sem o grupo Ferramentas");
 });
-await teste("Motorista: a barra de baixo tem o Mais no lugar do Mercado, sem três pontinhos nas abas da Jornada; o Mercado está no Mais", "#motorista", async ({ pg, w, clica }) => {
+await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e Mais, sem três pontinhos nas abas da Jornada; o Mercado está no Mais", "#motorista", async ({ pg, w, clica }) => {
   const nomes = await pg.evaluate(() => [...document.querySelectorAll("#bnav button")].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 0).sort((x, y) => x.r.left - y.r.left).map((x) => x.b.innerText.trim()));   // na ordem em que aparecem na tela
-  confere(nomes.join(",") === "Início,Mais,Lançar,Jornada,Extrato", `barra do motorista: ${nomes.join(",")}`);
+  confere(nomes.join(",") === "Início,Contas,Lançar,Jornada,Mais", `barra do motorista: ${nomes.join(",")}`);
   await clica('#bnav [data-nav="mot"]'); await w(600);
   confere((await pg.locator(".mot-abas button:visible").count()) === 3, "as abas da Jornada devem ser só 3 (Hoje, Ganhos, Carro), sem o botão dos três pontinhos");
   await pg.locator('#bnav [data-nav="menu"]:visible').click({ timeout: 5000 }); await w(700);
@@ -157,10 +157,14 @@ await teste("Motorista: Km do painel com o mesmo nome em Hoje e em Carro", "#mot
   const carro = limpa(await pg.locator("#pane-mot").innerText());
   confere(/Km do painel/.test(carro) && !/Km atual do painel/.test(carro + hoje), "o km do painel tem dois textos");
 });
-await teste("Menu de baixo: Início, Mercado, Lançar, Planejar, Extrato; Mercado abre a lista", "#demo", async ({ pg, w }) => {
+await teste("Menu de baixo igual nos dois modos: Início, Contas, Lançar, Planejar, Mais; Contas abre as contas; Mercado e Extrato estão no Mais", "#demo", async ({ pg, w, clica }) => {
   const nomes = await pg.locator("#bnav button:visible").allInnerTexts();
-  confere(nomes.map((n) => n.trim()).join(",") === "Início,Mercado,Lançar,Planejar,Extrato", `menu de baixo: ${nomes.join(",")}`);
-  await pg.locator('#bnav [data-nav="merc"]').click(); await w(800);
+  confere(nomes.map((n) => n.trim()).join(",") === "Início,Contas,Lançar,Planejar,Mais", `menu de baixo: ${nomes.join(",")}`);
+  await clica('#bnav [data-nav="contas"]'); await w(800);
+  confere(await pg.evaluate(() => document.getElementById("app").dataset.view) === "contas", "o Contas da barra não abriu as contas do mês");
+  await clica('#bnav [data-nav="menu"]'); await w(700);
+  confere(/Extrato/.test(await pg.locator("#mais").innerText()) && /Lista de mercado/.test(await pg.locator("#mais").innerText()), "o Mais não tem Extrato e Lista de mercado");
+  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
   confere(await pg.locator("#mlRoot").isVisible(), "o Mercado não abriu a lista");
 });
 
@@ -432,9 +436,8 @@ await teste("Motorista: aba Carro com km do painel grande, ficha do carro e Troq
   await clica("#mabFicha"); await w(500);
   await pg.locator("#fcMarca").fill("Fiat"); await pg.locator("#fcModelo").fill("Argo"); await pg.locator("#fcAno").fill("2021"); await clica('[data-fc-comb="flex"]');
   await clica("#fcForm button[type=submit]"); await w(700);
-  const ficha = limpa(await pg.locator(".car-ficha").innerText());
-  confere(/Marca Fiat/i.test(ficha) && /Modelo Argo/i.test(ficha) && /Ano 2021/i.test(ficha), "a ficha técnica não mostra marca, modelo e ano: " + ficha);
-  confere((await pg.locator(".car-comb .on").allInnerTexts()).join() === "Flex", "o combustível escolhido não ficou marcado na ficha");
+  const ficha = limpa(await pg.locator("#mabFicha").innerText());
+  confere(/Fiat Argo 2021/i.test(ficha) && /Flex/i.test(ficha), "a ficha técnica não mostra marca, modelo, ano e combustível numa linha: " + ficha);
   await clica('[data-peca="pastilhas"]'); await w(500); await clica("#pecaHoje"); await w(800);
   confere(/Rodou 0 de 30\.000 km/.test(limpa(await pg.locator('[data-peca="pastilhas"]').innerText())), "Troquei hoje não zerou a peça no km do painel");
   await clica("#mabFicha"); await w(500); await clica('[data-fc-comb="eletrico"]'); await clica("#fcForm button[type=submit]"); await w(700);
