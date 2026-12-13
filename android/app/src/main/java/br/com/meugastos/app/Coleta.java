@@ -14,7 +14,8 @@ import java.util.UUID;
 /**
  * "Ajudar a melhorar a leitura": manda cada oferta lida e entendida (o texto da tela SEM endereço: ColetaTexto)
  * para a tabela leituras_oferta do Supabase, para estudar e acertar a leitura.
- * Só com a opção ligada na aba do lado. Cada texto vai uma vez só; no máximo 1 por segundo.
+ * Nasce DESLIGADA. Só liga depois do "Concordo e ligar" no aviso (ColetaConsent); a chave antiga "ajudaLeitura" não vale.
+ * Cada texto vai uma vez só; no máximo 1 por segundo.
  */
 final class Coleta {
     private static final String URL_TABELA = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/leituras_oferta";
@@ -22,7 +23,22 @@ final class Coleta {
     private static final Set<Integer> jaFoi = new HashSet<>();
     private static long ultimaEm = 0;
 
-    static boolean ligada(Context c) { return c.getSharedPreferences("bolha", Context.MODE_PRIVATE).getBoolean("ajudaLeitura", true); }
+    /** Ponte entre o SharedPreferences "bolha" e a regra pura do consentimento. */
+    static ColetaConsent.Guarda guarda(Context c) {
+        final SharedPreferences p = c.getSharedPreferences("bolha", Context.MODE_PRIVATE);
+        return new ColetaConsent.Guarda() {
+            public boolean tem(String k) { return p.contains(k); }
+            public boolean le(String k, boolean padrao) { return p.getBoolean(k, padrao); }
+            public void grava(String k, boolean v) { p.edit().putBoolean(k, v).apply(); }
+        };
+    }
+    static boolean ligada(Context c) { return c != null && ColetaConsent.ligada(guarda(c)); }
+    /** True uma vez só: quem já podia estar enviando pela chave antiga e ainda não respondeu ao aviso novo. */
+    static boolean precisaPerguntar(Context c) {
+        return c != null && ColetaConsent.precisaPerguntar(guarda(c), c.getSharedPreferences("bolha", Context.MODE_PRIVATE).contains(ColetaConsent.CHAVE_APARELHO));
+    }
+    /** O código curto do aparelho nos envios (sem nome nem e-mail). Vazio se nunca enviou. */
+    static String codigoDoAparelho(Context c) { return c.getSharedPreferences("bolha", Context.MODE_PRIVATE).getString(ColetaConsent.CHAVE_APARELHO, ""); }
 
     static void manda(Context c, String app, String origem, Oferta o, String texto) {
         if (c == null || texto == null || o == null || !ligada(c)) return;   // só oferta reconhecida: tela de navegação ou leitura que não entendeu nunca vai

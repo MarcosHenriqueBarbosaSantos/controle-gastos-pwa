@@ -11,11 +11,11 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.List;
 
 /**
- * Leitura automática das ofertas, sem transmitir a tela (como GigU e Rydex).
+ * Leitura automática das ofertas, sem transmitir a tela.
  * A pessoa liga uma vez em Ajustes > Acessibilidade > Meus Gastos. Daí em diante,
  * durante a jornada, o texto que o Uber, o 99 e o inDrive mostram chega aqui
  * e vai para a bolinha (BolhaService), que calcula e mostra o cartão.
- * Só lê esses três apps; não guarda nada fora do celular.
+ * Só lê esses três apps. O texto lido fica no celular; só sai se a pessoa ligar "Ajudar a leitura" (Coleta, com aviso e "sim").
  */
 public class LeitorService extends AccessibilityService {
     static volatile boolean ativo = false;

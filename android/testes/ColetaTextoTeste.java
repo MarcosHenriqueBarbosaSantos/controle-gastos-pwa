@@ -37,6 +37,11 @@ public class ColetaTextoTeste {
         sem("navegacao: sem rua", ColetaTexto.limpa("Siga para o norte\nAv. Alexandre Mackenzie\n300 m\nRua das Violetas, 158"), "Alexandre", "Violetas");
         // 99
         ok("99", ColetaTexto.limpa("99Pop\nR$ 12,10\nR$1,97/km\n5 min (1,0 km)\nR. Gaivota, 20\nCPF verif.\n4,80"), "99Pop\nR$ 12,10\nR$1,97/km\n5 min (1,0 km)\nCPF verif.\n4,80");
+        // nome de passageiro nunca vai, mesmo colado na nota ou no selo
+        String n1 = ColetaTexto.limpa("Maria Souza ★ 4,92\nJoão Pedro Verificado\nPerfil de Ana Clara\nR$ 15,00 Carlos\nUberX");
+        sem("nome de passageiro sai", n1, "Maria", "Souza", "João", "Pedro", "Ana", "Clara", "Carlos");
+        ok("nota, selo e perfil ficam sem o nome", n1, "★ 4,92\nVerificado\nPerfil de\nR$ 15,00\nUberX");
+        ok("99 com nome colado", ColetaTexto.limpa("Fernanda 4,85 ★ 99Pop R$ 9,00"), "4,85 ★ 99Pop R$ 9,00");
         System.out.println(falhas == 0 ? "\nTodos os " + total + " casos passaram." : "\n" + falhas + " de " + total + " falharam.");
         if (falhas > 0) System.exit(1);
     }

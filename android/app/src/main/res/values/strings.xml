@@ -4,6 +4,6 @@
     <string name="asset_statements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://meugastos.com.br\"}}]</string>
     <string name="share_target">{\"action\": \"https://meugastos.com.br/compartilhar\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"title\": \"titulo\", \"text\": \"texto\", \"files\": [{\"name\": \"arquivo\", \"accept\": [\"image/*\"]}]}}</string>
     <string name="leitor_nome">Meus Gastos: leitura das corridas</string>
-    <string name="leitor_descricao">Durante a jornada, lê as ofertas do Uber, do 99 e do inDrive para mostrar na hora quanto a corrida paga por km, por hora e por minuto, e soma os ganhos do dia. Só lê esses apps, só com a jornada rodando, e nada sai do seu celular. Não precisa transmitir a tela.</string>
+    <string name="leitor_descricao">Durante a jornada, lê só a tela do Uber, do 99 e do inDrive, para mostrar quanto a corrida paga por km, por hora e por minuto e somar os ganhos do dia. Não lê outros apps. O que é lido fica no seu celular. Só sai se você ligar \"Ajudar a leitura\" (opcional, desligado de início): aí vão as ofertas reconhecidas, sem rua, número nem nome. Os avisos de banco só viram lançamento quando você confirma, e o lançamento vai para a sua conta na nuvem. Não precisa transmitir a tela.</string>
     <string name="avisos_nome">Meus Gastos: lançar pelos avisos do banco</string>
 </resources>

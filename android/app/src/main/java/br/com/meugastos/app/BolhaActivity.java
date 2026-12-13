@@ -140,7 +140,7 @@ public class BolhaActivity extends Activity {
         if (p.getBoolean("naoPerguntarLeitura", false) || !temLeitor()) { pedePrint(); return; }
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Ler as corridas sozinho")
-            .setMessage("Ligue uma vez só e o app lê as ofertas do Uber, do 99 e do inDrive sem transmitir a tela, como o GigU.\n\nNa tela que vai abrir: toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte.")
+            .setMessage("Ligue uma vez só e o app lê as ofertas do Uber, do 99 e do inDrive sem transmitir a tela.\n\nNa tela que vai abrir: toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte.")
             .setPositiveButton("Ligar agora", (d, w) -> {
                 foiAcessibilidade = true;
                 try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { foiAcessibilidade = false; pedePrint(); }

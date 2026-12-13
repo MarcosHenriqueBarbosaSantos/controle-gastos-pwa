@@ -479,7 +479,25 @@ public class BolhaService extends Service {
     private int rolagem = 0;   // ao refazer o painel (Ver mais, Detalhes, Aceitas), ele volta no mesmo ponto da lista
     private void reabrePainel() { rolagem = menu != null ? menu.getScrollY() : 0; painelAnimar = false; fechaMenu(); abreMenu(); painelAnimar = true; rolagem = 0; }
     /** O painel lateral: desliza da borda. Ordem: 1) resumo da jornada (faturado, lucro, corridas, km, por km, por hora, custo do carro); 2) Pausar/Continuar e Encerrar; 3) histórico de corridas com foto; 4) Mais opções. */
+    private boolean perguntouColeta = false;
+    /** O aviso da "Ajudar a leitura": o que é enviado, para que serve, como desligar e como pedir para apagar. Só liga se tocar em "Concordo e ligar". */
+    private void perguntaColeta() {
+        try {
+            final ColetaConsent.Guarda g = Coleta.guarda(this);
+            android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(ColetaConsent.TITULO)
+                .setMessage(ColetaConsent.texto(Coleta.codigoDoAparelho(this)))
+                .setPositiveButton(ColetaConsent.SIM, (x, w) -> { ColetaConsent.aceita(g); Toast.makeText(this, "Ligado. Obrigado! Dá para desligar quando quiser em \"Ajudar a leitura\"", Toast.LENGTH_LONG).show(); })
+                .setNegativeButton(ColetaConsent.NAO, (x, w) -> { ColetaConsent.recusaOuDesliga(g); })
+                .setOnCancelListener(x -> ColetaConsent.recusaOuDesliga(g))   // fechar sem tocar = não
+                .create();
+            dlg.getWindow().setType(Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE);
+            dlg.show();
+        } catch (Throwable t) { Registro.erro(this, "BolhaService.perguntaColeta", t); }   // sem o aviso, a coleta continua desligada
+    }
     private void abreMenu() {
+        // quem já tinha a coleta ligada pela versão antiga volta a ser perguntado, uma vez
+        if (!perguntouColeta) { perguntouColeta = true; try { if (Coleta.precisaPerguntar(this)) h.post(this::perguntaColeta); } catch (Throwable ignorado) { } }
         try { abreMenu0(); }
         catch (Throwable t) {
             Registro.erro(this, "BolhaService.abreMenu", t);
@@ -647,6 +665,7 @@ public class BolhaService extends Service {
                 "lendo o " + LeitorService.ultimoApp + " · última leitura há " + Math.max(0, (ag - LeitorService.ultimaLeituraEm) / 1000) + " s · " + LeitorService.leituras + " leituras";
             boolean lendo = LeitorService.ativo && LeitorService.leituras > 0 && ag - LeitorService.ultimaLeituraEm < 300000;
             boolean precisaAviso = !BolhaActivity.leituraLigada(this) || !LeitorService.ativo || (ini > 0 && pausaIni <= 0 && !lendo);
+            if (mostraDiag) { TextView ca = texto("Código do aparelho nos envios (para pedir que apaguem): " + (Coleta.codigoDoAparelho(this).isEmpty() ? "ainda não criado" : Coleta.codigoDoAparelho(this)), 12, Color.parseColor("#8b9099"), false); ca.setPadding(0, (int) (8 * d), 0, 0); l.addView(ca); }
             if (precisaAviso || mostraDiag) { TextView dg = texto("⚠ Leitura das corridas: " + est, 12, Color.parseColor("#ffd166"), false); dg.setPadding(0, (int) (12 * d), 0, 0); l.addView(dg); }
             if ((mostraDiag || !falhas.isEmpty()) && (LeitorService.ativo || !LeitorService.ultimoLido.isEmpty())) {
                 TextView cp = texto(falhas.isEmpty() ? "Copiar a leitura da tela (para mandar ao suporte)" : "⚠ " + falhas.size() + " oferta(s) não entendida(s): toque para copiar e mandar ao suporte", 12, azul, true); cp.setPadding(0, (int) (4 * d), 0, 0);
@@ -867,12 +886,14 @@ public class BolhaService extends Service {
             bts.add(acao("Ver o cartão", () -> { fechaMenu(); Oferta ex = Oferta.le("UberX\nR$ 22,40\n4 min (1,2 km)\nRua A, 10\n18 min (8,2 km)\nRua B, 20\nAceitar", "Uber", fk, fh, fm); if (ex != null) { appDaVez = "Uber"; mostraCartao(ex); } }));
             bts.add(acao("Cartão no lugar inicial", () -> { prefs().edit().remove("cartaoX").remove("cartaoY").apply(); Toast.makeText(this, "O cartão volta a aparecer no alto, no meio", Toast.LENGTH_SHORT).show(); }));
             bts.add(acao(Coleta.ligada(this) ? "Ajudar a leitura: ligado" : "Ajudar a leitura: desligado", () -> {
-                boolean novo = !Coleta.ligada(this); prefs().edit().putBoolean("ajudaLeitura", novo).apply();
-                Toast.makeText(this, novo ? "Obrigado! As ofertas lidas vão para o suporte estudar e melhorar a leitura" : "Pronto, as ofertas não são mais enviadas", Toast.LENGTH_LONG).show(); reabrePainel();
+                if (Coleta.ligada(this)) {   // desligar não pede nada
+                    ColetaConsent.recusaOuDesliga(Coleta.guarda(this));
+                    Toast.makeText(this, "Pronto, as ofertas não são mais enviadas", Toast.LENGTH_LONG).show(); reabrePainel();
+                } else perguntaColeta();   // ligar só com o "Concordo e ligar" do aviso
             }));
             if (temAvisosBanco()) bts.add(acao(AvisoBancoService.ligado(this) ? "Lançar sozinho pelo banco: ligado" : "Lançar sozinho pelo banco", () -> {
                 fechaMenu();
-                Toast.makeText(this, "O app só lê avisos de compra e Pix dos bancos. Nada sai do celular a não ser para o seu próprio app. Na tela que abre, toque em \"Meus Gastos\" e ligue a chave.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "O app só lê avisos de compra e Pix dos bancos. O texto do aviso fica no celular; só o lançamento que você confirmar vai para a sua conta na nuvem. Na tela que abre, toque em \"Meus Gastos\" e ligue a chave.", Toast.LENGTH_LONG).show();
                 try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Toast.makeText(this, "Não consegui abrir os ajustes de notificações deste celular.", Toast.LENGTH_LONG).show(); }
             }));
             bts.add(acao(mostraDiag ? "Esconder diagnóstico" : "Diagnóstico da leitura", () -> { mostraDiag = !mostraDiag; reabrePainel(); }));

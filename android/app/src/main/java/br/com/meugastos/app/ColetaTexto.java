@@ -9,6 +9,8 @@ import java.util.regex.Pattern;
  *
  * Fica só o que ajuda a acertar a leitura: valor, km, minutos, nota do passageiro, o app e os botões/palavras da tela de oferta.
  * Sai: nome de rua e número, CEP, e qualquer linha que não tenha nada disso (bairro, cidade, ponto de referência).
+ * Sai também qualquer palavra que não seja da lista de palavras da oferta (PALAVRAS): nome de passageiro, por exemplo, que
+ * aparece colado na nota ("Maria Souza ★ 4,92"). Na dúvida, a palavra sai: perder uma palavra é melhor que mandar um nome.
  */
 final class ColetaTexto {
     private ColetaTexto() { }
@@ -26,13 +28,36 @@ final class ColetaTexto {
         + "por deslocamento|inclu[ií]d|exclusivo|verificado|verif\\.|pre[çc]o\\s*x|perfil|ofert|solicita|\\buber|\\b99(?!\\d)|indrive|comfort|\\bmoto\\b|flash|black|priority|"
         + "promo|reserva|viagem longa|\\d+\\s*parada", F);
 
+    /** As únicas palavras (em minúsculas, sem a pontuação das pontas) que a oferta usa e que podem ir ao servidor. */
+    private static final java.util.Set<String> PALAVRAS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "r", "km", "kr", "m", "min", "h", "uber", "uberx", "uberxl", "comfort", "black", "moto", "flash", "priority", "promo", "reserva", "pop", "taxi", "xl", "x",
+        "indrive", "aceitar", "aceito", "aceite", "selecionar", "tenho", "interesse", "confirmar", "recusar", "negociar", "negocia", "est", "estimado", "de", "por", "deslocamento",
+        "incluído", "incluido", "exclusivo", "verificado", "verif", "cpf", "preço", "preco", "perfil", "oferta", "ofertas", "solicitação", "solicitacao", "solicita",
+        "viagem", "longa", "parada", "paradas", "total", "cep", "e", "com", "para", "a", "o", "até", "ate", "mais", "nota", "ganho", "valor", "tempo", "distância", "distancia"));
+    private static final Pattern LETRAS = Pattern.compile("\\p{L}+");
+
+    /** Tira da linha toda palavra que não está em PALAVRAS (nome de passageiro, por exemplo). Número, moeda e símbolo ficam. */
+    static String semNomes(String l) {
+        StringBuilder out = new StringBuilder();
+        for (String tok : l.split(" ")) {
+            if (tok.isEmpty()) continue;
+            boolean ok = true;
+            Matcher m = LETRAS.matcher(tok);
+            while (m.find()) if (!PALAVRAS.contains(m.group().toLowerCase(java.util.Locale.ROOT))) { ok = false; break; }
+            if (!ok) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(tok);
+        }
+        return out.toString();
+    }
+
     static String limpa(String texto) {
         if (texto == null) return "";
         StringBuilder saida = new StringBuilder();
         for (String bruta : texto.split("\n")) {
             String l = bruta.replaceAll("[\\s\\u00A0\\u2007\\u202F]+", " ").trim();
             if (l.isEmpty()) continue;
-            l = semEndereco(l).trim();
+            l = semNomes(semEndereco(l)).trim();
             if (l.isEmpty() || !VALE.matcher(l).find()) continue;
             if (saida.length() > 0) saida.append('\n');
             saida.append(l);

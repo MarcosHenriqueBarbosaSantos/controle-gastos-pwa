@@ -31,6 +31,10 @@ b{color:var(--ink);font-weight:600}
 .data{color:var(--muted);font-size:.92rem}
 .resumo{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;box-shadow:0 2px 8px rgba(11,37,69,.05);padding:18px 20px;margin:22px 0 0}
 .resumo p:last-child{margin:0}
+.tab{overflow-x:auto;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;color:var(--ink-2)}
+th{color:var(--ink);font-weight:600}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;padding-block:24px 40px}
 </style>
 </head>
@@ -38,10 +42,11 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
 <header><div><a class="marca" href="./"><img src="img/icone.png" alt="" width="32" height="32">Meus Gastos</a><a href="./">Voltar ao site</a></div></header>
 <main>
   <h1>Política de privacidade</h1>
-  <p class="data">Atualizada em 8 de outubro de 2026.</p>
+  <p class="data">Atualizada em 13 de dezembro de 2026. O Meus Gastos está em fase de teste: o aplicativo Android é uma versão de teste, instalada fora da loja do Google.</p>
 
   <div class="resumo">
     <p><b>Em resumo:</b> o Meus Gastos guarda o seu e-mail e os gastos que você mesmo registra, para mostrar as suas contas e enviar os avisos que você ligar. Ele não pede senha de banco, não acessa a sua conta bancária, não vende dados e não mostra anúncios.</p>
+    <p>No aplicativo Android, o modo motorista pode, só com a sua permissão, ler a tela do Uber, do 99 e do inDrive, usar o GPS e ler avisos de banco. Tudo isso é opcional e está explicado abaixo, em <a href="#android">App Android</a>.</p>
     <p>Dúvidas ou pedidos sobre os seus dados: <a data-suporte href="mailto:meugastos@gmail.com">meugastos@gmail.com</a>. As regras de uso e da assinatura estão nos <a href="termos.html">Termos de uso</a>.</p>
   </div>
 
@@ -53,9 +58,11 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <li><b>Dados da conta:</b> o seu e-mail e a sua senha. A senha é guardada de forma embaralhada (hash): ninguém consegue lê-la, nem nós.</li>
     <li><b>O que você registra:</b> gastos, entradas, dinheiro guardado, contas fixas, cartões (só o nome que você der e os dias de fechamento e vencimento), faturas, categorias, limites e ajustes, e as fotos que você escolher para a capa das caixinhas e das contas fixas.</li>
     <li><b>Comprovantes, só se você escolher guardar:</b> depois de lançar pela foto ou pelo PDF, o app pergunta se você quer guardar aquele comprovante. Só com o seu sim, uma cópia reduzida da imagem fica guardada na sua conta, em uma área privada: abre apenas para você e, na conta de casal, para quem divide as contas com você. Você pode remover o comprovante quando quiser; ele é apagado junto com o lançamento e com a conta.</li>
+    <li><b>Modo motorista:</b> as ofertas de corrida que o app viu (valor, km, minutos e o app de origem, sem endereço), as suas jornadas e os seus ganhos e gastos do veículo. Ficam na sua conta.</li>
     <li><b>Conta de casal:</b> se você convidar alguém para dividir as contas, o app guarda o e-mail convidado e a situação do convite. Enquanto a conta de casal durar, guarda também o que é dos dois: categorias, limites, metas, saldo inicial e o nome que cada um escolheu mostrar.</li>
     <li><b>Avisos:</b> se você ligar a notificação, o app guarda o endereço de notificação do seu aparelho (fornecido pelo navegador) e o registro de que um aviso foi enviado, para não repetir.</li>
     <li><b>Compra e assinatura:</b> quando o app é comprado, a Hotmart avisa o Meus Gastos. Guardamos o e-mail usado na compra, o código da compra e até quando o acesso vale. Não recebemos nem guardamos dados do cartão ou do pagamento.</li>
+    <li><b>Sugestões:</b> se você mandar uma sugestão ou um pedido de correção em Mais, guardamos o texto, o seu e-mail, a tela e a versão do app, para responder.</li>
     <li><b>Registros técnicos:</b> como em todo serviço na internet, os servidores registram o endereço IP e o horário dos acessos, por segurança.</li>
   </ul>
 
@@ -67,8 +74,25 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <li>Imagens da câmera. Ao ler um QR code, a câmera é usada só naquele momento e no seu aparelho; nenhuma imagem é guardada ou enviada.</li>
     <li>A nota fiscal consultada. Ao ler o QR code de um cupom de mercado, o app envia ao nosso servidor o endereço que está no código; o servidor abre a página pública da nota no site da Fazenda e devolve o valor, a loja, a data e os itens para você conferir. O servidor não guarda nem registra a nota, e só fica salvo o lançamento que você confirmar.</li>
     <li>O arquivo de extrato do cartão. Ele é aberto no seu aparelho; só as compras que você escolhe lançar são guardadas.</li>
-    <li>Localização, contatos ou qualquer outro dado do seu aparelho.</li>
+    <li>Contatos, fotos da galeria (a não ser as que você escolher enviar), mensagens e e-mails do seu celular, e as notificações de qualquer app que não seja da lista de bancos descrita abaixo.</li>
+    <li>No navegador e no site, o app não pede a sua localização. No aplicativo Android, a localização só é usada com a jornada ligada e com a sua permissão (veja "App Android").</li>
   </ul>
+
+  <h2 id="android">App Android (modo motorista)</h2>
+  <p>Quem instala o aplicativo Android pode ligar recursos que usam permissões do aparelho. Cada um é opcional, pede a sua permissão e pode ser desligado em Configurações do Android.</p>
+  <ul>
+    <li><b>Leitura de tela (Acessibilidade).</b> Com a jornada ligada, o app lê o texto da tela do Uber, do 99 e do inDrive, e só deles, para mostrar valor, km, minutos e os ganhos do dia. Ele não lê nenhum outro app. A tela desses apps pode mostrar dados de passageiros (nome, nota, endereço). O app usa esses dados só para calcular a oferta e não os envia ao nosso servidor, exceto no que está descrito em "Ajudar a melhorar a leitura".</li>
+    <li><b>Bolinha sobre a tela.</b> O app mostra a conta da oferta sobre outros apps. Ele não grava a tela inteira.</li>
+    <li><b>Foto da oferta.</b> O app pode guardar uma foto recortada da janela do app de corrida, para você rever a oferta. Ela fica só no seu aparelho (as 60 mais recentes) e pode mostrar nome e endereço de passageiro. Não é enviada à nossa nuvem. Para apagar, limpe os dados do app.</li>
+    <li><b>Localização.</b> Com a jornada ligada e a sua permissão, o app usa o GPS para medir km e desenhar o trajeto. O trajeto fica no aparelho e não é enviado à nossa nuvem. Para dar o nome do bairro, o serviço de endereços do Android pode enviar a posição aproximada ao Google.</li>
+    <li><b>Avisos do banco (acesso a notificações).</b> Se você permitir, o app lê somente as notificações dos apps de banco de uma lista fixa (Nubank, Itaú, Bradesco, Santander, Banco do Brasil, Caixa, Inter, C6, PicPay, Mercado Pago, PagBank, Neon e Next) para sugerir lançamentos. As demais são ignoradas. No aparelho ficam o banco, o valor, a loja, o final do cartão e as parcelas, nunca o texto completo do aviso. Um lançamento só vai para a sua conta quando você toca para confirmar.</li>
+    <li><b>Relatório de queda.</b> Se o app Android fechar sozinho, ele pode enviar um registro técnico (versão, mensagem do erro e quais recursos estavam ligados), sem textos de corrida, valores ou dados de passageiros.</li>
+  </ul>
+  <p>Os apps Uber, 99 e inDrive pertencem a outras empresas e não têm ligação com o Meus Gastos (veja os <a href="termos.html">Termos de uso</a>).</p>
+
+  <h2>Ajudar a melhorar a leitura (opcional)</h2>
+  <p>Se esta opção estiver ligada, o app envia ao nosso servidor (Supabase) o texto de cada oferta de corrida reconhecida (valor, km, minutos, nota e botões), o app de origem (Uber, 99 ou inDrive), a versão do app e um código aleatório do aparelho. O app tenta remover nome de rua, número e CEP antes de enviar, mas <b>pode haver falhas</b>: se notar algum dado pessoal que passou, escreva para <a data-suporte href="mailto:meugastos@gmail.com">meugastos@gmail.com</a>. Usamos isso só para corrigir a leitura das ofertas, com base no seu consentimento (art. 7º, I, da LGPD), que você retira quando quiser desligando a opção na aba lateral do app, em "Ajudar a leitura". Esses registros não ficam ligados à sua conta. Esses registros são apagados depois de 180 dias.</p>
+  <p>Como esses registros não têm ligação com a conta, para pedir a exclusão antecipada escreva para o e-mail acima informando o código do aparelho, que aparece na aba lateral do app, em "Diagnóstico da leitura".</p>
 
   <h2>Para que os dados são usados</h2>
   <ul>
@@ -77,10 +101,26 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <li>Para enviar o lembrete do fim do dia, uma notificação que só existe se você ligar e só aparece nos dias em que nada foi anotado.</li>
     <li>Para mensagens da conta: confirmação de e-mail e criação de nova senha.</li>
   </ul>
-  <p>Os dados não são vendidos, não são usados para anúncios e não são compartilhados para fins de marketing. A base legal é a execução do serviço que você pediu ao criar a conta: os avisos e o resumo da semana fazem parte dele e podem ser desligados a qualquer momento, um por um, em Ajustes. A notificação no aparelho e o lembrete do fim do dia dependem do seu consentimento, dado quando você os liga, e também podem ser desligados quando quiser.</p>
+  <p>Os dados não são vendidos, não são usados para anúncios e não são compartilhados para fins de marketing. A tabela mostra, para cada finalidade, os dados, a base legal (art. 7º da LGPD) e por quanto tempo ficam.</p>
+  <div class="tab"><table>
+    <thead><tr><th>Finalidade</th><th>Dados</th><th>Base legal</th><th>Por quanto tempo</th></tr></thead>
+    <tbody>
+      <tr><td>Criar a conta e fazer o app funcionar</td><td>E-mail, senha (embaralhada), lançamentos, contas, cartões, preferências</td><td>Execução do serviço que você pediu (V)</td><td>Enquanto a conta existir; cópias de segurança até 30 dias depois de excluir</td></tr>
+      <tr><td>Avisos e resumo por e-mail e notificação</td><td>E-mail, endereço de notificação, conteúdo do aviso</td><td>Execução do serviço (V); notificação no aparelho: consentimento (I)</td><td>Até desligar ou excluir a conta</td></tr>
+      <tr><td>Venda e acesso</td><td>E-mail da compra, código da compra, validade</td><td>Execução do serviço (V) e obrigação legal (II)</td><td>5 anos, que é o prazo legal de guarda da venda</td></tr>
+      <tr><td>Modo motorista: ofertas vistas, jornadas, ganhos</td><td>Valor, km, minutos, app, totais do dia</td><td>Execução do serviço (V)</td><td>Enquanto a conta existir</td></tr>
+      <tr><td>Desafios, salas e ranking</td><td>Apelido, veículo, categoria, totais, mensagens, áudio</td><td>Consentimento ao entrar (I)</td><td>Até sair ou excluir a conta; áudio veja abaixo</td></tr>
+      <tr><td>Ajudar a melhorar a leitura</td><td>Texto da oferta sem endereço, app, versão, código do aparelho</td><td>Consentimento (I)</td><td>Até 180 dias</td></tr>
+      <tr><td>Medição de uso</td><td>Nome do evento, versão, perfil, código do aparelho</td><td>Legítimo interesse (IX); você pode desligar em Ajustes</td><td>180 dias</td></tr>
+      <tr><td>Relatório de erros e de queda</td><td>Mensagem, versão, tela, navegador ou aparelho</td><td>Legítimo interesse (IX)</td><td>Até 60 dias</td></tr>
+      <tr><td>Segurança</td><td>Endereço IP e horário de acesso</td><td>Legítimo interesse (IX) e obrigação legal (Marco Civil da Internet)</td><td>Conforme o provedor</td></tr>
+    </tbody>
+  </table></div>
+  <p>Os avisos e o resumo da semana fazem parte do serviço e podem ser desligados a qualquer momento, um por um, em Ajustes. A notificação no aparelho e o lembrete do fim do dia dependem do seu consentimento, dado quando você os liga, e também podem ser desligados quando quiser.</p>
 
-  <h2>Quem mais vê os seus dados: os desafios entre motoristas</h2>
+  <h2>Quem mais vê os seus dados: desafios, salas, chat e ranking</h2>
   <p>Os desafios são opcionais. Se você entrar em um, as pessoas daquele grupo veem o apelido, o veículo e a categoria que você informou e os totais de cada dia do desafio: ganho, gastos, custo do veículo, km, horas e viagens. Elas não veem o seu e-mail, as suas contas nem os seus lançamentos. O ranking geral também é opcional: quem participa aparece para todos os usuários com o apelido, o veículo, a categoria e o resultado de hoje, da semana e do mês. Ao sair do ranking e de todos os desafios, esses totais são apagados.</p>
+  <p>Nos desafios e nas salas há conversa por texto e por áudio (até 20 segundos). As pessoas do grupo veem o seu apelido e as suas mensagens. Escolha um apelido que não revele quem você é, se preferir, e não escreva dados pessoais de passageiros ou de outras pessoas. Você pode apagar as suas mensagens, e quem criou o desafio ou a sala privada pode apagar qualquer uma. As mensagens de texto ficam até serem apagadas, até você sair e excluir a conta ou até o grupo acabar. Os áudios com mais de 3 dias são apagados quando alguém envia um novo áudio na sala. As salas públicas (cidade e local) podem ser lidas por qualquer pessoa com conta. Ao excluir a conta, as suas mensagens e os seus totais são apagados.</p>
   <h2>Quem mais vê os seus dados: a conta de casal</h2>
   <p>Ninguém vê os seus registros, a não ser que você decida dividir as contas com outra pessoa. Se você convidar alguém e essa pessoa aceitar, ou se você aceitar um convite, <b>os dois passam a ver e a poder alterar tudo o que o outro registrou</b>: lançamentos, contas fixas, cartões e faturas, inclusive os antigos. Cada um vê também o e-mail do outro. As preferências pessoais (avisos, tema e a senha) continuam separadas.</p>
   <p>O convite não é enviado por e-mail: ele aparece dentro do app para quem entrar com o e-mail convidado, e essa pessoa vê o e-mail de quem convidou. Qualquer um dos dois encerra a conta de casal quando quiser; a partir daí cada um volta a ver só o que lançou (o que foi lançado no cartão de um fica com o dono do cartão). Os avisos e o resumo da semana de quem está em conta de casal consideram os registros dos dois.</p>
@@ -92,6 +132,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <li><b>Hotmart</b> (venda e pagamento): quem compra o app faz o pagamento na Hotmart, que trata os dados da compra conforme a política dela e nos informa apenas o que é preciso para liberar o acesso.</li>
     <li><b>Secretarias da Fazenda dos estados</b> (consulta de nota fiscal): quando você lê o QR code de um cupom, o nosso servidor consulta a página pública daquela nota. A Fazenda recebe esse pedido do nosso servidor, e não do seu aparelho.</li>
     <li><b>Serviço de notificações do navegador</b> (Google, Apple ou Mozilla, conforme o aparelho): entrega a notificação, que viaja criptografada.</li>
+    <li><b>Google</b> (Street View e Google Maps, quando você toca em "Ver a rua" ou abre um endereço; serviço de endereços do Android; entrega de notificações): recebe a posição ou o endereço que você tocou.</li>
+    <li><b>OpenStreetMap</b> (desenho do mapa): recebe o seu endereço IP e a área do mapa que você abre.</li>
     <li><b>GitHub Pages, Google Fonts e jsDelivr</b>: servem os arquivos do site e do app (páginas, fontes e bibliotecas). Como em qualquer site, esses serviços veem o endereço IP de quem acessa.</li>
   </ul>
   <p>Esses fornecedores tratam os dados apenas para prestar o serviço deles ao Meus Gastos.</p>
@@ -100,16 +142,17 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
   <p>O app guarda no navegador a sua sessão (para você não precisar entrar toda vez), o e-mail usado para entrar, as suas preferências e, na demonstração, os dados de exemplo. Se você chegou por um link de parceiro, guardamos o código desse parceiro, também na sua conta, para creditar a comissão se você comprar. Para funcionar sem internet, ele também guarda no aparelho uma cópia dos seus registros e a fila dos lançamentos que ainda não foram enviados; a cópia é apagada quando você sai da conta. Um comprovante compartilhado de outro aplicativo fica guardado no aparelho só até ser lido. <span data-sem-medicao>O Meus Gastos não usa cookies de publicidade nem ferramentas que acompanham a sua navegação.</span><span data-medicao hidden>O aplicativo não usa cookies de publicidade nem ferramentas que acompanham a sua navegação.</span></p>
 
   <h2>Medição de uso do app</h2>
-  <p>Para saber o que ajuda e onde as pessoas travam, o app conta quais telas e funções são usadas (por exemplo, abrir o app, abrir a Jornada, iniciar uma jornada, lançar um gasto). Isso é feito só em conta de verdade, nunca na demonstração. <b>Não enviamos valores, descrições, nomes, e-mails nem o seu login</b>: cada aparelho tem um código aleatório guardado nele, sem ligação com a sua conta. Você pode desligar em Ajustes, em <b>Ajude a melhorar o app</b>. Os registros ficam no nosso banco de dados (Supabase) e são apagados depois de 180 dias.</p>
+  <p>Para saber o que ajuda e onde as pessoas travam, o app conta quais telas e funções são usadas (por exemplo, abrir o app, abrir a Jornada, iniciar uma jornada, lançar um gasto). Isso é feito só em conta de verdade, nunca na demonstração. <b>Não enviamos valores, descrições, nomes, e-mails nem o seu login</b>: cada aparelho tem um código aleatório guardado nele, sem ligação com a sua conta. Você pode desligar em Ajustes, em <b>Ajude a melhorar o app</b>. Os registros ficam no nosso banco de dados (Supabase) e são apagados depois de 180 dias. O app também pode enviar relatórios de erro (mensagem, versão e tela), sem dado pessoal.</p>
   <h2 data-medicao hidden>Medição de anúncios no site</h2>
   <p data-medicao hidden>O site de apresentação (a página que explica e vende o app) pergunta se pode usar cookies de medição. <b>Só se você aceitar</b>, ele carrega <span data-med-quem>ferramentas de medição de anúncios</span>, que registram a visita e o toque no botão de compra, para sabermos qual anúncio funcionou. Essas ferramentas podem guardar cookies no seu navegador e tratam os dados conforme as políticas das empresas que as oferecem, inclusive fora do Brasil.</p>
   <p data-medicao hidden>Se você recusar, nada disso é carregado e o site funciona igual. Para mudar a escolha, use <b>Preferências de cookies</b>, no rodapé do site. A página de pagamento, na Hotmart, tem as próprias regras de cookies e pode informar a compra a essas mesmas ferramentas. <b>O aplicativo, onde ficam os seus gastos, não carrega nenhuma delas.</b></p>
 
   <h2>Segurança</h2>
-  <p>A conexão com o app é criptografada (HTTPS). Cada conta só consegue ler e alterar os próprios dados (e, em conta de casal, os da pessoa com quem você escolheu dividir as contas), e essa regra é aplicada no banco de dados, não só na tela do app. Nenhum sistema é totalmente imune a falhas; se acontecer um incidente que afete os seus dados, você será avisado pelo e-mail da conta.</p>
+  <p>A conexão com o app é criptografada (HTTPS). Cada conta só consegue ler e alterar os próprios dados (e, em conta de casal, os da pessoa com quem você escolheu dividir as contas), e essa regra é aplicada no banco de dados, não só na tela do app. Nenhum sistema é totalmente imune a falhas; se houver um incidente que possa causar risco ou dano relevante aos seus dados, avisaremos os afetados pelo e-mail da conta e a ANPD, nos termos da LGPD.</p>
 
   <h2>Por quanto tempo</h2>
-  <p>Os dados ficam guardados enquanto a sua conta existir. Quando você exclui a conta, ela e os registros são apagados; cópias de segurança dos servidores podem levar até 30 dias para serem eliminadas.</p>
+  <p>Os dados ficam guardados enquanto a sua conta existir. Quando você exclui a conta, ela e os registros são apagados; cópias de segurança dos servidores podem levar até 30 dias para serem eliminadas. Os prazos de cada finalidade estão na tabela acima.</p>
+  <p>Os registros sem login (medição de uso, relatórios de erro e, se ligada, a ajuda à leitura) só têm um código aleatório do aparelho e não saem junto com a exclusão da conta: o prazo deles é o da tabela, e a exclusão antecipada é pedida pelo e-mail abaixo.</p>
   <p>O registro da compra (o e-mail usado, o código da compra e até quando o acesso vale) não é apagado junto com a conta. Ele é mantido pelo tempo necessário para comprovar a venda e cumprir obrigações legais.</p>
 
   <h2>Os seus direitos</h2>
@@ -122,7 +165,9 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <li><b>Trocar a senha</b>, em Ajustes, na parte Sua conta.</li>
     <li><b>Apagar a conta e todos os dados:</b> em Ajustes, na parte Sua conta, toque em Excluir minha conta e confirme com a sua senha. A exclusão é feita na hora. Se não conseguir entrar, escreva para <a data-suporte href="mailto:meugastos@gmail.com">meugastos@gmail.com</a> a partir do e-mail da conta, e o pedido é atendido em até 15 dias.</li>
   </ul>
-  <p>Você também pode pedir informações sobre o tratamento dos seus dados pelo mesmo e-mail e, se entender necessário, procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>
+  <p>Pela LGPD, você também pode, sem custo: confirmar se tratamos os seus dados; pedir anonimização, bloqueio ou eliminação do que for desnecessário; saber com quem compartilhamos; saber que pode não consentir e o que isso causa; retirar o consentimento; e se opor a um tratamento feito por legítimo interesse. Escreva para <a data-suporte href="mailto:meugastos@gmail.com">meugastos@gmail.com</a>; respondemos em até 15 dias.</p>
+  <p><b>Encarregado pelo tratamento de dados:</b> Marcos Henrique Barbosa Santos, no mesmo e-mail. Se entender necessário, você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD, gov.br/anpd).</p>
+  <p>Para parar a leitura de tela, o GPS ou os avisos de banco no Android, desligue em Configurações do Android (Acessibilidade e Acesso a notificações) ou na aba lateral do app.</p>
 
   <h2>Menores de idade</h2>
   <p>O Meus Gastos não é destinado a menores de 18 anos sem o acompanhamento de um responsável.</p>
