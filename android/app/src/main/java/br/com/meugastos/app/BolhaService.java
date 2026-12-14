@@ -834,7 +834,7 @@ public class BolhaService extends Service {
             android.graphics.drawable.GradientDrawable gn = new android.graphics.drawable.GradientDrawable(); gn.setColor(corDe(gH)); gn.setCornerRadius(99 * d); nt.setBackground(gn);
             nt.setContentDescription("Corrida " + CartaoOferta.palavra(g).toLowerCase(java.util.Locale.ROOT));
             android.widget.LinearLayout.LayoutParams pnt = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-            android.widget.LinearLayout l1 = new android.widget.LinearLayout(this); l1.addView(nt, pnt);
+            l1.addView(nt, pnt);
             info.addView(l1);
             TextView grandes = texto(CartaoOferta.porKmTexto(valor, km) + (CartaoOferta.semKm(km) ? "" : "/km") + "  ·  " + CartaoOferta.porHoraTexto(valor, min) + (CartaoOferta.semMin(min) ? "" : "/h"), 20, falta ? Color.parseColor("#ffd166") : corDoTexto(g), true);
             info.addView(grandes, lpTopo(4));
@@ -892,7 +892,7 @@ public class BolhaService extends Service {
                 linha.addView(rs, prs);
             }
             if (abertaT == t) {   // aberta: se compensou, embarque e destino em abas, Marcar, Não aceitei e Leitura errada
-                linha.addView(blocoDeCompensou(o, g, nota), lpTopo(10));
+                linha.addView(blocoDeCompensou(o, g, o.optString("nota")), lpTopo(10));
                 final android.widget.FrameLayout quadro = new android.widget.FrameLayout(this);
                 android.widget.LinearLayout.LayoutParams pq = new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT); pq.topMargin = (int) (8 * d);
                 java.util.List<String[]> abas2 = new java.util.ArrayList<>();
