@@ -32,6 +32,8 @@ final class Oferta {
     private static final Pattern POR_KM_NA_TELA = Pattern.compile("R\\$\\s?(\\d{1,2},\\d{1,2})\\s*/\\s*kr?m", Pattern.CASE_INSENSITIVE);
     /** Iguais a TOLERANCIA_POR_KM, POR_KM_MIN e POR_KM_MAX (js/oferta.js). */
     static final double TOLERANCIA_POR_KM = 0.15, POR_KM_MIN = 0.3, POR_KM_MAX = 15;
+    /** Iguais a KMH_MAX, KMH_MAX_KM_CORRIGIDO, KMH_MIN_LONGO e MIN_LONGO (js/oferta.js). */
+    static final double KMH_MAX = 150, KMH_MAX_KM_CORRIGIDO = 90, KMH_MIN_LONGO = 4, MIN_LONGO = 180;
     private static final Pattern FIM_MIN = Pattern.compile("\\b\\d{1,3}\\s*min(?:utos?)?\\.?\\s*[(·•-]?\\s*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COMECA_KM = Pattern.compile("^[(·•-]?\\s*\\(?\\s*\\d{1,4}(?:[.,]\\d{1,2})?\\s*k?m\\b", Pattern.CASE_INSENSITIVE);
     /** "6 min (3.0 km)", "3 min • 0.6 km", "1 h e 7 min (49.4 km)", "6 h • 397.9 km", "(7 min 1,8 km) Endereço", "3 min (800 m)". */
@@ -134,6 +136,8 @@ final class Oferta {
                 todos.add(new Par(h * 60 + mi, dist, i, linhas[i].substring(m.end()).trim()));
             }
         }
+        // um par longo demais para o km ("15 h 25 min 4,4 km" = 925 min) é a hora do relógio lida como tempo: sai
+        for (int k = todos.size() - 1; k >= 0; k--) if (todos.get(k).min >= MIN_LONGO && todos.get(k).km / todos.get(k).min * 60 < KMH_MIN_LONGO) todos.remove(k);
         Par tot = null;
         for (Par p : todos) {
             String seguinte = p.linha + 1 < linhas.length ? linhas[p.linha + 1] : "";
@@ -165,6 +169,7 @@ final class Oferta {
             while (m.find()) {
                 String seguinte = l.substring(m.end()), depois = l.substring(m.start(), Math.min(l.length(), m.end() + 14));
                 String v = m.group(2); double val = num(v.contains(",") ? v : v + ",00");   // o inDrive mostra sem centavos ("R$ 20")
+                if (!v.contains(",") && val >= 1000) continue;                                                       // "R$ 1705" é "R$ 17,05" sem a vírgula
                 if (!m.group(1).isEmpty() || !(val > 0)) continue;                                                   // "+R$ 3,25" e "R$ 0,00"
                 if (seguinte.matches("(?s)^\\s*/.*") || NAO_PRECO_PERTO.matcher(depois).find()) continue;             // por km, por hora, "por embarque", "incluído"
                 if (PALAVRA_DEPOIS.matcher(seguinte).find() && !MULTIPLICADOR.matcher(seguinte).find()) continue;     // "R$1,27 Tarifa base"; mas "R$33,32 Ox1,9" é preço
@@ -177,7 +182,7 @@ final class Oferta {
         // 5. km e minutos conferidos com o R$/km da tela; se não bater, vale o km do próprio app (valor ÷ R$/km), se o R$/km for deste preço
         double[] pk = porKmDaTela(tudo, precoIni, precoFim);
         double[] soma = busca != null && viagem != null ? new double[]{r1(busca.km + viagem.km), busca.min + viagem.min} : null;   // {km, min}
-        double km, min;
+        double km, min; boolean kmCorrigido = false;
         if (tot != null) {
             List<double[]> opcoes = new ArrayList<>();   // o total, a soma da busca com a viagem, o total com o ponto perdido ("79 km" = 7.9)
             opcoes.add(new double[]{tot.km, tot.min}); if (soma != null) opcoes.add(soma); opcoes.add(new double[]{r1(tot.km / 10), tot.min});
@@ -185,16 +190,17 @@ final class Oferta {
             if (pk[0] > 0) { for (double[] c : opcoes) if (bate(o.valor, c[0], pk[0])) { ok = c; break; } }
             else ok = soma != null ? soma : opcoes.get(0);
             if (ok != null) { km = ok[0]; min = ok[1]; }
-            else if (pk[1] > 0) { km = r1(o.valor / pk[0]); min = tot.min; }
+            else if (pk[1] > 0) { km = r1(o.valor / pk[0]); min = tot.min; kmCorrigido = true; }
             else return null;
         } else {
             km = soma != null ? soma[0] : r1(viagem.km); min = soma != null ? soma[1] : viagem.min;
             if (pk[0] > 0 && !bate(o.valor, km, pk[0])) {
-                if (pk[1] > 0) km = r1(o.valor / pk[0]);   // a foto leu o km errado: vale o do app; os minutos ficam
+                if (pk[1] > 0) { km = r1(o.valor / pk[0]); kmCorrigido = true; }   // a foto leu o km errado: vale o do app; os minutos ficam
                 else return null;                         // o R$/km é de outro preço: melhor não mostrar
             }
         }
         if (!(km > 0)) return null;
+        if (min > 0 && km / min * 60 > (kmCorrigido ? KMH_MAX_KM_CORRIGIDO : KMH_MAX)) return null;   // minutos e km que não cabem numa corrida
         if (pk[0] <= 0 && (o.valor / km > POR_KM_MAX || o.valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda
         // a busca fica como foi lida (se couber no total) e a viagem é o resto
         o.km = km; o.min = min;

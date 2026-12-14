@@ -43,5 +43,67 @@ final class CartaoOferta {
         if (!Double.isNaN(sobra)) parte(b, "sobra " + reais(sobra));
         return b.toString();
     }
+    // ---- Leitura de relance (decidir em 2 segundos) ----
+
+    /** O sinal que vai junto da cor (quem não distingue cor, ou com sol forte, lê a forma): ▲ boa, ◆ média, ▼ ruim. */
+    static String simbolo(String nota) { return "otima".equals(nota) ? "▲" : "ruim".equals(nota) ? "▼" : "◆"; }
+
+    /** A leitura veio sem km (ou sem valor)? Nesse caso o R$/km não existe e não se mostra número. */
+    static boolean semKm(double km) { return !(km > 0); }
+    /** A leitura veio sem minutos? Nesse caso o R$/h não existe. */
+    static boolean semMin(double min) { return !(min > 0); }
+    /** "faltou km", "faltou min" ou "faltou km e min"; vazio quando a leitura veio inteira. */
+    static String faltou(double km, double min) {
+        boolean k = semKm(km), m = semMin(min);
+        return k && m ? "faltou km e min" : k ? "faltou km" : m ? "faltou min" : "";
+    }
+
+    /** A palavra do veredito com o sinal: "▲ Boa". Leitura incompleta não ganha veredito (o número enganaria): "? Incompleta". */
+    static String veredito(String geral, double km, double min) {
+        if (semKm(km) || semMin(min)) return "? Incompleta";
+        return simbolo(geral) + " " + palavra(geral);
+    }
+
+    /** R$/km para mostrar: "R$ 2,38", ou "faltou km" (nunca um número inventado). */
+    static String porKmTexto(double valor, double km) { return semKm(km) || !(valor > 0) ? "faltou km" : reais(valor / km); }
+    /** R$/h para mostrar: "R$ 61,09", ou "faltou min". */
+    static String porHoraTexto(double valor, double min) { return semMin(min) || !(valor > 0) ? "faltou min" : reais(valor / min * 60); }
+
+    /**
+     * O total da corrida numa linha só: "Total · R$ 22,40 · 9,4 km · 22 min". "Total" quer dizer busca + viagem
+     * (é com esse km e esse tempo que sai o R$/km e o R$/h). O que falta vira "faltou km" / "faltou min".
+     */
+    static String total(double valor, double km, double min) {
+        StringBuilder b = new StringBuilder("Total");
+        if (valor > 0) parte(b, reais(valor));
+        parte(b, semKm(km) ? "faltou km" : km(km) + " km");
+        parte(b, semMin(min) ? "faltou min" : (int) Math.round(min) + " min");
+        return b.toString();
+    }
+
+    /** A linha curta do histórico: "Uber · R$ 22,40 · 9,4 km · 22 min" (o app na frente, o mesmo total do cartão). */
+    static String linhaDoHistorico(String app, double valor, double km, double min) {
+        StringBuilder b = new StringBuilder();
+        if (app != null && !app.isEmpty()) b.append(app);
+        if (valor > 0) parte(b, reais(valor));
+        parte(b, semKm(km) ? "faltou km" : km(km) + " km");
+        parte(b, semMin(min) ? "faltou min" : (int) Math.round(min) + " min");
+        return b.toString();
+    }
+
+    /** "Busca 1,2 km + viagem 8,2 km" (nos detalhes, para conferir de onde vem o total). Vazio se a busca não foi lida. */
+    static String composicao(double buscaKm, double viagemKm) {
+        if (!(buscaKm > 0) || !(viagemKm > 0)) return "";
+        return "Busca " + km(buscaKm) + " km + viagem " + km(viagemKm) + " km";
+    }
+
+    /** Quanto o cartão fica na tela sem toque: poucos segundos fechado; mais tempo se a pessoa abriu os detalhes. */
+    static final long PRAZO_FECHADO_MS = 8000L, PRAZO_ABERTO_MS = 15000L;
+    static long prazoMs(boolean detalhesAbertos) { return detalhesAbertos ? PRAZO_ABERTO_MS : PRAZO_FECHADO_MS; }
+
+    /** Tamanho mínimo de letra no cartão e na lista (sp). A letra nunca fica abaixo disso, nem com o cartão pequeno. */
+    static final float LETRA_MINIMA_SP = 16f;
+    static float letra(float sp, float escala) { return Math.max(LETRA_MINIMA_SP, sp * escala); }
+
     private static void parte(StringBuilder b, String t) { if (b.length() > 0) b.append(" · "); b.append(t); }
 }

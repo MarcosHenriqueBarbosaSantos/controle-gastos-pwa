@@ -260,3 +260,24 @@ test("nome do app: a janela conhecida manda; sem janela, o texto (99 antes de Ub
   assert.equal(appDaOferta("inDrive R$ 20"), "inDrive");
   assert.equal(appDaOferta("R$ 22,99 · 4 min"), "");                       // "22,99" não é o 99
 });
+
+// ---- Regras de 13/12/2026 (leituras_oferta: 99 pela foto com minutos de 2 ou 3 min para 20 km; minutos 914 a 929; preço R$ 1705) ----
+test("13/12 A: km do app e minutos de um trecho só (20,2 km em 3 min) não viram cartão", () => {
+  // a foto perdeu o segundo trecho: a conta de R$/hora sairia R$ 613 e o cartão diria "ótima"
+  assert.equal(leituraDaOferta(["99Pop", "R$30,67", "R$1,52/km", "4,90 · 120 corridas", "(3 min 1,2 km) Rua A, 10", "Aceitar"], ["uber", "99"]), null);
+  // o mesmo, sem R$/km na tela, com 270 km/h: também não
+  assert.equal(leituraDaOferta(["99Pop", "R$30,00", "(1 min 3,0 km) Rua A", "(1 min 6,0 km) Rua B", "Aceitar"], ["uber", "99"]), null);
+  // uma corrida de estrada rápida mas possível continua sendo lida (125 km em 2 h 11 min)
+  assert.ok(leituraDaOferta(["UberX", "R$ 153,05", "19 min (11.4 km)", "Rua A", "2 h e 11 min (125.3 km)", "Rua B", "Tenho interesse"]));
+});
+test("13/12 B: a hora do relógio lida como tempo (15 h 25 min, 4,4 km) não é busca nem viagem", () => {
+  const o = leituraDaOferta(["99Pop", "R$38,34", "4,90 · 120 corridas", "15 h 25 min 4,4 km", "(5 min 1,2 km) Rua A, 10", "(12 min 3,2 km) Rua B, 20", "Aceitar"], ["uber", "99"]);
+  assert.ok(o, "não leu");
+  assert.deepEqual([o.valor, o.km, o.min], [38.34, 4.4, 17]);
+  assert.ok(o.min < 100);
+});
+test("13/12 C: preço sem vírgula com 4 algarismos (R$ 1705) não é preço", () => {
+  assert.equal(leituraDaOferta(["UberX", "R$ 1705", "Est. de R$2,40/km", "6 min (1.2 km)", "Rua A", "13 minutos (5.9 km)", "Rua B", "Aceitar"]), null);
+  // inDrive sem centavos até R$ 999 continua valendo
+  assert.equal(leituraDaOferta(["inDrive", "R$ 20", "5 min (2 km)", "Rua A", "15 min (6 km)", "Rua B", "Aceitar"]).valor, 20);
+});

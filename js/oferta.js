@@ -31,6 +31,12 @@ const POR_KM_NA_TELA = /R\$\s?(\d{1,2},\d{1,2})\s*\/\s*kr?m/gi;
 export const TOLERANCIA_POR_KM = 0.15;
 /** Sem R$/km na tela, uma conta fora disto é leitura errada e o cartão não aparece. */
 export const POR_KM_MIN = 0.3, POR_KM_MAX = 15;
+/** Velocidade média (km/h) que nenhuma corrida da cidade tem: acima disto, os minutos ou os km foram lidos errado e o cartão não aparece. */
+export const KMH_MAX = 150;
+/** Mesmo limite quando o km veio de valor ÷ R$/km do app e os minutos são de um trecho só (a foto perdeu o outro): aqui o limite é menor. */
+export const KMH_MAX_KM_CORRIGIDO = 90;
+/** Um par de 3 h ou mais com menos de 4 km/h não é viagem (a foto leu a hora do relógio como "15 h 25 min"): o par sai. */
+export const KMH_MIN_LONGO = 4, MIN_LONGO = 180;
 
 /** O app de corrida às vezes quebra "(7 min" e "2,2 km)" em duas linhas: junta de volta. */
 export function juntaPares(ls) {
@@ -114,6 +120,8 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   //    "6 h • 397.9 km" = 360 min, 99 Negocia: "(7 min 1,8 km) Sesc Pompeia..." (o endereço vem na mesma linha)
   const todos = [], re = /(?:(\d{1,2})\s*h(?:oras?)?\b(?:\s*e)?\s*(?:(\d{1,3})\s*min(?:utos?)?)?|(\d{1,3})\s*min(?:utos?)?)\.?\s*[(·•-]?\s*\(?\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(km|m)\b\)?/gi;
   ls.forEach((l, i) => { for (const m of l.matchAll(re)) todos.push({ min: Number(m[1] || 0) * 60 + Number(m[2] || m[3] || 0), km: m[5].toLowerCase() === "m" ? Math.round(num(m[4]) / 100) / 10 : numKm(m[4]), linha: i, resto: l.slice(m.index + m[0].length).trim() }); });
+  // um par longo demais para o km ("15 h 25 min 4,4 km" = 925 min) é a hora do relógio lida como tempo: não é busca nem viagem
+  for (let k = todos.length - 1; k >= 0; k--) if (todos[k].min >= MIN_LONGO && todos[k].km / todos[k].min * 60 < KMH_MIN_LONGO) todos.splice(k, 1);
   // o total do Uber: a linha com "Est. de", ou um par com "•" logo acima de "R$2,38/km" (a foto quebra a linha).
   // Os pares antes dele (a navegação da viagem em andamento, por exemplo) não contam.
   let tot = todos.find((p) => /est\.?\s*de/i.test(ls[p.linha]) || (/^\s*R\$\s?\d{1,2},\d{1,2}\s*\/\s*km/i.test(ls[p.linha + 1] || "") && /•|·/.test(ls[p.linha]))) || null;
@@ -137,6 +145,7 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
     for (const m of ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?!\d|,\d)/gi)) {
       const depois = ls[i].slice(m.index, m.index + m[0].length + 14), seguinte = ls[i].slice(m.index + m[0].length);
       const v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);   // o inDrive mostra sem centavos ("R$ 20")
+      if (!m[2].includes(",") && v >= 1000) continue;                                  // "R$ 1705" é "R$ 17,05" sem a vírgula: nenhum preço sem centavos passa de R$ 999
       if (m[1] || !(v > 0)) continue;                                                  // "+R$ 3,25" (dinâmica) e "R$ 0,00" (ganhos)
       if (/^\s*\//.test(seguinte) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois)) continue;   // por km, por hora, "R$1,59 por embarque", "incluído"
       if (/^\s*[a-zà-ú]{2,}/i.test(seguinte) && !/^\s*[O0o⊙]\s*x/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99); mas "R$33,32 Ox1,9" é o preço com o multiplicador
@@ -150,22 +159,24 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   const pk = porKmDaTela(tudo, precoIni, precoFim);
   const bate = (k) => pk.v > 0 && k > 0 && Math.abs(valor / k - pk.v) / pk.v <= TOLERANCIA_POR_KM;
   const soma = busca && viagem ? { km: r1(busca.km + viagem.km), min: busca.min + viagem.min } : null;
-  let km, min;
+  let km, min, kmCorrigido = false;
   if (tot) {
     // o total manda. Se o R$/km não bater com ele, tenta a soma da busca com a viagem, e o total com o ponto perdido ("79 km" = 7.9)
     const opcoes = [{ km: tot.km, min: tot.min }, soma, { km: r1(tot.km / 10), min: tot.min }].filter(Boolean);
     const ok = pk.v ? opcoes.find((o) => bate(o.km)) : soma || opcoes[0];
     if (ok) ({ km, min } = ok);
-    else if (pk.doPreco) { km = r1(valor / pk.v); min = tot.min; }   // nenhum bate: vale o km do próprio app (valor ÷ R$/km); os minutos do total
+    else if (pk.doPreco) { km = r1(valor / pk.v); min = tot.min; kmCorrigido = true; }   // nenhum bate: vale o km do próprio app (valor ÷ R$/km); os minutos do total
     else return null;
   } else {
     km = soma ? soma.km : r1(viagem.km); min = soma ? soma.min : viagem.min;
     if (pk.v && !bate(km)) {
-      if (pk.doPreco) km = r1(valor / pk.v);   // a foto leu o km errado: vale o km do próprio app; os minutos ficam
+      if (pk.doPreco) { km = r1(valor / pk.v); kmCorrigido = true; }   // a foto leu o km errado: vale o km do próprio app; os minutos ficam
       else return null;                        // o R$/km é de outro preço (ex.: ganhos do dia lidos como preço): melhor não mostrar
     }
   }
   if (!(km > 0)) return null;
+  // minutos e km que não cabem numa corrida (ex.: 20,2 km em 3 min, quando a foto perdeu o segundo trecho): melhor não mostrar do que mostrar R$/hora falso
+  if (min > 0 && km / min * 60 > (kmCorrigido ? KMH_MAX_KM_CORRIGIDO : KMH_MAX)) return null;
   if (!pk.v && (valor / km > POR_KM_MAX || valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda: leitura errada
   // a busca fica como foi lida (se couber no total) e a viagem é o resto: busca + viagem = km e minutos mostrados
   const buscaKm = busca && busca.km <= km ? busca.km : 0, buscaMin = busca && busca.min <= min ? busca.min : 0;
