@@ -70,7 +70,7 @@ public class CartaoOfertaTeste {
         ok("linha do historico sem km", CartaoOferta.linhaDoHistorico("99", 14.5, 0, 12), "99 · R$ 14,50 · faltou km · 12 min");
         ok("composicao", CartaoOferta.composicao(1.2, 8.2), "Busca 1,2 km + viagem 8,2 km");
         ok("composicao sem busca", CartaoOferta.composicao(0, 8.2), "");
-        ok("prazo fechado e curto", String.valueOf(CartaoOferta.prazoMs(false)), "8000");
+        ok("prazo fechado e curto", String.valueOf(CartaoOferta.prazoMs(false)), "6000");
         ok("prazo aberto e maior", String.valueOf(CartaoOferta.prazoMs(true)), "15000");
         ok("letra nunca abaixo de 16", String.valueOf(CartaoOferta.letra(12, 0.6f)), "16.0");
         ok("letra cresce com a escala", String.valueOf(CartaoOferta.letra(30, 1.5f)), "45.0");

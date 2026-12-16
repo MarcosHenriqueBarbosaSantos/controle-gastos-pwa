@@ -98,7 +98,7 @@ final class CartaoOferta {
     }
 
     /** Quanto o cartão fica na tela sem toque: poucos segundos fechado; mais tempo se a pessoa abriu os detalhes. */
-    static final long PRAZO_FECHADO_MS = 8000L, PRAZO_ABERTO_MS = 15000L;
+    static final long PRAZO_FECHADO_MS = 6000L, PRAZO_ABERTO_MS = 15000L;
     static long prazoMs(boolean detalhesAbertos) { return detalhesAbertos ? PRAZO_ABERTO_MS : PRAZO_FECHADO_MS; }
 
     /** Tamanho mínimo de letra no cartão e na lista (sp). A letra nunca fica abaixo disso, nem com o cartão pequeno. */

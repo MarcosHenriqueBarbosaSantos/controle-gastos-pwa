@@ -11442,7 +11442,7 @@ const NOME_DA_NOTA = { otima: "Boa", mediana: "Média", ruim: "Ruim" };
 const MODELOS_CARTAO = [{ k: "moldura", nome: "Moldura", tx: "Fundo escuro com a borda na cor da nota" }, { k: "pintado", nome: "Pintado", tx: "O cartão inteiro na cor da nota" }, { k: "fino", nome: "Fino", tx: "Uma linha só, ocupa pouco a tela" }];
 const INFOS_CARTAO = [["km", "R$/km"], ["hora", "R$/hora"], ["min", "R$/min"], ["lucro", "Lucro"]];
 const MSGS_PADRAO = ["Olá! Sua corrida foi aceita. Já estou a caminho para buscá-lo(a). Devido ao trânsito e aos semáforos, posso levar alguns minutos. Agradeço pela compreensão!"];
-function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "moldura", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96 }; }
+function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "fino", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96 }; }
 function salvaLeitor(msg) { salvaPrefs(); bolhaAvisa(false); if (msg) toast(msg); }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-leitor]")) leitorTela(); });
 /** O painel do leitor: cada ajuste é um botão grande que abre a sua tela. */

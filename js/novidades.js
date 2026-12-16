@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "360", itens: ["Android: o cartão da corrida agora é uma faixa pequena no topo (veredito, R$/km e R$/h). Toque nele para ver os detalhes. Sai sozinho em 6 segundos e não atrapalha o app da corrida."] },
   { versao: "359", itens: ["Android: o cartão da corrida ficou mais claro, com Boa, Média ou Ruim e R$/km e R$/h bem grandes, e sai sozinho em poucos segundos.", "A leitura das corridas erra menos: não mostra mais cartão com tempo, velocidade ou preço impossíveis."] },
   { versao: "358", itens: ["Android: a aba lateral ficou maior e mais fácil de tocar e arrastar, fica no lugar mesmo quando o app da corrida muda a tela e deixa livre a parte de baixo, onde fica o botão de aceitar.", "Android: botão para trocar a aba de lado e segurar a aba para recolher."] },
   { versao: "357", itens: ["Barra de baixo igual para todo mundo: Início, Contas, Lançar, Jornada (ou Planejar) e Mais. O Extrato e o Mercado estão no Mais.", "Telas mais limpas e com um destaque cada: Mapa, Planejar, topo do Extrato, Carro e Conquistas. Menos texto, detalhes atrás de um toque.", "Conquistas viraram selos com anel de progresso, e o nível ganhou um anel."] },

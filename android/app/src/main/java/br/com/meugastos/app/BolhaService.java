@@ -1248,7 +1248,7 @@ public class BolhaService extends Service {
     /** Aparência escolhida no app (Leitor de corridas › Aparência do cartão): modelo|informações|tamanho|opacidade. */
     private String[] aparencia() {
         String[] c = prefs().getString("cv", "").split("\\|", -1);
-        String modelo = c.length > 0 && !c[0].isEmpty() ? c[0] : "moldura", info = c.length > 1 && !c[1].isEmpty() ? c[1] : "km,hora,min";
+        String modelo = c.length > 0 && !c[0].isEmpty() ? c[0] : "fino", info = c.length > 1 && !c[1].isEmpty() ? c[1] : "km,hora,min";
         String tam = c.length > 2 && !c[2].isEmpty() ? c[2] : "100", alfa = c.length > 3 && !c[3].isEmpty() ? c[3] : "96";
         return new String[]{modelo, "," + info + ",", tam, alfa};
     }
@@ -1298,26 +1298,43 @@ public class BolhaService extends Service {
         final int cor = corDe(notaCartao);
         final int amarelo = Color.parseColor("#ffd166");
         cartaoT = o.t; cartaoAberto = false;
-        final int larguraCartao = Math.min(medidas().widthPixels - (int) (24 * d), (int) (380 * d * Math.max(1f, esc)));
+        // compacto por padrão: ~70% da tela (nunca menos de 280 dp, para caber a linha com letra de 16 sp), no topo
+        final int larguraCartao = Math.min(medidas().widthPixels - (int) (16 * d), Math.max((int) (280 * d), (int) (medidas().widthPixels * 0.70f)));
         final boolean pintado = "pintado".equals(modelo), fino = "fino".equals(modelo);
-        final int toque = (int) (Math.max(44f, 48f * esc) * d);   // botões que o dedo acerta com o carro parado
+        final float escC = Math.min(esc, 1.15f);   // a letra da faixa não cresce demais (o mínimo é 16 sp)
+        final int toque = (int) (44f * d);   // botões que o dedo acerta com o carro parado
         final android.widget.LinearLayout c = new android.widget.LinearLayout(this);
         c.setOrientation(android.widget.LinearLayout.VERTICAL);
         android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
         int base = pintado ? cor : Color.parseColor("#0a0a0b");
-        fundo.setColor(Color.argb(alfa, Color.red(base), Color.green(base), Color.blue(base))); fundo.setCornerRadius(20 * d * esc);
-        if (!pintado) fundo.setStroke((int) (3 * d), cor);
-        c.setBackground(fundo); c.setPadding((int) (14 * d * esc), (int) ((fino ? 6 : 8) * d * esc), (int) (10 * d * esc), (int) ((fino ? 8 : 10) * d * esc));
+        fundo.setColor(Color.argb(alfa, Color.red(base), Color.green(base), Color.blue(base))); fundo.setCornerRadius(14 * d);
+        if (!pintado) fundo.setStroke((int) ((fino ? 2 : 3) * d), cor);
+        c.setBackground(fundo); c.setPadding((int) (12 * d), (int) ((fino ? 2 : 4) * d), (int) (6 * d), (int) ((fino ? 2 : 4) * d));
 
-        // 1. o veredito grande, com Aceitei e fechar do lado
+        // 1. a faixa: veredito com sinal, R$/km, R$/h e o fechar. Só isto aparece até o toque.
         android.widget.LinearLayout l1 = new android.widget.LinearLayout(this); l1.setGravity(Gravity.CENTER_VERTICAL);
         String palavra = CartaoOferta.palavra(o.geral);
-        TextView tVer = texto(CartaoOferta.veredito(o.geral, o.km, o.min), (fino ? 24 : 32) * esc, pintado ? Color.WHITE : falta ? amarelo : corDoTexto(o.geral), true);   // sinal (▲ ◆ ▼) junto da cor
+        TextView tVer = texto(CartaoOferta.veredito(o.geral, o.km, o.min), CartaoOferta.letra(17, escC), pintado ? Color.WHITE : falta ? amarelo : corDoTexto(o.geral), true);   // sinal (▲ ◆ ▼) junto da cor
+        tVer.setSingleLine(true);
         tVer.setContentDescription(falta ? "Leitura incompleta: " + CartaoOferta.faltou(o.km, o.min) : "Corrida " + palavra.toLowerCase(java.util.Locale.ROOT));
-        l1.addView(tVer, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        l1.addView(tVer, new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView tKm = texto(CartaoOferta.semKm(o.km) ? "faltou km" : reais(o.porKm) + "/km", CartaoOferta.letra(16, escC), CartaoOferta.semKm(o.km) ? amarelo : corDaMedida(o.cKm, pintado), true);
+        TextView tHora = texto(CartaoOferta.semMin(o.min) ? "faltou min" : reais(o.porHora) + "/h", CartaoOferta.letra(16, escC), CartaoOferta.semMin(o.min) ? amarelo : corDaMedida(o.cHora, pintado), true);
+        tKm.setSingleLine(true); tHora.setSingleLine(true);
+        android.widget.LinearLayout.LayoutParams pkm = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); pkm.leftMargin = (int) (8 * d);
+        android.widget.LinearLayout.LayoutParams phr = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f); phr.leftMargin = (int) (4 * d);
+        l1.addView(tKm, pkm); l1.addView(tHora, phr);
+        TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(18); x.setGravity(Gravity.CENTER);
+        x.setContentDescription("Fechar o cartão");
+        x.setOnClickListener(v -> { fechouNoX = ultimaOferta == null ? "" : ultimaOferta; escondeCartao(); });   // fechou no X: não volta para esta corrida
+        l1.addView(x, new android.widget.LinearLayout.LayoutParams(toque, toque));
+        c.addView(l1);
+
+        // 2. o que só aparece ao tocar: Aceitei, avisos, total, detalhes
+        final android.widget.LinearLayout exp = new android.widget.LinearLayout(this); exp.setOrientation(android.widget.LinearLayout.VERTICAL); exp.setVisibility(View.GONE);
         final boolean[] ac = {aceitaGuardada(o.t)};
         final TextView bAc = new TextView(this);
-        bAc.setGravity(Gravity.CENTER); bAc.setTypeface(null, android.graphics.Typeface.BOLD); bAc.setTextSize(CartaoOferta.letra(16, esc));
+        bAc.setGravity(Gravity.CENTER); bAc.setTypeface(null, android.graphics.Typeface.BOLD); bAc.setTextSize(CartaoOferta.letra(16, escC));
         bAc.setMinHeight(toque); bAc.setPadding((int) (22 * d), 0, (int) (22 * d), 0);
         pintaAceitei(bAc, ac[0], pintado, d);
         bAc.setOnClickListener(v -> {   // o mesmo "Aceitei" da aba: marca esta corrida como aceita (ou desmarca)
@@ -1329,49 +1346,16 @@ public class BolhaService extends Service {
                 renovaPrazoDoCartao();
             } catch (Throwable e) { Registro.erro(this, "BolhaService.aceiteiNoCartao", e); }
         });
-        l1.addView(bAc, new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView x = new TextView(this); x.setText("✕"); x.setTextColor(Color.WHITE); x.setTextSize(20); x.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable gx = new android.graphics.drawable.GradientDrawable(); gx.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        gx.setStroke((int) (1.5f * d), pintado ? Color.parseColor("#b3ffffff") : Color.parseColor("#4a4d55")); x.setBackground(gx);
-        x.setContentDescription("Fechar o cartão");
-        x.setOnClickListener(v -> { fechouNoX = ultimaOferta == null ? "" : ultimaOferta; escondeCartao(); });   // fechou no X: não volta para esta corrida
-        android.widget.LinearLayout.LayoutParams px = new android.widget.LinearLayout.LayoutParams(toque, toque); px.leftMargin = (int) (8 * d);
-        l1.addView(x, px);
-        c.addView(l1);
-
-        // avisos (só quando existem): uma linha de texto, sem quadro
+        exp.addView(bAc, lpTopo(4));
         String evitado = bairroEvitado(o);
-        if (!evitado.isEmpty()) c.addView(texto("⚠ Bairro evitado: " + evitado, CartaoOferta.letra(16, esc), pintado ? Color.WHITE : Color.parseColor("#ff8a80"), true), lpTopo(0));
+        if (!evitado.isEmpty()) exp.addView(texto("⚠ Bairro evitado: " + evitado, CartaoOferta.letra(16, escC), pintado ? Color.WHITE : Color.parseColor("#ff8a80"), true), lpTopo(4));
         String[] iso = Oferta.destinoIsolado(o.destino, o.viagemKm, mediaViagemKm());   // destino isolado (zona rural, estrada, sem saída) ou bem mais longe que a média
-        if (iso != null) { TextView ti = texto("⚠ " + iso[0] + ": " + iso[1], CartaoOferta.letra(16, esc), pintado ? Color.WHITE : Color.parseColor("#ffd166"), true); c.addView(ti, lpTopo(0)); }
-
-        // 2. os dois números grandes: o que a corrida paga por km e por hora (o valor da corrida o motorista já vê no app)
-        android.widget.LinearLayout l2 = new android.widget.LinearLayout(this); l2.setGravity(Gravity.BOTTOM);
-        final int colunaPx = (larguraCartao - (int) (24 * d * esc)) / 2 - (int) (6 * d);   // cada número tem metade do cartão
-        String sKm = CartaoOferta.simbolo(o.cKm), sHora = CartaoOferta.simbolo(o.cHora);
-        l2.addView(CartaoOferta.semKm(o.km)
-            ? numeroGrande("faltou km", "", amarelo, esc, fino, pintado, "?", colunaPx)
-            : numeroGrande(reais(o.porKm), "/km", corDaMedida(o.cKm, pintado), esc, fino, pintado, sKm, colunaPx), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        l2.addView(CartaoOferta.semMin(o.min)
-            ? numeroGrande("faltou min", "", amarelo, esc, fino, pintado, "?", colunaPx)
-            : numeroGrande(reais(o.porHora), "/h", corDaMedida(o.cHora, pintado), esc, fino, pintado, sHora, colunaPx), new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        c.addView(l2, lpTopo(0));
-
-        // 3. o total da corrida ("Total" = busca + viagem): ganho, km e minutos numa linha, sempre visível; o resto fica atrás do toque
-        final TextView tSeta = fino ? null : texto("˅", 22, Color.WHITE, true);
-        {
-            android.widget.LinearLayout l3 = new android.widget.LinearLayout(this); l3.setGravity(Gravity.CENTER_VERTICAL);
-            TextView tTotal = texto(CartaoOferta.total(o.valor, o.km, o.min), CartaoOferta.letra(16, esc), falta && !pintado ? amarelo : Color.WHITE, true);
-            l3.addView(tTotal, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            if (tSeta != null) {
-                tSeta.setGravity(Gravity.CENTER); tSeta.setContentDescription("Ver detalhes");
-                l3.addView(tSeta, new android.widget.LinearLayout.LayoutParams((int) (36 * d), (int) (36 * d)));
-            }
-            c.addView(l3, lpTopo(2));
-        }
-        // 4. os detalhes: escondidos até o toque
-        final android.widget.LinearLayout det = new android.widget.LinearLayout(this); det.setOrientation(android.widget.LinearLayout.VERTICAL); det.setVisibility(View.GONE);
-        c.addView(det, lpTopo(4));
+        if (iso != null) exp.addView(texto("⚠ " + iso[0] + ": " + iso[1], CartaoOferta.letra(16, escC), pintado ? Color.WHITE : Color.parseColor("#ffd166"), true), lpTopo(4));
+        // o total da corrida ("Total" = busca + viagem): ganho, km e minutos
+        exp.addView(texto(CartaoOferta.total(o.valor, o.km, o.min), CartaoOferta.letra(16, escC), falta && !pintado ? amarelo : Color.WHITE, true), lpTopo(4));
+        final android.widget.LinearLayout det = new android.widget.LinearLayout(this); det.setOrientation(android.widget.LinearLayout.VERTICAL);
+        exp.addView(det, lpTopo(4));
+        c.addView(exp, lpTopo(0));
 
         int tipo = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
         final int largura = larguraCartao;
@@ -1380,7 +1364,7 @@ public class BolhaService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         // sempre no mesmo lugar: onde a pessoa deixou arrastando (ou no alto, no meio)
         cp.gravity = Gravity.TOP | Gravity.LEFT;
-        cp.x = prefs().getInt("cartaoX", (medidas().widthPixels - largura) / 2); cp.y = prefs().getInt("cartaoY", (int) (36 * d));
+        cp.x = prefs().getInt("cartaoX", (medidas().widthPixels - largura) / 2); cp.y = prefs().getInt("cartaoY", (int) (28 * d));
         cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); cp.y = Math.max(0, Math.min(cp.y, medidas().heightPixels - (int) (80 * d)));
         // zona segura: o cartão não desce até o "Aceitar" do Uber/99 (embaixo); se já está grande, sobe
         final Runnable guardaZona = () -> { c.measure(View.MeasureSpec.makeMeasureSpec(largura, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); cp.y = Aba.cartaoY(cp.y, c.getMeasuredHeight(), medidas().heightPixels, d); };
@@ -1389,8 +1373,7 @@ public class BolhaService extends Service {
         final boolean[] aberto = {false};
         final Runnable alterna = () -> {
             aberto[0] = !aberto[0]; cartaoAberto = aberto[0];
-            if (aberto[0]) { preencheDetalhes(det, o, esc, pintado, d, toque, ac); det.setVisibility(View.VISIBLE); } else det.setVisibility(View.GONE);
-            if (tSeta != null) tSeta.setText(aberto[0] ? "˄" : "˅");
+            if (aberto[0]) { preencheDetalhes(det, o, escC, pintado, d, toque, ac); exp.setVisibility(View.VISIBLE); } else exp.setVisibility(View.GONE);
             renovaPrazoDoCartao();
             guardaZona.run();   // com os detalhes abertos o cartão cresce: sobe para não cobrir o "Aceitar"
             try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { }
@@ -1417,7 +1400,7 @@ public class BolhaService extends Service {
         try { wm().addView(c, cp); } catch (Exception e) { cartao = null; return; }
         renovaPrazoDoCartao();
     }
-    /** O cartão sai sozinho em poucos segundos (8 s; 15 s com os detalhes abertos); cada toque nele renova o prazo. */
+    /** O cartão sai sozinho em poucos segundos (6 s; 15 s com os detalhes abertos); cada toque nele renova o prazo. */
     private void renovaPrazoDoCartao() { h.removeCallbacks(someCartao); h.postDelayed(someCartao, CartaoOferta.prazoMs(cartaoAberto)); }
     private long cartaoT = 0; private boolean cartaoAberto = false;
     /** A cor do número: verde só para ótima, amarelo para mediana, vermelho claro para ruim; tudo branco no cartão pintado. */
