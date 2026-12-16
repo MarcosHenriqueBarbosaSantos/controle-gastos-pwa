@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "361", itens: ["Android: cartão e aba com fundo sólido e borda ciano, fáceis de ler sobre a Uber e o 99 escuros. Embarque e destino em duas linhas com ícone e cor.", "Android: o Street View não abre mais sozinho (botão Ver rua na aba). A corrida é marcada como aceita sozinha quando a navegação começa, e o cartão não reaparece sem oferta nova."] },
   { versao: "360", itens: ["Android: o cartão da corrida agora é uma faixa pequena no topo (veredito, R$/km e R$/h). Toque nele para ver os detalhes. Sai sozinho em 6 segundos e não atrapalha o app da corrida."] },
   { versao: "359", itens: ["Android: o cartão da corrida ficou mais claro, com Boa, Média ou Ruim e R$/km e R$/h bem grandes, e sai sozinho em poucos segundos.", "A leitura das corridas erra menos: não mostra mais cartão com tempo, velocidade ou preço impossíveis."] },
   { versao: "358", itens: ["Android: a aba lateral ficou maior e mais fácil de tocar e arrastar, fica no lugar mesmo quando o app da corrida muda a tela e deixa livre a parte de baixo, onde fica o botão de aceitar.", "Android: botão para trocar a aba de lado e segurar a aba para recolher."] },

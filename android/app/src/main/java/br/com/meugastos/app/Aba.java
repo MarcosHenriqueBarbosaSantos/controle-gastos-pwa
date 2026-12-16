@@ -70,7 +70,7 @@ final class Aba {
         return Math.max(0, Math.min(max, y));
     }
 
-    /** Parada por este tempo, a aba fica discreta (quase transparente); nunca some de todo. */
+    /** Parada por este tempo, a aba fica discreta (um pouco mais fraca, ainda sólida); nunca some de todo. */
     static final long RECOLHE_MS = 6000L;
-    static final float ALFA_RECOLHIDA = 0.55f;
+    static final float ALFA_RECOLHIDA = 0.8f;
 }

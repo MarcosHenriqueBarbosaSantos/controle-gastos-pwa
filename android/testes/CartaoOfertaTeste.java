@@ -74,6 +74,16 @@ public class CartaoOfertaTeste {
         ok("prazo aberto e maior", String.valueOf(CartaoOferta.prazoMs(true)), "15000");
         ok("letra nunca abaixo de 16", String.valueOf(CartaoOferta.letra(12, 0.6f)), "16.0");
         ok("letra cresce com a escala", String.valueOf(CartaoOferta.letra(30, 1.5f)), "45.0");
+        ok("icone embarque", CartaoOferta.rotuloComIcone("Embarque"), "● Embarque");
+        ok("icone destino", CartaoOferta.rotuloComIcone("Destino"), "▼ Destino");
+        ok("medida embarque", CartaoOferta.medida("Embarque", 6, 3.0), "Buscar 6 min · 3,0 km");
+        ok("medida destino", CartaoOferta.medida("Destino", 22, 8.2), "Viagem 22 min · 8,2 km");
+        ok("medida so km", CartaoOferta.medida("Destino", 0, 8.2), "Viagem 8,2 km");
+        ok("medida sem leitura", CartaoOferta.medida("Embarque", 0, 0), "Buscar: sem leitura");
+        ok("endereco curto", CartaoOferta.enderecoCurto("Rua das Violetas, 158, Hortolândia"), "Rua das Violetas, 158");
+        ok("endereco sem virgula", CartaoOferta.enderecoCurto("Av. Brasil"), "Av. Brasil");
+        ok("endereco nulo", CartaoOferta.enderecoCurto(null), "");
+        ok("endereco muito longo corta", String.valueOf(CartaoOferta.enderecoCurto("Avenida Governador Doutor Fulano de Tal Siqueira, 1000").length()), "38");
         System.out.println(falhas == 0 ? "TODOS OS " + total + " CASOS PASSARAM" : falhas + " DE " + total + " FALHARAM");
         if (falhas > 0) System.exit(1);
     }

@@ -97,6 +97,31 @@ final class CartaoOferta {
         return "Busca " + km(buscaKm) + " km + viagem " + km(viagemKm) + " km";
     }
 
+
+    // ---- Embarque e destino num relance ----
+
+    static boolean ehEmbarque(String rotulo) { return "Embarque".equals(rotulo); }
+    /** O sinal que vai junto da cor (nunca só a cor): ● embarque, ▼ destino. */
+    static String icone(String rotulo) { return ehEmbarque(rotulo) ? "●" : "▼"; }
+    /** "● Embarque" ou "▼ Destino". */
+    static String rotuloComIcone(String rotulo) { return icone(rotulo) + " " + rotulo; }
+    /** "Buscar 6 min · 3,0 km" (embarque) ou "Viagem 22 min · 8,2 km" (destino). Sem leitura: "Buscar: sem leitura". */
+    static String medida(String rotulo, double min, double km) {
+        String verbo = ehEmbarque(rotulo) ? "Buscar" : "Viagem";
+        StringBuilder b = new StringBuilder();
+        if (min > 0) b.append((int) Math.round(min)).append(" min");
+        if (km > 0) parte(b, km(km) + " km");
+        return b.length() == 0 ? verbo + ": sem leitura" : verbo + " " + b;
+    }
+    static final int ENDERECO_MAX = 38;
+    /** O endereço curto: só as duas primeiras partes ("Rua das Violetas, 158"), no máximo 38 letras. */
+    static String enderecoCurto(String end) {
+        if (end == null) return "";
+        String[] p = end.trim().split("\\s*,\\s*");
+        String t = p.length > 1 && !p[1].isEmpty() ? p[0] + ", " + p[1] : p[0];
+        return t.length() > ENDERECO_MAX ? t.substring(0, ENDERECO_MAX - 1).trim() + "…" : t;
+    }
+
     /** Quanto o cartão fica na tela sem toque: poucos segundos fechado; mais tempo se a pessoa abriu os detalhes. */
     static final long PRAZO_FECHADO_MS = 6000L, PRAZO_ABERTO_MS = 15000L;
     static long prazoMs(boolean detalhesAbertos) { return detalhesAbertos ? PRAZO_ABERTO_MS : PRAZO_FECHADO_MS; }
