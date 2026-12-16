@@ -3245,6 +3245,10 @@ body.tc-aberta{overflow:hidden}
 .jn-entra{margin-top:10px}
 :root:not([data-tema="claro"]) .jn-tags span{background:rgba(255,255,255,.08)}
 :root:not([data-tema="claro"]) .jn-tags .av{background:rgba(240,195,109,.18);color:#f0c36d}
+.jn-aviso{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff2d6;color:#8a5a00;font-size:14px;line-height:1.35}
+.jn-aviso .btn{flex:none}
+:root:not([data-tema="claro"]) .jn-aviso{background:rgba(240,195,109,.18);color:#f0c36d}
+.md-onde{margin:0}.md-onde .link{font-weight:700}
 :root:not([data-tema="claro"]) .jn-c.sem .jn-g{color:#f0c36d}
 /* v298: Leitor de corridas */
 .lt-lista{display:grid;gap:8px;margin:12px 0}
@@ -3505,3 +3509,9 @@ body.lancando .modo-barra{display:none}
 
 /* Mapa: os filtros cabem na largura do celular (o quarto, Mais, abre os outros) */
 .mapa-wrap .mapa-chips .chip{padding:0 var(--e3,12px);font-size:13px}
+/* Conta fixa esquecida: "Você ainda paga isso?" com três botões grandes (Início e tela de atrasadas) */
+.pergunta-fixa{display:grid;gap:8px;margin:14px 0 12px;padding:14px;border-radius:16px;background:var(--surface);color:var(--ink);border:1px solid var(--border);text-align:left}
+.pergunta-fixa .pf-t{font-size:17px}
+.pergunta-fixa .pf-d{font-size:14px;line-height:1.4;color:var(--ink-2)}
+.pergunta-fixa .pf-bot{display:grid;gap:8px;margin-top:4px}
+.pergunta-fixa .pf-bot .btn{min-height:48px;font-size:16px;width:100%}

@@ -13,6 +13,9 @@ export const CATS_PADRAO = {
 export const RETIRADA = "Retirada";
 // forma JA_TINHA = dinheiro que a pessoa já tinha guardado antes de usar o app: soma na caixinha, mas não sai do saldo do mês.
 export const JA_TINHA = "Já tinha";
+// forma SAQUE = entrada que é só o saque ou o repasse de um ganho que já foi contado (Uber, 99, entrega). Fica no Extrato, mas não soma no mês.
+export const SAQUE = "Saque";
+export const ehSaque = (x) => x?.tipo === "Receita" && x.forma === SAQUE;
 const sinalRes = (x) => (x.forma === RETIRADA ? -1 : 1);
 export const FORMAS = ["Pix", "Débito", "Dinheiro", "Boleto", "Cartão de crédito"];
 export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -305,7 +308,8 @@ export function novaVersaoDeFixo(f, patch, m) {
  */
 export function calcMes(st, m, hoje) {
   const sum = (a) => round2(a.reduce((s, x) => s + Number(x.valor), 0));
-  const it = st.lancamentos.filter((x) => mKey(x.data) === m);
+  const doMes = st.lancamentos.filter((x) => mKey(x.data) === m);
+  const it = doMes.filter((x) => !ehSaque(x)), saques = doMes.filter(ehSaque);   // saque já foi contado nos ganhos: aparece no Extrato, mas fica fora de todas as somas
   const recLanc = sum(it.filter((x) => x.tipo === "Receita"));   // entradas lançadas à mão
   const frTodas = ocorrencias(st.fixos, m, "Receita"), foraSet = foraDoMes(st);
   const fr = frTodas.filter((o) => !foraSet.has(o.id + "|" + o.chave));             // entradas fixas: entram sozinhas, por mês ou por semana (menos as que a pessoa marcou "não recebi")
@@ -340,7 +344,7 @@ export function calcMes(st, m, hoje) {
     ? round2(projetaDiaADia(st, m, desp.filter((x) => !noCartao(x)), dias, n) + fxCusto + fatT) : custo;
   // Entradas fixas que ainda não chegaram: no mês atual, as de dia posterior a hoje; em mês futuro, todas.
   const frAReceber = fase === "futuro" ? frT : fase === "atual" ? sum(fr.filter((o) => Number(o.data.slice(8, 10)) > dias)) : 0;
-  return { it, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
+  return { it, saques, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
     fat, fatT, fatAberta, custo, saldo, fase, dias, n, proj };
 }
 
@@ -728,6 +732,64 @@ export function atrasoExplicado(at, hoje, soMes = "") {
     : mesesAnteriores ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores sem pagamento marcado.` : `${plural(atrasoDoMes, "conta", "contas")} deste mês que já venceu sem pagamento marcado.`;
   return { n: itens.length, total: round2(itens.reduce((t, x) => t + x.valor, 0)), itens, grupos, mesesAnteriores, atrasoDoMes, repetidas, resumo };
 }
+
+/**
+ * Conta fixa esquecida: uma conta fixa (mensal, sem prazo) com 2 ou mais meses seguidos sem pagamento, ainda em andamento (o último mês sem pagar é o atual ou o anterior).
+ * A pessoa responde "Você ainda paga isso?". `respostas` guarda o "Sim, ainda pago": { idDaConta: "AAAA-MM-DD" }; a pergunta só volta depois de `DIAS_SEM_PERGUNTAR` dias.
+ * `at` é o resultado de contasEmAtraso (a mesma lista do Início, do Extrato e da tela de atrasadas), então o que sai daqui some igual de todos os lugares.
+ * `encerrarEm` = o mês do atraso mais antigo depois do último pagamento: é o mês para "Encerrar a partir deste mês" (o último mês pago continua valendo).
+ * @returns {{id:string,titulo:string,valor:number,meses:string[],n:number,total:number,ultimoPago:string|null,encerrarEm:string,itens:object[]}[]} a mais atrasada primeiro
+ */
+export const DIAS_SEM_PERGUNTAR = 30;
+export function fixasEsquecidas(at, st, hoje, respostas = {}) {
+  const cur = mKey(hoje), pagos = st.pagos || [], por = new Map();
+  (at?.itens || []).filter((x) => x.tipo === "fixo").forEach((x) => { const l = por.get(x.id) || []; l.push(x); por.set(x.id, l); });
+  const out = [];
+  por.forEach((itens, id) => {
+    const f = (st.fixos || []).find((z) => z.id === id);
+    if (!f || f.tipo === "Receita" || f.ate || (f.repete && f.repete !== "mensal")) return;
+    const sim = respostas?.[id];
+    if (sim && diasEntre(sim, hoje) < DIAS_SEM_PERGUNTAR) return;
+    const ultimoPago = pagos.filter((p) => p.fixo_id === id).map((p) => mKey(p.mes)).sort().pop() || null;
+    const meses = [...new Set(itens.map((x) => x.mes))].filter((m) => !ultimoPago || m > ultimoPago).sort();
+    if (!meses.length || meses[meses.length - 1] < addM(cur, -1)) return;
+    let n = 1; for (let i = meses.length - 1; i > 0 && meses[i - 1] === addM(meses[i], -1); i--) n++;
+    if (n < 2) return;
+    const seus = itens.filter((x) => x.mes >= meses[0]);
+    out.push({ id, titulo: f.descricao, valor: Number(f.valor), meses, n, total: round2(seus.reduce((t, x) => t + x.valor, 0)), ultimoPago, encerrarEm: meses[0], itens: seus });
+  });
+  return out.sort((a, b) => b.n - a.n || a.titulo.localeCompare(b.titulo));
+}
+
+/**
+ * Ganho contado em dobro: uma Entrada nova que parece o saque ou o repasse de um ganho de jornada que já foi lançado.
+ * O ganho da jornada vira lançamento de Entrada com descrição "Ganhos: Uber + 99". Os ganhos dos últimos 7 dias (hoje e os 6 anteriores)
+ * menos o que já foi marcado como saque nesse período são o que ainda "não foi sacado". A entrada é parecida quando:
+ *  - tem uma palavra de app ou de saque (Uber, 99, inDrive, saque, repasse, entrega...) ou o nome de um app dos ganhos; e
+ *  - o valor é maior que zero e no máximo esse total ainda não sacado.
+ * Quem importar entradas de fora (Open Finance, extrato) usa a mesma função e `comoSaque` para marcar.
+ * @param {{lancamentos:any[]}} st  @param {{tipo:string,valor:number,descricao?:string,categoria?:string,forma?:string}} entrada
+ * @param {{naoPerguntar?:string[]}} [op]  descrições (já sem acento e minúsculas) que a pessoa já disse que "não é saque"
+ * @returns {{naoSacado:number, ganhos:number, sacado:number}|null}  null = não parece
+ */
+export const PALAVRAS_DE_SAQUE = /\b(uber|99|99pop|99food|indrive|in drive|ifood|rappi|loggi|lalamove|saque|sacar|sacado|repasse|entrega|entregas)\b/;
+export function entradaParecidaComGanho(st, entrada, hoje, { naoPerguntar = [] } = {}) {
+  if (!entrada || entrada.tipo !== "Receita" || entrada.forma === SAQUE || !(Number(entrada.valor) > 0)) return null;
+  const de = addDiasISO(hoje, -6), lan = st.lancamentos || [];
+  const ganhosL = lan.filter((x) => x.tipo === "Receita" && x.forma !== SAQUE && /^(ganhos|corridas)\s*:/i.test(String(x.descricao || "").trim()) && String(x.data).slice(0, 10) >= de && String(x.data).slice(0, 10) <= hoje);
+  const ganhos = round2(ganhosL.reduce((t, x) => t + Number(x.valor), 0));
+  const sacado = round2(lan.filter((x) => ehSaque(x) && String(x.data).slice(0, 10) >= de && String(x.data).slice(0, 10) <= hoje).reduce((t, x) => t + Number(x.valor), 0));
+  const naoSacado = round2(Math.max(0, ganhos - sacado));
+  if (!(naoSacado > 0) || Number(entrada.valor) > naoSacado + 0.004) return null;
+  const texto = semAcento(`${entrada.descricao || ""} ${entrada.categoria || ""}`);
+  if (naoPerguntar.includes(semAcento(entrada.descricao || ""))) return null;
+  const apps = new Set(ganhosL.flatMap((x) => String(x.descricao).split(":").slice(1).join(":").split("+").map((n) => semAcento(n)).filter((n) => n.length >= 2)));
+  const diz = PALAVRAS_DE_SAQUE.test(texto) || [...apps].some((n) => texto.includes(n));
+  return diz ? { naoSacado, ganhos, sacado } : null;
+}
+/** A entrada marcada como saque: o mesmo lançamento, que continua no Extrato mas não soma no mês. */
+export const comoSaque = (entrada) => ({ ...entrada, forma: SAQUE });
+const addDiasISO = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /**
  * Recomeço: o quanto deixar sobrar por mês, por semana e por dia para repor `devido` em 1, 3 ou 6 meses.

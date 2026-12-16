@@ -222,6 +222,20 @@ await teste("Motorista: jornada inteira (iniciar, pausar, continuar, encerrar, l
   await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
   confere(/atualizado/i.test(await aviso()), "não salvou os ganhos lançados depois");
 });
+// Jornada que diz onde cada lançamento entrou (v362): ganho ao vivo, Lançar o dia e aviso na lista de jornadas.
+await teste("Motorista: jornada diz onde o ganho entrou e Lançar o dia mostra onde entra", "#motorista", async ({ pg, w, clica, aviso, texto }) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  confere(await pg.locator('[data-mot-sub="ganho"]').count(), "a jornada rodando não mostrou o botão de lançar quanto fez");
+  await clica('[data-mot-sub="ganho"]'); await w(600);
+  await pg.locator("#motGanho [data-ag]").first().fill("85"); await clica("#motGanho button[type=submit]"); await w(600);
+  { const av = await aviso(); confere(/Entrou na jornada de hoje, \d\d:\d\d às agora/.test(av), "não disse onde o ganho entrou: " + av); }
+  confere(/Trocar/.test(await pg.locator("#toast").innerText()), "faltou o botão Trocar");
+  await clica("#motMais"); await w(600); await clica("#motDiaEsq"); await w(800);
+  confere(/Entra |já tem/.test(await texto(".md-onde")), "Lançar o dia não disse onde entra: " + await texto(".md-onde"));
+  await pg.locator("#mdData").fill("2026-11-10"); await pg.locator("#mdData").dispatchEvent("change"); await w(200);
+  confere(/10\/11/.test(await texto("#mdOnde")), "a frase não acompanhou o dia escolhido");
+});
 // Madrugada: o dia do motorista vai das 04:00 às 03:59. Às 02:00 de sábado ainda é sexta; passando das 04:00 vira sábado.
 await teste("Madrugada: às 02:00 o hoje do motorista ainda é o dia anterior, e depois das 04:00 vira o dia novo em todas as telas", "#motorista", async ({ pg, w, clica, aviso }) => {
   const hojeDoApp = () => pg.evaluate(async () => { const { diaDeTrabalho } = await import("./js/dia.js"); return diaDeTrabalho(Date.now()); });

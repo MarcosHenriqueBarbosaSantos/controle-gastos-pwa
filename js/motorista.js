@@ -777,7 +777,11 @@ export function perguntaDoFim({ ativo, agora = Date.now(), origem = "longa", fim
     const rodando = msAndamento(ativo, agora);
     if (jaPerguntouNestaAbertura || rodando < HORAS_PERGUNTA_LONGA * 3600000) return null;
     if (Number(ultimaPergunta) > 0 && agora - Number(ultimaPergunta) < SILENCIO_PERGUNTA_MS && agora >= Number(ultimaPergunta)) return null;
-    const h = Math.floor(rodando / 3600000);
+    const h = Math.floor(rodando / 3600000), ult = ultimaAtividade(ativo, agora);
+    if (ult && agora - ult >= 3 * 3600000) {   // anotou ganho ou km há horas: é a hora provável do fim (a pessoa confere e pode continuar)
+      const hora = horaDoFim(ult);
+      return { origem, fim: ult, agora: false, hora, titulo: "Esqueceu a jornada aberta?", texto: `Ela está aberta há ${h} horas. A última vez que você anotou ganho ou km foi às ${hora}. Encerrar nesse horário? Se ainda estava rodando, toque em Continuar.`, botaoEncerra: `Encerrar às ${hora}`, botaoSegue: "Continuar" };
+    }
     return { origem, fim: agora, agora: true, hora: horaDoFim(agora), titulo: "Esqueceu a jornada aberta?", texto: `Ela está aberta há ${h} horas. Encerrar agora?`, botaoEncerra: "Encerrar agora", botaoSegue: "Continuar" };
   }
   const fim = fimInformado(fimj, ativo.ini, agora);
@@ -1180,4 +1184,75 @@ export function encerramentoAuto({ ativo, fimj = null, auto = false, agora = Dat
 export function reabrirJornada(mot, turnoId, ativoAntes) {
   if (!mot || mot.ativo || !ativoAntes?.ini || !(mot.turnos || []).some((t) => t.id === turnoId)) return null;
   return { ...mot, ativo: ativoAntes, turnos: mot.turnos.filter((t) => t.id !== turnoId) };
+}
+
+/* ---------- Jornada conexa: onde cada lançamento entra e quando a jornada não parece real ---------- */
+/** Mais horas que isto numa jornada só: quase certo que esqueceu de encerrar. */
+export const HORAS_JORNADA_ABSURDA = 20;
+const hmDe = (ms) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
+const ddmmDe = (iso) => `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}`;
+/** "hoje", "ontem" ou "14/11" para um dia de trabalho, visto de `hojeISO`. */
+export function rotuloDoDia(iso, hojeISO) {
+  if (iso === hojeISO) return "hoje";
+  const [a, m, d] = String(hojeISO).split("-").map(Number);
+  return iso === isoLocal(new Date(a, m - 1, d - 1, 12).getTime()) ? "ontem" : ddmmDe(iso);
+}
+/** Uma jornada em palavras: "jornada de hoje, 06:10 às 12:00" (aberta: "às agora"; lançada à mão, sem horário: "dia 14/11, lançado à mão"). */
+export function fraseDaJornada(t, agora = Date.now()) {
+  if (!t?.ini) return "";
+  const hoje = diaDeTrabalho(agora), dia = diaDeTrabalho(t.ini), quando = rotuloDoDia(dia, hoje);
+  if (t.manual) return `dia ${quando === "hoje" || quando === "ontem" ? quando : ddmmDe(dia)}, lançado à mão (sem horário)`;
+  return `jornada de ${quando}, ${hmDe(t.ini)} às ${t.fim ? hmDe(t.fim) : "agora"}${t.pausaIni && !t.fim ? " (pausada)" : ""}`;
+}
+/**
+ * Onde um ganho, km ou corrida que chega agora entra? Com jornada rodando: nela. Sem ela: na última jornada já encerrada
+ * do dia de trabalho de hoje (04:00 às 03:59); sem nenhuma: só no dia de hoje, sem jornada.
+ * Devolve { tipo: "andamento" | "encerrada" | "dia", turnoId, frase } (a frase já diz onde entrou).
+ */
+export function ondeEntra({ turnos = [], ativo = null, agora = Date.now() } = {}) {
+  if (ativo?.ini) return { tipo: "andamento", turnoId: null, frase: `Entrou na ${fraseDaJornada(ativo, agora)}.` };
+  const hoje = diaDeTrabalho(agora);
+  const lista = (turnos || []).filter((t) => t?.fim > t?.ini && !t.manual && !t.deAntes && t.fim <= agora && (diaDeTrabalho(t.ini) === hoje || diaDeTrabalho(t.fim) === hoje)).sort((a, b) => b.fim - a.fim);
+  if (lista[0]) return { tipo: "encerrada", turnoId: lista[0].id, frase: `Entrou na ${fraseDaJornada(lista[0], agora)}, que você já encerrou.` };
+  return { tipo: "dia", turnoId: null, frase: "Entrou no dia de hoje, sem jornada. Para contar as horas, inicie uma jornada." };
+}
+/**
+ * "Lançar o dia" (ou qualquer lançamento com dia escolhido): em que dia entra e o que o dia já tem.
+ * O que a pessoa lançar soma com o que já está lá (um dia de trabalho é um só, mesmo com duas jornadas).
+ */
+export function ondeEntraNoDia(turnos, dia, hojeISO) {
+  const fatias = fatiaTurnos(turnos || []).filter((t) => t.fim && diaDoTurno(t) === dia && !t.deAntes);
+  const reais = fatias.filter((t) => !(t._de || t).manual), n = reais.length, ganho = r2(fatias.reduce((s, t) => s + ganhoDoTurno(t), 0));
+  const rot = rotuloDoDia(dia, hojeISO), quando = rot === "hoje" || rot === "ontem" ? rot : `em ${rot}`, Quando = quando.charAt(0).toUpperCase() + quando.slice(1);
+  if (!fatias.length) return { n: 0, ganho: 0, frase: `Entra ${quando}, um dia sem jornada: fica como dia lançado à mão.` };
+  const quais = reais.slice(0, 3).map((t) => `${hmDe((t._de || t).ini)} às ${hmDe((t._de || t).fim)}`).join(", ");
+  const dinheiro = ganho > 0 ? ` e ${ganho.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : "";
+  return { n, ganho, frase: `${Quando} já tem ${n ? `${n} ${n === 1 ? "jornada" : "jornadas"} (${quais})` : "um lançamento à mão"}${dinheiro}. O que você lançar soma com isso.` };
+}
+/**
+ * A jornada encerrada parece errada? Devolve null ou { tipo, texto, acao } (acao: "corrigir" o horário ou "descartar").
+ * Mais de 20 horas, menos de 1 minuto, ou muito curta e sem nenhuma corrida. Jornada lançada à mão não tem horário de verdade e não entra aqui.
+ */
+export function avisoDaJornada(t) {
+  if (!t?.fim || t.manual || t.deAntes) return null;
+  const ms = duracaoMs(t), sem = !(ganhoDoTurno(t) > 0) && !(Number(t.km) > 0) && !(Number(t.viagens) > 0) && !(somaValores(t.parcialApps) > 0);
+  if (ms > HORAS_JORNADA_ABSURDA * 3600000) return { tipo: "longa", texto: `Mais de ${HORAS_JORNADA_ABSURDA} horas (${horasCurtas(ms)}): esqueceu de encerrar? Corrija a hora do fim.`, acao: "corrigir" };
+  if (ms < 60000) return { tipo: "teste", texto: "Menos de 1 minuto: foi teste? Descarte ou corrija o horário.", acao: "descartar" };
+  if (ms < 10 * 60000 && sem) return { tipo: "curta", texto: "Muito curta e sem corridas: foi teste?", acao: "descartar" };
+  return null;
+}
+/** A última vez que a pessoa mexeu na jornada aberta (anotou ganho ou km): serve de hora provável do fim de quem esqueceu de encerrar. Null se nunca. */
+export function ultimaAtividade(a, agora = Date.now()) {
+  const c = [a?.parcialEm, a?.kmAgoraEm].map(Number).filter((n) => n > Number(a?.ini) && n <= agora);
+  return c.length ? Math.max(...c) : null;
+}
+/** A pausa guardada não pode passar do tempo que sobrou depois de mudar começo e fim de uma jornada. */
+export const pausaAposEdicao = (pausado, ini, fim) => Math.max(0, Math.min(Number(pausado) > 0 ? Number(pausado) : 0, Math.max(0, fim - ini)));
+/** As jornadas de verdade (com horário) que se cruzam com [ini, fim). Lançadas à mão e "de antes" não têm horário real e ficam de fora. */
+export function sobreposicao(turnos, ini, fim, semId = null) {
+  return (turnos || []).filter((t) => t?.id !== semId && t?.fim > t?.ini && !t.manual && !t.deAntes && t.ini < fim && t.fim > ini);
+}
+/** O dinheiro do dia que já entrou no caixa (e o combustível lançado, se o carro não calcula o custo): pelas fatias, igual ao resto das telas. */
+export function caixaDoDia(turnos, dia, { tiraComb = true } = {}) {
+  return r2(fatiaTurnos(turnos || []).filter((t) => t.fim && diaDoTurno(t) === dia).reduce((s, t) => s + ganhoDoTurno(t) - (tiraComb ? Number(t.comb) || 0 : 0), 0));
 }

@@ -1,6 +1,8 @@
 // GERADO a partir de js/calc.js por gera-regras.mjs. Não edite: mude o calc.js e gere de novo.
 export const RETIRADA = "Retirada";
 export const JA_TINHA = "Já tinha";
+export const SAQUE = "Saque";
+export const ehSaque = (x) => x?.tipo === "Receita" && x.forma === SAQUE;
 const sinalRes = (x) => (x.forma === RETIRADA ? -1 : 1);
 export const pad = (n) => String(n).padStart(2, "0");
 export const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -114,7 +116,8 @@ export function usoDoLimite(st, cartao, limite, hoje) {
 }
 export function calcMes(st, m, hoje) {
   const sum = (a) => round2(a.reduce((s, x) => s + Number(x.valor), 0));
-  const it = st.lancamentos.filter((x) => mKey(x.data) === m);
+  const doMes = st.lancamentos.filter((x) => mKey(x.data) === m);
+  const it = doMes.filter((x) => !ehSaque(x)), saques = doMes.filter(ehSaque);
   const recLanc = sum(it.filter((x) => x.tipo === "Receita"));
   const frTodas = ocorrencias(st.fixos, m, "Receita"), foraSet = foraDoMes(st);
   const fr = frTodas.filter((o) => !foraSet.has(o.id + "|" + o.chave));
@@ -146,7 +149,7 @@ export function calcMes(st, m, hoje) {
   const proj = fase === "atual" && dias > 0
     ? round2(projetaDiaADia(st, m, desp.filter((x) => !noCartao(x)), dias, n) + fxCusto + fatT) : custo;
   const frAReceber = fase === "futuro" ? frT : fase === "atual" ? sum(fr.filter((o) => Number(o.data.slice(8, 10)) > dias)) : 0;
-  return { it, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
+  return { it, saques, rec, entraPrevisto, recLanc, fr, foraFr, frT, frAReceber, vari, comprasCartao, res, resIn, resOut, fx, foraFx, fxT, fxCartao, fxCusto, fxPend, pagosSet,
     fat, fatT, fatAberta, custo, saldo, fase, dias, n, proj };
 }
 export function sequenciaDeDias(st, hoje, semGasto = []) {
