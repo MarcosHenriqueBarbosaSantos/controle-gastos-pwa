@@ -83,3 +83,11 @@ a.lk-inst,.faq a,.plat a,footer a,.paraquem a,.casal-tx a:not(.btn),p a{color:va
 .abre a:not(.btn),.oferta .txt a{color:inherit}
 .dsf-sec{padding-block:56px}
 .dsf-sec .btn.sinal{background:#3dd5f3;color:#000000}
+
+/* v368: alvos de toque de no mínimo 44 x 44 px. Links no meio do texto e botões pequenos ganham área invisível (::after); botões cheios ganham só 2 a 8 px de altura. */
+.btn,.marca,.abre .lk-mot,.lk-inst,.atalhos button{min-height:44px}
+.marca,.abre .lk-mot,.lk-inst{display:inline-flex;align-items:center}
+a[href]:not(.btn):not(.marca):not(.lk-mot):not(.lk-inst){position:relative}
+a[href]:not(.btn):not(.marca):not(.lk-mot):not(.lk-inst)::after{content:"";position:absolute;inset:-14px -4px}
+.mini{position:relative}
+.mini::after{content:"";position:absolute;inset:-5px}

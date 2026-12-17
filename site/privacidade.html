@@ -36,6 +36,10 @@ table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--surf
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;color:var(--ink-2)}
 th{color:var(--ink);font-weight:600}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;padding-block:24px 40px}
+/* v368: alvos de toque de no mínimo 44 x 44 px (links no meio do texto ganham área invisível) */
+.marca{min-height:44px}
+a:not(.marca){position:relative}
+a:not(.marca)::after{content:"";position:absolute;inset:-14px -4px}
 </style>
 </head>
 <body>

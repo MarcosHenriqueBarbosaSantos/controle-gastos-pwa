@@ -997,3 +997,37 @@ table.lanc tr.dia + tr:not(.dia):has(+ tr.dia),table.lanc tr.dia + tr:not(.dia):
 /* Análise do mês: sem frases de apoio embaixo dos títulos; o gráfico fala sozinho. Avisos de categoria só em verde, ciano e vermelho */
 #app[data-view="analise"] .panel>.hint,#app[data-view="analise"] .cmp-nota,#app[data-view="analise"] .nocartao>.hint{display:none}
 .cat-row .tag.warn{color:var(--series);background:var(--series-soft)}
+
+/* v368: todo alvo de toque com no mínimo 44 x 44 px.
+   Onde o desenho já é bom (botão redondo do perfil, troca Finanças/Motorista, saudação, caixinhas, links no texto), só a área que responde ao dedo cresce (::after invisível ou o rótulo inteiro). Nas fileiras de chips e abas, que já eram botões cheios, a altura passa para 44.
+   O ":not(#_)" só dá força para vencer regras antigas mais específicas, sem mudar cor, texto ou marca. */
+button.chip:not(#_),.chips-rap .chip:not(#_),.ml-sug .chip:not(#_),.cx-rapido .chip:not(#_),.meta-sug .chip:not(#_),.mapa-wrap .mapa-chips .chip:not(#_),.mapa-chips .chip:not(#_){min-height:44px}
+.chip .chip-nome:not(#_){min-height:44px}
+.chip button{position:relative}
+.chip button::after{content:"";position:absolute;inset:-4px}
+.mot-abas button:not(#_),.mot-abas.jornada button:not(#_),.gan-per button:not(#_),.seg button:not(#_),.filtros .seg button:not(#_),#lFiltros .seg button:not(#_),.mot-abas.tres button:not(#_){min-height:44px}
+.btn.sm:not(#_),.venc .btn.sm:not(#_),.cal-lista .btn.sm:not(#_),.atras-acoes .btn.sm:not(#_),button.sm:not(#_){min-height:44px}
+.pn-ver:not(#_),.sc-odo:not(#_),.car-odo .sc-odo:not(#_),.km-painel summary:not(#_),[data-soma]:not(#_){min-height:44px}
+.modo-perfil{position:relative}
+.modo-perfil::after{content:"";position:absolute;inset:-6px}
+.modo-troca button:not(#_)::after,.modo-troca.discreto button::after{content:"";position:absolute;inset:-7px 0}
+button.saudacao{position:relative}
+button.saudacao::after{content:"";position:absolute;inset:-6px -4px}
+button.ln{position:relative}
+button.ln::after{content:"";position:absolute;inset:-13px -6px}
+.iconbtn{position:relative}
+.iconbtn::after{content:"";position:absolute;inset:-4px}
+.busca-x{right:0;width:44px;height:44px}
+.hint a,.foot a,.rodape a{position:relative}
+.hint a::after,.foot a::after,.rodape a::after{content:"";position:absolute;inset:-3px -2px}
+.dem-pontos a{position:relative}
+.dem-pontos a::after{content:"";position:absolute;inset:-14px -5px}
+.dem-ev li>a,.dem-ev li a:not(.btn){display:inline-flex;align-items:center;min-height:44px}
+.check:not(#_){min-height:44px}
+/* Ajustes: o campo "Nova categoria" ficava espremido (26 px) ao lado da caixa de escolha e do botão. Agora ele ocupa a linha inteira. */
+.aj-add:has(select){grid-template-columns:minmax(0,1fr) auto}
+.aj-add:has(select)>.in:first-child{grid-column:1/-1}
+.pn-chips button{position:relative}
+.pn-chips button::after{content:"";position:absolute;inset:-4px -2px}
+details>summary:not(#_){min-height:44px}
+.aj-add:has(select)>select{max-width:none;width:100%;min-width:0}

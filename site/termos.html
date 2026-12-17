@@ -32,6 +32,10 @@ b{color:var(--ink);font-weight:600}
 .resumo{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;box-shadow:0 2px 8px rgba(11,37,69,.05);padding:18px 20px;margin:22px 0 0}
 .resumo p:last-child{margin:0}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;padding-block:24px 40px}
+/* v368: alvos de toque de no mínimo 44 x 44 px (links no meio do texto ganham área invisível) */
+.marca{min-height:44px}
+a:not(.marca){position:relative}
+a:not(.marca)::after{content:"";position:absolute;inset:-14px -4px}
 </style>
 </head>
 <body>
