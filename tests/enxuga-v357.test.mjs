@@ -41,7 +41,7 @@ test("Mapa: 3 filtros à vista (o resto em Mais), sem o aviso de exemplo, detalh
   const mapa = app.slice(app.indexOf("function paneMapa(host)"), app.indexOf("carregaMapa().then"));
   assert.match(mapa, /id="mapaMaisF"/);
   assert.ok(!/Exemplo\. Com o app Android/.test(mapa));
-  assert.match(mapa, /<details class="mapa-det"><summary>Ver mais detalhes/);
+  assert.match(mapa, /<details class="mapa-det mapa-mais"[^>]*><summary>Ver mais</);   // v364: um "Ver mais" só
   assert.match(mapa, /Avisos dos motoristas e eventos/);
   assert.match(mapa, /id="mapaDemanda"/, "o lugar dos avisos precisa continuar existindo");
 });

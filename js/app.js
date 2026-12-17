@@ -12,7 +12,7 @@ import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
-import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon } from "./mapa.js";
+import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon, CORES_MAPA, estiloDoQuadrado, legendaDoMapa, periodoDosDados, textoDosDados, centroDaRegiao, dadosDoCartaoNoMapa, htmlCartaoOferta } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { tocaNoMapa, desenhaEstatico, preparaCena, carregaFundo, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
@@ -11918,7 +11918,7 @@ function trilhaDeExemplo(ini, fim = 0) {
 }
 /** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
 const COR_TRAJETO = "#3dd5f3";
-let mapaSel = null, mapaFiltro = "tudo", mapaFiltrosMais = false, mapaLeaflet = null;
+let mapaSel = null, mapaFiltro = "tudo", mapaFiltrosMais = false, mapaLeaflet = null, mapaMaisAberto = false;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
   let lista = Object.keys(todas).map(Number).filter(Boolean).sort((a, b) => b - a), exemplo = null;
@@ -11944,7 +11944,10 @@ function paneMapa(host) {
   const ph = ofertasPorHora(sel === "tudo" ? ofertas : ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5), nota), phTurno = sel === "tudo" ? null : ofertasPorHora(ofertas, nota);
   const gh = ganhoPorHoraDoDia(m.turnos.filter((t) => t.fim && t.ini >= agora - 60 * 864e5), ganhoDoTurno);
   const cl = curtasOuLongas(ofertas);
-  const calor = calorDasOfertas(sel === "tudo" ? ofertas : ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5), nota);   // os quadrados: onde as ofertas costumam ser boas ou ruins
+  const ofertasCalor = sel === "tudo" ? ofertas : ofertasTodas.filter((o) => o.t >= agora - 30 * 864e5);
+  const calor = calorDasOfertas(ofertasCalor, nota);   // os quadrados: onde as ofertas costumam ser boas ou ruins (cinza quando há menos de 3 ofertas)
+  const dadosTxt = textoDosDados(periodoDosDados(ofertasCalor), (t) => ddmm(isoLocal(t)));
+  const legendaDentro = calor.length ? `<div class="mapa-leg-in" role="group" aria-label="Legenda dos quadrados do mapa"><b>Ofertas dos últimos 30 dias</b><ul>${legendaDoMapa().map((x) => `<li><span class="q" style="background:${x.cor}"></span>${esc(x.texto)}</li>`).join("")}</ul>${dadosTxt ? `<small>${esc(dadosTxt)}</small>` : ""}</div>` : "";
   const hhmm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const rotulo = (ini) => { const t = todas[ini], fimT = m.turnos.find((x) => x.ini === ini)?.fim; return `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(ini).getDay()]} ${ddmm(isoLocal(ini))} · ${hhmm(ini)}${fimT ? ` às ${hhmm(fimT)}` : m.ativo?.ini === ini ? " (agora)" : ""}${t?.exemplo ? " (exemplo)" : ""}`; };
   const maisFiltros = mapaFiltrosMais || ["fim", "eventos", "sem"].includes(mapaFiltro);
@@ -11971,23 +11974,23 @@ function paneMapa(host) {
   const lancar = turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : "";
   host.innerHTML = `<div id="motRoot" class="mapa-tela">
     <h2 class="so-leitor">Mapa do turno</h2>
-    ${!semNada && fraseMelhorRegiao(destaques, brl) ? `<p class="mapa-topo-resumo" id="mapaResumoTopo"><b>${esc(fraseMelhorRegiao(destaques, brl))}</b></p>` : ""}
+    ${!semNada && fraseMelhorRegiao(destaques, brl) ? `<button type="button" class="mapa-topo-resumo" id="mapaResumoTopo" aria-label="${esc(fraseMelhorRegiao(destaques, brl))} Toque para ver no mapa."><span class="mtr-ic" aria-hidden="true">${ico("mapa")}</span><span class="mtr-tx"><b>${esc(fraseMelhorRegiao(destaques, brl))}</b><small>Toque para ver no mapa</small></span><span class="mtr-seta" aria-hidden="true">${ico("chev")}</span></button>` : ""}
     ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada.</p>` : `
     <label class="mapa-sel"><span class="so-leitor">Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
     <div class="mapa-wrap" id="mapaWrap">
       <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}<button type="button" class="chip" id="mapaMaisF" aria-expanded="${maisFiltros}" aria-label="Mais filtros">${maisFiltros ? "Menos" : "Mais"}</button>${maisFiltros ? `${chip("fim", "Onde terminei")}${evs.length ? chip("eventos", "Eventos") : ""}${chip("sem", "Ocultar ofertas")}` : ""}</div>
-      <div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>
+      <div class="mapa-caixa"><div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>${legendaDentro}</div>
     </div>
     ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver o turno sendo desenhado no mapa">▶ Ver meu turno</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
-    ${calor.length ? `<p class="mapa-legenda" aria-label="Os quadrados mostram as ofertas dos últimos 30 dias"><span class="q boa"></span>boas <span class="q media"></span>misturado <span class="q ruim"></span>ruins</p>` : ""}
     <section class="mapa-sec mapa-destaque"><h3 class="so-leitor">${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
       <div class="mapa-res"><p><b>${horasCurtas(msTela)}</b><small>${umTurno ? "de jornada" : "rodando"}</small></p><p><b>${String(kmTela).replace(".", ",")} km</b><small>rodados</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} boa${boas !== 1 ? "s" : ""}</small></p></div>
-      ${linhaTurno ? htmlLinhaDoTurno(linhaTurno) : tempo.parado ? `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>` : ""}</section>
-    ${lancar}
-    ${destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}`}
+    </section>
+    ${lancar}`}
+    <details class="mapa-det mapa-mais"${mapaMaisAberto ? " open" : ""}><summary>Ver mais</summary>
+    ${!semNada && (linhaTurno || tempo.parado) ? `<section class="mapa-sec">${linhaTurno ? htmlLinhaDoTurno(linhaTurno) : `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>`}</section>` : ""}
+    ${!semNada && destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}
     <section class="mapa-sec"><h3>${phMostra.melhor ? `Mais oferta boa: ${faixaHora(phMostra.melhor.h)}` : "Mais oferta boa"}</h3>
       ${phMostra.total >= 3 ? `${barrasMais}<p class="mapa-leg"><i class="lg-boa"></i> boas <i class="lg-tot"></i> todas · ${phMostra === phTurno ? "nesta jornada" : "últimos 30 dias, de dia e de noite"}</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
-    <details class="mapa-det"><summary>Ver mais detalhes</summary>
     ${longas.length && umTurno ? `<section class="mapa-sec"><h3>Suas paradas</h3><p class="hint">Onde você ficou parado mais tempo. Cada risquinho é uma oferta que chegou enquanto estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
     ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${umTurno ? "Nesta jornada" : "Nos últimos 30 dias"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
     ${regioes.length ? `<section class="mapa-sec"><h3>Todas as regiões${umTurno ? "" : " (30 dias)"}</h3>${regioesTodas.length > regioes.length ? `<p class="hint">As ${regioes.length} com mais ofertas boas.</p>` : ""}<ol class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${umTurno && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
@@ -12001,6 +12004,11 @@ function paneMapa(host) {
   host.querySelectorAll("[data-mapa-f]").forEach((b) => (b.onclick = () => { mapaFiltro = b.dataset.mapaF; render(); }));
   if ($("mapaMaisF")) $("mapaMaisF").onclick = () => { if (maisFiltros && ["fim", "eventos", "sem"].includes(mapaFiltro)) mapaFiltro = "tudo"; mapaFiltrosMais = !maisFiltros; render(); };
   if ($("mapaLanca")) $("mapaLanca").onclick = () => motEntra(`edit-${turno.id}`);
+  host.querySelector(".mapa-mais")?.addEventListener("toggle", (e) => { mapaMaisAberto = e.target.open; });
+  // o resumo do alto leva até a melhor região no mapa (se o desenho do mapa ainda não carregou, só mostra o mapa)
+  const melhorReg = destaques.find((d) => d.k === "melhor"), centroMelhor = melhorReg ? centroDaRegiao(melhorReg.nome, bz, ofertas, pts) : null;
+  let irParaRegiao = null;
+  if ($("mapaResumoTopo")) $("mapaResumoTopo").onclick = () => { $("mapaWrap")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); irParaRegiao?.(); };
   if (turno) ligaGanhoLido(host, turno);
   $("mapaDemanda").innerHTML = htmlDemanda(); ligaDemanda($("mapaDemanda"));
   if (semNada) return;
@@ -12019,15 +12027,16 @@ function paneMapa(host) {
     const map = L.map(box, { zoomControl: false, attributionControl: true, preferCanvas: true }); mapaLeaflet = map;
     L.control.zoom({ position: "bottomright" }).addTo(map);   // em cima ficam os botões do que mostrar
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
-    const tudo = [], corCalor = { boa: "#1b7f3b", media: "#e0a100", ruim: "#c62828" }, maxCalor = Math.max(1, ...calor.map((q) => q.n));
+    const tudo = [], maxCalor = Math.max(1, ...calor.map((q) => q.n));
     const soEventos = mapaFiltro === "eventos";
-    if (!soEventos) calor.forEach((q) => L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { stroke: false, fillColor: corCalor[q.nivel], fillOpacity: 0.12 + 0.3 * (q.n / maxCalor), interactive: true })
-      .bindTooltip(`${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map));
+    // os quadrados: cor por significado, bem visíveis, borda fina; cinza quando há menos de 3 ofertas
+    if (!soEventos) calor.forEach((q) => { const e = estiloDoQuadrado(q, maxCalor); L.rectangle([[q.lat - 0.005, q.lng - 0.005], [q.lat + 0.005, q.lng + 0.005]], { color: e.cor, weight: e.weight, opacity: e.opacity, fillColor: e.cor, fillOpacity: e.fillOpacity, interactive: true })
+      .bindTooltip(e.faixa === "poucos" ? `Poucos dados: ${q.n} oferta${q.n > 1 ? "s" : ""} aqui` : `${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`).addTo(map); });
     // o trajeto do dia: a cor do app com um brilho em volta, que aparece bem no mapa escuro
     segs.forEach((p) => { if (p.length > 1) { const ll = p.map((x) => [x.lat, x.lng]); tudo.push(...ll); camadasNeon().forEach((c) => L.polyline(ll, { color: c.cor, weight: c.peso, opacity: c.opacidade, lineCap: "round", lineJoin: "round", interactive: false }).addTo(map)); } });
     const nomeDe = (lat, lng) => bz[celula(lat, lng)] || "";
     paradas.forEach((pa) => L.circleMarker([pa.lat, pa.lng], { radius: Math.min(22, 7 + pa.min / 4), color: NEON.parada, weight: 2, fillColor: NEON.parada, fillOpacity: 0.3 }).bindTooltip(`${pa.min} min parado${nomeDe(pa.lat, pa.lng) ? ` · ${esc(nomeDe(pa.lat, pa.lng))}` : ""} · ${hhmm(pa.de)}`).addTo(map));
-    const cor = { otima: "#1b7f3b", mediana: "#e0a100", ruim: "#c62828" }, nome = NOME_DA_NOTA;
+    const cor = { otima: CORES_MAPA.boa, mediana: CORES_MAPA.media, ruim: CORES_MAPA.ruim };
     if (soEventos) evs.forEach((e) => {
       const ic = L.divIcon({ className: "ev-pin", html: `<span>${esc(e.ini || "Hoje")}</span>`, iconSize: [0, 0] });
       L.marker([e.lat, e.lng], { icon: ic, title: `${e.nome}, ${e.ini || "hoje"}`, alt: e.nome, riseOnHover: true })
@@ -12037,8 +12046,9 @@ function paneMapa(host) {
     if (mapaFiltro !== "sem" && !soEventos) ofertas.filter((o) => o.lat && o.lng).forEach((o) => {
       const a = avaliaOferta(o, fx); if (!a) return;
       if ((mapaFiltro === "boas" && a.geral !== "otima") || (mapaFiltro === "ruins" && a.geral !== "ruim")) return;
-      L.circleMarker([o.lat, o.lng], { radius: 8, color: "#fff", weight: 2, fillColor: cor[a.geral], fillOpacity: 1 })
-        .bindPopup(`<b>${nome[a.geral]}</b> · ${esc(o.app || "")} · ${hhmm(o.t)}<br>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}<br>${brl(a.porKm)}/km${a.porHora !== null ? ` · ${brl(a.porHora)}/h` : ""}${o.destino ? `<br><a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}`).addTo(map);
+      // o ponto da corrida: um toque abre o cartãozinho (valor, R$/km, hora, embarque e destino); a rua só abre no botão Ver rua
+      L.circleMarker([o.lat, o.lng], { radius: 10, color: "#fff", weight: 2, fillColor: cor[a.geral], fillOpacity: 1 })
+        .bindPopup(htmlCartaoOferta(dadosDoCartaoNoMapa(o, a), { esc, brl, nomes: NOME_DA_NOTA, linkDestino: linkDoDestino }), { className: "oc-popup", maxWidth: 270, minWidth: 210 }).addTo(map);
       tudo.push([o.lat, o.lng]);
     });
     const ini0 = segs[0]?.[0], fimU = segs.at(-1)?.at(-1);
@@ -12047,6 +12057,11 @@ function paneMapa(host) {
     if (mapaFiltro === "fim" && fimU) map.setView([fimU.lat, fimU.lng], 15);
     else if (tudo.length) map.fitBounds(tudo, { padding: [24, 24], maxZoom: 15 });
     else map.setView([-23.55, -46.63], 11);
+    irParaRegiao = () => {
+      if (!centroMelhor) return;
+      map.setView([centroMelhor.lat, centroMelhor.lng], 14, { animate: true });
+      L.circle([centroMelhor.lat, centroMelhor.lng], { radius: 650, color: NEON.ciano, weight: 2, dashArray: "5 6", fillColor: NEON.ciano, fillOpacity: 0.08, interactive: false }).addTo(map);
+    };
   }).catch(async () => {
     // sem o desenho do mapa (precisa de internet): o trajeto continua aparecendo, desenhado pelo próprio app
     const box = $("mapaBox"); if (!box) return;

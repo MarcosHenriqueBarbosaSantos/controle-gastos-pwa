@@ -3529,3 +3529,46 @@ body.lancando .modo-barra{display:none}
 .ag-salvo{margin:6px 0 0}
 .corte-dia{display:block;margin-top:4px;color:var(--muted)}
 .mapa-topo-resumo{margin:0 0 10px;font-size:15px;line-height:1.35}
+
+/* v364: Mapa fácil de entender. Mapa grande, legenda dentro dele, quadrados bem visíveis, fundo escuro e limpo, cartãozinho da corrida */
+.mapa-box{height:min(62vh,560px);min-height:320px}
+.mapa-caixa{position:relative}
+/* fundo mais limpo: o chão fica quase preto, as ruas viram linhas finas e os nomes ficam claros (o vídeo do turno segue o filtro dele) */
+.mapa-box .leaflet-tile-pane{filter:grayscale(1) invert(1) brightness(1.3) contrast(1.15)}
+.mapa-box .leaflet-tooltip{background:#121315;color:#fff;border:1px solid #26272b;box-shadow:0 2px 8px #000a;font-weight:600}
+.mapa-box .leaflet-tooltip-top:before{border-top-color:#121315}.mapa-box .leaflet-tooltip-bottom:before{border-bottom-color:#121315}
+.mapa-leg-in{position:absolute;left:8px;bottom:8px;z-index:2;max-width:62%;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.78);border:1px solid #26272b;color:#fff;font-size:12px;line-height:1.3;pointer-events:none}
+.mapa-leg-in b{display:block;margin-bottom:4px;font-size:12px}
+.mapa-leg-in ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.mapa-leg-in li{display:flex;align-items:center;gap:7px}
+.mapa-leg-in .q{flex:none;width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.mapa-leg-in small{display:block;margin-top:5px;color:#c9ccd2;font-size:11.5px}
+/* a frase do alto: destaque e um toque leva até a região no mapa */
+.mapa-topo-resumo{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:12px 14px;text-align:left;font:inherit;color:var(--ink);background:var(--series-soft);border:1.5px solid var(--series);border-radius:16px;cursor:pointer}
+.mapa-topo-resumo .mtr-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--series);color:var(--on-series)}
+.mapa-topo-resumo .mtr-ic svg{width:22px;height:22px}
+.mapa-topo-resumo .mtr-tx{flex:1;min-width:0;display:grid;gap:2px}
+.mapa-topo-resumo .mtr-tx b{font-size:16px;line-height:1.3}
+.mapa-topo-resumo .mtr-tx small{color:var(--muted);font-size:12.5px}
+.mapa-topo-resumo .mtr-seta{flex:none;width:20px;color:var(--series)}.mapa-topo-resumo .mtr-seta svg{width:20px;height:20px}
+.mapa-topo-resumo:active{transform:scale(.99)}
+/* o cartãozinho da corrida (o mapa é escuro em qualquer tema) */
+.oc-popup .leaflet-popup-content-wrapper{background:#121315;color:#fff;border:1px solid #26272b;border-radius:14px;box-shadow:0 6px 20px #000c}
+.oc-popup .leaflet-popup-tip{background:#121315}
+.oc-popup .leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.35}
+.oc-popup .leaflet-popup-close-button{color:#c9ccd2;width:34px;height:34px;font-size:22px;line-height:34px}
+.oc{display:grid;gap:6px}
+.oc p{margin:0}
+.oc-topo{display:flex;align-items:center;gap:10px;padding-right:22px}
+.oc-valor{font-size:24px;letter-spacing:-.01em}
+.oc-nota{padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:800;color:#031017}
+.oc-nota.otima{background:#34c778}.oc-nota.mediana{background:#f2b01e}.oc-nota.ruim{background:#f05252}
+.oc-med{font-size:14px;color:#e8f0fb}.oc-med b{font-size:16px;color:#fff}
+.oc-sub{color:#c9ccd2;font-size:13px}
+.oc-rota{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;background:#1a1b1e}
+.oc-rota i{flex:none;font-style:normal;font-size:14px;line-height:1.35}
+.oc-rota.emb i{color:#34c778}.oc-rota.dest i{color:#3dd5f3}
+.oc-rota span{display:grid;min-width:0;overflow-wrap:anywhere}.oc-rota small{color:#c9ccd2;font-size:11.5px}
+.oc-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px!important}
+.oc-popup .oc-rua{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #3dd5f3;border-radius:10px;color:#3dd5f3;font-weight:700;font-size:13.5px;text-decoration:none}
+.oc-acoes:empty{display:none}

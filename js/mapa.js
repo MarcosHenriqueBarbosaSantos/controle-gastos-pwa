@@ -179,6 +179,81 @@ export function calorDasOfertas(ofertas = [], nota = () => null) {
   return [...por.values()].map((c) => ({ ...c, nivel: c.boas * 2 >= c.n ? "boa" : c.ruins * 2 > c.n ? "ruim" : "media" })).sort((a, b) => b.n - a.n);
 }
 
+/* ---------- v364: quadrados do mapa fáceis de ler (cores, poucos dados, legenda, data) e cartãozinho da corrida ---------- */
+
+/** Com menos ofertas que isto o quadrado fica cinza: pouco dado não diz se ali é bom ou ruim. */
+export const MIN_OFERTAS_QUADRADO = 3;
+/** Uma cor por significado, no mapa escuro: verde = mais ganho, amarelo = médio, vermelho = menos, cinza = poucos dados. */
+export const CORES_MAPA = { boa: "#34c778", media: "#f2b01e", ruim: "#f05252", poucos: "#8b9099" };
+
+/** A faixa de um quadrado de calorDasOfertas: "poucos" (menos de 3 ofertas), "boa", "media" ou "ruim". */
+export const faixaDoQuadrado = (q) => (Number(q?.n) < MIN_OFERTAS_QUADRADO ? "poucos" : q.nivel === "boa" || q.nivel === "ruim" ? q.nivel : "media");
+
+/**
+ * Como desenhar um quadrado: cor, preenchimento bem visível (mais ofertas = mais forte) e borda fina.
+ * Cinza fixo e mais leve quando há poucos dados. `maxN`: o maior número de ofertas entre os quadrados.
+ */
+export function estiloDoQuadrado(q, maxN = 1) {
+  const faixa = faixaDoQuadrado(q), cor = CORES_MAPA[faixa], forca = Math.max(0, Math.min(1, Number(q?.n) / Math.max(1, Number(maxN) || 1)));
+  return { faixa, cor, fillOpacity: faixa === "poucos" ? 0.22 : Math.round((0.38 + 0.32 * forca) * 100) / 100, weight: 1, opacity: faixa === "poucos" ? 0.55 : 0.9 };
+}
+
+/** A legenda de dentro do mapa: uma linha por cor, com texto curto. */
+export const legendaDoMapa = () => [
+  { faixa: "boa", cor: CORES_MAPA.boa, texto: "Mais ganho" },
+  { faixa: "media", cor: CORES_MAPA.media, texto: "Médio" },
+  { faixa: "ruim", cor: CORES_MAPA.ruim, texto: "Menos" },
+  { faixa: "poucos", cor: CORES_MAPA.poucos, texto: `Poucos dados (menos de ${MIN_OFERTAS_QUADRADO})` },
+];
+
+/** De quando a quando são as ofertas que pintam os quadrados (só as que têm lugar). null sem nenhuma. */
+export function periodoDosDados(ofertas = []) {
+  const ts = ofertas.filter((o) => Number(o.lat) && Number(o.lng) && Number(o.t) > 0).map((o) => Number(o.t));
+  return ts.length ? { de: Math.min(...ts), ate: Math.max(...ts), n: ts.length } : null;
+}
+
+/** "Dados de 17/11 a 16/12" (ou "Dados de 16/12" num dia só). `fmt(t)` devolve o dia como "dd/mm". */
+export function textoDosDados(p, fmt) {
+  if (!p) return "";
+  const a = fmt(p.de), b = fmt(p.ate);
+  return a === b ? `Dados de ${a}` : `Dados de ${a} a ${b}`;
+}
+
+/** O ponto do mapa de uma região (pelo nome): a média das ofertas que tocaram lá; sem ofertas, a média do trajeto. null se não achar. */
+export function centroDaRegiao(nome, bz = {}, ofertas = [], pts = []) {
+  const em = (l) => l.filter((x) => Number(x.lat) && Number(x.lng) && bz[celula(Number(x.lat), Number(x.lng))] === nome);
+  const g = em(ofertas).length ? em(ofertas) : em(pts);
+  return g.length ? { lat: g.reduce((t, x) => t + Number(x.lat), 0) / g.length, lng: g.reduce((t, x) => t + Number(x.lng), 0) / g.length } : null;
+}
+
+/** O link do Street View de um ponto. Só abre quando a pessoa toca em Ver rua (nada abre sozinho). */
+export const linkDaRua = (lat, lng) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(lat)},${Number(lng)}`;
+
+/** Os dados do cartãozinho de uma corrida no mapa. `a`: a avaliação (avaliaOferta) com geral, porKm e porHora. */
+export function dadosDoCartaoNoMapa(o = {}, a = {}) {
+  const d = new Date(Number(o.t)), dois = (n) => String(n).padStart(2, "0");
+  return {
+    nota: a.geral || null, valor: Number(o.valor) || 0, porKm: a.porKm ?? null, porHora: a.porHora ?? null,
+    km: Number(o.km) || 0, min: Number(o.min) || 0, app: o.app || "", hora: Number(o.t) > 0 ? `${dois(d.getHours())}:${dois(d.getMinutes())}` : "",
+    embarque: String(o.embarque || "").trim(), destino: String(o.destino || "").trim(),
+    lat: Number(o.lat) || null, lng: Number(o.lng) || null,
+  };
+}
+
+/** O cartãozinho em HTML: valor grande, R$/km, hora, embarque (● verde) e destino (▼ ciano). `esc`, `brl` e `linkDestino` vêm do app. */
+export function htmlCartaoOferta(c, { esc = (t) => t, brl = (n) => `R$ ${n}`, nomes = { otima: "Boa", mediana: "Média", ruim: "Ruim" }, linkDestino = null } = {}) {
+  const num = (n) => String(n).replace(".", ",");
+  const medidas = [c.porKm !== null ? `<b>${brl(c.porKm)}/km</b>` : "", c.porHora !== null ? `${brl(c.porHora)}/h` : "", c.km ? `${num(c.km)} km` : "", c.min ? `${c.min} min` : ""].filter(Boolean).join(" · ");
+  return `<div class="oc">
+    <div class="oc-topo">${c.nota ? `<span class="oc-nota ${c.nota}">${esc(nomes[c.nota] || "")}</span>` : ""}<b class="oc-valor">${brl(c.valor)}</b></div>
+    <p class="oc-med">${medidas}</p>
+    <p class="oc-sub">${[c.app, c.hora].filter(Boolean).map(esc).join(" · ")}</p>
+    ${c.embarque ? `<p class="oc-rota emb"><i aria-hidden="true">●</i><span><small>Embarque</small>${esc(c.embarque)}</span></p>` : ""}
+    ${c.destino ? `<p class="oc-rota dest"><i aria-hidden="true">▼</i><span><small>Destino</small>${esc(c.destino)}</span></p>` : ""}
+    <p class="oc-acoes">${c.lat && c.lng ? `<a class="oc-rua" href="${linkDaRua(c.lat, c.lng)}" target="_blank" rel="noopener">Ver rua</a>` : ""}${c.destino && linkDestino ? `<a class="oc-rua" href="${esc(linkDestino(c.destino))}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</p>
+  </div>`;
+}
+
 /**
  * Destaques do turno (como a Rydex): onde mais chegou oferta, onde chegaram mais boas, onde a boa chegou mais rápido,
  * onde pagou melhor e pior por km (com 2 ofertas ou mais). Recebe as regiões de regioesDoTurno.
