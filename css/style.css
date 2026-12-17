@@ -1178,6 +1178,11 @@ table.lanc tr.desliza-d td{background:var(--good-soft)} table.lanc tr.desliza-e 
 
 /* ---------- acessibilidade: letra maior e contraste alto (Ajustes → Aparência) ---------- */
 html[data-letra="grande"] body{zoom:1.12} html[data-letra="maior"] body{zoom:1.25}
+/* v367: com letra grande ou maior o corpo todo é ampliado (zoom), e a altura 100dvh da tela cheia crescia junto: o fim da tela ficava abaixo do celular, mesmo rolando. A altura é dividida pelo zoom. */
+@media (max-width:700px){
+  html[data-letra="grande"] dialog,html[data-letra="grande"] dialog:has(.ext),html[data-letra="grande"] dialog:has(.ajuda){height:calc(100dvh / 1.12);max-height:calc(100dvh / 1.12)}
+  html[data-letra="maior"] dialog,html[data-letra="maior"] dialog:has(.ext),html[data-letra="maior"] dialog:has(.ajuda){height:calc(100dvh / 1.25);max-height:calc(100dvh / 1.25)}
+}
 :root[data-contraste="alto"]{--muted:#33445a;--ink-2:#1c2c40;--border:#7d8ba0;--axis:rgba(11,37,69,.6);--series:#0a3a8a}
 :root[data-contraste="alto"]:not([data-tema="claro"]){--muted:#c9d3e0;--ink-2:#e3eaf3;--border:rgba(255,255,255,.4);--axis:rgba(255,255,255,.55);--series:#8fc0ff}
 :root[data-contraste="alto"] .hint,:root[data-contraste="alto"] small{color:var(--ink-2)}
@@ -2266,7 +2271,7 @@ button.ct-linha:not(:disabled){cursor:pointer}
 .modo-montar .ml-resumo,.modo-montar .ml-check{display:none!important}
 .modo-montar .ml-item{grid-template-columns:minmax(0,1fr) auto 40px;padding-left:14px}
 .ml-barra b{white-space:nowrap} .ml-barra .btn{white-space:nowrap;flex:none}
-.modo-mercado .ml-item.pego{padding-block:6px} .modo-mercado .ml-item.pego .ml-ajuste,.modo-mercado .ml-item.pego .ml-cat{display:none}
+.modo-mercado .ml-item.pego .ml-cat{display:none}   /* v367: quantidade, medida e preço continuam à mostra no carrinho */
 .ml-dica-car{margin:-4px 2px 8px;font-size:12.5px}
 .modo-mercado .ml-repete{display:none}
 /* Calendário: resumo do mês em três números, valor das entradas no dia e a agenda das contas por semana. */
@@ -3623,3 +3628,50 @@ body.lancando .modo-barra{display:none}
 .ml-corpo .ml-nome,.modo-montar .ml-corpo .ml-nome{min-height:44px;display:flex;align-items:center}
 .ml-foto{width:44px;height:44px;margin-right:-10px}
 .mk-resumo .mk-car small.mk-cont{opacity:.8}
+
+/* ---------- v367: lista de mercado em letra grande ou maior, em tela baixa, com muitos mercados ---------- */
+/* Adicionar item: o nome nunca encolhe. No mercado ele tem a linha toda; preço e botões vêm embaixo. Em Montar, nome e botões ficam numa linha só. */
+.ml-add{flex-wrap:wrap;align-items:stretch}
+.ml-add #mlNome{flex:1 1 150px;min-width:0}
+.modo-mercado .ml-add #mlNome{flex-basis:100%}
+.ml-add .ml-add-bt{display:flex;gap:8px;flex:none;margin-left:auto}
+.ml-add .ml-add-preco{flex:1 1 90px;min-width:90px;max-width:none}
+/* Mercados: uma linha que rola de lado; o "+ Novo" fica fora da rolagem, sempre à mão. */
+.mk-linha{display:flex;align-items:center;gap:8px}
+.mk-chips{position:relative;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0;scroll-snap-type:x proximity}
+.mk-chips::-webkit-scrollbar{display:none}
+.mk-chips .mk-chip{flex:none;white-space:nowrap;scroll-snap-align:center}
+.mk-linha>.mk-novo{flex:none;white-space:nowrap}
+/* Barra de baixo: o botão passa para a linha de baixo (e ocupa a largura) quando não cabe ao lado do total. */
+.ml-barra .btn{flex:1 1 auto;min-width:0;padding:0 14px}
+.ml-barra>span{flex:1 1 96px;min-width:0}
+.ml-barra b.sem{font-size:15px;font-weight:600;color:var(--muted);white-space:normal}
+/* Item: a quantidade, a medida e o preço ficam à mostra também no carrinho; a medida tem largura para o texto inteiro. */
+.ml-un{flex:0 1 auto;min-width:116px;max-width:none}
+.modo-montar .ml-un{max-width:none}
+.ml-corpo small{overflow-wrap:anywhere}
+.mk-est{display:inline}
+.mk-cl.est .mk-cl-p{border-style:dashed;border-color:var(--warn,var(--border))}
+.mk-cl-msg{grid-column:1/-1} .mk-cl-msg[hidden]{display:none}
+/* Em coluna estreita (letra grande ou maior, ou celular pequeno) o item se empilha: nome em cima, quantidade, medida e preço embaixo. */
+.ml-lista{container:mlc / inline-size}
+@container mlc (max-width:372px){
+  .modo-montar .ml-item{grid-template-columns:minmax(0,1fr) 40px;gap:4px 8px;padding-left:14px}
+  .modo-montar .ml-ajuste{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-start}
+  .modo-montar .ml-item .mc-x{order:0}
+  .modo-mercado .ml-ajuste{justify-content:flex-start}
+  .ml-preco{min-width:120px;flex:1 1 120px}
+  .ml-qtd button{width:44px}
+}
+/* Tela baixa (teclado aberto, celular deitado): a barra de baixo ocupa pouco e o Desfazer vira uma linha só. */
+.mk-undo{flex-wrap:nowrap}
+.mk-undo span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+@media (max-height:620px){
+  .ml-barra{margin:8px -6px 6px;padding:6px 8px 6px 12px;gap:8px}
+  .ml-barra .btn{min-height:44px}
+  .ml-barra small{font-size:11.5px;line-height:1.2}
+  .ml-barra b{font-size:17px}
+  .mk-undo{margin:0 0 2px;padding:0 2px 0 10px;font-size:13px}
+  .mk-undo button{min-height:40px}
+  .ml-resumo b{font-size:20px}
+}

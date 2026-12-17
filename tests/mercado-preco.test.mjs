@@ -257,19 +257,19 @@ test("preço no mercado: informado, depois último ali, depois média dos outros
   assert.deepEqual([precoEfetivo(it, A, base).valor, precoEfetivo(it, A, base).fonte], [40, "ultimo"]);
   assert.deepEqual([precoEfetivo(it, B, base).valor, precoEfetivo(it, B, base).fonte], [36, "ultimo"]);
   const c = precoEfetivo(it, C, base);
-  assert.deepEqual([c.valor, c.fonte], [38, "estimado"], "média de 40 e 36");
+  assert.deepEqual([c.valor, c.fonte], [36, "estimado"], "v367: vale o último preço pago em outro mercado (o do dia 02, no B), não a média");
   assert.equal(precoEfetivo(item("2", "queijo"), A, base).fonte, "nenhum");
   const dig = precoEfetivo({ ...it, preco: 33.9, mp: C }, C, base);
   assert.deepEqual([dig.valor, dig.fonte], [33.9, "informado"]);
   assert.equal(precoEfetivo({ ...it, preco: 33.9, mp: B }, C, base).fonte, "estimado", "digitado em outro mercado não vale aqui");
   assert.equal(precoEfetivo({ ...it, preco: 33.9 }, C, base).fonte, "informado", "digitado sem saber o mercado (versão antiga) vale em qualquer um");
 });
-test("preço no mercado: a média usa o último preço de cada outro mercado, não todos os registros", () => {
+test("preço no mercado: a estimativa é o último preço pago em outro mercado, o mais recente, e não todos os registros", () => {
   let d = comMercados();
   for (let i = 1; i <= 5; i++) d = reg(d, "café", A, 10, `2026-10-0${i}`);
   d = reg(d, "café", B, 16, "2026-11-01"); d = reg(d, "café", A, 12, "2026-11-02");
   const e = precoEfetivo(item("1", "café"), C, montaBase(d));
-  assert.equal(e.valor, 14, "(12 + 16) / 2");
+  assert.equal(e.valor, 12, "o último de todos (A, dia 02) e não a média de 12 e 16");
 });
 test("preço no mercado: outra unidade não serve de estimativa", () => {
   const d = reg(comMercados(), "carne", A, 40, "2026-11-01", "kg");
@@ -500,7 +500,8 @@ test("rótulo do preço", () => {
   assert.equal(rotuloDoPreco({ valor: 5, fonte: "informado" }), "preço informado");
   assert.equal(rotuloDoPreco({ valor: 5, fonte: "ultimo", data: "2026-11-03" }, f), "último preço aqui em 03/11");
   assert.equal(rotuloDoPreco({ valor: 5, fonte: "ultimo", data: "" }, f), "último preço aqui");
-  assert.equal(rotuloDoPreco({ valor: 5, fonte: "estimado" }), "estimado, média de outros mercados");
+  assert.equal(rotuloDoPreco({ valor: 5, fonte: "estimado" }), "estimado, preço de outro mercado");
+  assert.equal(rotuloDoPreco({ valor: 5, fonte: "estimado", origemNome: "Mercado B" }), "estimado, último preço no Mercado B");
 });
 
 /* ---------- fechar a compra ---------- */

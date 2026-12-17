@@ -11,6 +11,8 @@
 //     (outra fonte, outra rodada), que ficam separados e nunca se passam por "preço informado".
 // Dinheiro é sempre calculado em centavos inteiros, para a lista, a comparação e o gasto lançado darem o mesmo número.
 
+import { VALOR_MAX } from "./calc.js";
+
 export const UNIDADES = ["", "un", "kg", "L"];
 export const FONTES = ["propria", "externa"];
 export const MAX_MERCADOS = 12;
@@ -23,6 +25,43 @@ export const QTD_MAX = 99;
 export const centavos = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Number((n * 100).toPrecision(15))) : 0; };
 export const reais = (c) => c / 100;
 export const arredonda = (v) => reais(centavos(v));
+/** Mesma regra do app todo (round2 em js/calc.js): 1,005 vira 1,01 aqui, na lista, na confirmação e no Lançar. */
+/** O total (em reais) passa do maior valor que o Lançar aceita? */
+export const totalAbsurdo = (total) => centavos(total) > centavos(VALOR_MAX);
+
+/** Um número escrito como a pessoa digita: "1.234,56", "1234.5", "7". Duas vírgulas ou dois pontos fora de lugar ("1,2,3", "1.2.3") não valem. NaN se não vale. */
+export function numeroEstrito(texto) {
+  const s = String(texto ?? "").replace(/R\$|\s/g, "");
+  if (!s || !/^\d[\d.,]*$/.test(s)) return NaN;
+  const vir = (s.match(/,/g) || []).length, pon = (s.match(/\./g) || []).length;
+  const milhar = (t, sep) => new RegExp(`^\\d{1,3}(\\${sep}\\d{3})+$`).test(t);   // 1.234.567 ou 1,234,567
+  if (vir && pon) {   // o último separador é o decimal; o outro só pode separar milhar e só aparece uma vez antes dele
+    const dec = s.lastIndexOf(",") > s.lastIndexOf(".") ? "," : ".", mil = dec === "," ? "." : ",", [inteiro, frac, ...sobra] = s.split(dec);
+    if (sobra.length || !/^\d+$/.test(frac) || !milhar(inteiro, mil)) return NaN;
+    return Number(inteiro.split(mil).join("") + "." + frac);
+  }
+  if (vir > 1) return milhar(s, ",") ? Number(s.replace(/,/g, "")) : NaN;
+  if (pon > 1) return milhar(s, ".") ? Number(s.replace(/\./g, "")) : NaN;
+  if (vir) return /^\d+,\d+$/.test(s) ? Number(s.replace(",", ".")) : NaN;
+  if (pon) return /^\d{1,3}\.\d{3}$/.test(s) ? Number(s.replace(".", "")) : /^\d+\.\d+$/.test(s) ? Number(s) : NaN;   // "1.200" é mil e duzentos; "12.5" é doze e meio
+  return Number(s);
+}
+/**
+ * O preço que a pessoa digitou. `avalia` (opcional) faz a conta "12+8,50" ou "45x2".
+ * { vazio: true } (campo em branco) | { erro: "invalido" | "pequeno" | "grande" } | { valor } em reais com 2 casas.
+ * Menos de R$ 0,01 não é preço (arredondaria para zero).
+ */
+export function lePreco(texto, avalia = null) {
+  const cru = String(texto ?? "").trim();
+  if (!cru) return { vazio: true };
+  let v = typeof avalia === "function" ? avalia(cru) : null;
+  if (!(typeof v === "number" && Number.isFinite(v))) v = numeroEstrito(cru);
+  if (!Number.isFinite(v) || v <= 0) return { erro: "invalido" };
+  const c = centavos(v);
+  if (c < 1) return { erro: "pequeno" };
+  if (c > centavos(VALOR_MAX)) return { erro: "grande" };
+  return { valor: reais(c) };
+}
 
 /* ---------- nomes ---------- */
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -71,6 +110,40 @@ export function mudaQtd(q, un, delta) {
 }
 /** "1", "0,5", "12" */
 export const textoDaQtd = (q) => String(Number(q)).replace(".", ",");
+
+/* ---------- vários itens de uma vez ---------- */
+export const MAX_LETRAS_DO_ITEM = 40;
+export const MAX_LETRAS_DO_CAMPO = 400;
+export const MAX_ITENS_NA_LISTA = 300;
+/**
+ * "arroz, feijão; leite e ovos" (ou um por linha) → { nomes, cortados, repetidos }.
+ * Separa por vírgula, ponto e vírgula, quebra de linha e " e ". Tira palavras de comando do começo ("preciso de", "comprar"),
+ * vazios e repetidos. Cada nome fica com até 40 letras; `cortados` diz quantos tinham mais que isso (para a tela avisar).
+ */
+export function separaItens(texto) {
+  const vistos = new Set(), nomes = []; let cortados = 0, repetidos = 0;
+  for (let nome of String(texto || "").split(/[,;\n]|\s+e\s+/i)) {
+    nome = nome.trim().replace(/^(preciso de|precisamos de|comprar|compra|põe|poe|põem|coloca|adiciona|adicionar|anota|anotar|quero)\s+/i, "").replace(/^(o|a|os|as|um|uma)\s+/i, "").replace(/[.!?]+$/, "").trim();
+    if (!nome) continue;
+    const corte = nome.length > MAX_LETRAS_DO_ITEM; if (corte) nome = nome.slice(0, MAX_LETRAS_DO_ITEM).trim();
+    const k = normalizaNome(nome) || nome.toLowerCase();
+    if (vistos.has(k)) { repetidos++; continue; }
+    vistos.add(k); nomes.push(nome); if (corte) cortados++;
+  }
+  return { nomes, cortados, repetidos };
+}
+/** A frase que avisa o que a lista não guardou inteiro (ou "" se nada foi cortado). */
+export function avisoDeCorte({ cortados = 0, excedentes = 0 } = {}) {
+  const p = [];
+  if (cortados) p.push(`${cortados === 1 ? "1 nome tinha" : `${cortados} nomes tinham`} mais de ${MAX_LETRAS_DO_ITEM} letras e ${cortados === 1 ? "foi cortado" : "foram cortados"}`);
+  if (excedentes) p.push(`${excedentes === 1 ? "1 item ficou de fora" : `${excedentes} itens ficaram de fora`}: a lista cabe ${MAX_ITENS_NA_LISTA}`);
+  return p.length ? p.join("; ") + "." : "";
+}
+/**
+ * O gasto que está sendo lançado veio da compra do mercado? Pela origem (a tela de confirmar abriu o Lançar), não pelo texto:
+ * mudar o nome ou o valor não corta o laço. Só despesa conta (uma receita lançada por cima não esvazia a lista).
+ */
+export const compraDoLancamento = (finalizando, lancado) => (finalizando && (lancado?.tipo ?? "Despesa") === "Despesa" ? finalizando : null);
 
 /* ---------- dados guardados ---------- */
 export const dadosVazios = () => ({ v: 1, mercados: [], atual: "", itens: {} });
@@ -186,18 +259,22 @@ export function estatisticas(base, nome, unidade, { externa = false } = {}) {
   return { n: rs.length, unidade: un, ultimo: { preco: ult.p, mercadoId: ult.m, data: ult.d }, media: reais(mediaEmCentavos(cs)), min: reais(Math.min(...cs)), max: reais(Math.max(...cs)), porMercado };
 }
 
-/** Texto: "pagou R$ 9,00 no Mercado A (último) · média R$ 9,50 · faixa R$ 8,00 a R$ 11,00". `fmt` formata dinheiro. */
-export function fraseDaSugestao(est, base, fmt) {
+/**
+ * Texto da sugestão. Sem `entra`: "pagou R$ 9,00 no Mercado A (último) · média R$ 9,50 · faixa R$ 8,00 a R$ 11,00".
+ * Com `entra` (o precoEfetivo do item neste mercado): começa por qual preço vai entrar na lista, que é o mesmo que o item vai mostrar:
+ * "entra com R$ 9,00 (último pago no Mercado A) · média R$ 9,50 · faixa R$ 8,00 a R$ 11,00". `fmt` formata dinheiro.
+ */
+export function fraseDaSugestao(est, base, fmt, entra = null) {
   if (!est) return "";
   const nome = base?.mercados?.get(est.ultimo.mercadoId) || "", un = est.unidade === "L" ? " o litro" : est.unidade === "kg" ? " o quilo" : est.unidade === "un" ? " cada" : "";
-  const partes = [`pagou ${fmt(est.ultimo.preco)}${un}${nome ? ` no ${nome}` : ""} (último)`];
+  const partes = [entra && entra.valor > 0 ? `entra com ${fmt(entra.valor)}${un} (${origemDoPreco(entra, base)})` : `pagou ${fmt(est.ultimo.preco)}${un}${nome ? ` no ${nome}` : ""} (último)`];
   if (est.n > 1) partes.push(est.min === est.max ? `sempre ${fmt(est.min)}` : `média ${fmt(est.media)}`);
   if (est.n > 1 && est.min !== est.max) partes.push(`faixa ${fmt(est.min)} a ${fmt(est.max)}`);
   return partes.join(" · ");
 }
 
 /** Sugestões ao digitar: itens do histórico que combinam com o que foi digitado (sem acento, sem ligar para plural). */
-export function sugestoes(base, consulta, max = 5) {
+export function sugestoes(base, consulta, max = 5, mercadoId = null) {
   const q = normalizaNome(consulta), cru = semAcento(consulta).toLowerCase().trim();
   if (!q) return [];
   const saida = [];
@@ -208,29 +285,31 @@ export function sugestoes(base, consulta, max = 5) {
     saida.push({ chave, nome: it.nome, pontos: (chave === q ? 1000 : 0) + (chave.startsWith(q) ? 100 : comeca ? 50 : 0) + r.length * 2 + (r[r.length - 1].d > "" ? 1 : 0), ultima: r[r.length - 1].d });
   }
   return saida.sort((a, b) => b.pontos - a.pontos || (a.ultima < b.ultima ? 1 : a.ultima > b.ultima ? -1 : 0) || (a.nome < b.nome ? -1 : 1)).slice(0, max)
-    .map((s) => ({ chave: s.chave, nome: s.nome, stats: estatisticas(base, s.nome) }));
+    .map((s) => { const stats = estatisticas(base, s.nome); return { chave: s.chave, nome: s.nome, stats, ...(mercadoId === null ? {} : { entra: precoEfetivo({ nome: s.nome, un: stats?.unidade || "" }, mercadoId, base) }) }; });
 }
 
 /* ---------- o preço de cada item, no mercado escolhido ---------- */
 /**
- * Que preço vale para o item neste mercado:
+ * Que preço vale para o item neste mercado (a lista, a sugestão e a confirmação usam esta mesma regra):
  *   informado — digitado pela pessoa neste mercado (ou digitado antes de existir mercado escolhido);
  *   ultimo    — o último que ela pagou neste mesmo mercado;
- *   estimado  — a média do último preço de cada outro mercado;
+ *   estimado  — não pagou aqui: vale o último preço pago em outro mercado (o mais recente, de um mercado marcado);
  *   nenhum    — nada para usar (o item fica fora do total e avisa).
  * Sem mercado escolhido (""), vale o digitado ou o último preço pago em qualquer lugar.
- * Devolve { valor, fonte, mercadoId, data } (valor em reais, 0 se nenhum).
+ * Devolve { valor, fonte, mercadoId, data, origemId, origemNome } (valor em reais, 0 se nenhum); origem* só no estimado.
  */
 export function precoEfetivo(item, mercadoId, base) {
   const M = mercadoId || "", un = unidadeValida(item?.un || ""), digitado = Number(item?.preco);
   if (digitado > 0 && (item.mp === undefined || item.mp === null || (item.mp || "") === M)) return { valor: arredonda(digitado), fonte: "informado", mercadoId: M, data: "" };
   const rs = registrosDe(base, item?.nome, un), ult = ultimoPorMercado(rs);
   if (!rs.length) return { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };
-  if (!M) { const r = [...ult.values()].sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i))[0]; return { valor: r.p, fonte: "ultimo", mercadoId: r.m, data: r.d }; }
+  const maisNovo = (lista) => lista.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i))[0];
+  if (!M) { const r = maisNovo([...ult.values()]); return { valor: r.p, fonte: "ultimo", mercadoId: r.m, data: r.d }; }
   const aqui = ult.get(M);
   if (aqui) return { valor: aqui.p, fonte: "ultimo", mercadoId: M, data: aqui.d };
-  const outros = [...ult.values()].map((r) => centavos(r.p));
-  return outros.length ? { valor: reais(mediaEmCentavos(outros)), fonte: "estimado", mercadoId: "", data: "" } : { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };
+  const outros = [...ult.values()], marcados = outros.filter((r) => r.m);   // preço sem mercado só serve quando não há nenhum de mercado marcado
+  const r = outros.length ? maisNovo(marcados.length ? marcados : outros) : null;
+  return r ? { valor: r.p, fonte: "estimado", mercadoId: "", data: r.d, origemId: r.m, origemNome: base?.mercados?.get(r.m) || "" } : { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };
 }
 /** Em centavos, quanto custa a linha (preço × quantidade). */
 export const centavosDaLinha = (preco, qtd, un = "") => Math.round(centavos(preco) * qtdValida(qtd, un));
@@ -344,7 +423,14 @@ export function rotuloDoPreco(pe, { ddmm = (d) => d, comMercado = false } = {}) 
   if (!pe || !(pe.valor > 0)) return "sem preço";
   if (pe.fonte === "informado") return "preço informado";
   if (pe.fonte === "ultimo") return `${comMercado ? "último preço pago" : "último preço aqui"}${pe.data ? ` em ${ddmm(pe.data)}` : ""}`;
-  return "estimado, média de outros mercados";
+  return pe.origemNome ? `estimado, último preço no ${pe.origemNome}` : "estimado, preço de outro mercado";
+}
+/** Em poucas palavras, de onde vem o preço que entra: "último pago no Mercado A" ou "estimado, último preço no Mercado B". */
+export function origemDoPreco(pe, base) {
+  if (!pe || !(pe.valor > 0)) return "";
+  if (pe.fonte === "informado") return "preço informado";
+  if (pe.fonte === "ultimo") { const nome = base?.mercados?.get(pe.mercadoId) || ""; return `último pago${nome ? ` no ${nome}` : ""}`; }
+  return rotuloDoPreco(pe);
 }
 
 /* ---------- fechar a compra ---------- */

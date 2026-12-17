@@ -48,7 +48,8 @@ export function parseMoney(s) {
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   return Number(s);
 }
-export const round2 = (v) => Math.round(v * 100) / 100;
+/** Arredonda para centavos. Mesma regra de js/mercado.js (centavos): 1,005 vira 1,01, sem o erro de 1,005 * 100 = 100,49999. */
+export const round2 = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Number((n * 100).toPrecision(15))) / 100 : Math.round(n * 100) / 100; };
 /** Maior valor aceito em um lançamento, conta fixa, fatura ou meta: pega o zero digitado a mais. */
 export const VALOR_MAX = 9999999.99;
 

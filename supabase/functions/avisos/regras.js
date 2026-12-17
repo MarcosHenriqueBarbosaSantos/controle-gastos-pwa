@@ -15,7 +15,7 @@ export function addM(m, k) {
   return `${y}-${pad(mo)}`;
 }
 export const dim = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo, 0).getDate(); };
-export const round2 = (v) => Math.round(v * 100) / 100;
+export const round2 = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Number((n * 100).toPrecision(15))) / 100 : Math.round(n * 100) / 100; };
 export function fixosDoMes(fixos, m, tipo = "Despesa") {
   return fixos.filter((f) => (f.tipo || "Despesa") === tipo && mKey(f.desde) <= m && (!f.ate || m <= mKey(f.ate)));
 }

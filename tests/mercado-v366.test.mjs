@@ -20,7 +20,7 @@ test("o gasto da compra: um lançamento só, com o Desfazer que leva a lista e o
   assert.match(app, /const fim = concluiLista\(row\)/);
   assert.match(app, /aposLancar\(flash\.textContent, envio\.then\(\(ok\) => \(ok \? idGuardado : ""\)\), manter, fim\?\.desfaz\)/);
   assert.match(app, /aoDesfazer\?\.\(\)/);
-  assert.match(app, /\^compra no mercado/, "outro gasto qualquer não esvazia a lista");
+  assert.match(app, /compraDoLancamento\(S\.listaFinalizando, lancado\)/, "v367: o gasto vem da compra pela origem, não pelo texto da descrição");
 });
 test("a bolinha continua esperando o dedo soltar e o Desfazer da última ação fica dentro da barra, não solto na tela", () => {
   assert.match(app, /document\.addEventListener\("pointerup", solta, true\)/);
