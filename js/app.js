@@ -35,6 +35,7 @@ import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastr
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
 import { conferirListaComNota, valoresDaLinha as valoresDaLinhaNota } from "./notamercado.js";
+import * as MC from "./mercado.js";   // mercado com preço e comparação (contas puras)
 import { interpretaQr, criaLeitorDeCodigos, codigosDaImagem, leituraDaNota, itensEmTexto } from "./qr.js";
 import { leExtrato, decodifica, ehExtrato, ehPlanilha, faturaProvavel, dataNaFatura, comChaves, separaCsv } from "./extrato.js";
 import { pareceConta, leConta, arrumaNome, nomeDoEmail, CATEGORIA_PIX_PESSOA, CATEGORIA_CASAL } from "./conta.js";
@@ -4277,12 +4278,12 @@ function fecharLancar(viaVoltar = false) {
 /** Nível do limite do mês atual: 0, 80, 100 ou 120 (ver usoDoTeto). */
 const nivelDoTeto = () => usoDoTeto(calcMes(S.data, mKey(hoje()), hoje()), S.prefs.teto)?.nivel || 0;
 /** Depois de lançar, no celular: a tela fecha e o aviso traz Desfazer, para o lançamento feito sem querer. */
-function aposLancar(texto, idFinal = null, manter = false) {
+function aposLancar(texto, idFinal = null, manter = false, aoDesfazer = null) {
   if (!noCelular()) return $("fValor").focus();
   if (!manter) fecharLancar();   // "Lançar e adicionar outro": a tela continua aberta, limpa, com o foco no valor
   if (!idFinal) toast(texto);
   // idFinal espera o envio terminar: é com o id que ficou guardado que o lançamento sai.
-  else toastDesfazer(texto, async () => { const id = await idFinal; if (id && (await apagaLancamento(id))) { render(); toast("Lançamento desfeito."); } });
+  else toastDesfazer(texto, async () => { const id = await idFinal; if (id && (await apagaLancamento(id))) { aoDesfazer?.(); render(); toast(aoDesfazer ? "Lançamento desfeito. A lista de mercado e os preços voltaram." : "Lançamento desfeito."); } });
   if (manter) return $("fValor").focus();
   if (idFinal) dicaSegurar();
 }
@@ -5637,9 +5638,9 @@ function renderCartaoIni() {
 }
 /** Lista de mercado no Início: anota o item na hora e, no mercado, é só abrir a lista e colocar os valores. */
 function htmlMercadoIni() {
-  const l = listaDe(), falta = l.itens.filter((x) => !x.pego), precos = S.prefs.precosMercado || {};
+  const l = listaDe(), falta = l.itens.filter((x) => !x.pego);
   if (!l.itens.length && noCelular()) return "";   // lista vazia: no celular ela mora em Mais > Lista de mercado, o Início fica mais curto
-  const e = estimativaDaLista(l.itens, precos, 0), nCar = l.itens.length - falta.length;
+  const e = { estimado: MC.totaisDaLista(l.itens, dadosMerc().atual, baseMerc()).todos.total }, nCar = l.itens.length - falta.length;   // a mesma conta da lista: o número bate nas duas telas
   const res = !l.itens.length ? "Anote o que falta. No mercado, é só colocar os valores."
     : `${falta.length} ${falta.length === 1 ? "item para pegar" : "itens para pegar"}${nCar ? ` · ${nCar} no carrinho` : ""}${e.estimado > 0 ? ` · estimativa ${brl(e.estimado)}` : ""}`;
   return `<section class="merc-ini" aria-label="Lista de mercado">
@@ -5657,7 +5658,7 @@ function ligaMercadoIni() {
     const nome = $("mercNome").value.trim();
     if (!nome) return $("mercNome").focus();
     const l = listaDe(); if (l.itens.length >= 300) return void toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais.");
-    if (itemNaLista(l.itens, nome)) { $("mercNome").select(); return void toast(`${nome.slice(0, 40)} já está na lista.`); }
+    if (itemRepetido(l.itens, nome)) { $("mercNome").select(); return void toast(`${nome.slice(0, 40)} já está na lista.`); }
     l.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd: 1, preco: 0, pego: false, t: Date.now() });
     gravaLista(l); render();
     toast(`${nome.slice(0, 40)} anotado na lista de mercado.`);
@@ -5671,6 +5672,11 @@ const listaDe = () => {
   return { itens: Array.isArray(l.itens) ? l.itens : [], apagados: Array.isArray(l.apagados) ? l.apagados : [], limite: Number(l.limite) || 0, tl: Number(l.tl) || 0, outraCat: Boolean(l.outraCat) };
 };
 const gravaLista = (l) => { S.prefs.listaMercado = { itens: l.itens.slice(0, 300), apagados: (l.apagados || []).slice(-200), limite: l.limite || 0, tl: l.tl || 0, outraCat: Boolean(l.outraCat) }; salvaPrefs(); };
+/** Preços por mercado (js/mercado.js): ficam em S.prefs.mercadoPrecos e viajam com as outras preferências, sem tabela nova. */
+const dadosMerc = () => MC.limpaDados(S.prefs.mercadoPrecos);
+const baseMerc = () => MC.montaBase(dadosMerc(), { historicoPrecos: S.prefs.historicoPrecos, precosMercado: S.prefs.precosMercado });
+/** O item da lista com o mesmo nome (sem acento, caixa nem plural: "tomate" e "Tomates" são o mesmo), ou null. */
+const itemRepetido = (itens, nome) => { const k = MC.normalizaNome(nome); return k ? (itens || []).find((x) => MC.normalizaNome(x.nome) === k) || null : null; };
 /** Traz a lista de antes (guardada só neste aparelho) para dentro da conta, uma vez. */
 function trazListaAntiga() {
   if (S.prefs.listaMercado) return;
@@ -5698,18 +5704,37 @@ async function sincronizaLista() {
     return mudou;
   } catch (e) { console.warn("Lista não atualizou:", e?.message); return false; }
 }
-/** Depois que o gasto da compra foi lançado: os itens do carrinho saem da lista e os preços ficam lembrados. */
-function concluiLista() {
-  const f = S.listaFinalizando; if (!f) return;
+/**
+ * Depois que o gasto da compra foi lançado: os itens pagos saem da lista e os preços confirmados vão para o histórico do mercado.
+ * Devolve { frase, desfaz }: a frase entra no aviso do lançamento e o desfaz leva a lista e os preços de volta (junto com o gasto).
+ */
+function concluiLista(lancado = null) {
+  const f = S.listaFinalizando; if (!f) return null;
   S.listaFinalizando = null;
-  const l = listaDe(), t = Date.now(), ids = new Set(f.ids), precos = { ...(S.prefs.precosMercado || {}) };
-  for (const [k, v] of Object.entries(f.precos)) { delete precos[k]; precos[k] = v; }
+  // A pessoa fechou o Lançar da compra e depois lançou outro gasto qualquer: a lista não pode ser esvaziada por esse outro gasto.
+  if (lancado && !/^compra no mercado/i.test(lancado.descricao || "") && MC.centavos(lancado.valor) !== MC.centavos(f.total)) return null;
+  const l = listaDe(), t = Date.now(), hojeISO = hoje();
+  const antes = { itens: JSON.parse(JSON.stringify(l.itens)), mercadoPrecos: S.prefs.mercadoPrecos, precosMercado: S.prefs.precosMercado, historicoPrecos: S.prefs.historicoPrecos, ultimaCompraMercado: S.prefs.ultimaCompraMercado };
+  const r = MC.itensAposCompra(l.itens, f.linhas, t), pagas = f.linhas.filter((x) => Number(x.preco) > 0), sairam = new Set(r.saiu);
+  S.prefs.mercadoPrecos = MC.aplicaCompra(dadosMerc(), f.linhas, f.mercadoId, hojeISO);
+  // O que o app já guardava (último preço e histórico por item) segue em dia para quem ainda lê esses dados.
+  const precos = { ...(S.prefs.precosMercado || {}) }, vistos = {};
+  for (const x of pagas) { if (!x.editado && (x.fonte === "estimado" || (x.fonte === "ultimo" && !f.mercadoId))) continue; const k = chaveDoItem(x.nome); if (k) vistos[k] = Number(x.preco); }
+  for (const [k, v] of Object.entries(vistos)) { delete precos[k]; precos[k] = v; }
   const chaves = Object.keys(precos); for (const k of chaves.slice(0, Math.max(0, chaves.length - 400))) delete precos[k];
   S.prefs.precosMercado = precos;
-  S.prefs.historicoPrecos = registraPrecos(S.prefs.historicoPrecos, f.precos, hoje());
-  S.prefs.ultimaCompraMercado = { data: hoje(), itens: l.itens.filter((x) => ids.has(x.id)).slice(0, 120).map((x) => ({ nome: x.nome, qtd: Number(x.qtd) > 0 ? Number(x.qtd) : 1 })) };
-  gravaLista({ ...l, itens: l.itens.filter((x) => !ids.has(x.id)), apagados: [...l.apagados, ...[...ids].map((id) => ({ id, t }))], tl: t });
-  toast("Compra lançada. Os itens do carrinho saíram da lista; o que ficou de fora continua nela." + resumoDaCompra(f.total, f.media));
+  S.prefs.historicoPrecos = registraPrecos(S.prefs.historicoPrecos, vistos, hojeISO);
+  S.prefs.ultimaCompraMercado = { data: hojeISO, itens: l.itens.filter((x) => sairam.has(x.id)).slice(0, 120).map((x) => ({ nome: x.nome, qtd: Number(x.qtd) > 0 ? Number(x.qtd) : 1 })) };
+  gravaLista({ ...l, itens: r.restantes, apagados: [...l.apagados, ...r.saiu.map((id) => ({ id, t }))], tl: t });
+  const sem = f.linhas.length - pagas.length;
+  const frase = ` Os itens pagos saíram da lista${sem ? `; ${sem} sem preço ${sem === 1 ? "continua" : "continuam"} nela` : ""}.${resumoDaCompra(f.total, f.media)}`;
+  const desfaz = () => {
+    const poe = (k, v) => { if (v === undefined) delete S.prefs[k]; else S.prefs[k] = v; };
+    poe("mercadoPrecos", antes.mercadoPrecos); poe("precosMercado", antes.precosMercado); poe("historicoPrecos", antes.historicoPrecos); poe("ultimaCompraMercado", antes.ultimaCompraMercado);
+    const l2 = listaDe(), agora = Date.now();
+    gravaLista({ ...l2, itens: MC.restauraCompra(l2.itens, antes.itens, agora, () => crypto.randomUUID()), tl: agora });
+  };
+  return { frase, desfaz };
 }
 
 /** Itens comuns para quem começa a lista do zero e ainda não tem histórico de compras. */
@@ -5742,12 +5767,12 @@ function qtdDoNome(texto) {
 function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
   const catsD = cats("Despesa"), padrao = catsD.includes("Mercado") ? "Mercado" : catsD[0];
-  let timer = null, confirmaLimpar = false, busca = "";
+  let timer = null, confirmaLimpar = false, busca = "", ultima = null, novoAberto = false, sugAtual = [];
   // Dois jeitos de usar: "Montar a lista" (em casa, só os nomes) e "No mercado" (marcar e pôr preço). Fica lembrado neste aparelho.
   let modo = (() => { try { return localStorage.getItem("cg-ml-modo") || ""; } catch { return ""; } })();
   if (modo !== "montar" && modo !== "mercado") modo = listaDe().itens.some((x) => x.pego) ? "mercado" : "montar";
   const trocaModo = (m) => { modo = m; try { localStorage.setItem("cg-ml-modo", m); } catch { /* nada */ } desenha(); };
-  const muda = (fn) => { const l = listaDe(); fn(l); gravaLista(l); };
+  const muda = (fn) => { const l = listaDe(), ctx = { dados: dadosMerc() }, antes = ctx.dados; fn(l, ctx); if (ctx.dados !== antes) S.prefs.mercadoPrecos = ctx.dados; gravaLista(l); };
   // Redesenhar no meio de um "change" quebra o foco do campo. E se o dedo ainda está apertando outro botão (a bolinha do carrinho), redesenhar agora
   // troca o botão debaixo do dedo e o toque se perde (precisava de dois toques): o redesenho espera o dedo soltar.
   let apertando = false;
@@ -5759,52 +5784,163 @@ function mercado() {
     let feito = false; const roda = () => { if (feito) return; feito = true; setTimeout(f, 0); };
     document.addEventListener("pointerup", roda, { once: true }); document.addEventListener("pointercancel", roda, { once: true });
   };
+  // Desfazer de quem toca muito (bolinha, + e −, preço, medida, nome, mercado): uma faixa dentro da barra de baixo, e não um aviso solto
+  // por cima da lista, que cobriria os itens de baixo e pegaria um toque errado. Vale por 10 segundos, só para a última ação.
+  const guardaAcao = (msg, desfaz) => {
+    const a = (ultima = { msg, desfaz });
+    setTimeout(() => { if (ultima === a) { ultima = null; const el = $("mlUndo"); if (el) el.hidden = true; } }, 10000);
+  };
+  /** Faz a mudança, redesenha e guarda como desfazer: a lista e o histórico de preços voltam como estavam. `adia`: quando a mudança vem de sair de um campo. */
+  const comDesfaz = (msg, fn, adia = false) => {
+    const antesItens = JSON.parse(JSON.stringify(listaDe().itens)), antesDados = S.prefs.mercadoPrecos, antesIds = new Set(antesItens.map((x) => x.id));
+    muda(fn);
+    const novos = listaDe().itens.filter((x) => !antesIds.has(x.id)).map((x) => x.id);
+    guardaAcao(msg, () => muda((m, ctx) => {
+      const t = agora();
+      m.itens = m.itens.filter((x) => !novos.includes(x.id)); m.apagados = [...m.apagados, ...novos.map((id) => ({ id, t }))];
+      for (const sn of antesItens) { const i = m.itens.findIndex((z) => z.id === sn.id); if (i >= 0) m.itens[i] = { ...sn, t }; else if (m.itens.length < 300) m.itens.push({ ...sn, id: crypto.randomUUID(), t }); }
+      ctx.dados = MC.limpaDados(antesDados);
+    }));
+    if (adia) tarde(desenha); else desenha();
+  };
+  const trocaDeMercado = (id, dadosNovos) => {
+    const de = dadosMerc().atual; novoAberto = false;
+    if (id === de && !dadosNovos) return desenha();
+    const nome = MC.nomeDoMercadoPorId(dadosNovos || dadosMerc(), id);
+    comDesfaz(`Mercado: ${nome}. Os preços foram recalculados.`, (m, ctx) => {
+      if (dadosNovos) ctx.dados = dadosNovos;
+      const r = MC.trocaMercado(m.itens, ctx.dados, de, id, hoje()), t = agora();
+      m.itens = r.itens.map((x) => (r.mudados.includes(x.id) ? { ...x, t } : x)); ctx.dados = r.dados;
+    });
+  };
+  const fraseDeItens = (n) => `${n} ${n === 1 ? "item" : "itens"}`;
+  /** Comparar mercados: a mesma lista em cada mercado, só com preço de verdade (nunca estimativa). */
+  const telaComparar = () => {
+    const l = listaDe(), dm = dadosMerc(), base = baseMerc(), c = MC.comparaMercados(l.itens, base, dm.mercados, dm.atual), completos = c.mercados.filter((m) => m.completo).length;
+    openDlg(`<div id="mcRoot"><h3>Comparar mercados</h3>
+      <p class="mk-frase" role="status">${esc(MC.fraseDaComparacao(c, brl))}</p>
+      ${!dm.mercados.length ? `<p class="ml-vazio">Escolha um mercado na lista e digite os preços.<br>Digite o preço uma vez; o app lembra nas próximas compras.</p>` : dm.mercados.length === 1 && c.n ? `<p class="hint">Para comparar, anote os preços em mais um mercado.</p>` : ""}
+      ${c.mercados.length && c.n ? `<ul class="mk-mercs" aria-label="Total da lista em cada mercado">${c.mercados.map((m) => `<li class="mk-merc${c.melhor?.id === m.id && completos > 1 && !c.empateTotal ? " melhor" : ""}"><span><b>${esc(m.nome)}</b>${m.atual ? "<small>você está aqui</small>" : ""}</span>${m.completo
+        ? `<span class="mk-tot"><b>${brl(m.total)}</b>${c.melhor?.id === m.id && completos > 1 && !c.empateTotal ? "<small>mais barato</small>" : ""}</span>`
+        : `<span class="mk-tot"><b>—</b><small>faltam ${fraseDeItens(m.faltam)}</small></span>`}</li>`).join("")}</ul>` : ""}
+      ${c.itens.length ? `<h4 class="ml-h">Item por item <span>${c.itens.length}</span></h4><ul class="mk-difs">${c.itens.slice(0, 30).map((x) => `<li><span>${esc(MC.fraseDoItemNaComparacao(x, brl))}</span><small>Na lista${x.qtd !== 1 ? `, ${MC.textoDaQtd(x.qtd)} unidades` : ""}: ${brl(x.economia)} a menos</small></li>`).join("")}</ul>${c.itens.length > 30 ? `<p class="hint">E mais ${c.itens.length - 30}.</p>` : ""}` : ""}
+      <div class="actions"><button class="btn primary" type="button" id="mcVolta">Voltar à lista</button></div></div>`);
+    $("mcVolta").onclick = () => desenha();
+  };
+  /** Confirmar a compra: preços pré-preenchidos e editáveis; um toque aceita e leva o total real para o Lançar. */
+  const telaConfirma = () => {
+    const l = listaDe(), dm = dadosMerc(), base = baseMerc(), nomeM = MC.nomeDoMercadoPorId(dm, dm.atual);
+    let linhas = MC.linhasDaCompra(l.itens, dm.atual, base);
+    if (!linhas.length) return void toast("Ponha ao menos um item no carrinho.");
+    const orig = new Map(linhas.map((x) => [x.id, x.preco])), inicial = (v) => (v > 0 ? v.toFixed(2).replace(".", ",") : "");
+    const rotulo = (x) => (x.editado ? "preço informado" : MC.rotuloDoPreco({ valor: x.preco, fonte: x.fonte }));
+    const qtxt = (x) => `${MC.textoDaQtd(x.qtd)}${x.un === "kg" || x.un === "L" ? " " + x.un : ""}`;
+    openDlg(`<form id="mcRoot" autocomplete="off"><h3>Confirmar a compra</h3>
+      <p class="hint" style="margin:0 0 8px">${nomeM ? `No ${esc(nomeM)}. ` : ""}Confira o preço de cada item. Se estiver certo, é só tocar no botão de baixo.</p>
+      <ul class="mk-conf">${linhas.map((x) => `<li class="mk-cl"><span class="mk-cl-n"><b>${esc(x.nome || "Item")}</b><small data-crot="${esc(x.id)}">${qtxt(x)} × · ${rotulo(x)}</small></span>
+        <label class="mk-cl-p"><span>R$</span><input class="money" data-cpreco="${esc(x.id)}" inputmode="decimal" enterkeyhint="done" value="${inicial(x.preco)}" placeholder="0,00" aria-label="Preço de cada ${esc(x.nome || "item")}"></label>
+        <output class="mk-cl-t" data-clin="${esc(x.id)}"></output></li>`).join("")}</ul>
+      <div class="mk-conf-total" aria-live="polite"><small>Total real da compra</small><b id="mcTotal"></b><small id="mcInfo"></small><small class="neg" id="mcSem" hidden></small></div>
+      <div class="actions"><button class="btn primary mk-ok" type="submit" id="mcOk">Está certo, lançar <span id="mcOkV"></span></button><button class="btn" type="button" id="mcVolta">Voltar à lista</button></div></form>`);
+    const atualiza = () => {
+      const tt = MC.totalDaCompra(linhas);
+      $("mcTotal").textContent = brl(tt.total); $("mcOkV").textContent = brl(tt.total); $("mcOk").disabled = !(tt.total > 0);
+      $("mcInfo").textContent = [tt.informado > 0 ? `${brl(tt.informado)} informado` : "", tt.naoInformado > 0 ? `${brl(tt.naoInformado)} estimado` : ""].filter(Boolean).join(" · ") || "digite o preço dos itens";
+      $("mcSem").hidden = !tt.semPreco; $("mcSem").textContent = `${fraseDeItens(tt.semPreco)} sem preço: ${tt.semPreco === 1 ? "fica" : "ficam"} de fora e ${tt.semPreco === 1 ? "continua" : "continuam"} na lista.`;
+      for (const x of linhas) {
+        const o = document.querySelector(`[data-clin="${CSS.escape(x.id)}"]`), r = document.querySelector(`[data-crot="${CSS.escape(x.id)}"]`);
+        if (o) o.textContent = x.preco > 0 ? brl(MC.centavosDaLinha(x.preco, x.qtd, x.un) / 100) : "sem preço";
+        if (r) r.textContent = `${qtxt(x)} × ${x.preco > 0 ? brl(x.preco) : "—"} · ${x.preco > 0 ? rotulo(x) : "sem preço"}`;
+      }
+    };
+    atualiza();
+    $("dlgBody").querySelectorAll("[data-cpreco]").forEach((i) => (i.oninput = () => {
+      const id = i.dataset.cpreco, raw = i.value.trim(), v = raw ? (avaliaConta(raw) ?? parseMoney(raw)) : 0, ok = !raw || (v > 0 && v <= VALOR_MAX);
+      i.setAttribute("aria-invalid", String(!ok));
+      linhas = linhas.map((x) => (x.id === id ? { ...x, preco: ok && v > 0 ? round2(v) : 0, editado: (ok && v > 0 ? round2(v) : 0) !== round2(orig.get(id) || 0) } : x));
+      atualiza();
+    }));
+    $("mcVolta").onclick = () => desenha();
+    $("mcRoot").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const tt = MC.totalDaCompra(linhas); if (!(tt.total > 0)) return;
+      const tk0 = ticketMedioMercado(S.data.lancamentos, hoje(), padrao);
+      const partes = (() => {
+        if (!l.outraCat) return [[padrao, tt.total]];
+        const m = new Map();
+        for (const x of linhas) { if (!(x.preco > 0)) continue; const k = l.itens.find((z) => z.id === x.id)?.cat || padrao; m.set(k, (m.get(k) || 0) + MC.centavosDaLinha(x.preco, x.qtd, x.un)); }
+        return [...m.entries()].map(([k, c]) => [k, MC.reais(c)]).sort((p, q) => q[1] - p[1]);
+      })(), umaSo = partes.length === 1;
+      S.listaFinalizando = { total: tt.total, media: tk0.media, linhas, mercadoId: dm.atual };
+      clearInterval(timer); $("dlg").close(); S.tipo = "Despesa"; renderForm();
+      $("fValor").value = tt.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 }); $("fDesc").value = nomeM ? `Compra no mercado · ${nomeM}` : "Compra no mercado"; $("fCat").value = umaSo ? partes[0][0] : padrao; S.catManual = true; $("fData").value = hoje();
+      S.divisaoPronta = umaSo ? null : partes; renderForm(); mostraEfeito();
+      setTimeout(() => { if (noCelular() || comMenuLateral()) abrirLancar(); else $("fValor").scrollIntoView({ block: "center" });
+        const f = $("flash"); f.style.color = "var(--good)";
+        f.textContent = umaSo ? `${brl(tt.total)} no formulário. Escolha a forma de pagamento e toque em Lançar.` : `${brl(tt.total)} no formulário. Escolha a forma de pagamento e toque em "Dividir em categorias" para separar como você marcou.`; }, 200);
+    });
+  };
   const desenha = () => {
-    const l = listaDe(), precos = S.prefs.precosMercado || {}, hist = S.prefs.historicoPrecos || {}, repetir = itensParaRepetir(S.prefs.ultimaCompraMercado, l.itens), c = calcMes(S.data, mKey(hoje()), hoje()), tk = ticketMedioMercado(S.data.lancamentos, hoje(), padrao);
-    const e = estimativaDaLista(l.itens, precos, tk.media), noMes = new Map(catMap(c)).get(padrao) || 0, outro = casalAtivo() ? nomeDoOutro() : "";
-    const cabe = l.limite > 0 ? round2(l.limite - e.noCarrinho) : null, semPrecoNoCarrinho = l.itens.filter((x) => x.pego && !(precoDoItem(x, precos).valor > 0)).length;
+    const l = listaDe(), dm = dadosMerc(), atual = dm.atual, base = baseMerc(), t = MC.totaisDaLista(l.itens, atual, base), repetir = itensParaRepetir(S.prefs.ultimaCompraMercado, l.itens), c = calcMes(S.data, mKey(hoje()), hoje()), tk = ticketMedioMercado(S.data.lancamentos, hoje(), padrao);
+    const e = { pegos: t.pegos, total: t.n, pelaMedia: t.todos.total === 0 && tk.media > 0 ? round2(tk.media) : 0 }, noMes = new Map(catMap(c)).get(padrao) || 0, outro = casalAtivo() ? nomeDoOutro() : "";
+    const cabe = l.limite > 0 ? round2(l.limite - t.carrinho.total) : null, semPrecoNoCarrinho = t.carrinho.semPreco;
+    const quebra = (x) => [x.informado > 0 ? `${brl(x.informado)} informado` : "", x.naoInformado > 0 ? `${brl(x.naoInformado)} estimado` : ""].filter(Boolean).join(" · ");
     const falta = l.itens.filter((x) => !x.pego), nocar = l.itens.filter((x) => x.pego);
     const aprendidas = S.prefs.catItens || {};
     const catDoItem = (x) => { if (x.cat) return x.cat; const ap = aprendidas[chaveDoItem(x.nome)]; if (ap && catsD.includes(ap)) return ap; const g = guessCat(x.nome || "", "Despesa"); return g && g !== "Outros" && catsD.includes(g) ? g : padrao; };
+    const textoPreco = (x, ln) => {
+      const pr = ln.preco, q = ln.qtd, qtxt = `${MC.textoDaQtd(q)}${x.un === "kg" || x.un === "L" ? " " + x.un : ""}`;
+      if (!(pr.valor > 0)) return modo === "montar" && !atual ? (q > 1 || x.un ? `${qtxt}${x.un ? "" : " unidades"}` : "") : `<span class="mk-sem">sem preço</span>${modo === "mercado" ? " · digite o valor" : ""}`;
+      const vr = MC.variacaoNoMercado(base, x.nome, x.un || "", atual, pr.valor);
+      return `${brl(ln.centavos / 100)}${q > 1 || x.un === "kg" || x.un === "L" ? ` (${qtxt} × ${brl(pr.valor)})` : ""} · ${pr.fonte === "estimado" ? `<span class="mk-est">${MC.rotuloDoPreco(pr)}</span>` : MC.rotuloDoPreco(pr, { ddmm })}${vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}% desde ${ddmm(vr.desde)}` : ""}`;
+    };
     const linha = (x) => {
-      const pr = precoDoItem(x, precos), q = Number(x.qtd) > 0 ? Number(x.qtd) : 1, id = esc(x.id), qt = String(q).replace(".", ",");
+      const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "";
       return `<li class="ml-item${x.pego ? " pego" : ""}">
         <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${esc(x.nome || "item")}">${ico("ok")}</button>
-        <span class="ml-corpo"><button type="button" class="ml-nome" data-renomeia="${id}" aria-label="Mudar o nome de ${esc(x.nome || "item")}"><b>${esc(x.nome || "Item")}</b></button><small>${pr.valor > 0 ? `${brl(pr.valor * q)}${q > 1 ? ` (${qt} × ${brl(pr.valor)})` : ""}${pr.de === "ultimo" ? " · último preço" : ""}${(() => { const vr = variacaoDoPreco(hist[chaveDoItem(x.nome)], pr.valor); return vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}% desde ${ddmm(vr.desde)}` : ""; })()}` : modo === "montar" ? (q > 1 ? `${qt} unidades` : "") : "informe o preço"}</small></span>
+        <span class="ml-corpo"><button type="button" class="ml-nome" data-renomeia="${id}" aria-label="Mudar o nome de ${esc(x.nome || "item")}"><b>${esc(x.nome || "Item")}</b></button><small>${textoPreco(x, ln)}</small></span>
         <button class="mc-x" type="button" data-x="${id}" aria-label="Tirar da lista: ${esc(x.nome || "item")}">×</button>
         <span class="ml-ajuste">
-          <span class="ml-qtd" role="group" aria-label="Quantidade de ${esc(x.nome || "item")}"><button type="button" data-menos="${id}" aria-label="Menos um">−</button><output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais um">+</button></span>
-          <label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${esc(x.nome || "item")}" placeholder="${pr.de === "ultimo" ? esc(pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${Number(x.preco) > 0 ? esc(Number(x.preco).toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${esc(x.nome || "item")} pela câmera">${ico("camera")}</button></label>
+          <span class="ml-qtd" role="group" aria-label="Quantidade de ${esc(x.nome || "item")}"><button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button><output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
+          <label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${esc(x.nome || "item")}${un ? ` (por ${un})` : ""}" placeholder="${pr.valor > 0 ? esc(pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${pr.fonte === "informado" ? esc(pr.valor.toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${esc(x.nome || "item")} pela câmera">${ico("camera")}</button></label>
+          <select class="in ml-un" data-un="${id}" aria-label="Medida de ${esc(x.nome || "item")}">${[["", "sem medida"], ["un", "por un"], ["kg", "por kg"], ["L", "por L"]].map(([v, r]) => `<option value="${v}"${v === un ? " selected" : ""}>${r}</option>`).join("")}</select>
         </span>
         ${l.outraCat ? `<select class="in ml-cat" data-cat="${id}" aria-label="Categoria de ${esc(x.nome || "item")}">${(catsD.includes(catDoItem(x)) ? catsD : [catDoItem(x), ...catsD]).map((k) => `<option${k === catDoItem(x) ? " selected" : ""}>${esc(k)}</option>`).join("")}${optNova("Despesa")}</select>` : ""}
       </li>`;
     };
     const raiz = $("dlg"), rolou = raiz.scrollTop;
-    let sug = modo === "montar" ? sugestoesDeItens(S.prefs.ultimaCompraMercado, hist, l.itens, 10) : [];
+    let sug = modo === "montar" ? sugestoesDeItens(S.prefs.ultimaCompraMercado, S.prefs.historicoPrecos || {}, l.itens, 10) : [];
     const sugBasica = modo === "montar" && !sug.length && l.itens.length < 4;   // sem histórico: os itens comuns, até a lista ter 4
-    if (sugBasica) sug = ITENS_BASICOS.filter((n) => !itemNaLista(l.itens, n));
+    if (sugBasica) sug = ITENS_BASICOS.filter((n) => !itemRepetido(l.itens, n));
     openDlg(`<div id="mlRoot" class="modo-${modo}"><h3>Lista de mercado</h3>
       <div class="ml-modos" role="tablist" aria-label="Jeito de usar a lista"><button type="button" role="tab" data-modo="montar" aria-selected="${modo === "montar"}">${ico("editar")}Montar a lista</button><button type="button" role="tab" data-modo="mercado" aria-selected="${modo === "mercado"}">${ico("carrinho")}No mercado</button></div>
       ${outro ? `<p class="ml-par">${ico("casal")}<span>Dividida com <b>${esc(outro)}</b>. O que um adiciona ou marca aparece para o outro em instantes.</span></p>` : ""}
-      <div class="ml-resumo">
-        <div><small>Estimativa da compra</small><b>${e.estimado > 0 ? brl(e.estimado) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : brl(0)}</b>
-          <small>${e.estimado > 0 ? (e.semPreco ? `${e.semPreco} ${e.semPreco === 1 ? "item sem preço" : "itens sem preço"}` : "todos com preço") : e.pelaMedia > 0 ? "pela sua compra média" : "informe os preços"}</small></div>
-        <div><small>No carrinho · ${e.pegos} de ${e.total}</small><b>${brl(e.noCarrinho)}</b>${semPrecoNoCarrinho ? `<small class="neg ml-sempreco">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço" : "itens sem preço"}, fora do total</small>` : ""}${cabe === null ? `<small>${e.pegos ? "o que você já pegou" : "nada ainda"}</small>` : `<small class="${cabe < 0 ? "neg" : ""}">${cabe >= 0 ? `ainda cabem ${brl(cabe)}` : `passou ${brl(-cabe)} do limite`}</small>`}</div>
+      <div class="mk-bar" role="group" aria-label="Mercado onde você está">
+        <div class="mk-topo"><span class="mk-rot">${atual ? "Mercado" : dm.mercados.length ? "Em qual mercado você está?" : "Em qual mercado você vai comprar?"}</span>${l.itens.length ? `<button class="btn sm mk-comp" type="button" id="mlComparar">Comparar mercados</button>` : ""}</div>
+        <div class="mk-chips">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}<button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}">+ Novo mercado</button></div>
+        ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
+        ${!dm.mercados.length && !novoAberto ? `<p class="hint mk-dica">Escolha o mercado para ver os preços de lá.</p>` : ""}
+      </div>
+      <div class="ml-resumo mk-resumo">
+        <div class="mk-car"><small>Total do carrinho</small><b id="mlTotalCar">${brl(t.carrinho.total)}</b>
+          <small>${quebra(t.carrinho) || (e.pegos ? "ponha o preço dos itens" : "nada no carrinho ainda")}</small>${e.total ? `<small class="mk-cont">${e.pegos} de ${e.total} ${e.total === 1 ? "item" : "itens"}</small>` : ""}${semPrecoNoCarrinho ? `<small class="neg ml-sempreco">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço" : "itens sem preço"}, fora do total</small>` : ""}${cabe === null ? "" : `<small class="${cabe < 0 ? "neg" : ""}">${cabe >= 0 ? `ainda cabem ${brl(cabe)}` : `passou ${brl(-cabe)} do limite`}</small>`}</div>
+        <div><small>Lista inteira</small><b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : brl(0)}</b>
+          <small>${t.todos.total > 0 ? (t.todos.semPreco ? `${t.todos.semPreco} ${t.todos.semPreco === 1 ? "item sem preço" : "itens sem preço"}` : "todos com preço") : e.pelaMedia > 0 ? "pela sua compra média" : "informe os preços"}</small></div>
       </div>
       ${tk.n > 0 ? `<p class="ml-hist">${fraseDoMercado({ nome: padrao, noMes, media: tk.media, n: tk.n }, brl, esc)}</p>` : ""}
       <form id="mlForm" class="ml-add" autocomplete="off">
-        <input class="in" id="mlNome" maxlength="40" list="mlSug" placeholder="${modo === "montar" ? "O que precisa comprar?" : "Adicionar item"}" aria-label="Procurar na lista ou adicionar um item" enterkeyhint="done" value="${esc(busca)}">
+        <input class="in" id="mlNome" maxlength="40" autocapitalize="sentences" placeholder="${modo === "montar" ? "O que precisa comprar?" : "Adicionar item"}" aria-label="Procurar na lista ou adicionar um item" enterkeyhint="done" value="${esc(busca)}">
         <input class="in money ml-add-preco" id="mlPreco" inputmode="decimal" placeholder="Preço" aria-label="Preço do item, opcional. Com preço, o item já entra no carrinho" enterkeyhint="done">
         ${Reconhecedor ? `<button class="ml-mais ml-voz-btn" type="button" id="mlVoz" aria-label="Falar os itens da lista">${ico("mic")}</button>` : ""}
         <button class="ml-mais ml-foto-add" type="button" id="mlFotoAdd" aria-label="Ler o nome e o preço da etiqueta pela câmera">${ico("camera")}</button>
         <button class="ml-mais" type="submit" aria-label="Adicionar à lista">${ico("mais")}</button>
-        <datalist id="mlSug">${Object.keys(precos).slice(-60).map((k) => `<option value="${esc(k)}">`).join("")}</datalist>
       </form>
+      <div class="mk-auto" id="mlAuto" role="listbox" aria-label="Itens que você já comprou" hidden></div>
       <p class="ml-voz" id="mlVozPainel" role="status" aria-live="polite" hidden>${ico("mic")}<span id="mlVozTxt">Ouvindo… diga os itens, por exemplo: arroz, feijão e leite.</span></p>
       <p class="hint ml-busca-info" id="mlBuscaInfo" role="status" aria-live="polite" hidden></p>
       ${sug.length ? `<div class="ml-sug" aria-label="${sugBasica ? "Itens comuns" : "Você sempre compra"}"><small>${sugBasica ? "Itens comuns: toque para pôr na lista" : "Toque para pôr na lista"}</small><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>` : ""}
       ${repetir.length ? `<button class="btn sm ml-repete" type="button" id="mlRepete">Repetir a última compra · ${repetir.length} ${repetir.length === 1 ? "item" : "itens"}</button>` : ""}
-      ${falta.length ? `<h4 class="ml-h">Falta pegar <span>${falta.length}</span></h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : `<p class="ml-vazio">A lista está vazia.<br>Digite o que precisa comprar e toque em +.</p>`}
+      ${falta.length ? `<h4 class="ml-h">Falta pegar <span>${falta.length}</span></h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : `<p class="ml-vazio">A lista está vazia.<br>Digite o que precisa comprar e toque em +.<br><b>Digite o preço uma vez; o app lembra nas próximas compras.</b></p>`}
       ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4>${modo === "mercado" ? `<p class="hint ml-dica-car">Para mudar o preço, toque na bolinha e o item volta para a lista.</p>` : ""}<ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
       ${semPrecoNoCarrinho ? `<p class="ml-aviso">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço, fora do total" : "itens sem preço, fora do total"}. Toque no preço do item e digite o valor para ele entrar na conta.</p>` : ""}
       <details class="ml-opc"><summary>Mais opções</summary>
@@ -5814,8 +5950,9 @@ function mercado() {
         ${l.itens.length ? `<button class="btn" type="button" id="mlLimpa">${confirmaLimpar ? "Toque de novo para apagar tudo" : "Limpar a lista"}</button>` : ""}
       </details>
       <button class="btn" type="button" id="mlConf" style="width:100%;margin:8px 0 0"${l.itens.some((x) => x.pego) ? "" : " disabled"}>${ico("camera")}Conferir com a nota (QR code)</button>
-      ${modo === "montar" ? `<div class="ml-barra"><span><small>${falta.length} ${falta.length === 1 ? "item" : "itens"} na lista</small><b>${!falta.length ? "—" : e.estimado > 0 ? brl(e.estimado) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : "—"}</b></span><button class="btn primary" type="button" data-modo="mercado"${l.itens.length ? "" : " disabled"}>${ico("carrinho")}Ir às compras</button></div>`
-        : `<div class="ml-barra"><span><small>No carrinho</small><b>${brl(e.noCarrinho)}</b></span><button class="btn primary" type="button" id="mlOk"${e.noCarrinho > 0 ? "" : " disabled"}>Finalizar compra</button></div>`}
+      ${(() => { const desf = ultima ? `<p class="mk-undo" id="mlUndo" role="status"><span>${esc(ultima.msg)}</span><button type="button" id="mlUndoBtn">Desfazer</button></p>` : ""; const est = t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : "—";
+        return modo === "montar" ? `<div class="ml-barra">${desf}<span><small>${l.itens.length} ${l.itens.length === 1 ? "item" : "itens"} na lista · estimativa${t.todos.semPreco && t.todos.total > 0 ? `, ${t.todos.semPreco} sem preço` : ""}</small><b>${!l.itens.length ? "—" : est}</b></span><button class="btn primary" type="button" data-modo="mercado"${l.itens.length ? "" : " disabled"}>${ico("carrinho")}Ir às compras</button></div>`
+        : `<div class="ml-barra">${desf}<span><small>No carrinho</small><b>${brl(t.carrinho.total)}</b></span><button class="btn primary" type="button" id="mlOk"${e.pegos > 0 ? "" : " disabled"}>Finalizar compra</button></div>`; })()}
       <div class="actions"><button class="btn" type="button" id="mlManda"${falta.length ? "" : " disabled"}>Mandar a lista por mensagem</button><button class="btn" type="button" data-close>Fechar</button></div></div>`);
     raiz.scrollTop = rolou;
     // Escrever no campo do topo também filtra a lista (sem acento e sem diferenciar maiúscula); o + continua adicionando.
@@ -5826,10 +5963,32 @@ function mercado() {
       const info = $("mlBuscaInfo"); info.hidden = !q;
       if (q) info.textContent = ach ? `${ach} de ${itens.length} ${itens.length === 1 ? "item" : "itens"} na lista. Para adicionar "${busca.trim().slice(0, 40)}" como item novo, toque em +.` : `Nenhum item na lista com "${busca.trim().slice(0, 40)}". Toque em + para adicionar.`;
     };
-    $("mlNome").addEventListener("input", () => { busca = $("mlNome").value; aplicaBusca(); });
+    // Sugestões do que a pessoa já comprou, com o que pagou, a média e a faixa. Só esta caixa é refeita ao digitar: o teclado e o foco do campo ficam como estão.
+    const mostraSug = () => {
+      const host = $("mlAuto"); if (!host) return;
+      const q = $("mlNome").value.trim();
+      sugAtual = q ? MC.sugestoes(base, q, 8).filter((x) => !itemRepetido(listaDe().itens, x.nome)).slice(0, 5) : [];
+      host.hidden = !sugAtual.length;
+      host.innerHTML = sugAtual.map((x) => `<button type="button" class="mk-sug" role="option" data-auto="${esc(x.chave)}"><span class="mk-sug-n"><b>${esc(x.nome)}</b><small>${esc(MC.fraseDaSugestao(x.stats, base, brl))}</small></span><span class="mk-sug-add">${ico("mais")}<i>${modo === "mercado" ? "No carrinho" : "Na lista"}</i></span></button>`).join("");
+      host.querySelectorAll("[data-auto]").forEach((bt) => { bt.onmousedown = (ev) => ev.preventDefault(); bt.onclick = () => addSug(bt.dataset.auto); });
+    };
+    // Tocar numa sugestão põe o item na lista com a estimativa do mercado de agora; no mercado, já entra no carrinho.
+    const addSug = (chave) => {
+      const sg = sugAtual.find((z) => z.chave === chave); if (!sg) return;
+      if (listaDe().itens.length >= 300) return void toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais.");
+      if (itemRepetido(listaDe().itens, sg.nome)) return void toast(`${sg.nome.slice(0, 40)} já está na lista.`);
+      const novo = { id: crypto.randomUUID(), nome: sg.nome.slice(0, 40), qtd: 1, preco: 0, un: sg.stats?.unidade || "", mp: atual, pego: false, t: agora() };
+      const pe = MC.precoEfetivo(novo, atual, base); if (modo === "mercado" && pe.valor > 0) novo.pego = true;
+      muda((m) => { m.itens.push(novo); });
+      busca = ""; sugAtual = []; desenha(); vibra?.(); $("mlNome")?.focus();
+      const de = pe.fonte === "estimado" ? "estimado, média de outros mercados" : "último preço pago";
+      toast(pe.valor > 0 ? `${novo.nome} ${novo.pego ? "no carrinho" : "anotado"}: ${brl(pe.valor)} (${de}).` : `${novo.nome} anotado. Ainda sem preço.`);
+    };
+    $("mlNome").addEventListener("input", () => { busca = $("mlNome").value; aplicaBusca(); mostraSug(); });
+    mostraSug();
     $("dlgBody").querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => { if (b.dataset.modo !== modo) trocaModo(b.dataset.modo); }));
     $("dlgBody").querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => {
-      const nome = b.dataset.sug; if (itemNaLista(listaDe().itens, nome) || listaDe().itens.length >= 300) return;
+      const nome = b.dataset.sug; if (itemRepetido(listaDe().itens, nome) || listaDe().itens.length >= 300) return;
       muda((m) => { m.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd: 1, preco: 0, pego: false, t: agora() }); }); vibra?.(); desenha();
     }));
     aplicaBusca();
@@ -5837,7 +5996,7 @@ function mercado() {
     // Vários itens de uma vez: digitados com vírgula ou falados.
     const adicionaNomes = (nomes) => {
       let novos = 0;
-      muda((m) => { for (const bruto of nomes) { const { nome, qtd } = qtdDoNome(bruto); if (m.itens.length >= 300 || itemNaLista(m.itens, nome)) continue; m.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd, preco: 0, pego: false, t: agora() }); novos++; } });
+      muda((m) => { for (const bruto of nomes) { const { nome, qtd } = qtdDoNome(bruto); if (m.itens.length >= 300 || itemRepetido(m.itens, nome)) continue; m.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd, preco: 0, pego: false, t: agora() }); novos++; } });
       busca = ""; desenha(); vibra?.();
       toast(novos ? `${novos} ${novos === 1 ? "item adicionado" : "itens adicionados"}.` : "Esses itens já estavam na lista.");
     };
@@ -5854,12 +6013,16 @@ function mercado() {
       { const q = qtdDoNome(nome); nome = q.nome; qtdNova = q.qtd; }
       if (!nome) { toast("Digite o nome do item, por exemplo arroz."); return $("mlNome").focus(); }
       if (listaDe().itens.length >= 300) return void toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais.");
-      if (itemNaLista(listaDe().itens, nome)) { toast(`${nome.slice(0, 40)} já está na lista.`); $("mlNome").select(); return; }
+      if (itemRepetido(listaDe().itens, nome)) { toast(`${nome.slice(0, 40)} já está na lista.`); $("mlNome").select(); return; }
       const pv = $("mlPreco").value.trim() ? (avaliaConta($("mlPreco").value) ?? parseMoney($("mlPreco").value)) : 0, comPreco = pv > 0 && pv <= VALOR_MAX;
       if ($("mlPreco").value.trim() && !comPreco) { toast("Confira o preço. Deixe em branco se ainda não sabe."); return $("mlPreco").focus(); }
-      muda((m) => { m.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd: qtdNova, preco: comPreco ? round2(pv) : 0, pego: comPreco, t: agora() }); });
-      busca = ""; desenha(); $("mlNome").focus();
+      const un0 = MC.unidadeUsual(base, nome), novo = { id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd: MC.qtdValida(qtdNova, un0), preco: comPreco ? round2(pv) : 0, un: un0, mp: atual, pego: comPreco, t: agora() };
+      // Sem preço digitado, no mercado: se o app já tem um preço (pago aqui ou média dos outros mercados), o item entra no carrinho com ele.
+      const pe = !comPreco && modo === "mercado" ? MC.precoEfetivo(novo, atual, base) : null; if (pe && pe.valor > 0) novo.pego = true;
+      muda((m, ctx) => { m.itens.push(novo); if (comPreco) ctx.dados = MC.registraPreco(ctx.dados, { nome: novo.nome, mercadoId: atual, preco: novo.preco, data: hoje(), unidade: un0 }); });
+      busca = ""; sugAtual = []; desenha(); $("mlNome").focus();
       if (comPreco) toast(`${nome.slice(0, 40)} já está no carrinho: ${brl(pv)}.`);
+      else if (pe && pe.valor > 0) toast(`${novo.nome} no carrinho: ${brl(pe.valor)} (${pe.fonte === "estimado" ? "estimado, média de outros mercados" : "último preço pago"}).`);
     });
     // Câmera ao lado do preço: aponta para a etiqueta (peça pesada ou placa da prateleira) e o app preenche nome e preço; a pessoa confere e toca em +.
     $("mlFotoAdd").onclick = () => {
@@ -5889,22 +6052,46 @@ function mercado() {
       const fim = (salva) => {
         if (feito) return; feito = true;
         const n = inp.value.trim().slice(0, 40);
-        if (salva && n && n !== x.nome) { if (itemNaLista(listaDe().itens.filter((z) => z.id !== id), n)) toast(`${n} já está na lista.`); else edita(id, (z) => { z.nome = n; }); }
+        if (salva && n && n !== x.nome) {
+          if (itemRepetido(listaDe().itens.filter((z) => z.id !== id), n)) { toast(`${n} já está na lista.`); return void tarde(desenha); }
+          return void comDesfaz(`Nome mudado para ${n}.`, (m) => { const z = m.itens.find((w) => w.id === id); if (z) { z.nome = n; z.t = agora(); } }, true);
+        }
         tarde(desenha);
       };
       inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); fim(true); } else if (e.key === "Escape") fim(false); };
       inp.onblur = () => fim(true);
     }));
-    $("dlgBody").querySelectorAll("[data-pega]").forEach((b) => (b.onclick = () => { edita(b.dataset.pega, (x) => { x.pego = !x.pego; }); vibra?.(); desenha(); }));
+    $("dlgBody").querySelectorAll("[data-pega]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.pega, x0 = listaDe().itens.find((z) => z.id === id); if (!x0) return;
+      vibra?.(); comDesfaz(`${x0.nome || "Item"} ${x0.pego ? "voltou para a lista" : "no carrinho"}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.pego = !x.pego; x.t = agora(); } });
+    }));
     $("dlgBody").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => {
       const tirado = listaDe().itens.find((x) => x.id === b.dataset.x);
       muda((m) => { m.itens = m.itens.filter((x) => x.id !== b.dataset.x); m.apagados = [...m.apagados, { id: b.dataset.x, t: agora() }]; }); desenha();
       if (tirado) toastDesfazer(`${tirado.nome || "Item"} saiu da lista.`, () => { muda((m) => { m.itens = [...m.itens, { ...tirado, id: crypto.randomUUID() }]; }); if ($("mlRoot")) desenha(); });   // volta com um código novo: o outro aparelho já pode ter recebido o aviso de que o antigo saiu
     }));
-    $("dlgBody").querySelectorAll("[data-menos]").forEach((b) => (b.onclick = () => { edita(b.dataset.menos, (x) => { x.qtd = Math.max(1, Math.round((Number(x.qtd) || 1) - 1)); }); desenha(); }));
-    $("dlgBody").querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => { edita(b.dataset.mais, (x) => { x.qtd = Math.min(99, Math.round((Number(x.qtd) || 1) + 1)); }); desenha(); }));
-    $("dlgBody").querySelectorAll("[data-preco]").forEach((i) => (i.onchange = () => { const v = avaliaConta(i.value) ?? parseMoney(i.value); const id = i.dataset.preco, jaPego = listaDe().itens.find((z) => z.id === id)?.pego; edita(id, (x) => { x.preco = v > 0 && v <= VALOR_MAX ? round2(v) : 0; if (x.preco > 0 && !x.pego) x.pego = true; }); tarde(desenha);
-      if (v > 0 && v <= VALOR_MAX && !jaPego) toastDesfazer("Preço salvo e item no carrinho.", () => { edita(id, (x) => { x.pego = false; }); desenha(); }); }));
+    const mudaQ = (id, delta) => {
+      const x0 = listaDe().itens.find((z) => z.id === id); if (!x0) return;
+      const nova = MC.mudaQtd(x0.qtd, x0.un || "", delta); if (nova === MC.qtdValida(x0.qtd, x0.un || "")) return void toast(delta < 0 ? "Menos que isso não dá. Para tirar o item, toque no ×." : "O máximo é 99.");
+      comDesfaz(`${x0.nome || "Item"}: quantidade ${MC.textoDaQtd(nova)}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.qtd = nova; x.t = agora(); } });
+    };
+    $("dlgBody").querySelectorAll("[data-menos]").forEach((b) => (b.onclick = () => mudaQ(b.dataset.menos, -1)));
+    $("dlgBody").querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => mudaQ(b.dataset.mais, 1)));
+    $("dlgBody").querySelectorAll("[data-un]").forEach((s2) => (s2.onchange = () => {
+      const id = s2.dataset.un, x0 = listaDe().itens.find((z) => z.id === id), un = MC.unidadeValida(s2.value); if (!x0) return;
+      comDesfaz(`${x0.nome || "Item"}: ${un ? `preço por ${un}` : "sem medida"}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.un = un; x.qtd = MC.qtdValida(x.qtd, un); x.t = agora(); } }, true);
+    }));
+    // O preço digitado vale para este mercado, vai para o histórico dele e põe o item no carrinho. Tudo volta no Desfazer.
+    $("dlgBody").querySelectorAll("[data-preco]").forEach((i) => (i.onchange = () => {
+      const v = i.value.trim() ? (avaliaConta(i.value) ?? parseMoney(i.value)) : 0, id = i.dataset.preco, x0 = listaDe().itens.find((z) => z.id === id), ok = v > 0 && v <= VALOR_MAX; if (!x0) return;
+      if (i.value.trim() && !ok) toast("Confira o preço. Ele precisa ser maior que zero.");
+      const msg = ok ? (x0.pego ? `${x0.nome || "Item"}: preço ${brl(v)}.` : `${x0.nome || "Item"}: preço ${brl(v)} e item no carrinho.`) : `${x0.nome || "Item"}: preço apagado.`;
+      comDesfaz(msg, (m, ctx) => {
+        const x = m.itens.find((z) => z.id === id); if (!x) return;
+        x.preco = ok ? round2(v) : 0; x.mp = atual; x.t = agora();
+        if (ok) { if (!x.pego) x.pego = true; ctx.dados = MC.registraPreco(ctx.dados, { nome: x.nome, mercadoId: atual, preco: x.preco, data: hoje(), unidade: x.un || "" }); }
+      }, true);
+    }));
     $("dlgBody").querySelectorAll("[data-cat]").forEach((s) => {
       const item = () => listaDe().itens.find((z) => z.id === s.dataset.cat);
       const lembra = (cat) => { const k = chaveDoItem(item()?.nome); if (k && cat) { const m = { ...(S.prefs.catItens || {}) }; delete m[k]; m[k] = cat; for (const o of Object.keys(m).slice(0, Math.max(0, Object.keys(m).length - 300))) delete m[o]; S.prefs.catItens = m; } };
@@ -5933,7 +6120,7 @@ function mercado() {
         toastOuFlash("Lendo o preço da foto…");
         try {
           const { texto, leitura } = await lerImagem(arq, () => {}, hoje()), etq = leEtiquetaDePreco(texto), v = etq?.valor || Number(leitura?.valor) || 0;
-          if (v > 0 && v <= VALOR_MAX) { edita(b.dataset.foto, (x) => { x.preco = round2(v); }); toastOuFlash(`Li ${brl(v)}. Confira o preço e ajuste se precisar.`); }
+          if (v > 0 && v <= VALOR_MAX) { muda((m, ctx) => { const x = m.itens.find((z) => z.id === b.dataset.foto); if (x) { x.preco = round2(v); x.mp = atual; x.t = agora(); ctx.dados = MC.registraPreco(ctx.dados, { nome: x.nome, mercadoId: atual, preco: x.preco, data: hoje(), unidade: x.un || "" }); } }); toastOuFlash(`Li ${brl(v)}. Confira o preço e ajuste se precisar.`); }
           else toastOuFlash("Não consegui ler o valor nessa foto. Digite o preço ou tente de perto, com boa luz.");
         } catch { toastOuFlash("Não consegui ler a foto agora. Digite o preço."); }
         tarde(desenha);
@@ -5958,18 +6145,20 @@ function mercado() {
       try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); toast("Lista copiada. Cole no WhatsApp ou onde preferir."); } } catch { /* a pessoa desistiu */ }
     };
     $("mlConf").onclick = () => { clearInterval(timer); aoLerNota = conferirMercadoComNota; abrirQr(); };
-    if ($("mlOk")) $("mlOk").onclick = () => {
-      const lista = listaDe(), pr = S.prefs.precosMercado || {}, compra = compraDoCarrinho(lista.itens, pr, padrao), tk0 = ticketMedioMercado(S.data.lancamentos, hoje(), padrao);
-      if (!(compra.total > 0)) return void toast("Marque no carrinho ao menos um item com preço.");
-      const partes = lista.outraCat ? compra.partes : [[padrao, compra.total]], umaSo = partes.length === 1, pegos = lista.itens.filter((x) => x.pego);
-      S.listaFinalizando = { total: compra.total, media: tk0.media, ids: pegos.map((x) => x.id), precos: Object.fromEntries(pegos.filter((x) => precoDoItem(x, pr).valor > 0).map((x) => [chaveDoItem(x.nome), precoDoItem(x, pr).valor]).filter(([k]) => k)) };
-      clearInterval(timer); $("dlg").close(); S.tipo = "Despesa"; renderForm();
-      $("fValor").value = compra.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 }); $("fDesc").value = "Compra no mercado"; $("fCat").value = umaSo ? partes[0][0] : padrao; S.catManual = true; $("fData").value = hoje();
-      S.divisaoPronta = umaSo ? null : partes; renderForm(); mostraEfeito();
-      setTimeout(() => { if (noCelular() || comMenuLateral()) abrirLancar(); else $("fValor").scrollIntoView({ block: "center" });
-        const f = $("flash"); f.style.color = "var(--good)";
-        f.textContent = umaSo ? `${brl(compra.total)} no formulário. Escolha a forma de pagamento e toque em Lançar.` : `${brl(compra.total)} no formulário. Escolha a forma de pagamento e toque em "Dividir em categorias" para separar como você marcou.`; }, 200);
-    };
+    if ($("mlOk")) $("mlOk").onclick = telaConfirma;
+    // Mercado: escolher, criar e comparar. Desfazer: a última ação, na barra de baixo.
+    $("dlgBody").querySelectorAll("[data-merc]").forEach((bt) => (bt.onclick = () => trocaDeMercado(bt.dataset.merc)));
+    $("mkNovo").onclick = () => { novoAberto = !novoAberto; desenha(); if (novoAberto) $("mkNome")?.focus(); };
+    if ($("mkCancela")) $("mkCancela").onclick = () => { novoAberto = false; desenha(); };
+    if ($("mkForm")) $("mkForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const r = MC.adicionaMercado(dadosMerc(), $("mkNome").value);
+      if (r.erro === "vazio") { toast("Digite o nome do mercado."); return $("mkNome").focus(); }
+      if (r.erro === "limite") return void toast("Você já usa 12 mercados. Escolha um da lista.");
+      trocaDeMercado(r.id, r.dados);
+    });
+    if ($("mlComparar")) $("mlComparar").onclick = telaComparar;
+    if ($("mlUndoBtn")) $("mlUndoBtn").onclick = () => { const u = ultima; ultima = null; if (u) { u.desfaz(); toast("Desfeito."); } desenha(); };
   };
   desenha(); setTimeout(() => $("mlNome")?.focus(), 50);
   // Na conta de casal, a lista da outra pessoa chega sozinha enquanto esta tela está aberta.
@@ -8577,7 +8766,7 @@ function dividirCompra() {
       for (const n of novos.length ? novos : rows) S.data.lancamentos.push({ ...n, valor: Number(n.valor) });
       $("dlg").close();
       $("fValor").value = ""; $("fDesc").value = ""; $("fParc").value = "1"; S.catManual = false; S.formaManual = false; limpaSugestoes(); renderForm();
-      aposLancar(`Lançado em ${rows.length} categorias: ${brl(total)} em ${ddmm(data)}.`); if (S.listaFinalizando) concluiLista(); render();
+      const fim = concluiLista(); aposLancar(`Lançado em ${rows.length} categorias: ${brl(total)} em ${ddmm(data)}.${fim?.frase || ""}`); if (fim && !noCelular()) toast("Compra lançada." + fim.frase); render();
     });
     resumo();
   };
@@ -9599,8 +9788,9 @@ $("formLanc").addEventListener("submit", async (e) => {
   // A data volta para o padrão (hoje): uma data antiga escolhida para este gasto não passa para o próximo sem a pessoa ver.
   $("fValor").value = ""; $("fDesc").value = ""; $("fParc").value = "1"; $("fData").value = mKey(hoje()) === S.mes ? hoje() : S.mes + "-01"; S.catManual = false; S.formaManual = false; limpaSugestoes();
   diaOutroAberto = false; formaDoCostume(); syncDiaChips();
-  aposLancar(flash.textContent, envio.then((ok) => (ok ? idGuardado : "")), manter);
-  if (S.listaFinalizando) concluiLista();
+  const fim = concluiLista(row); if (fim) flash.textContent += fim.frase;   // compra do mercado: a lista e os preços são atualizados e o Desfazer do gasto leva tudo de volta
+  aposLancar(flash.textContent, envio.then((ok) => (ok ? idGuardado : "")), manter, fim?.desfaz);
+  if (fim && !noCelular()) toast("Compra lançada." + fim.frase);
   if (combinar && (await envio)) {
     // "Repetir todo mês" em Guardar: o valor vira o combinado da meta desse lugar. Sem meta ainda, o app pede o valor final.
     const m = (metasDe()[row.categoria] ||= { valor: 0, ate: "" });
@@ -10600,8 +10790,11 @@ function conferirMercadoComNota(nota) {
   $("cnVolta").onclick = () => mercado();
   $("cnUsa").onclick = () => {
     const l = listaDe(), t = Date.now();
-    c.pares.forEach((p) => { const x = l.itens.find((i) => i.id === p.item.id); if (x) { x.qtd = p.novo.qtd; x.preco = p.novo.preco; x.pego = true; x.t = t; } });
-    c.soNaNota.forEach((ln) => { const v = valoresDaLinhaNota(ln); if (l.itens.length < 300) l.itens.push({ id: crypto.randomUUID(), nome: String(ln.nome).slice(0, 40), qtd: v.qtd, preco: v.preco, pego: true, t }); });
+    const at = dadosMerc().atual; let dd = dadosMerc();
+    const guarda = (x) => { x.mp = at; dd = MC.registraPreco(dd, { nome: x.nome, mercadoId: at, preco: x.preco, data: hoje(), unidade: x.un || "" }); };   // o preço da nota vale no mercado escolhido
+    c.pares.forEach((p) => { const x = l.itens.find((i) => i.id === p.item.id); if (x) { x.qtd = p.novo.qtd; x.preco = p.novo.preco; x.pego = true; x.t = t; guarda(x); } });
+    c.soNaNota.forEach((ln) => { const v = valoresDaLinhaNota(ln); if (l.itens.length < 300) { const x = { id: crypto.randomUUID(), nome: String(ln.nome).slice(0, 40), qtd: v.qtd, preco: v.preco, pego: true, t }; l.itens.push(x); guarda(x); } });
+    S.prefs.mercadoPrecos = dd;
     gravaLista(l); mercado(); toast("Lista atualizada com os valores da nota. Toque em Finalizar compra.");
   };
 }

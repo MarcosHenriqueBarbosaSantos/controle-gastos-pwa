@@ -1446,6 +1446,163 @@ await teste("v363 item 10: Compartilhar a semana em 2 toques (aba Ganhos e o bot
   confere(/Meu resultado/.test(await dlgAberto(pg)) && await pg.locator("#motImg").count(), "o botão não abriu a imagem para compartilhar");
 });
 
+
+// ---------- v366: Mercado com preço e comparação ----------
+const abreMercado = async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator("#mais button", { hasText: "Lista de mercado" }).first().evaluate((e) => e.click()); await w(800);
+};
+const brlTxt = (t) => limpa(t);
+const fillAdd = async (pg, w, nome, preco) => { await pg.locator("#mlNome").fill(nome); if (preco !== undefined) await pg.locator("#mlPreco").fill(String(preco)); await pg.keyboard.press("Enter"); await w(500); };
+const itemPorNome = (pg, nome) => pg.locator(".ml-item", { hasText: nome }).first();
+/** Toque de verdade (um só) no centro do elemento. */
+const tocaUmaVez = async (pg, loc) => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular, comparar, finalizar e desfazer", "#demo", async (t) => {
+  const { pg, w, clica } = t;
+  await abreMercado(t);
+  await clica('[data-modo="mercado"]'); await w(400);
+  confere(/Em qual mercado/.test(await pg.locator(".mk-bar").innerText()), "a lista não pergunta o mercado");
+  confere(/Digite o preço uma vez/.test(limpa(await pg.locator("#mlRoot").innerText())), "o estado vazio não ensina a digitar o preço uma vez");
+  await PR(pg, "01-lista-vazia");
+  // mercado A
+  await clica("#mkNovo"); await w(300);
+  confere(await pg.evaluate(() => document.activeElement?.id) === "mkNome", "o campo do mercado novo não ficou com o foco");
+  await PR(pg, "02-novo-mercado");
+  await pg.keyboard.type("Mercado A"); await pg.keyboard.press("Enter"); await w(500);
+  confere(await pg.locator('.mk-chip[aria-pressed="true"]').innerText() === "Mercado A", "o Mercado A não ficou escolhido");
+  await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Arroz");
+  confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 45,00", "total do carrinho esperado R$ 45,00: " + await pg.locator("#mlTotalCar").innerText());
+  confere(/Arroz[\s\S]*sem preço/.test(limpa(await itemPorNome(pg, "Arroz").innerText())), "o arroz sem preço não avisa");
+  await clica('[data-pega]:not([aria-pressed="true"])'); await w(300);   // Arroz vai para o carrinho, sem preço
+  confere(/1 item sem preço, fora do total/.test(limpa(await pg.locator(".mk-resumo").innerText())), "o aviso de item sem preço não apareceu");
+  await PR(pg, "03-carrinho-mercado-a");
+  // finalizar: o preço do arroz é digitado na confirmação
+  await clica("#mlOk"); await w(500);
+  confere(/Confirmar a compra/.test(await dlgAberto(pg)), "Finalizar não abriu a confirmação");
+  await pg.locator('[data-cpreco]').nth(2).fill("20"); await w(200);
+  confere(limpa(await pg.locator("#mcTotal").innerText()) === "R$ 65,00", "total real esperado R$ 65,00: " + await pg.locator("#mcTotal").innerText());
+  await PR(pg, "04-confirmar-compra");
+  await clica("#mcOk"); await w(1200);
+  confere(/65,00/.test(await pg.locator("#fValor").inputValue()) && /Mercado A/.test(await pg.locator("#fDesc").inputValue()), "o Lançar não veio com R$ 65,00 e o mercado");
+  await clica("#fOk"); await w(1200);
+  const av = await t.aviso();
+  confere(/Desfazer/.test(await pg.locator("#toast").innerText()) && /saíram da lista/.test(av), "o lançamento não ofereceu Desfazer com a lista: " + av);
+  await PR(pg, "05-compra-lancada");
+  // Desfazer completo: gasto e lista voltam
+  await clica("#toast button"); await w(1200);
+  const n1 = await pg.evaluate(() => JSON.parse(localStorage.getItem([...Object.keys(localStorage)].find((k) => /prefs/i.test(k)) || "x") || "{}")?.listaMercado?.itens?.length ?? -1);
+  await abreMercado(t);
+  confere((await pg.locator(".ml-item").count()) === 3, "o Desfazer não trouxe os 3 itens de volta: " + (await pg.locator(".ml-item").count()));
+  confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 45,00", "depois do Desfazer o total do carrinho devia ser R$ 45,00 (arroz sem preço de novo)");
+  // o histórico também voltou: o preço do arroz, digitado só na confirmação, não ficou guardado (então o Mercado A ainda não tem o preço de todos os itens)
+  await clica("#mlComparar"); await w(500);
+  const cmp0 = limpa(await pg.locator("#mcRoot").innerText());
+  confere(/faltam 1 item/.test(cmp0) && /Nenhum mercado tem o preço de todos os itens/.test(cmp0), "o Desfazer não desfez o histórico de preços: " + cmp0.slice(0, 200));
+  await clica("#mcVolta"); await w(400);
+  // de novo, para valer
+  await clica("#mlOk"); await w(500); await pg.locator('[data-cpreco]').nth(2).fill("20"); await clica("#mcOk"); await w(1200); await clica("#fOk"); await w(1200);
+  await abreMercado(t);
+  confere((await pg.locator(".ml-item").count()) === 0, "a lista devia estar vazia depois da compra");
+  // sugestão: digitar "carn" mostra o que foi pago, e põe no carrinho com o preço
+  await clica('[data-modo="mercado"]').catch(() => {});
+  await pg.locator("#mlNome").fill("carn"); await w(300);
+  const sug = limpa(await pg.locator("#mlAuto").innerText());
+  confere(/Carne/.test(sug) && /pagou R\$ 40,00 no Mercado A \(último\)/.test(sug), "a sugestão não mostra o último preço: " + sug);
+  confere(await pg.evaluate(() => document.activeElement?.id) === "mlNome", "a sugestão tirou o foco do campo");
+  await PR(pg, "06-sugestao");
+  await clica("[data-auto]"); await w(500);
+  confere(/Carne/.test(await pg.locator(".ml-item.pego").innerText()) && limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 40,00", "a sugestão não pôs a carne no carrinho com R$ 40,00");
+  await pg.locator("#mlNome").fill("leites"); await w(300); await clica("[data-auto]"); await w(500);
+  await pg.locator("#mlNome").fill("arroz"); await w(300); await clica("[data-auto]"); await w(500);
+  confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 65,00", "total do carrinho esperado R$ 65,00: " + await pg.locator("#mlTotalCar").innerText());
+  // mercado B: recalcula com estimativa
+  await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado B"); await pg.keyboard.press("Enter"); await w(600);
+  const ro = limpa(await pg.locator("#mlRoot").innerText());
+  confere(/estimado, média de outros mercados/.test(ro) && /R\$ 65,00 estimado/.test(ro), "no mercado novo os preços deviam ficar estimados: " + ro.slice(0, 300));
+  await PR(pg, "07-mercado-b-estimado");
+  // preço de verdade no B: tira do carrinho, digita, volta
+  for (const [nome, v] of [["Carne", "36"], ["Leite", "5"], ["Arroz", "22"]]) {
+    await clica(`.ml-item:has-text("${nome}") [data-pega]`); await w(300);
+    await pg.locator(`.ml-item:has-text("${nome}") [data-preco]`).fill(v); await pg.locator(`.ml-item:has-text("${nome}") [data-preco]`).blur(); await w(500);
+  }
+  confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 63,00", "total no B esperado R$ 63,00: " + await pg.locator("#mlTotalCar").innerText());
+  confere(/R\$ 63,00 informado/.test(limpa(await pg.locator(".mk-resumo").innerText())), "o total não separa o preço informado");
+  await PR(pg, "08-mercado-b-informado");
+  // voltar para A: preços do A, sem mexer em nada
+  await clica('.mk-chip:has-text("Mercado A")'); await w(500);
+  confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 65,00", "voltar para o A devia dar R$ 65,00: " + await pg.locator("#mlTotalCar").innerText());
+  // comparar
+  await clica("#mlComparar"); await w(500);
+  const cmp = limpa(await pg.locator("#mcRoot").innerText());
+  confere(/No Mercado B você economiza R\$ 2,00 nesta lista\./.test(cmp), "a comparação não diz a economia: " + cmp.slice(0, 300));
+  confere(/Carne: mais barato no Mercado B \(R\$ 36,00\)/.test(cmp), "a comparação não diz onde a carne é mais barata");
+  confere(/R\$ 63,00/.test(cmp) && /R\$ 65,00/.test(cmp), "os totais por mercado não aparecem");
+  await PR(pg, "09-comparar");
+  await clica("#mcVolta"); await w(400);
+  confere(await pg.locator("#mlRoot").count() === 1, "Voltar à lista não voltou");
+});
+await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/− e Desfazer da última ação", "#demo", async (t) => {
+  const { pg, w, clica } = t;
+  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(400);
+  await fillAdd(pg, w, "Café", "18"); await fillAdd(pg, w, "Sal"); await fillAdd(pg, w, "Ovos");
+  // bolinha: um toque de verdade basta
+  const sal = itemPorNome(pg, "Sal");
+  confere(await sal.locator("[data-pega]").getAttribute("aria-pressed") === "false", "o sal já estava no carrinho");
+  await tocaUmaVez(pg, sal.locator("[data-pega]")); await w(500);
+  confere(await itemPorNome(pg, "Sal").locator("[data-pega]").getAttribute("aria-pressed") === "true", "um toque na bolinha não colocou no carrinho");
+  // digitar o preço de um item e tocar direto na bolinha de outro: o toque não se perde
+  const ovos = itemPorNome(pg, "Ovos");
+  await ovos.locator("[data-preco]").fill("12"); await w(100);
+  await tocaUmaVez(pg, itemPorNome(pg, "Sal").locator("[data-pega]")); await w(700);
+  confere(await itemPorNome(pg, "Sal").locator("[data-pega]").getAttribute("aria-pressed") === "false", "o toque na bolinha logo depois de digitar um preço se perdeu");
+  confere(await itemPorNome(pg, "Ovos").locator("[data-pega]").getAttribute("aria-pressed") === "true", "o preço digitado não pôs o ovo no carrinho");
+  // Desfazer na faixa fixa da barra, sem aviso solto por cima da lista
+  confere(await pg.locator("#mlUndo").isVisible(), "a faixa de Desfazer não apareceu");
+  const dentro = await pg.evaluate(() => { const u = document.getElementById("mlUndo").getBoundingClientRect(), b = document.querySelector(".ml-barra").getBoundingClientRect(); return u.top >= b.top - 1 && u.bottom <= b.bottom + 1; });
+  confere(dentro, "o Desfazer não está dentro da barra de baixo");
+  const tam = await pg.locator("#mlUndoBtn").boundingBox(); confere(tam.height >= 44, "o Desfazer tem menos de 44 px de altura: " + tam.height);
+  await PR(pg, "10-desfazer-na-barra");
+  await clica("#mlUndoBtn"); await w(500);
+  confere(await itemPorNome(pg, "Sal").locator("[data-pega]").getAttribute("aria-pressed") === "true", "o Desfazer não devolveu o sal ao carrinho");
+  // + e −
+  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-pega]")); await w(300);   // tira o café do carrinho para editar
+  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-mais]")); await w(300);
+  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "2", "o + não deu 2");
+  confere(/36,00/.test(limpa(await itemPorNome(pg, "Café").innerText())), "2 cafés a R$ 18,00 deviam dar R$ 36,00");
+  await clica("#mlUndoBtn"); await w(400);
+  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o Desfazer não voltou a quantidade");
+  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-menos]")); await w(300);
+  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o − passou de 1");
+  // medida em kg: meio em meio
+  await itemPorNome(pg, "Café").locator("[data-un]").selectOption("kg"); await w(500);
+  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-mais]")); await w(300);
+  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1,5", "em kg o + devia dar 1,5: " + await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText());
+  // alvos de toque de 44 px
+  const pequenos = await pg.evaluate(() => [...document.querySelectorAll("#mlRoot button:not([hidden]), #mlRoot select, #mlRoot .ml-preco")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 40).map((e) => (e.getAttribute("aria-label") || e.textContent || e.className).trim().slice(0, 30)));
+  confere(!pequenos.length, "botões com menos de 40 px: " + pequenos.join(" | "));
+  // foco: digitar no campo e seguir digitando depois de sugestões
+  await pg.locator("#mlNome").fill("x"); await pg.keyboard.type("yz"); await w(200);
+  confere(await pg.evaluate(() => document.activeElement?.id) === "mlNome" && await pg.locator("#mlNome").inputValue() === "xyz", "o campo perdeu o foco ou o texto ao digitar");
+});
+await teste("Mercado com preço: tela de confirmar, preços editáveis, comparar sem dados e acessibilidade", "#demo", async (t) => {
+  const { pg, w, clica } = t;
+  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await clica("#mlComparar").catch(() => {});
+  await fillAdd(pg, w, "Pão", "8");
+  await clica("#mlComparar"); await w(500);
+  confere(/Digite o preço uma vez/.test(limpa(await pg.locator("#mcRoot").innerText())), "comparar sem mercado não ensina");
+  await PR(pg, "11-comparar-vazio");
+  await clica("#mcVolta"); await w(400);
+  const ax = await pg.evaluate(async (axe) => { const s = document.createElement("script"); s.textContent = axe; document.head.appendChild(s); const r = await window.axe.run(document.getElementById("dlg"), { resultOnly: true }); return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); }, AXE);
+  confere(!ax.length, "acessibilidade, problemas graves na lista: " + ax.join(", "));
+  await clica("#mlOk"); await w(500);
+  const ax2 = await pg.evaluate(async () => { const r = await window.axe.run(document.getElementById("dlg"), { resultOnly: true }); return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); });
+  confere(!ax2.length, "acessibilidade, problemas graves na confirmação: " + ax2.join(", "));
+  await pg.locator('[data-cpreco]').first().fill("abc"); await w(200);
+  confere(await pg.locator('[data-cpreco]').first().getAttribute("aria-invalid") === "true", "preço inválido não foi marcado");
+  confere(await pg.locator("#mcOk").isDisabled(), "com preço inválido o botão de lançar devia estar desligado");
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

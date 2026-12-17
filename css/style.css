@@ -3579,3 +3579,47 @@ body.lancando .modo-barra{display:none}
 .novo-cartao:has(>#formK){display:block}.novo-cartao>#formK{margin:0 0 12px;padding:4px 0 0;border:0;background:none;width:100%;min-width:0}.novo-cartao>#formK .in{min-width:0}
 
 .f-resumo .resumo-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.resumo-chip{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--sunk,transparent);color:var(--ink);font-size:14px;font-weight:600}.resumo-chip.cat{border-color:var(--series);background:var(--series-soft);color:var(--series)}
+
+/* Mercado com preço e comparação (v366): escolher o mercado, total do carrinho, sugestões com preço, comparar e confirmar. Toque mínimo de 44 px. */
+.mk-bar{margin:10px 0 8px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.mk-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.mk-rot{font-size:13px;font-weight:700;color:var(--muted)}
+.mk-comp{min-height:44px;padding:0 14px;border-radius:12px;white-space:nowrap}
+.mk-chips{display:flex;flex-wrap:wrap;gap:8px}
+.mk-chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--sunk);color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.mk-chip[aria-pressed="true"]{background:var(--series);border-color:var(--series);color:var(--on-series,#fff)}
+.mk-novo{background:transparent;border-style:dashed;color:var(--series)}
+.mk-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0} .mk-form .in{grid-column:1/-1;min-height:48px;border-radius:14px} .mk-form .btn{min-height:46px}
+.mk-dica{margin:8px 2px 0;font-size:13px}
+.mk-resumo{margin-top:6px} .mk-resumo>div:first-child b{font-size:26px} .mk-resumo>div:first-child{border-right:0}
+.mk-resumo .mk-car{background:var(--series-soft);border-radius:12px;padding:8px 10px}
+.mk-sem{color:var(--bad);font-weight:700} .mk-est{color:var(--warn-ink,var(--warn));font-weight:600}
+.ml-un{min-height:44px;width:auto;max-width:112px;padding:0 8px;border-radius:999px;font-size:13.5px}
+.mk-auto{display:grid;gap:6px;margin:6px 0 4px} .mk-auto[hidden]{display:none}
+.mk-sug{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:8px 12px;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.mk-sug-n{min-width:0} .mk-sug-n b{display:block;font-size:15px} .mk-sug-n small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
+.mk-sug-add{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--series);font-weight:700;font-size:13px} .mk-sug-add i{font-style:normal} .mk-sug-add .ic{width:18px;height:18px}
+.mk-sug:active{background:var(--series-soft)}
+.ml-barra{flex-wrap:wrap}
+.mk-undo{flex:0 0 100%;order:-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 6px;padding:2px 4px 2px 12px;border-radius:12px;background:var(--sunk);font-size:13.5px}
+.mk-undo[hidden]{display:none} .mk-undo span{min-width:0;overflow-wrap:anywhere}
+.mk-undo button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;color:var(--series);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;border-radius:10px}
+.mk-frase{margin:6px 0 12px;padding:12px 14px;border-radius:14px;background:var(--series-soft);font-size:16px;font-weight:700;line-height:1.35}
+.mk-mercs,.mk-difs,.mk-conf{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.mk-merc{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.mk-merc.melhor{border-color:var(--good);background:var(--good-soft)}
+.mk-merc b{font-size:15.5px} .mk-merc small,.mk-tot small{display:block;font-size:12.5px;color:var(--muted)} .mk-tot{text-align:right} .mk-tot b{font-size:18px}
+.mk-difs li{padding:10px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);font-size:14.5px} .mk-difs small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.mk-cl{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.mk-cl-n b{display:block;font-size:15px;overflow-wrap:anywhere} .mk-cl-n small{display:block;font-size:12.5px;color:var(--muted)}
+.mk-cl-p{display:flex;align-items:center;gap:6px;height:46px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--sunk)} .mk-cl-p:focus-within{border-color:var(--series);box-shadow:0 0 0 3px var(--series-soft)}
+.mk-cl-p span{color:var(--muted);font-size:13px;font-weight:600} .mk-cl-p input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:16px;font-weight:700;text-align:right;color:var(--ink)} .mk-cl-p input[aria-invalid="true"]{color:var(--bad)}
+.mk-cl-t{grid-column:2;text-align:right;font-weight:700;font-size:14px}
+.mk-conf-total{position:sticky;bottom:-8px;z-index:2;margin:10px -6px 10px;padding:12px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+.mk-conf-total small{display:block;font-size:12.5px;color:var(--muted)} .mk-conf-total small.neg{color:var(--bad);font-weight:600} .mk-conf-total small[hidden]{display:none} .mk-conf-total b{display:block;font-size:26px;font-weight:700}
+.mk-ok{min-height:52px;font-size:16px}
+.modo-montar .ml-un{max-width:100px}
+/* Toque de 44 px no nome (mudar o nome) e na câmera do preço */
+.ml-corpo .ml-nome,.modo-montar .ml-corpo .ml-nome{min-height:44px;display:flex;align-items:center}
+.ml-foto{width:44px;height:44px;margin-right:-10px}
+.mk-resumo .mk-car small.mk-cont{opacity:.8}
