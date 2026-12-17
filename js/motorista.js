@@ -4,7 +4,7 @@
  * km é tudo o que o carro andou, com ou sem passageiro: é sobre ele que o custo do carro incide.
  * kmPass é a parte com passageiro, quando a pessoa informa. kmEst marca o km total que o app estimou. */
 import { custoDoVeiculo } from "./extras.js";
-import { diaDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp } from "./dia.js";
+import { diaDoTurno, diasDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp } from "./dia.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
@@ -922,9 +922,9 @@ const diasEntreIso = (a, b) => Math.round((data(b) - data(a)) / 864e5) + 1;   //
  */
 export function metasDoMotorista({ turnos = [], hoje, metaDia = 0, metaDiaPropria = false, parcial = 0, diasSemana = 6, proprias = {} } = {}) {
   const ds = Math.max(1, Math.min(7, Math.round(Number(diasSemana)) || 6)), md = r2(Math.max(0, Number(metaDia) || 0)), pr = (k) => (Number(proprias?.[k]) > 0 ? r2(Number(proprias[k])) : 0);
-  const ontem = andaPeriodo("dia", hoje, -1), feitoHoje = r2(resumoTurnos(turnos, hoje, hoje).ganho + Math.max(0, Number(parcial) || 0));
+  const ontem = andaPeriodo("dia", hoje, -1), feitoNoDia = r2(resumoTurnos(turnos, hoje, hoje).ganho + Math.max(0, Number(parcial) || 0));
   const um = (per) => {
-    const { de, ate } = periodoDe(per, hoje), antes = per === "dia" || de > ontem ? 0 : resumoTurnos(turnos, de, ontem).ganho, feito = r2(antes + feitoHoje);
+    const { de, ate } = periodoDe(per, hoje), antes = per === "dia" || de > ontem ? 0 : resumoTurnos(turnos, de, ontem).ganho, feito = r2(antes + feitoNoDia);
     const diasFaltam = per === "dia" ? 1 : diasDeTrabalho(diasEntreIso(hoje, ate), ds), propria = per === "dia" ? Boolean(metaDiaPropria) && md > 0 : pr(per) > 0;
     const meta = per === "dia" ? md : pr(per) || (md > 0 ? r2(antes + md * diasFaltam) : 0);
     const falta = r2(Math.max(0, meta - feito)), pct = meta > 0 ? Math.round((feito / meta) * 100) : null;
@@ -1256,3 +1256,57 @@ export function sobreposicao(turnos, ini, fim, semId = null) {
 export function caixaDoDia(turnos, dia, { tiraComb = true } = {}) {
   return r2(fatiaTurnos(turnos || []).filter((t) => t.fim && diaDoTurno(t) === dia).reduce((s, t) => s + ganhoDoTurno(t) - (tiraComb ? Number(t.comb) || 0 : 0), 0));
 }
+
+/* ---------- v363: o que o teste do motorista achou ---------- */
+/** O "feito hoje" do motorista: o que já está nos turnos do dia mais o que foi lançado na jornada que roda. Um número só para o Início, a Jornada e Ganhos. */
+export const feitoNoDia = (ganhoDoDia, parcial = 0) => r2((Number(ganhoDoDia) > 0 ? Number(ganhoDoDia) : 0) + (Number(parcial) > 0 ? Number(parcial) : 0));
+/**
+ * O campo do ganho é o TOTAL DO DIA que o app de corrida mostra (não a corrida). Como o dia pode ter outras jornadas já salvas,
+ * o que é desta jornada é só a diferença: total digitado menos o que já está contado hoje, por app.
+ * `digitado` e `contado` são { uber: 270 }. Devolve o ganho desta jornada, o total do dia digitado, o que já estava salvo e os apps
+ * em que a pessoa digitou menos do que já está salvo (`abaixo`: o total do dia não desce).
+ */
+export function ganhoDaJornadaPeloTotal(digitado, contado = {}) {
+  const g = ganhoDeAntes(digitado, contado);
+  return { apps: g.apps, total: g.total, totalDoDia: somaValores(digitado), jaSalvo: somaValores(contado), abaixo: g.abaixo };
+}
+/** O contrário, para preencher o campo: o que é desta jornada (por app) mais o que já estava salvo hoje vira o total do dia daquele app. */
+export function totalDoDiaPorApp(daJornada = {}, contado = {}) {
+  const por = {};
+  for (const [k, v] of Object.entries(soGanho(daJornada))) por[k] = r2(v + (Number(contado[k]) > 0 ? Number(contado[k]) : 0));
+  return por;
+}
+/**
+ * "Parte desta jornada é do dia 14 e parte do 15": o ganho de cada app cai no dia pelo corte DAQUELE app (Uber vira o dia às 04:00,
+ * 99 e inDrive à meia-noite), então uma jornada que passa da meia-noite pode ter dinheiro em dois dias. "" se cabe num dia só.
+ */
+export function fraseDoCorte(t) {
+  if (!t?.fim || !(Number(t.ini) > 0)) return "";
+  const dias = diasDoTurno(t); if (dias.length < 2) return "";
+  const dd = (iso) => Number(String(iso).slice(8, 10));
+  return `Parte desta jornada é do dia ${dd(dias[0])} e parte do ${dd(dias[dias.length - 1])}: o Uber vira o dia às 04:00 e o 99 e o inDrive à meia-noite.`;
+}
+/** Jornada que ficou aberta: a hora provável do fim é a do último ganho ou km anotado. null se não anotou nada ou se foi há menos de 30 minutos. */
+export const MIN_PARADA_PARA_PERGUNTAR = 30 * 60000;
+export function fimProvavel(a, agora = Date.now()) {
+  if (!a?.ini) return null;
+  const ult = ultimaAtividade(a, agora);
+  if (!ult || agora - ult < MIN_PARADA_PARA_PERGUNTAR) return null;
+  const dia = (ms) => new Date(ms).toDateString(), hora = horaDoFim(ult), d = new Date(ult);
+  const quando = dia(ult) === dia(agora) ? "" : dia(ult) === dia(agora - 86400000) ? "ontem " : `em ${pad(d.getDate())}/${pad(d.getMonth() + 1)} `;
+  return { fim: ult, hora, botao: `Encerrar às ${hora}`, texto: `A última vez que você anotou ganho ou km foi ${quando}às ${hora}.` };
+}
+/** O turno que nasce ao encerrar a jornada, sem ganho lançado ainda. O km que a pessoa anotou durante a jornada vai junto (antes sumia). */
+export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0 } = {}) {
+  const t = { id, categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb, rid: null, cids: [], semGanho: true };
+  if (a.parcial > 0) t.parcial = a.parcial;
+  if (Object.keys(a.parcialApps || {}).length) t.parcialApps = a.parcialApps;
+  if (a.parcialBolha && t.parcialApps) t.bolha = true;
+  if (Number(a.kmAgora) > 0) t.km = r2(a.kmAgora);
+  return t;
+}
+/** "Salvar o dia" só pede as horas quando o dia ainda não tem nenhuma hora rodada: quem só quer somar dinheiro a um dia com jornada não precisa dizer de novo. */
+export const diaPedeHoras = (turnos, dia) => !fatiaTurnos(turnos || []).some((t) => t.fim && diaDoTurno(t) === dia && !t.deAntes && duracaoMs(t) > 0);
+/** Os dois sentidos de "por hora", com o nome que aparece na tela. Bruto = ganho dividido pelas horas. Livre de combustível = depois dos gastos da jornada. */
+export const POR_HORA_BRUTO = "Por hora (bruto)";
+export const POR_HORA_LIVRE = "Por hora (livre de combustível)";

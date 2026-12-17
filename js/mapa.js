@@ -198,6 +198,12 @@ export function destaquesDoTurno(regioes = []) {
   return out;
 }
 
+/** A frase do alto do Mapa: a região onde as ofertas pagaram mais por km (só diz o que o mapa sabe: pagamento das ofertas, não o ganho por hora). "" sem região boa. */
+export function fraseMelhorRegiao(destaques = [], brl = (n) => `R$ ${n}`) {
+  const m = destaques.find((d) => d.k === "melhor" && d.nome && Number(d.porKm) > 0);
+  return m ? `Melhor região: ${m.nome}, ${brl(m.porKm)} por km nas ofertas.` : "";
+}
+
 /**
  * As paradas mais longas (até 3) com as ofertas que chegaram enquanto estava parado, em ordem de hora,
  * e quantos minutos depois de parar chegou a primeira boa.

@@ -2127,6 +2127,9 @@ button.ct-linha:not(:disabled){cursor:pointer}
 .agora-c b{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .agora-c span{font-size:13px;line-height:1.3;color:var(--ink-2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .l-dia{grid-column:1/-1;width:100%;justify-content:center}
+.l-ou{grid-column:1/-1;margin:0 0 -2px;font-size:13px}
+#fJornada.l-dia{min-height:48px;font-size:16px;order:-8}
+#fOuGasto{order:-7}   /* o caminho do ganho vem antes do valor do gasto (o valor tem order -6 no celular) */
 #fJornada[hidden]{display:none}
 #lFiltros .l-dia{min-height:44px;margin-bottom:12px;flex:1 0 100%}
 .tela-frase{display:grid;gap:4px;margin:0 0 14px}
@@ -3515,3 +3518,14 @@ body.lancando .modo-barra{display:none}
 .pergunta-fixa .pf-d{font-size:14px;line-height:1.4;color:var(--ink-2)}
 .pergunta-fixa .pf-bot{display:grid;gap:8px;margin-top:4px}
 .pergunta-fixa .pf-bot .btn{min-height:48px;font-size:16px;width:100%}
+
+/* v363: lembrete de 3 horas sem lançar: faixa pequena em cima da barra de baixo (não cobre a tela) */
+.faixa-jornada{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--series);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 10px 28px rgba(0,0,0,.35);max-width:520px;margin:0 auto}
+.faixa-jornada p{margin:0;font-size:14px;line-height:1.35}
+.faixa-jornada .fx-bts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.faixa-jornada .fx-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.faixa-jornada .fx-x{min-width:44px;min-height:36px;margin:-6px -8px -6px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:18px;cursor:pointer}
+.mt-fim-prov{margin:0 0 12px}
+.ag-salvo{margin:6px 0 0}
+.corte-dia{display:block;margin-top:4px;color:var(--muted)}
+.mapa-topo-resumo{margin:0 0 10px;font-size:15px;line-height:1.35}
