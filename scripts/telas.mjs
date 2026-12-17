@@ -6,6 +6,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { criaServidorFalso, SCRIPT_CLIENTE } from "../tests/fixtures/supabase-falso.mjs";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const AXE = fs.readFileSync(path.join(RAIZ, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -1807,6 +1808,259 @@ await teste("v367 letra Maior: caminho inteiro (adicionar, mexer no carrinho, co
   await clica("#mcOk"); await w(900);
   confere(/R\$ 50,00|50,00/.test(await pg.locator("#fValor").inputValue()) || /\d/.test(await pg.locator("#fValor").inputValue()), "o Lançar não recebeu o valor");
 });
+
+// ---------- Jornada compartilhada entre celular e tablet (v369): dois aparelhos na mesma conta, com um Supabase de mentira ----------
+// Cada teste abre um celular (390x844) e um tablet (820x1180) com relógios diferentes (o tablet adiantado 41 s). SO="dois aparelhos" npm run telas
+const PREFS_MOTORISTA = { boasVindas: true, tourVisto: true, trabalhoPerguntado: true, trabalho: "motorista", motorista: { usa: true, ativo: null, turnos: [], diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] }, perguntouInicio: true } };
+const FALAM = (e) => /ResizeObserver|Failed to load resource/i.test(e);
+async function abreAparelho(servidor, nome, viewport, skew) {
+  const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true });
+  await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
+  await ctx.exposeFunction("__srv", servidor.para(nome));
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem("cg-conhece", "1"); } catch { /* nada */ }   // sem isto o endereço do app mostra antes o site de venda
+    window.__avisos = [];   // tudo o que apareceu no aviso de baixo (some em poucos segundos)
+    const olha = () => { const x = document.getElementById("toast"); if (x && !x.hidden && x.textContent.trim()) { const t = x.textContent.trim(); if (window.__avisos.at(-1) !== t) window.__avisos.push(t); } };
+    addEventListener("DOMContentLoaded", () => new MutationObserver(olha).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }));
+  });
+  const pg = await ctx.newPage(), erros = [];
+  pg.on("pageerror", (e) => { if (!FALAM(e.message)) erros.push(e.message); });
+  await pg.clock.install({ time: Date.now() + skew });
+  await pg.goto(BASE); await pg.waitForTimeout(2200);
+  const w = (ms) => pg.waitForTimeout(ms);
+  const d = { nome, ctx, pg, erros, w, skew,
+    clica: (sel) => pg.locator(sel).first().evaluate((e) => e.click(), null, { timeout: 5000 }),
+    tem: async (sel) => (await pg.locator(sel).count()) > 0,
+    texto: async (sel) => limpa(await pg.locator(sel).first().innerText({ timeout: 5000 }).catch(() => "")),
+    aviso: () => pg.evaluate(() => { const x = document.getElementById("toast"); return x && !x.hidden ? x.textContent : ""; }),
+    avisos: async () => (await pg.evaluate(() => window.__avisos || [])).join(" | "),
+    cron: async () => { const t = limpa(await pg.locator("#motCron").first().innerText({ timeout: 3000 }).catch(() => "")); const m = t.match(/(\d+):(\d+):(\d+)/); return m ? (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000 : null; },
+    fecha: () => pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((x) => x.close())),
+    semRede: async (v) => { if (v) servidor.offline.add(nome); else servidor.offline.delete(nome); await ctx.setOffline(v); if (!v) await pg.evaluate(() => dispatchEvent(new Event("online"))); },
+    jornada: async () => { await pg.evaluate(() => document.querySelector('#bnav [data-nav="mot"]')?.click()); await w(900); },
+    inicia: () => inicia(pg, w),
+    // a jornada local deste aparelho, como o app a guarda (lida da cópia das preferências)
+    fecharTudo: () => ctx.close() };
+  return d;
+}
+/** O mesmo teste com um celular e um tablet na mesma conta. `esperaPoll`: tempo para o outro aparelho ver a mudança (a volta é de 8 s). */
+async function testeDois(nome, fn, { sql = true, prefs = PREFS_MOTORISTA } = {}) {
+  if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) return;
+  const servidor = criaServidorFalso({ prefs: JSON.parse(JSON.stringify(prefs)), sqlAplicado: sql });
+  let cel, tab;
+  try {
+    cel = await abreAparelho(servidor, "celular", { width: 390, height: 844 }, 0);
+    tab = await abreAparelho(servidor, "tablet", { width: 820, height: 1180 }, 41000);
+    await fn({ cel, tab, servidor });
+    const erros = [...cel.erros, ...tab.erros];
+    if (erros.length) throw new Error("erro na tela: " + erros[0]);
+    resultados.push({ nome, ok: true });
+  } catch (e) {
+    if (process.env.PRINTS) for (const d of [cel, tab]) if (d) await d.pg.screenshot({ path: `${process.env.PRINTS}/dois-${d.nome}.png` }).catch(() => {});
+    resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 260) });
+  }
+  await cel?.ctx.close().catch(() => {}); await tab?.ctx.close().catch(() => {});
+}
+const VOLTA = 9200;   // o outro aparelho confere a cada 8 s
+const AX_GRAVES = (pg) => pg.evaluate(async () => (await axe.run(document, { resultTypes: ["violations"] })).violations.filter((v) => v.impact === "critical" || v.impact === "serious").map((v) => `${v.id} (${v.nodes[0].target})`));
+const tamanhoDoToque = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }), sel);
+
+await testeDois("Dois aparelhos: a jornada começa no celular e o tablet mostra a mesma, com o mesmo cronômetro e o aviso de outro aparelho", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  confere(await tab.tem("#motIniciar"), "o tablet não mostrou o Iniciar antes da jornada");
+  await cel.inicia();
+  confere(await cel.tem("#motCirc"), "a jornada não começou no celular");
+  confere(servidor.contagem("iniciar") === 1, "o banco não recebeu o início da jornada");
+  confere(!/outro aparelho/i.test(await cel.texto("#pane-mot")), "o celular, que começou a jornada, diz que ela roda em outro aparelho");
+  await tab.w(VOLTA);
+  confere(await tab.tem("#motCirc"), "o tablet não passou a mostrar a jornada em até 9 segundos");
+  const aviso = await tab.texto(".jn-nuvem");
+  confere(/Jornada rodando em outro aparelho \(celular\)/.test(aviso), "o tablet não disse que a jornada roda em outro aparelho (celular): " + aviso);
+  await cel.w(2500);
+  const [a, b] = await Promise.all([cel.cron(), tab.cron()]);
+  confere(a !== null && b !== null && a > 5000, `o cronômetro não andou (celular ${a}, tablet ${b})`);
+  confere(Math.abs(a - b) <= 3000, `os cronômetros não batem com 41 s de diferença entre os relógios (celular ${a} ms, tablet ${b} ms)`);
+  confere(a < 60000, `o cronômetro do celular passou de 1 minuto (${a} ms)`);
+  confere(b < 60000, `o cronômetro do tablet passou de 1 minuto: ${b} ms (o relógio adiantado não foi compensado)`);
+  confere((await tamanhoDoToque(tab.pg, ".jn-circulo, #motParar")).every((n) => n >= 44), "botão do tablet com menos de 44 px");
+  // acessibilidade das duas telas com o aviso à vista
+  for (const d of [cel, tab]) { await d.pg.addScriptTag({ content: AXE }); const g = await AX_GRAVES(d.pg); confere(!g.length, `${d.nome}: problema de acessibilidade ${g.join("; ")}`); }
+});
+await testeDois("Dois aparelhos: pausar no tablet e continuar no celular, e os dois contam a mesma pausa", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA);
+  await tab.clica("#motCirc"); await tab.w(500);
+  confere(/pausada/i.test(await tab.texto(".mot-estado")), "o tablet não pausou");
+  confere(servidor.contagem("pausar") === 1, "o banco não recebeu a pausa");
+  await cel.w(VOLTA);
+  confere(/pausada/i.test(await cel.texto(".mot-estado")), "o celular não mostrou a jornada pausada em até 9 segundos");
+  confere(/pausada em outro aparelho/i.test(await cel.avisos()), "o celular não avisou que a pausa veio de outro aparelho: " + await cel.avisos());
+  const parado = await cel.cron(); await cel.w(2200); const parado2 = await cel.cron();
+  confere(Math.abs(parado2 - parado) <= 1000, `o cronômetro do celular não parou na pausa (${parado} -> ${parado2})`);
+  await cel.clica("#motCirc"); await cel.w(500);
+  confere(/ativa/i.test(await cel.texto(".mot-estado")), "o celular não continuou");
+  await tab.w(VOLTA);
+  confere(/ativa/i.test(await tab.texto(".mot-estado")), "o tablet não voltou a contar depois do celular continuar");
+  await cel.w(1500);
+  const [a, b] = await Promise.all([cel.cron(), tab.cron()]);
+  confere(Math.abs(a - b) <= 3000, `depois da pausa os cronômetros não batem (celular ${a}, tablet ${b})`);
+  confere(servidor.contagem("retomar") === 1, "o banco não recebeu o continuar");
+});
+await testeDois("Dois aparelhos: ganho e km lançados no tablet aparecem no celular dentro da jornada", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA);
+  confere(/Lançar quanto fez/.test(await cel.texto(".mot-lanca-ganho")), "o celular já começou com ganho anotado");
+  await tab.clica('[data-mot-sub="ganho"]'); await tab.w(500);
+  await tab.pg.locator('[data-ag="uber"]').fill("85,50"); await tab.pg.locator("#agKm").fill("42");
+  await tab.clica("#motGanho button[type=submit]"); await tab.w(900);
+  confere(servidor.contagem("campos") >= 1, "o banco não recebeu o ganho anotado");
+  await cel.w(VOLTA);
+  confere(/Atualizar quanto fez/.test(await cel.texto(".mot-lanca-ganho")), "o celular não mostrou o ganho lançado no tablet");
+  await cel.clica('[data-mot-sub="ganho"]'); await cel.w(500);
+  confere(/^85,50?$/.test(await cel.pg.locator('[data-ag="uber"]').inputValue()), "o valor 85,50 lançado no tablet não aparece no formulário do celular: " + await cel.pg.locator('[data-ag="uber"]').inputValue());
+  confere(await cel.pg.locator("#agKm").inputValue() === "42", "o km lançado no tablet não aparece no formulário do celular: " + await cel.pg.locator("#agKm").inputValue());
+});
+await testeDois("Dois aparelhos: encerrar no celular encerra no tablet, e o turno chega ao tablet", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA); await cel.w(1500);
+  await cel.clica("#motParar"); await cel.w(200); await cel.clica("#motParar"); await cel.w(1200);
+  confere(servidor.contagem("encerrar") === 1, "o banco não recebeu o encerramento");
+  await cel.fecha();
+  const turnos = servidor.preferencias.dados.motorista?.turnos || [];
+  confere(turnos.length === 1, "o celular não guardou o turno nas preferências da conta: " + turnos.length);
+  await tab.w(VOLTA);
+  confere(!(await tab.tem("#motCirc")) && await tab.tem("#motIniciar"), "o tablet continuou com a jornada rodando depois de encerrada no celular");
+  confere(/encerrada em outro aparelho/i.test(await tab.avisos()), "o tablet não avisou que a jornada foi encerrada em outro aparelho: " + await tab.avisos());
+  await tab.w(VOLTA);
+  await tab.pg.evaluate(() => document.querySelector('#bnav [data-nav="mot"]')?.click()); await tab.w(500);
+  await tab.pg.evaluate(() => document.querySelector('[data-mot-aba="resumo"]')?.click()); await tab.w(900);
+  const resumo = await tab.texto("#pane-mot");
+  confere(!/Voltar à jornada em andamento/.test(resumo), "o tablet ainda acha que há jornada em andamento");
+  // o mesmo turno, com o mesmo código da jornada, nos dois lugares
+  const ev = servidor.eventos.find((e) => e.tipo === "iniciar");
+  confere(turnos[0].id === ev.jornada, "o turno não leva o código da jornada");
+});
+await testeDois("Dois aparelhos: sem internet no tablet, o aviso aparece, a ação espera e é enviada ao voltar, sem repetir", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA);
+  await tab.semRede(true);
+  await tab.clica("#motCirc"); await tab.w(500);
+  confere(/pausada/i.test(await tab.texto(".mot-estado")), "sem internet o tablet não pausou localmente");
+  await tab.w(VOLTA);
+  const aviso = await tab.texto(".jn-nuvem.sem");
+  confere(/Sem conexão, sincroniza depois/.test(aviso), "sem o aviso discreto de falta de conexão: " + aviso);
+  confere(/1 mudança guardada/.test(aviso), "o aviso não conta a mudança guardada: " + aviso);
+  await tab.pg.addScriptTag({ content: AXE }); const g = await AX_GRAVES(tab.pg); confere(!g.length, "tablet sem conexão: problema de acessibilidade " + g.join("; "));
+  confere(servidor.contagem("pausar") === 0, "a pausa chegou ao banco com o tablet sem internet");
+  await cel.w(VOLTA);
+  confere(/ativa/i.test(await cel.texto(".mot-estado")), "o celular viu uma pausa que ainda não foi enviada");
+  await tab.semRede(false); await tab.w(VOLTA);
+  confere(servidor.contagem("pausar") === 1, "ao voltar a internet a pausa não foi enviada uma vez só: " + servidor.contagem("pausar"));
+  confere(!(await tab.tem(".jn-nuvem.sem")), "o aviso de sem conexão continuou depois de voltar");
+  await cel.w(VOLTA);
+  confere(/pausada/i.test(await cel.texto(".mot-estado")), "o celular não recebeu a pausa feita sem internet");
+});
+await testeDois("Dois aparelhos: encerrar nos dois ao mesmo tempo grava um encerramento só e nenhum aparelho fica com jornada rodando", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA); await cel.w(1200);
+  await Promise.all([
+    (async () => { await cel.clica("#motParar"); await cel.w(150); await cel.clica("#motParar"); })(),
+    (async () => { await tab.clica("#motParar"); await tab.w(150); await tab.clica("#motParar"); })(),
+  ]);
+  await cel.w(VOLTA); await tab.w(VOLTA);
+  confere(servidor.contagem("encerrar") === 1, "o banco ficou com " + servidor.contagem("encerrar") + " encerramentos");
+  await cel.fecha(); await tab.fecha();
+  confere(!(await cel.tem("#motCirc")) && !(await tab.tem("#motCirc")), "algum aparelho ficou com a jornada rodando");
+  const turnos = servidor.preferencias.dados.motorista?.turnos || [];
+  confere(turnos.length === 1, "ficaram " + turnos.length + " turnos na conta (devia ser 1)");
+});
+/** Põe no banco uma jornada que já rodava há `horas` horas (com um ganho anotado `ganhoHaHoras` atrás, se pedido), como se tivesse sido iniciada por outro aparelho. */
+function semeiaJornada(servidor, { horas, ganho = 0, ganhoHaHoras = 0 }) {
+  const ini = Date.now() - horas * 3600000, jornada = "aaaaaaaa-0000-4000-8000-000000000001";
+  servidor.eventos.push({ id: "e0000000-0000-4000-8000-000000000001", jornada, tipo: "iniciar", em: ini, ciclo: 0, dados: { ini, base: { categoria: "UberX", antes: [] }, disp: "outro", rotulo: "celular" } });
+  servidor.ids.add("e0000000-0000-4000-8000-000000000001");
+  if (ganho) { const em = Date.now() - ganhoHaHoras * 3600000; servidor.eventos.push({ id: "e0000000-0000-4000-8000-000000000002", jornada, tipo: "campos", em, ciclo: 0, dados: { campos: { parcial: ganho, parcialApps: { uber: ganho }, parcialEm: em }, disp: "outro" } }); servidor.ids.add("e0000000-0000-4000-8000-000000000002"); }
+  return jornada;
+}
+await testeDois("Dois aparelhos: encerrar com ganhos no celular lança uma vez só, e o tablet, com o formulário aberto, não lança de novo", async ({ cel, tab, servidor }) => {
+  semeiaJornada(servidor, { horas: 4 });
+  await cel.pg.reload(); await tab.pg.reload(); await cel.w(2500); await tab.w(2500);
+  await cel.jornada(); await tab.jornada();
+  confere(await cel.tem("#motCirc") && await tab.tem("#motCirc"), "a jornada que já rodava não apareceu nos dois aparelhos");
+  // espera o aviso das 3 horas sem lançar (aparece sozinho) e abre o formulário de encerrar nos dois
+  await tab.w(6500);
+  await tab.pg.evaluate(() => document.getElementById("fxEncerra")?.click()); await tab.w(800);
+  await cel.pg.evaluate(() => document.getElementById("fxEncerra")?.click()); await cel.w(800);
+  confere(await tab.tem("#mtForm") && await cel.tem("#mtForm"), "o formulário de encerrar não abriu nos dois aparelhos");
+  await tab.pg.locator("[data-app]").first().fill("120");   // o tablet já está digitando: a tela dele não pode ser trocada no meio
+  await cel.pg.locator("[data-app]").first().fill("120"); await cel.clica("#mtForm button[type=submit]"); await cel.w(1500);
+  confere(servidor.contagem("encerrar") === 1, "o celular não encerrou");
+  await tab.w(VOLTA);   // o tablet confere e vê o encerramento, mas não redesenha enquanto a pessoa digita
+  confere(await tab.tem("#mtForm"), "a tela do tablet foi trocada no meio da digitação");
+  confere(servidor.lancamentos.filter((l) => l.tipo === "Receita").length === 1, "o celular não lançou o ganho (uma vez)");
+  // o tablet (que não leu nada ainda) manda o dele
+  await tab.clica("#mtForm button[type=submit]"); await tab.w(1800);
+  confere(servidor.contagem("encerrar") === 1, "o banco ficou com " + servidor.contagem("encerrar") + " encerramentos");
+  confere(servidor.lancamentos.filter((l) => l.tipo === "Receita").length === 1, "o ganho foi lançado " + servidor.lancamentos.filter((l) => l.tipo === "Receita").length + " vezes");
+  confere(/já foi encerrada em outro aparelho/i.test(await tab.avisos()), "o tablet não explicou que a jornada já foi encerrada: " + await tab.avisos());
+  confere(!(await tab.tem("#motCirc")) && !(await tab.tem("#mtForm")), "o tablet continuou com a jornada ou o formulário");
+  const turnos = servidor.preferencias.dados.motorista?.turnos || [];
+  confere(turnos.length === 1 && turnos[0].id === "aaaaaaaa-0000-4000-8000-000000000001", "o turno não ficou uma vez só, com o código da jornada: " + JSON.stringify(turnos.map((t) => t.id)));
+});
+await testeDois("Dois aparelhos: jornada esquecida desde ontem aparece nos dois e o tablet encerra; o celular acompanha", async ({ cel, tab, servidor }) => {
+  semeiaJornada(servidor, { horas: 21, ganho: 95, ganhoHaHoras: 12 });
+  await cel.pg.reload(); await tab.pg.reload(); await cel.w(2500); await tab.w(2500);
+  await cel.jornada(); await tab.jornada();
+  confere(await cel.tem(".mot-esquecida") && await tab.tem(".mot-esquecida"), "o aviso de jornada esquecida não apareceu nos dois aparelhos");
+  confere(/Jornada rodando em outro aparelho/.test(await tab.texto(".jn-nuvem")), "sem o aviso de outro aparelho");
+  await tab.pg.evaluate(() => document.getElementById("motEsqEncerra")?.click()); await tab.w(1500);
+  confere(servidor.contagem("encerrar") === 1, "o tablet não encerrou a jornada esquecida");
+  const fim = servidor.eventos.find((e) => e.tipo === "encerrar").dados.fim;
+  confere(Math.abs(fim - (Date.now() - 12 * 3600000)) < 120000 || fim <= Date.now(), "o fim da jornada esquecida ficou no futuro");
+  await tab.fecha();
+  await cel.w(VOLTA);
+  confere(!(await cel.tem("#motCirc")) && !(await cel.tem(".mot-esquecida")), "o celular continuou com a jornada esquecida depois de encerrada no tablet");
+});
+await testeDois("Dois aparelhos: tocar em Iniciar com uma jornada já rodando no outro aparelho mostra a que já existe, sem criar outra", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia();
+  confere(servidor.contagem("iniciar") === 1, "o celular não iniciou");
+  confere(await tab.tem("#motIniciar"), "o tablet (ainda sem ter conferido) devia mostrar o Iniciar");
+  await tab.pg.evaluate(() => document.getElementById("motIniciar")?.click()); await tab.w(1800);
+  confere(servidor.contagem("iniciar") === 1, "o tablet criou uma segunda jornada: " + servidor.contagem("iniciar"));
+  confere(await tab.tem("#motCirc"), "o tablet não passou a mostrar a jornada que já rodava");
+  confere(/já tem uma jornada rodando em outro aparelho/i.test(await tab.avisos()), "o tablet não explicou: " + await tab.avisos());
+});
+await testeDois("Dois aparelhos: descartar a jornada e Desfazer: o outro aparelho a vê voltar, com o mesmo relógio", async ({ cel, tab, servidor }) => {
+  await cel.jornada(); await tab.jornada();
+  await cel.inicia(); await tab.w(VOLTA); await cel.w(1500);
+  await cel.clica("#motDescarta"); await cel.w(200); await cel.clica("#motDescarta"); await cel.w(900);
+  confere(servidor.contagem("descartar") === 1, "o banco não recebeu o descarte");
+  await tab.w(VOLTA);
+  confere(!(await tab.tem("#motCirc")), "o tablet continuou com a jornada depois do descarte no celular");
+  confere(/descartada em outro aparelho/i.test(await tab.avisos()), "o tablet não avisou o descarte: " + await tab.avisos());
+  await cel.pg.evaluate(() => [...document.querySelectorAll("#toast button")].find((b) => /Desfazer/.test(b.textContent))?.click()); await cel.w(900);
+  confere(await cel.tem("#motCirc"), "o Desfazer não trouxe a jornada de volta no celular");
+  confere(servidor.contagem("reabrir") === 1, "o banco não recebeu o Desfazer");
+  await tab.w(VOLTA);
+  confere(await tab.tem("#motCirc"), "o tablet não viu a jornada voltar");
+  const [a, b] = await Promise.all([cel.cron(), tab.cron()]);
+  confere(Math.abs(a - b) <= 3000 && a > 3000, `depois do Desfazer os cronômetros não batem (celular ${a}, tablet ${b})`);
+});
+await testeDois("Dois aparelhos: banco sem o arquivo jornada-nuvem.sql: a jornada funciona como sempre, sem aviso de erro", async ({ cel, servidor }) => {
+  await cel.jornada();
+  await cel.inicia();
+  confere(await cel.tem("#motCirc"), "a jornada não começou com o banco sem as tabelas novas");
+  await cel.clica("#motCirc"); await cel.w(500);
+  confere(/pausada/i.test(await cel.texto(".mot-estado")), "a pausa não funcionou sem as tabelas");
+  await cel.w(VOLTA);
+  confere(!(await cel.tem(".jn-nuvem")), "apareceu aviso de nuvem com o banco sem as tabelas");
+  confere(!(await cel.pg.locator("#banner:visible, .banner:visible").count()) || !/erro|não foi possível/i.test(await cel.pg.locator(".banner:visible").first().innerText().catch(() => "")), "apareceu banner de erro");
+  await cel.clica("#motCirc"); await cel.w(300); await cel.clica("#motParar"); await cel.w(200); await cel.clica("#motParar"); await cel.w(900);
+  confere(!(await cel.tem("#motCirc")), "não deu para encerrar sem as tabelas");
+  confere(servidor.eventos.length === 0, "gravou evento sem as tabelas");
+}, { sql: false });
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

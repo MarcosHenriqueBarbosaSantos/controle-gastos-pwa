@@ -1031,3 +1031,9 @@ button.ln::after{content:"";position:absolute;inset:-13px -6px}
 .pn-chips button::after{content:"";position:absolute;inset:-4px -2px}
 details>summary:not(#_){min-height:44px}
 .aj-add:has(select)>select{max-width:none;width:100%;min-width:0}
+/* v369: jornada compartilhada entre celular e tablet. Duas linhas discretas no alto da Jornada: em outro aparelho e sem conexão. */
+.jn-nuvem-box:empty{display:none}
+.jn-nuvem-box{display:grid;gap:6px;margin:8px 0 2px}
+.jn-nuvem{margin:0;padding:8px 12px;border-radius:12px;background:var(--series-soft);border:1px solid var(--border);color:var(--ink);font-size:13.5px;line-height:1.35}
+.jn-nuvem b{font-weight:700}
+.jn-nuvem.sem{background:var(--surface-2);color:var(--ink-2)}

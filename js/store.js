@@ -15,6 +15,7 @@
 //   comFila(conta, { chave })      → a mesma conta, funcionando sem internet (fila de lançamentos e cópia dos dados)
 //   meuAcesso()                    → { cobranca, ativo, ate, status, origem }: se o app está sendo cobrado e se esta conta tem acesso
 //   excluirConta()                 → só na conta de verdade: apaga a conta e tudo o que está nela (supabase/conta.sql)
+//   jornadaLer() / jornadaEnviar(ev) → jornada compartilhada entre celular e tablet (supabase/jornada-nuvem.sql, js/jornada-nuvem.js); só na conta de verdade
 //   sugestoesEnviar(row) / sugestoesMinhas()  → pedidos de melhoria e correção (supabase/sugestoes.sql); na demonstração: erro "demo"
 //   casalMeu() / casalConvidar(email) / casalResponder(aceita) / casalSair() / casalSalvar(dados)
 //                                  → conta de casal (supabase/casal.sql); na demonstração, casalMeu() devolve { situacao: "demo" }
@@ -120,6 +121,9 @@ export function createSupabaseStore(client) {
       if (semRede(error)) { try { const c = JSON.parse(localStorage.getItem(chave)); if (c?.situacao) return c; } catch { /* sem cópia */ } }
       throw error;
     },
+    // Jornada compartilhada entre os aparelhos (supabase/jornada-nuvem.sql): a lista de eventos e a hora do servidor; e gravar um evento.
+    async jornadaLer() { return ok(await client.rpc("jornada_ler")); },
+    async jornadaEnviar(ev) { return ok(await client.rpc("jornada_enviar", { ev })); },
     // Pedidos de melhoria e correção (supabase/sugestoes.sql). Cada pessoa vê só os próprios.
     async sugestoesEnviar(row) { ok(await client.from("sugestoes").insert(row)); },
     async sugestoesMinhas() { return ok(await client.from("sugestoes").select("id, tipo, texto, status, resposta, criado").order("criado", { ascending: false }).limit(30)); },
@@ -201,6 +205,7 @@ export function comFila(base, { chave, guarda = localStorage, uuid = () => crypt
   const comFilaDentro = (d) => { const ja = new Set(d.lancamentos.map((x) => x.id)); return { ...d, lancamentos: [...d.lancamentos, ...fila.filter((x) => !ja.has(x.id)).map(pend)] }; };
   const store = {
     ...base,
+    chave,   // separa os dados de cada pessoa neste aparelho (a jornada compartilhada guarda a cópia dela aqui)
     semRede: false,
     /** Quantos lançamentos estão esperando a conexão. */
     naFila: () => fila.length,

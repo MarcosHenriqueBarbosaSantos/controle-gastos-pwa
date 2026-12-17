@@ -8,6 +8,7 @@ import { fechamentoDoMes, noCartaoDoMes, diaADiaDoMes, notaDoDinheiro, fixosDoMe
   comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, mesesDaFixa, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
 import { leEtiquetaDePreco } from "./etiqueta.js";
 import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comPrazo } from "./store.js";
+import { criaNuvem, mesmaJornada } from "./jornada-nuvem.js";
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
@@ -407,7 +408,7 @@ const voltaPara = () => location.origin + location.pathname;   // para onde os l
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 function showAuth(modo = "") {
   const jaNaTela = !$("auth").hidden && !modo;
-  S.store = null; $("app").hidden = true; $("bnav").hidden = true; $("acesso").hidden = true; $("auth").hidden = false; fecharLancar();
+  nuvemDesliga(); S.store = null; $("app").hidden = true; $("bnav").hidden = true; $("acesso").hidden = true; $("auth").hidden = false; fecharLancar();
   if (jaNaTela) return;   // a pessoa está no meio de um passo (código, confirmação): não desmancha
   let lembrado = ""; try { lembrado = localStorage.getItem("cg-email") || ""; } catch { /* nada */ }
   if (lembrado && !$("aEmail").value) $("aEmail").value = lembrado;
@@ -687,6 +688,7 @@ async function startApp(store, quem) {
     // Acesso de quem comprou. Se a conferência falhar (sem internet, banco sem essa parte), o app abre normalmente.
     S.acesso = await store.meuAcesso().catch((e) => { console.warn("Acesso não conferido:", e?.message); return null; });
     S.loaded = true;
+    nuvemLiga(store);   // jornada compartilhada entre os aparelhos (só na conta de verdade)
     uso("aberto", { d: diasDeUso() });
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
@@ -4883,12 +4885,116 @@ async function atualizaDoCasal() {
     const d = await st.loadAll();
     const prefsNovas = prefsPendente || prefsNoAr ? null : await st.loadPrefs().catch(() => null);   // "Já paguei" e "fora do mês" de outro aparelho valem aqui também
     if (S.store !== st || d.daCopia || envios.size || pagosPendentes || st.naFila?.()) return;   // algo mudou aqui enquanto buscava: fica o daqui
-    d.cartoes ||= []; S.data = d; if (prefsNovas && !prefsPendente && !prefsNoAr) S.prefs = { ...prefsPadrao(), ...prefsNovas }; aplicaCasal(); render();
+    d.cartoes ||= []; S.data = d; if (prefsNovas && !prefsPendente && !prefsNoAr) S.prefs = { ...prefsPadrao(), ...prefsNovas }; aplicaCasal(); aplicaJornadaDaNuvem(); render();
   } catch (e) { console.warn("Não atualizou:", e?.message); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizaDoCasal(); });
 addEventListener("focus", atualizaDoCasal);
 setInterval(atualizaDoCasal, 60000);
+
+/* ---------- Jornada compartilhada entre celular e tablet (js/jornada-nuvem.js, supabase/jornada-nuvem.sql) ----------
+   A jornada que roda vive na conta: cada ação vira um evento com horário do servidor, e os aparelhos leem o estado pela mesma conta.
+   Ao abrir, ao voltar para o app e a cada 8 segundos com a tela à vista (parado quando o app está escondido; 30 s se a internet falha).
+   Sem conta, ou sem o arquivo supabase/jornada-nuvem.sql rodado, nada disto liga e a jornada fica no aparelho como sempre. */
+let nuvemAplicando = false, nuvemTimer = 0, nuvemFalhas = 0, nuvemRenderPendente = false, nuvemEsperaTurno = "", nuvemEsperaDesde = 0, nuvemVoltas = 0, nuvemJaLeu = false;
+const aparelhoId = () => { let v = ""; try { v = localStorage.getItem("cg-aparelho") || ""; if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 8); localStorage.setItem("cg-aparelho", v); } } catch { v = "sem"; } return v;
+};
+const rotuloDoAparelho = () => (Math.min(innerWidth || 0, innerHeight || 0) >= 600 ? "tablet" : "celular");
+function nuvemLiga(store) {
+  nuvemDesliga();
+  if (store?.kind !== "supabase" || !store.jornadaLer || !store.chave) return;
+  S.nuvem = criaNuvem({ api: { ler: () => store.jornadaLer(), enviar: (e) => store.jornadaEnviar(e) }, guarda: localStorage, chave: store.chave, disp: aparelhoId(), rotulo: rotuloDoAparelho() });
+  aplicaJornadaDaNuvem();   // já com o que o aparelho guardou da última vez (abre sem internet com a jornada certa)
+  nuvemSync(true); nuvemAgenda();
+}
+function nuvemDesliga() { clearTimeout(nuvemTimer); nuvemTimer = 0; S.nuvem = null; nuvemFalhas = 0; nuvemJaLeu = false; nuvemRenderPendente = false; nuvemEsperaTurno = ""; }
+const nuvemOcupada = () => Boolean(document.querySelector("dialog[open]") || document.body.classList.contains("lancando") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ""));
+/** Redesenha a tela, mas não no meio de algo (quadro aberto, campo sendo digitado): aí espera a próxima volta. */
+function nuvemRender() {
+  if (!S.loaded) return;
+  if (nuvemOcupada()) { nuvemRenderPendente = true; return; }
+  nuvemRenderPendente = false; render();
+}
+/** Mostra em todas as telas da Jornada o que importa da sincronização: jornada em outro aparelho e falta de conexão. */
+function htmlEstadoNuvem() {
+  const n = S.nuvem; if (!n) return "";
+  const s = n.sinal(), a = n.estado().ativa, out = [];
+  if (a && a.disp && a.disp !== aparelhoId()) out.push(`<p class="jn-nuvem" role="status"><b>Jornada rodando em outro aparelho</b>${a.rotulo ? ` (${esc(a.rotulo)})` : ""}. Você pode pausar e encerrar daqui.</p>`);
+  if (s.semConexao) out.push(`<p class="jn-nuvem sem" role="status">Sem conexão, sincroniza depois${s.pendentes ? ` (${s.pendentes === 1 ? "1 mudança guardada" : `${s.pendentes} mudanças guardadas`})` : ""}.</p>`);
+  return out.join("");
+}
+const nuvemPinta = () => document.querySelectorAll(".jn-nuvem-box").forEach((el) => { const h = htmlEstadoNuvem(); if (el.innerHTML !== h) el.innerHTML = h; });
+/**
+ * Põe na tela o estado que a nuvem tem. A nuvem manda: se a jornada daqui for diferente da dela, vale a dela.
+ * Também adota a jornada que já rodava no aparelho antes de existir a nuvem.
+ */
+function aplicaJornadaDaNuvem() {
+  const n = S.nuvem; if (!n || !S.loaded) return;
+  const est = n.estado(), atual = motDados().ativo, eu = aparelhoId();
+  let mudou = false, alvo = null;
+  if (est.ativa) { alvo = normAtivo(n.ativoLocal(est.ativa)); mudou = !mesmaJornada(atual, alvo); }
+  else if (atual) {
+    const info = atual.id ? est.jornadas[atual.id] : null;
+    if (info && !info.aberta) mudou = true;   // terminou (aqui ou em outro aparelho)
+    else if (n.st.leu && !n.st.indisponivel) { const id = n.adota(atual); if (id && S.prefs.motorista?.ativo) S.prefs.motorista.ativo.id = id; }
+  }
+  if (!mudou) return;
+  const perdeu = atual?.id && est.conflitos.includes(atual.id), info = atual?.id ? est.jornadas[atual.id] : null;
+  nuvemAplicando = true;
+  try { S.prefs.motorista = { ...(S.prefs.motorista || {}), usa: true, ativo: alvo }; } finally { nuvemAplicando = false; }
+  if (n.st.leu) {
+    if (perdeu) toast("Havia duas jornadas ao mesmo tempo, uma em cada aparelho. Ficou a mais antiga.");
+    else if (!alvo && info && !info.aberta) { toast(info.motivo === "descartar" ? "A jornada foi descartada em outro aparelho." : "A jornada foi encerrada em outro aparelho."); if (info.motivo !== "descartar") { nuvemEsperaTurno = atual.id; nuvemEsperaDesde = Date.now(); nuvemVoltas = 0; } }
+    else if (alvo && !atual && est.ativa.disp !== eu) toast("Há uma jornada rodando em outro aparelho. Ela aparece aqui também.");
+    else if (alvo && atual && atual.id === alvo.id && Boolean(atual.pausaIni) !== Boolean(alvo.pausaIni)) toast(alvo.pausaIni ? "A jornada foi pausada em outro aparelho." : "A jornada voltou a contar, em outro aparelho.");
+  }
+  if (!alvo || (atual && atual.id !== alvo.id)) {   // a jornada de que o aviso falava já não existe aqui: some o que perguntava dela
+    $("faixaJornada")?.remove();
+    if ($("dlg").open && $("dlg").dataset.pergunta === "fim") $("dlg").close();
+  }
+  if (ehAppAndroid()) bolhaAvisa(false);   // o relógio do botão flutuante acompanha
+  nuvemRender();
+}
+/** Uma volta de sincronização: manda a fila, lê o que há de novo, põe na tela. */
+async function nuvemSync(forca = false) {
+  const n = S.nuvem; if (!n || (document.hidden && !forca)) return;
+  let r; try { r = await n.sincroniza(); } catch (e) { console.warn("Jornada na nuvem:", e?.message || e); nuvemFalhas++; return; }
+  if (S.nuvem !== n) return;
+  if (r.indisponivel) { console.warn("Jornada compartilhada desligada: o banco ainda não tem supabase/jornada-nuvem.sql."); nuvemDesliga(); nuvemPinta(); return; }
+  nuvemFalhas = r.semConexao ? nuvemFalhas + 1 : 0; nuvemJaLeu = nuvemJaLeu || r.leu;
+  if (r.conflitos.some((c) => c.tipo === "encerrar")) toast("Esta jornada já tinha sido encerrada em outro aparelho. Ficou o encerramento de lá.");
+  aplicaJornadaDaNuvem();
+  nuvemPinta();
+  if (r.leu && !nuvemOcupada()) {
+    if (r.lancMudou) await nuvemRecarrega();   // ganho, gasto ou km lançado no outro aparelho: aparece dentro da jornada daqui
+    if (nuvemEsperaTurno) {   // a jornada acabou no outro aparelho: o turno dela chega pelas preferências da conta
+      const tem = (S.prefs.motorista?.turnos || []).some((t) => t.id === nuvemEsperaTurno);
+      if (tem || Date.now() - nuvemEsperaDesde > 180000) nuvemEsperaTurno = "";
+      else if (nuvemVoltas++ % 2 === 0) await nuvemRecarrega({ prefs: true });
+    }
+    if (nuvemRenderPendente) nuvemRender();
+  }
+}
+/** Busca os lançamentos (e, se pedido, as preferências) de novo, sem pisar no que está sendo feito neste aparelho. */
+async function nuvemRecarrega({ prefs = false } = {}) {
+  const st = S.store; if (!S.loaded || st?.kind !== "supabase" || envios.size || pagosPendentes || st.naFila?.()) return;
+  try {
+    const d = await st.loadAll();
+    const p = prefs && !prefsPendente && !prefsNoAr ? await st.loadPrefs().catch(() => null) : null;
+    if (S.store !== st || d.daCopia || envios.size || pagosPendentes || st.naFila?.()) return;
+    d.cartoes ||= []; S.data = d; S.carregadoEm = Date.now();
+    if (p && !prefsPendente && !prefsNoAr) { S.prefs = { ...prefsPadrao(), ...p }; aplicaCasal(); }
+    aplicaJornadaDaNuvem(); nuvemRender();
+  } catch (e) { console.warn("Não atualizou a jornada:", e?.message); }
+}
+function nuvemAgenda() {
+  clearTimeout(nuvemTimer); nuvemTimer = 0;
+  if (!S.nuvem || document.hidden) return;   // app escondido: sem consulta, sem gastar bateria
+  nuvemTimer = setTimeout(async () => { await nuvemSync(); nuvemAgenda(); }, nuvemFalhas >= 3 ? 30000 : 8000);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(nuvemTimer); nuvemTimer = 0; } else if (S.nuvem) { nuvemSync(true); nuvemAgenda(); } });
+addEventListener("online", () => { if (S.nuvem) nuvemSync(true); });
+addEventListener("focus", () => { if (S.nuvem && !document.hidden) nuvemSync(true); });
 
 /** Uma linha sobre a conta de quem está usando, para o topo da tela Mais. */
 function textoDoAcesso() {
@@ -6307,14 +6413,20 @@ function meuVeiculo() {
 /* ---------- Modo motorista de aplicativo ---------- */
 /* Fica à parte do resto do app: só aparece em Mais (e no início, depois do primeiro uso). Os ganhos viram entradas e os
    gastos do turno (combustível, pedágio...) viram gastos no extrato, então o saldo do mês já conta tudo. Os turnos ficam nas preferências da conta. */
+/** A jornada que roda, limpa e com todos os campos (a mesma conta para a que vem do aparelho e para a que vem da nuvem). */
+const normAtivo = (a) => (a?.ini ? { id: typeof a.id === "string" && a.id ? a.id : null, ini: Number(a.ini), parcial: Math.max(0, Number(a.parcial) || 0), antes: Array.isArray(a.antes) ? a.antes : [], pausado: Math.max(0, Number(a.pausado) || 0), pausaIni: Number(a.pausaIni) > 0 ? Number(a.pausaIni) : null, categoria: String(a.categoria || ""), odoIni: Number(a.odoIni) > 0 ? Number(a.odoIni) : null, parcialEm: Number(a.parcialEm) > 0 ? Number(a.parcialEm) : null, parcialApps: limpaGanhosPorApp(a.parcialApps), parcialBolha: a.parcialBolha === true, kmAgora: Number(a.kmAgora) > 0 && Number(a.kmAgora) <= 3000 ? Number(a.kmAgora) : null, kmAgoraEm: Number(a.kmAgoraEm) > 0 ? Number(a.kmAgoraEm) : null } : null);
 const motDados = () => {
   const m = S.prefs.motorista || {}, a = m.ativo;
-  return { ativo: a?.ini ? { ini: Number(a.ini), parcial: Math.max(0, Number(a.parcial) || 0), antes: Array.isArray(a.antes) ? a.antes : [], pausado: Math.max(0, Number(a.pausado) || 0), pausaIni: Number(a.pausaIni) > 0 ? Number(a.pausaIni) : null, categoria: String(a.categoria || ""), odoIni: Number(a.odoIni) > 0 ? Number(a.odoIni) : null, parcialEm: Number(a.parcialEm) > 0 ? Number(a.parcialEm) : null, parcialApps: limpaGanhosPorApp(a.parcialApps), parcialBolha: a.parcialBolha === true, kmAgora: Number(a.kmAgora) > 0 && Number(a.kmAgora) <= 3000 ? Number(a.kmAgora) : null, kmAgoraEm: Number(a.kmAgoraEm) > 0 ? Number(a.kmAgoraEm) : null } : null,
+  return { ativo: normAtivo(a),
     turnos: Array.isArray(m.turnos) ? m.turnos : [], diasSemana: Math.min(7, Math.max(1, Math.round(Number(m.diasSemana)) || 6)),
     horasDia: Math.min(16, Math.max(1, Math.round(Number(m.horasDia)) || 8)), extra: Math.max(0, Number(m.extra) || 0), perfil: m.perfil?.veiculo ? m.perfil : null, painel: m.painel && typeof m.painel === "object" ? m.painel : null, metaDia: Number(m.metaDia) > 0 ? Math.round(Number(m.metaDia) * 100) / 100 : null,
     metas: m.metas && typeof m.metas === "object" ? m.metas : {}, ficha: fichaDoCarro(m.ficha), batidas: Array.isArray(m.batidas) ? m.batidas : [] };
 };
-const gravaMot = (m) => { S.prefs.motorista = { ...(S.prefs.motorista || {}), usa: true, ativo: m.ativo || null, turnos: m.turnos.slice(-MAX_TURNOS), diasSemana: m.diasSemana, horasDia: m.horasDia, extra: m.extra, perfil: m.perfil || null, painel: m.painel || null, metaDia: Number(m.metaDia) > 0 ? m.metaDia : null, metas: m.metas || {}, ficha: m.ficha || null, batidas: (m.batidas || []).slice(-1000) }; salvaPrefs(); };
+const gravaMot = (m) => {
+  // Jornada compartilhada: o que mudou na jornada que roda vira eventos na nuvem (js/jornada-nuvem.js). Sem conta ou sem as tabelas, não faz nada.
+  if (S.nuvem && !nuvemAplicando) { try { S.nuvem.mudou(normAtivo(S.prefs.motorista?.ativo), m.ativo || null, { turnos: m.turnos }); } catch (e) { console.warn("Jornada na nuvem:", e?.message || e); } }
+  S.prefs.motorista = { ...(S.prefs.motorista || {}), usa: true, ativo: m.ativo || null, turnos: m.turnos.slice(-MAX_TURNOS), diasSemana: m.diasSemana, horasDia: m.horasDia, extra: m.extra, perfil: m.perfil || null, painel: m.painel || null, metaDia: Number(m.metaDia) > 0 ? m.metaDia : null, metas: m.metas || {}, ficha: m.ficha || null, batidas: (m.batidas || []).slice(-1000) }; salvaPrefs();
+};
 /** O que foi gasto durante a jornada: as despesas lançadas no app (Lançar, escanear nota ou QR) depois que ela começou. Nada é digitado duas vezes. */
 const gastosDaJornada = (a) => round2(S.data.lancamentos.filter((x) => x.tipo === "Despesa" && x.data >= isoLocal(a.ini) && x.data <= hoje() && !a.antes.includes(x.id)).reduce((t, x) => t + Number(x.valor), 0));
 const hhmm = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -6555,6 +6667,7 @@ function perguntaFimDaJornada(p) {
   try { localStorage.setItem(CH_PERGUNTA_FIM, String(Date.now())); } catch { /* sem armazenamento: só não lembra */ }
   vibra([40, 60, 40]);
   openDlg(`<h3>${esc(p.titulo)}</h3><p class="hint" style="font-size:16px">${esc(p.texto)}</p><div class="mot-esq-bts"><button class="btn primary" type="button" id="pfEncerra">${esc(p.botaoEncerra)}</button><button class="btn" type="button" id="pfSegue">${esc(p.botaoSegue)}</button></div>`);
+  $("dlg").dataset.pergunta = "fim";   // se a jornada acabar em outro aparelho enquanto a pergunta está aberta, ela fecha sozinha (aplicaJornadaDaNuvem)
   $("pfSegue").onclick = () => { try { localStorage.setItem(CH_PERGUNTA_FIM, String(Date.now())); } catch { /* nada */ } $("dlg").close(); };   // não pergunta de novo por 2 horas
   $("pfEncerra").onclick = () => { $("dlg").close(); motoristaTela(); encerraJornada(p.agora ? undefined : p.fim); };
 }
@@ -7533,7 +7646,7 @@ function iniciarJornada(odoIni = null) {
 /** As abas do modo motorista: Hoje (a jornada), Ganhos (resultado, mapa, relatórios e a meta) e Carro (km, peças, custos e reservas). As contas moram no Início e no Mais; o mapa abre em tela cheia a partir de Hoje e de Ganhos. */
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}</div>`;
+  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}</div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -7978,7 +8091,13 @@ function paneMot() {
   if ($("motVoltaJornada")) $("motVoltaJornada").onclick = () => { motAba = "agora"; render(); scrollTo(0, 0); };
   if ($("mpRodei")) $("mpRodei").onclick = () => { diaParaLancar = $("mpRodei").dataset.dia; motEntra("dia"); diaParaLancar = ""; };
   if ($("mpFolga")) $("mpFolga").onclick = () => { S.prefs.folgas = [...(S.prefs.folgas || []), $("mpFolga").dataset.dia].slice(-60); salvaPrefs(); toast("Anotado: dia de folga."); render(); };
-  if ($("motIniciar")) $("motIniciar").onclick = () => {
+  if ($("motIniciar")) $("motIniciar").onclick = async () => {
+    // Jornada compartilhada: antes de começar, confere (por até 2,5 s) se o outro aparelho já não tem uma jornada rodando.
+    if (S.nuvem && !S.nuvem.st.semConexao) {
+      await Promise.race([S.nuvem.sincroniza().catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]);
+      aplicaJornadaDaNuvem();
+      if (motDados().ativo) { render(); return toast("Já tem uma jornada rodando em outro aparelho. Ela aparece aqui."); }
+    }
     if ($("motIniciar").dataset.pergunta) return perguntaAntesDeIniciar();
     const digitado = odoNum($("motOdoIni")?.value), pn = painelAtual(motDados().painel, motDados().turnos);
     if (digitado && pn && digitado < pn.odo && !confirm(`O painel estava em ${odoTxt(pn.odo)} km. Usar ${odoTxt(digitado)} km mesmo assim?`)) return $("motOdoIni").focus();
@@ -8020,7 +8139,7 @@ function motSai() {
 function encerraJornada(fimPedido, { auto = false } = {}) {
   const mm = motDados(), a = mm.ativo; if (!a) return;
   const fim = fimDaJornada(typeof fimPedido === "number" ? fimPedido : null, a.ini), pausado = pausadoAteOFim(a, fim);   // fimPedido: a hora em que parou de usar os apps (aviso do app Android); sem ela, é agora
-  const turno = turnoDaJornada(a, { id: crypto.randomUUID(), fim, pausado, comb: gastosDaJornada(a) });   // leva o ganho anotado (sugestão na hora de lançar), o que a bolinha leu e o km da jornada
+  const turno = turnoDaJornada(a, { id: a.id || crypto.randomUUID(), fim, pausado, comb: gastosDaJornada(a) });   // o turno tem o id da jornada: celular e tablet nunca criam dois turnos para a mesma   // leva o ganho anotado (sugestão na hora de lançar), o que a bolinha leu e o km da jornada
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
   const saiu = pedeTrilha(a.ini); if (!saiu) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
@@ -8316,13 +8435,18 @@ function paneFechar(host) {
       i2 = a.getTime(); f2 = b.getTime();
     }
     if (f2 - i2 > 24 * 3600 * 1000 || f2 > Date.now() + 60000) return erro("Confira o horário: o turno passou de 24 horas ou termina no futuro.");
+    // Jornada compartilhada: reserva o encerramento no banco ANTES de lançar o ganho. Se o outro aparelho já encerrou, nada é lançado de novo.
+    if (S.nuvem && m.ativo.id) {
+      const r = await S.nuvem.reservaEncerrar(m.ativo.id, { fim: f2 });
+      if (r === "ja_encerrada") { aplicaJornadaDaNuvem(); motSai(); toast("Esta jornada já foi encerrada em outro aparelho. Nada foi lançado de novo."); render(); return; }
+    }
     const dia = isoLocal(i2), catR = cats("Receita").find((x) => /extra|app|motor/i.test(x)) || cats("Receita")[0];
     const base = { data: dia, import_key: null, cartao_id: null, parcelas: 1 }, rows = [];
     if (ganho > 0) rows.push({ ...base, descricao: "Ganhos: " + APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + "), tipo: "Receita", categoria: catR, forma: "", valor: ganho });
     let criados = [];
     if (rows.length && !(await grava(async () => { criados = await S.store.addLancamentos(rows); }))) return;
     criados.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
-    const turno = { id: crypto.randomUUID(), categoria: $("mtCat")?.value || m.ativo.categoria || "", ini: i2, fim: f2, pausado: Math.round(pausado), apps, viagensApp, gastos, viagens, ...k, comb, rid: criados.find((g) => g.tipo === "Receita")?.id || null, cids: criados.filter((g) => g.tipo === "Despesa").map((g) => g.id) };
+    const turno = { id: m.ativo.id || crypto.randomUUID(), categoria: $("mtCat")?.value || m.ativo.categoria || "", ini: i2, fim: f2, pausado: Math.round(pausado), apps, viagensApp, gastos, viagens, ...k, comb, rid: criados.find((g) => g.tipo === "Receita")?.id || null, cids: criados.filter((g) => g.tipo === "Despesa").map((g) => g.id) };
     uso("jornada_encerrada");
     const mm = motDados(); gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
     if (!pedeTrilha(turno.ini)) bolhaAvisa(false);
@@ -9874,6 +9998,7 @@ $("btnExport").onclick = baixarRelatorio;   // o quadro pergunta o formato: Exce
 /** Fecha o quadro pelos botões de sair, a não ser que ele peça para segurar (edição com mudanças ainda não salvas). */
 function fechaDlg() { if (!S.seguraFechar?.()) $("dlg").close(); }
 function openDlg(html) {
+  delete $("dlg").dataset.pergunta;   // só a pergunta sobre a jornada esquecida volta a marcar isto, depois de abrir
   $("dlgBody").innerHTML = html;
   const tit = $("dlgBody").querySelector("h3"); if (tit) { tit.id = "dlgTitulo"; $("dlg").setAttribute("aria-labelledby", "dlgTitulo"); } else $("dlg").removeAttribute("aria-labelledby");
   S.seguraFechar = null;
