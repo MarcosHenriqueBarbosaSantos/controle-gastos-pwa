@@ -59,7 +59,7 @@ test("rota do mês: sem contas faltando, não há prazo e o próximo vencimento 
 
 test("rota do mês: com a média do dia a dia, o dinheiro pode acabar antes de uma conta", () => {
   const st = base();
-  st.lancamentos.push({ id: "a", data: "2026-11-02", tipo: "Receita", categoria: "Salário", forma: "Pix", valor: 1000, descricao: "Salário" }, { id: "b", data: "2026-11-08", tipo: "Despesa", categoria: "Mercado", forma: "Pix", valor: 400, descricao: "Mercado" });
+  st.lancamentos.push({ id: "a", data: "2026-11-02", tipo: "Receita", categoria: "Salário", forma: "Pix", valor: 1000, descricao: "Salário" }, ...[4, 5, 6, 7, 8].map((d) => ({ id: "b" + d, data: `2026-11-0${d}`, tipo: "Despesa", categoria: "Mercado", forma: "Pix", valor: 80, descricao: "Mercado" })));
   st.fixos.push(conta("c1", "Aluguel", 25, 500));
   const r = rotaDoMes(st, "2026-11-10", { comMedia: true });   // sobram 600, média 40/dia: o aluguel do dia 25 não cabe
   assert.equal(r.mediaDia, 40);

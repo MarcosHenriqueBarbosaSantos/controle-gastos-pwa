@@ -56,9 +56,11 @@ test("O dinheiro acaba num dia e cabe um valor por dia: as duas contas partem do
   const hoje = "2026-11-14", st = demo(hoje), r = ritmoDoMes(st, hoje);
   assert.equal(r.cabePorDia, podeGastarHoje(calcMes(st, "2026-11", hoje), 0).fatia);
   assert.equal(r.mediaDia, quandoOsDinheiroAcaba(st, hoje).mediaDia);
-  assert.equal(r.diaZero, "2026-11-27");
-  // Acaba antes do fim do mês exatamente porque o ritmo de agora é maior do que o que cabe.
-  assert.ok(r.acabaAntes && r.mediaDia > r.cabePorDia);
+  // v365: o dia a dia do dinheiro anda no mesmo ritmo da previsão do mês. Nesta demonstração devem sobrar R$ 230, então o dinheiro NÃO acaba antes do fim
+  // (antes dizia "acaba dia 27" e "devem sobrar R$ 230" no mesmo dia).
+  assert.equal(r.diaZero, null);
+  assert.equal(r.acabaAntes, false);
+  assert.ok(r.mediaDia <= r.cabePorDia, "o ritmo que a previsão usa cabe no que sobra");
   // E o "cabe por dia" divide a sobra de hoje (saldo em caixa menos o que ainda vence) pelos dias que faltam.
   const c = calcMes(st, "2026-11", hoje), caixaHoje = quandoOsDinheiroAcaba(st, hoje).saldoHoje;
   assert.ok(Math.abs(caixaHoje - c.saldo - faltaPagarNoMes(c)) < 0.01, "o saldo de hoje menos o que ainda vence é a sobra que o 'cabe por dia' divide");

@@ -1716,9 +1716,9 @@ details.mais-grupo summary::-webkit-details-marker{display:none} details.mais-gr
   #app[data-view="listas"][data-tab="mot"] #listas:has(#banner:not(.fina):not([hidden])) .mot-dia-prog{margin-top:0;padding-block:8px}
   #app[data-view="listas"][data-tab="mot"] #listas:has(#banner:not(.fina):not([hidden])) .mot-dia-bt{min-height:58px}
   @media (max-height:700px){#app[data-view="listas"][data-tab="mot"] #listas:has(#banner:not(.fina):not([hidden])) .mot-dia-regra{display:none}}
-  body:has(#app[data-view="listas"]:is([data-tab="c"],[data-tab="f"],[data-tab="m"])) .bnav,
+  /* v365: a barra de baixo fica à vista em Planejar, Cartões e Contas fixas (só a Análise do mês, tela cheia, a esconde) */
   body:has(#app[data-view="analise"]) .bnav{display:none!important}
-  body:has(#app[data-view="listas"]:is([data-tab="c"],[data-tab="f"],[data-tab="m"],[data-tab="mot"])),
+  body:has(#app[data-view="listas"][data-tab="mot"]),
   body:has(#app[data-view="analise"]){padding-bottom:env(safe-area-inset-bottom,0px)}
 }
 
@@ -3572,3 +3572,10 @@ body.lancando .modo-barra{display:none}
 .oc-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px!important}
 .oc-popup .oc-rua{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #3dd5f3;border-radius:10px;color:#3dd5f3;font-weight:700;font-size:13.5px;text-decoration:none}
 .oc-acoes:empty{display:none}
+
+.no-cartao{margin:6px 2px 8px;font-size:14px;color:var(--ink-2);font-weight:600}.hero .no-cartao{margin:4px 0 2px}
+.atras-lista li>.atras-btns{grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center}
+/* Adicionar outro cartão: o mesmo formulário do cadastro inicial, na largura toda (a grade de 2 colunas do .novo-cartao espremia o formulário numa só) */
+.novo-cartao:has(>#formK){display:block}.novo-cartao>#formK{margin:0 0 12px;padding:4px 0 0;border:0;background:none;width:100%;min-width:0}.novo-cartao>#formK .in{min-width:0}
+
+.f-resumo .resumo-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.resumo-chip{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--sunk,transparent);color:var(--ink);font-size:14px;font-weight:600}.resumo-chip.cat{border-color:var(--series);background:var(--series-soft);color:var(--series)}

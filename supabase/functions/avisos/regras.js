@@ -289,6 +289,10 @@ export function proximosVencimentos(st, hoje, janela = 30) {
   });
   return out.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
 }
+function ritmoDoRestante(c, hj) {
+  const restam = c.n - hj;
+  return restam > 0 ? round2(Math.max(0, c.proj - c.fxCusto - c.fatT - c.vari) / restam) : 0;
+}
 export function rotaDoMes(st, hoje, { comMedia = true } = {}) {
   const m = mKey(hoje), c = calcMes(st, m, hoje);
   if (c.fase !== "atual") return null;
@@ -304,7 +308,7 @@ export function rotaDoMes(st, hoje, { comMedia = true } = {}) {
     ...c.fx.filter((o) => !noCartao(o) && !c.pagosSet.has(o.id + "|" + o.chave)).map((o) => ({ data: o.data, titulo: o.descricao || "Conta", valor: Number(o.valor) })),
     ...c.fat.filter((f) => f.status !== "Paga").map((f) => ({ data: String(f.vencimento).slice(0, 10), titulo: `Fatura ${f.cartao}`, valor: Number(f.valor) })),
   ].filter((x) => x.valor > 0);
-  const mediaDia = comMedia && hj >= 5 ? round2(c.vari / hj) : 0;
+  const mediaDia = comMedia ? ritmoDoRestante(c, hj) : 0;
   let saldo = saldoHoje, minimo = saldoHoje, zerou = false;
   const pontos = [];
   for (let d = hj; d <= n; d++) {

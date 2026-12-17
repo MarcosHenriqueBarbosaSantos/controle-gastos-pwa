@@ -682,7 +682,9 @@ await teste("Análise do mês: só Por categoria, Custo acumulado e Últimos mes
 });
 await teste("Início: o dinheiro que acaba e o 'cabem hoje' falam do mesmo fim de mês", "#demo", async ({ pg }) => {
   const t = limpa(await pg.locator("main, body").first().innerText());
-  confere(/No ritmo de agora, o dinheiro acaba dia 27/.test(t), "faltou 'No ritmo de agora, o dinheiro acaba dia 27'");
+  // v365: uma resposta só. Na demonstração devem sobrar R$ 230, então nada diz que o dinheiro acaba (antes dizia dia 27) e a linha do cartão está à vista.
+  confere(!/o dinheiro (do mês )?acaba dia/.test(t) && /vai fechar bem/.test(t), "o Início contradiz a previsão de sobra");
+  confere(/No cartão, vem em dezembro: R\$ 334,70/.test(t), "faltou a linha 'No cartão, vem em dezembro'");
   confere(!/até o dia 30 · 17 dias/.test(t), "o cartão Ainda cabem hoje voltou a ter a linha de datas");
 });
 await teste("Motorista: o Extrato tem o número Saiu e o Início tem só dois números de falta", "#motorista", async ({ pg, w, clica }) => {

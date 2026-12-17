@@ -431,6 +431,20 @@ export function diaADiaDoMes(c, fmt = (v) => String(v)) {
 }
 
 /**
+ * O que foi comprado no cartão neste mês e em que mês a fatura cobra. Não muda nenhuma conta do mês (compra no cartão continua fora do custo do mês da compra):
+ * só deixa isso visível, com a mesma frase no Início e no Extrato. Conta a primeira parcela de cada compra (a que cai na próxima fatura).
+ * @returns {{itens:{mes:string, valor:number}[], total:number, frase:string}}
+ */
+export function noCartaoDoMes(st, m, fmt = (v) => String(v)) {
+  const c = calcMes(st, m, m + "-01"), mapa = new Map((st.cartoes || []).map((k) => [k.id, k])), por = {};
+  const soma = (data, cartaoId, v) => { const k = mapa.has(cartaoId) ? mesDaFatura(mapa.get(cartaoId), data) : addM(m, 1); por[k] = round2((por[k] || 0) + v); };
+  for (const x of c.it.filter((y) => y.tipo === "Despesa" && noCartao(y))) soma(x.data, x.cartao_id, valorDasParcelas(x.valor, x.parcelas)[0]);
+  for (const o of c.fx.filter(noCartao)) soma(o.data, o.cartao_id, Number(o.valor));
+  const itens = Object.keys(por).sort().map((k) => ({ mes: k, valor: por[k] })).filter((x) => x.valor > 0), total = round2(itens.reduce((t, x) => t + x.valor, 0));
+  return { itens, total, frase: itens.length ? `No cartão, vem em ${itens.map((x) => `${MESES[Number(x.mes.slice(5, 7)) - 1]}: ${fmt(x.valor)}`).join("; ")}` : "" };
+}
+
+/**
  * A tela Contas, em três abas, cada uma com total, pago e falta (as três usam a mesma regra do Extrato e do Início):
  *  - mes: as contas fixas do mês (menos as de todo dia) e, à parte, as entradas fixas (total, recebido e o que ainda entra);
  *  - previstas: o que ainda vai vencer ou venceu e falta pagar (contas fora do cartão, de todo dia inclusive, e faturas abertas), com o que já foi pago adiantado;
@@ -1122,7 +1136,7 @@ export function quandoOsDinheiroAcaba(st, hoje) {
     ...c.fx.filter((o) => !noCartao(o) && !c.pagosSet.has(o.id + "|" + o.chave)).map((o) => ({ data: o.data, valor: Number(o.valor) })),
     ...c.fat.filter((f) => f.status !== "Paga").map((f) => ({ data: String(f.vencimento).slice(0, 10), valor: Number(f.valor) })),
   ];
-  const mediaDia = hj >= 5 ? round2(c.vari / hj) : 0;
+  const mediaDia = ritmoDoRestante(c, hj);
   const proxima = entradas.filter((e) => e.data > hoje).sort((a, b) => a.data.localeCompare(b.data))[0] || null;
   let saldo = saldoHoje, diaZero = null, minimo = null;
   for (let d = hj; d <= n; d++) {
@@ -1133,6 +1147,36 @@ export function quandoOsDinheiroAcaba(st, hoje) {
     if (saldo < 0 && !diaZero) diaZero = dia;
   }
   return { saldoHoje, mediaDia, diaZero, diasAteZero: diaZero ? diasEntre(hoje, diaZero) : null, proximaEntrada: proxima ? { data: proxima.data, valor: round2(proxima.valor) } : null, minimo };
+}
+
+/**
+ * O que ainda se gasta por dia no resto do mês, tirado da MESMA previsão do mês (c.proj) que o resto do app usa:
+ * assim o caminho dia a dia termina exatamente onde a previsão termina, e "o dinheiro acaba dia X" nunca contradiz "devem sobrar R$ Y".
+ */
+function ritmoDoRestante(c, hj) {
+  const restam = c.n - hj;
+  return restam > 0 ? round2(Math.max(0, c.proj - c.fxCusto - c.fatT - c.vari) / restam) : 0;
+}
+
+/**
+ * A única resposta sobre como o mês termina. Toda tela (Início, Entenda esse número, Contas, calendário, Pôr o mês em ordem) usa esta frase.
+ *  - mês atual: parte da previsão de fechamento (entradas - previsão de gastos - guardado) e do caminho dia a dia, que terminam no mesmo número.
+ *  - mês passado ou futuro: o saldo que o mês tem.
+ * @returns {{fase:string, valor:number, sobra:boolean, diaZero:string|null, aperto:{dia:string,falta:number}|null, frase:string}}
+ */
+export function fechamentoDoMes(st, m, hoje) {
+  const c = calcMes(st, m, hoje), nome = MESES[Number(m.slice(5)) - 1][0].toUpperCase() + MESES[Number(m.slice(5)) - 1].slice(1), real = (v) => `R$ ${Math.round(Math.abs(v)).toLocaleString("pt-BR")}`;
+  const valor = c.fase === "atual" ? round2(c.rec + (c.entraPrevisto || 0) - c.proj - c.res) : c.saldo, sobra = valor >= 0;
+  if (c.fase === "passado") return { fase: c.fase, valor, sobra, diaZero: null, aperto: null, frase: sobra ? `${nome} fechou com sobra de ${real(valor)}.` : `${nome} fechou ${real(-valor)} no vermelho.` };
+  if (c.fase === "futuro") return { fase: c.fase, valor, sobra, diaZero: null, aperto: null, frase: sobra ? `${nome} deve fechar com sobra de ${real(valor)}.` : `${nome} deve fechar ${real(-valor)} no vermelho.` };
+  const ac = c.rec > 0 || c.rec + c.entraPrevisto > 0 ? quandoOsDinheiroAcaba(st, hoje) : null, aperto = apertoAteAEntrada(ac), diaZero = ac?.diaZero || null;
+  let frase;
+  if (aperto && sobra) frase = `Segure ${real(aperto.falta)} até o dia ${aperto.dia}. Depois, devem sobrar ${real(valor)} no fim de ${nome.toLowerCase()}.`;
+  else if (!sobra && diaZero) frase = `No ritmo de agora, o dinheiro acaba dia ${diaZero.slice(8, 10)} e ${nome.toLowerCase()} fecha ${real(-valor)} no vermelho.`;
+  else if (!sobra) frase = `No ritmo de agora, ${nome.toLowerCase()} fecha ${real(-valor)} no vermelho.`;
+  else if (diaZero) frase = `No ritmo de agora, o dinheiro acaba dia ${diaZero.slice(8, 10)}.`;
+  else frase = `No ritmo de agora, devem sobrar ${real(valor)} no fim de ${nome.toLowerCase()}.`;
+  return { fase: c.fase, valor, sobra, diaZero, aperto, frase };
 }
 
 /**
@@ -1183,7 +1227,7 @@ export function rotaDoMes(st, hoje, { comMedia = true } = {}) {
     ...c.fx.filter((o) => !noCartao(o) && !c.pagosSet.has(o.id + "|" + o.chave)).map((o) => ({ data: o.data, titulo: o.descricao || "Conta", valor: Number(o.valor) })),
     ...c.fat.filter((f) => f.status !== "Paga").map((f) => ({ data: String(f.vencimento).slice(0, 10), titulo: `Fatura ${f.cartao}`, valor: Number(f.valor) })),
   ].filter((x) => x.valor > 0);
-  const mediaDia = comMedia && hj >= 5 ? round2(c.vari / hj) : 0;
+  const mediaDia = comMedia ? ritmoDoRestante(c, hj) : 0;
   let saldo = saldoHoje, minimo = saldoHoje, zerou = false;
   const pontos = [];
   for (let d = hj; d <= n; d++) {

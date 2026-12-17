@@ -121,7 +121,7 @@ test("contas que não fecham: mostra quais contas faltam cobrir, com e sem o gas
 
 test("quando o dinheiro acaba: anda dia a dia com as contas, as entradas e a média do dia a dia", () => {
   const st = base();
-  st.lancamentos.push(L("a", "2026-10-02", "Receita", 3000), L("b", "2026-10-05", "Despesa", 1000), L("c", "2026-10-10", "Despesa", 1000));
+  st.lancamentos.push(L("a", "2026-10-02", "Receita", 3000), ...[5, 6, 7, 8, 9].map((d) => L("g" + d, `2026-10-0${d}`, "Despesa", 400)));   // 5 gastos: já dá para falar em ritmo
   st.fixos.push({ id: "f1", tipo: "Despesa", descricao: "Aluguel", categoria: "Moradia", dia: 25, valor: 800, forma: "Pix", desde: "2026-01-01", ate: null });
   // hoje dia 20: tem R$ 1.000 na mão (3000 - 2000); média do dia a dia = 2000/20 = 100; aluguel dia 25
   const r = quandoOsDinheiroAcaba(st, "2026-10-20");
