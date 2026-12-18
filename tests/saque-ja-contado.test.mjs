@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { calcMes, entradaParecidaComGanho, comoSaque, ehSaque, SAQUE, contasPorAba, planoDoMes } from "../js/calc.js";
+import { calcMes, dividirSaque, entradaParecidaComGanho, comoSaque, ehSaque, SAQUE, contasPorAba, planoDoMes } from "../js/calc.js";
 
 const HOJE = "2026-11-14";
 const ganho = (id, data, valor, desc = "Ganhos: Uber + 99") => ({ id, data, tipo: "Receita", categoria: "Renda extra", descricao: desc, forma: "", valor, parcelas: 1 });
@@ -11,24 +11,25 @@ const nova = (valor, descricao, extra = {}) => ({ tipo: "Receita", valor, descri
 
 test("Saque Uber de até a soma dos ganhos dos últimos 7 dias parece ganho já contado", () => {
   const p = entradaParecidaComGanho(st(), nova(350, "Saque Uber"), HOJE);
-  assert.deepEqual(p, { naoSacado: 350, ganhos: 350, sacado: 0 });
+  assert.deepEqual(p, { tipo: "total", naoSacado: 350, ganhos: 350, sacado: 0, saque: 350, resto: 0 });
   assert.ok(entradaParecidaComGanho(st(), nova(120, "Pix de entrega recebido"), HOJE), "palavra entrega, valor menor");
   assert.ok(entradaParecidaComGanho(st(), nova(200, "99"), HOJE), "palavra 99");
   assert.ok(entradaParecidaComGanho(st(), nova(100, "Repasse"), HOJE));
 });
 
 test("não parece quando o valor passa da soma, quando é outra palavra ou quando é gasto", () => {
-  assert.equal(entradaParecidaComGanho(st(), nova(351, "Saque Uber"), HOJE), null, "passou do que foi ganho");
+  const parte = entradaParecidaComGanho(st(), nova(351, "Saque Uber"), HOJE);
+  assert.equal(parte.tipo, "parte", "passou do que foi ganho: divide (v370)"); assert.equal(parte.saque, 350); assert.equal(parte.resto, 1);
   assert.equal(entradaParecidaComGanho(st(), nova(100, "Salário"), HOJE), null, "sem palavra de app ou saque");
   assert.equal(entradaParecidaComGanho(st(), { ...nova(100, "Saque Uber"), tipo: "Despesa" }, HOJE), null);
   assert.equal(entradaParecidaComGanho({ ...st(), lancamentos: [] }, nova(100, "Saque Uber"), HOJE), null, "nenhum ganho lançado");
 });
 
-test("só vale ganho dos últimos 7 dias: um ganho de 8 dias atrás já não conta", () => {
+test("v370: o ganho vale por 31 dias: saque feito 8 dias depois ainda é saque; de 40 dias atrás já não", () => {
   const s = st(); s.lancamentos = [ganho("g0", "2026-11-06", 500)];   // 8 dias antes de 14/11
-  assert.equal(entradaParecidaComGanho(s, nova(100, "Saque Uber"), HOJE), null);
-  s.lancamentos = [ganho("g0", "2026-11-08", 500)];                    // 6 dias antes: ainda conta
   assert.ok(entradaParecidaComGanho(s, nova(100, "Saque Uber"), HOJE));
+  s.lancamentos = [ganho("g0", "2026-10-05", 500)];
+  assert.equal(entradaParecidaComGanho(s, nova(100, "Saque Uber"), HOJE), null);
 });
 
 test("o nome do app dos ganhos também vale (inDrive), sem a palavra saque", () => {
@@ -56,9 +57,10 @@ test("sem a marca (Não, é outro dinheiro) a entrada soma normalmente", () => {
 
 test("um saque já feito reduz o que ainda não foi sacado: o mesmo dinheiro não vira dois saques", () => {
   const s = st(); s.lancamentos.push({ id: "s1", ...comoSaque(nova(300, "Saque Uber")) });
-  assert.equal(entradaParecidaComGanho(s, nova(300, "Saque Uber"), HOJE), null, "sobram só 50");
+  const p3 = entradaParecidaComGanho(s, nova(300, "Saque Uber"), HOJE);
+  assert.equal(p3.tipo, "parte", "sobram só 50: 50 é saque e 250 é entrada nova"); assert.equal(p3.saque, 50); assert.equal(p3.resto, 250);
   const p = entradaParecidaComGanho(s, nova(50, "Saque Uber"), HOJE);
-  assert.deepEqual(p, { naoSacado: 50, ganhos: 350, sacado: 300 });
+  assert.deepEqual(p, { tipo: "total", naoSacado: 50, ganhos: 350, sacado: 300, saque: 50, resto: 0 });
 });
 
 test("a descrição que a pessoa já respondeu 'não é saque' não é perguntada de novo", () => {
@@ -70,8 +72,23 @@ test("a descrição que a pessoa já respondeu 'não é saque' não é perguntad
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 test("a tela pergunta, rotula no Extrato e deixa desfazer", () => {
   for (const t of ["Esse dinheiro já foi contado nos ganhos. É um saque?", "Sim, é saque (não somar de novo)", "Não, é outro dinheiro", "Saque (já contado)"]) assert.ok(app.includes(t), t);
-  assert.match(app, /entradaParecidaComGanho\(\{ lancamentos: S\.data\.lancamentos \}, row, dRef/);
+  assert.match(app, /entradaParecidaComGanho\(\{ lancamentos: \[\.\.\.S\.data\.lancamentos, \.\.\.extras\] \}, row, dRef/); assert.match(app, /decideSaque\(linhaParaGravar\(i\), rows\)/);   // o aviso do banco também pergunta
   assert.match(app, /\.\.\.c\.it, \.\.\.c\.saques/);                       // o Extrato lista o saque
-  assert.match(app, /aposLancar\(flash\.textContent, envio\.then/);        // o lançamento (e o saque) sai pelo mesmo Desfazer de sempre
+  assert.match(app, /aposLancar\(flash\.textContent[^\n]*\n?[^\n]*envio\.then/);        // o lançamento (e o saque) sai pelo mesmo Desfazer de sempre
   assert.match(app, /ehSaque\(x\) && tipo === "Receita" \? SAQUE/);        // editar não tira a marca
+});
+
+test("v370: Transferência, e a divisão em saque + entrada nova", () => {
+  const s = st();
+  assert.ok(entradaParecidaComGanho(s, nova(400, "Transferência Nubank"), HOJE), "transferência pergunta");
+  assert.equal(entradaParecidaComGanho(s, nova(400, "Salário"), HOJE), null);
+  const par = entradaParecidaComGanho(s, nova(400, "Transferência Nubank"), HOJE);
+  assert.equal(par.tipo, "parte");
+  const linhas = dividirSaque(nova(400, "Transferência Nubank"), par);
+  assert.deepEqual(linhas.map((l) => [l.forma, l.valor]), [[SAQUE, 350], ["", 50]]);
+  s.lancamentos.push(...linhas.map((l, i) => ({ id: "n" + i, ...l })));
+  const c = calcMes(s, "2026-11", HOJE);
+  assert.equal(c.rec, 400, "350 de ganhos + 50 novos, sem contar o saque de novo");
+  assert.equal(entradaParecidaComGanho(s, nova(10, "Saque Uber"), HOJE), null, "já foi tudo sacado");
+  assert.deepEqual(dividirSaque(nova(100, "x"), null, "outro").map((l) => l.forma), [""], "Não = entrada normal");
 });

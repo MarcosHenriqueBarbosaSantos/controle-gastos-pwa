@@ -7,8 +7,8 @@ const ler = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = ler("js/app.js"), sw = ler("sw.js"), sql = ler("supabase/jornada-nuvem.sql"), store = ler("js/store.js"), cfg = ler("js/config.js"), nov = ler("js/novidades.js");
 
 test("a versão 369 está em todo lugar e o módulo novo está na lista do sw.js", () => {
-  assert.match(cfg, /APP_VERSAO = "369"/); assert.match(sw, /meus-gastos-v369/); assert.match(sw, /"js\/jornada-nuvem\.js"/);
-  assert.match(nov, /NOVIDADES = \[\s*\{ versao: "369"/);
+  assert.match(cfg, /APP_VERSAO = "3\d\d"/); assert.match(sw, /meus-gastos-v3\d\d/); assert.match(sw, /"js\/jornada-nuvem\.js"/);
+  assert.match(nov, /versao: "369"/);
   assert.ok(fs.existsSync(new URL("../js/jornada-nuvem.js", import.meta.url)));
 });
 test("a loja de dados da conta de verdade conversa com as duas funções do banco; a demonstração não tem nuvem", () => {
@@ -32,10 +32,10 @@ test("toda mudança na jornada passa pelo gravaMot, que manda os eventos (e não
 });
 test("o turno nasce com o código da jornada (celular e tablet nunca fazem dois turnos), nos dois caminhos de encerrar", () => {
   assert.match(app, /turnoDaJornada\(a, \{ id: a\.id \|\| crypto\.randomUUID\(\)/);
-  assert.match(app, /const turno = \{ id: m\.ativo\.id \|\| crypto\.randomUUID\(\)/);
+  assert.match(app, /const turno0 = \{ id: m\.ativo\.id \|\| crypto\.randomUUID\(\)/);
 });
 test("o formulário de encerrar reserva o encerramento ANTES de lançar o ganho", () => {
-  const i = app.indexOf("reservaEncerrar(m.ativo.id"), j = app.indexOf("criados = await S.store.addLancamentos(rows)", i);
+  const i = app.indexOf("reservaEncerrar(m.ativo.id"), j = app.indexOf("await sincronizaGanhoDoTurno(turno0)", i);
   assert.ok(i > 0 && j > i, "a reserva vem antes de lançar no extrato");
   assert.match(app.slice(i, i + 400), /ja_encerrada/);
 });

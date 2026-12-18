@@ -778,29 +778,43 @@ export function fixasEsquecidas(at, st, hoje, respostas = {}) {
 
 /**
  * Ganho contado em dobro: uma Entrada nova que parece o saque ou o repasse de um ganho de jornada que já foi lançado.
- * O ganho da jornada vira lançamento de Entrada com descrição "Ganhos: Uber + 99". Os ganhos dos últimos 7 dias (hoje e os 6 anteriores)
- * menos o que já foi marcado como saque nesse período são o que ainda "não foi sacado". A entrada é parecida quando:
- *  - tem uma palavra de app ou de saque (Uber, 99, inDrive, saque, repasse, entrega...) ou o nome de um app dos ganhos; e
- *  - o valor é maior que zero e no máximo esse total ainda não sacado.
- * Quem importar entradas de fora (Open Finance, extrato) usa a mesma função e `comoSaque` para marcar.
+ * O ganho da jornada vira lançamento de Entrada com descrição "Ganhos: Uber + 99". Os ganhos dos últimos 31 dias
+ * menos o que já foi marcado como saque nesse período são o que ainda "não foi sacado" (v370: antes eram só 7 dias, e um saque feito
+ * uma semana depois, ou maior que o ganho, entrava de novo). A entrada é parecida quando:
+ *  - tem uma palavra de app, de saque ou de transferência (Uber, 99, inDrive, saque, repasse, transferência...) ou o nome de um app dos ganhos; e
+ *  - ainda há ganho não sacado.
+ * `tipo: "total"`: o valor cabe no que ainda não foi sacado (tudo é saque). `tipo: "parte"`: o valor passa disso; o que cabe é saque
+ * (`saque`) e o que passa (`resto`) é dinheiro novo. Use `dividirSaque` para montar as linhas.
+ * Quem importar entradas de fora (aviso do banco, extrato) usa a mesma função e `comoSaque` para marcar.
  * @param {{lancamentos:any[]}} st  @param {{tipo:string,valor:number,descricao?:string,categoria?:string,forma?:string}} entrada
  * @param {{naoPerguntar?:string[]}} [op]  descrições (já sem acento e minúsculas) que a pessoa já disse que "não é saque"
- * @returns {{naoSacado:number, ganhos:number, sacado:number}|null}  null = não parece
+ * @returns {{tipo:"total"|"parte", naoSacado:number, ganhos:number, sacado:number, saque:number, resto:number}|null}  null = não parece
  */
-export const PALAVRAS_DE_SAQUE = /\b(uber|99|99pop|99food|indrive|in drive|ifood|rappi|loggi|lalamove|saque|sacar|sacado|repasse|entrega|entregas)\b/;
+export const PALAVRAS_DE_SAQUE = /\b(uber|99|99pop|99food|indrive|in drive|ifood|rappi|loggi|lalamove|saque|sacar|sacado|repasse|entrega|entregas|transferencia|transferencias|transf|ted)\b/;
+export const JANELA_SAQUE = 31;
 export function entradaParecidaComGanho(st, entrada, hoje, { naoPerguntar = [] } = {}) {
   if (!entrada || entrada.tipo !== "Receita" || entrada.forma === SAQUE || !(Number(entrada.valor) > 0)) return null;
-  const de = addDiasISO(hoje, -6), lan = st.lancamentos || [];
+  const de = addDiasISO(hoje, -(JANELA_SAQUE - 1)), lan = st.lancamentos || [];
   const ganhosL = lan.filter((x) => x.tipo === "Receita" && x.forma !== SAQUE && /^(ganhos|corridas)\s*:/i.test(String(x.descricao || "").trim()) && String(x.data).slice(0, 10) >= de && String(x.data).slice(0, 10) <= hoje);
   const ganhos = round2(ganhosL.reduce((t, x) => t + Number(x.valor), 0));
   const sacado = round2(lan.filter((x) => ehSaque(x) && String(x.data).slice(0, 10) >= de && String(x.data).slice(0, 10) <= hoje).reduce((t, x) => t + Number(x.valor), 0));
   const naoSacado = round2(Math.max(0, ganhos - sacado));
-  if (!(naoSacado > 0) || Number(entrada.valor) > naoSacado + 0.004) return null;
+  if (!(naoSacado > 0)) return null;
   const texto = semAcento(`${entrada.descricao || ""} ${entrada.categoria || ""}`);
   if (naoPerguntar.includes(semAcento(entrada.descricao || ""))) return null;
   const apps = new Set(ganhosL.flatMap((x) => String(x.descricao).split(":").slice(1).join(":").split("+").map((n) => semAcento(n)).filter((n) => n.length >= 2)));
   const diz = PALAVRAS_DE_SAQUE.test(texto) || [...apps].some((n) => texto.includes(n));
-  return diz ? { naoSacado, ganhos, sacado } : null;
+  if (!diz) return null;
+  const valor = round2(Number(entrada.valor));
+  return valor <= naoSacado + 0.004 ? { tipo: "total", naoSacado, ganhos, sacado, saque: valor, resto: 0 }
+    : { tipo: "parte", naoSacado, ganhos, sacado, saque: naoSacado, resto: round2(valor - naoSacado) };
+}
+/** As linhas que a entrada vira depois da resposta "É saque?": só o saque, ou o saque do que já foi ganho mais uma entrada nova do que passou. */
+export function dividirSaque(entrada, par, resposta = "saque") {
+  if (resposta === "saque" && par?.tipo === "parte") return [comoSaque({ ...entrada, valor: par.saque }), { ...entrada, valor: par.resto, import_key: null }];   // "dividir"
+  if (resposta === "tudo") return [comoSaque(entrada)];
+  if (resposta === "saque") return [comoSaque(entrada)];
+  return [entrada];
 }
 /** A entrada marcada como saque: o mesmo lançamento, que continua no Extrato mas não soma no mês. */
 export const comoSaque = (entrada) => ({ ...entrada, forma: SAQUE });
@@ -1981,3 +1995,63 @@ export function notaDoDinheiro({ entra = 0, projSobra = 0, atrasadas = 0, usadoP
   };
   return { nota, nivel, rotulo: { boa: "Boa", atencao: "Pede atenção", ruim: "Precisa de cuidado" }[nivel], partes, dica: fraca ? DICAS[fraca.k] : "Tudo no lugar. Continue assim." };
 }
+
+
+/* ===================== v370: conexões entre telas ===================== */
+
+/**
+ * Pagar conta lançando gasto: o gasto que tem o nome da conta fixa do mês (e valor próximo) provavelmente é o pagamento dela.
+ * Devolve a ocorrência da conta fixa (ainda não paga, fora do cartão, não deixada de fora) para perguntar "Isso paga a conta Aluguel?", ou null.
+ * Vale o mesmo mês da data do gasto. Nome parecido e valor até 30% de diferença (no mínimo R$ 1), ou o mesmo valor (até R$ 0,50) na mesma categoria.
+ * "Sim" marca a conta como paga e NÃO cria o gasto (senão contaria duas vezes); "Não" lança o gasto normal.
+ * @returns {{id:string, chave:string, nome:string, valor:number, data:string, diferenca:number}|null}
+ */
+export function contaFixaParaGasto(st, gasto) {
+  if (!gasto || gasto.tipo !== "Despesa" || noCartao(gasto) || !(Number(gasto.valor) > 0) || !gasto.data) return null;
+  const m = mKey(gasto.data), pagos = new Set((st.pagos || []).map((p) => p.fixo_id + "|" + p.mes)), v = Number(gasto.valor);
+  const texto = gasto.descricao || "", achados = contasDoMes(st, m).filter((o) => !noCartao(o) && !o.repete && !pagos.has(o.id + "|" + o.chave) && Number(o.valor) > 0)
+    .map((o) => {
+      const dif = Math.abs(v - Number(o.valor)), nome = texto && descricaoParecida(texto, o.descricao);
+      const perto = dif <= Math.max(1, Number(o.valor) * 0.3), igual = dif <= 0.5 && gasto.categoria && o.categoria === gasto.categoria;
+      return nome && perto || igual ? { o, dif, pontos: (nome ? 10 : 0) - dif / 1000 } : null;
+    }).filter(Boolean).sort((a, b) => b.pontos - a.pontos);
+  const x = achados[0]; if (!x) return null;
+  return { id: x.o.id, chave: x.o.chave, nome: x.o.descricao, valor: Number(x.o.valor), data: x.o.data, diferenca: round2(v - Number(x.o.valor)) };
+}
+
+/**
+ * As contas que faltam pagar no mês `m` (qualquer mês, não só o atual): fixas fora do cartão ainda sem pagar e faturas em aberto que vencem nele.
+ * A soma é exatamente `faltaPagarNoMes(calcMes(...))` desse mesmo mês, então a tela Contas bate com o Início e o Extrato do mês escolhido.
+ */
+export function vencimentosDoMes(st, m, hoje) {
+  const pagos = new Set((st.pagos || []).map((p) => p.fixo_id + "|" + p.mes)), c = calcMes(st, m, hoje), out = [];
+  c.fx.filter((o) => !noCartao(o) && !pagos.has(o.id + "|" + o.chave)).forEach((o) => out.push({ tipo: "fixo", id: o.id, titulo: o.descricao, valor: Number(o.valor), data: o.data, dias: diasEntre(hoje, o.data), mes: m, chave: o.chave, semanal: o.repete === "semanal", diario: o.repete === "diario" }));
+  c.fat.filter((f) => f.status !== "Paga" && Number(f.valor) > 0).forEach((f) => out.push({ tipo: "fatura", id: f.id, auto: f.auto, cartao_id: f.cartao_id || null, cartao: f.cartao, titulo: `Fatura ${f.cartao}`, valor: Number(f.valor), data: f.vencimento, dias: diasEntre(hoje, f.vencimento), mes: m }));
+  return out.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
+}
+
+/**
+ * A frase do caixa do dia, uma só para Finanças e Motorista ("Faltam R$ 200 até entrar Salário, dia 05", "As contas de outubro estão cobertas").
+ * Parte da rota do mês (rotaDoMes). `fmt` = { brl, esc, mes } (mes = nome do mês, ex.: "outubro").
+ * @returns {{falta:boolean, frase:string, sub:string}|null}
+ */
+export function fraseDoCaixa(rota, { brl, esc = (x) => x, mes = "" }) {
+  if (!rota) return null;
+  const quando = (p) => (p.dias <= 0 ? "hoje" : p.dias === 1 ? "amanhã" : `dia ${p.data.slice(8, 10)}`);
+  const junta = (l) => { const n = [...new Set(l.map((x) => esc(x.titulo)))]; return n.length <= 1 ? n.join("") : n.length === 2 ? n.join(" e ") : `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}`; };
+  const p = rota.prazo, minimo = Math.min(rota.saldoHoje, ...rota.pontos.map((x) => x.saldo));
+  if (!p) {
+    const prox = rota.proximo ? `Próxima conta: ${junta(rota.proximo.saidas)}, ${quando(rota.proximo)}.` : "";
+    return minimo > 0 ? { falta: false, frase: `Você tem ${brl(minimo)} livres para gastar.`, sub: `Já descontando todas as contas do mês. ${prox}`.trim() }
+      : { falta: false, frase: `As contas de ${mes} estão cobertas.`, sub: prox };
+  }
+  const cobertas = rota.pontos.filter((x) => x.dias < p.dias && x.saidas.length), ult = cobertas[cobertas.length - 1];
+  const contasCob = ult ? junta(cobertas.flatMap((x) => x.saidas)) : "", contas = p.saidas.length ? junta(p.saidas) : "";
+  const depois = `Depois disso faltam ${brl(p.precisa)}${contas ? ` para ${contas}, ${quando(p)}` : ""}.`;
+  const entra = rota.pontos.find((x) => x.dias > p.dias && x.entradas.length);
+  if (contas) return { falta: true, frase: ult ? `Seu dinheiro paga as contas até ${quando(ult)}.` : `${quando(p)[0].toUpperCase()}${quando(p).slice(1)} faltam ${brl(p.precisa)} para ${contas}.`,
+    sub: [ult ? `${contasCob}.` : "", ult ? `${depois} Arrume um jeito de pagar essa parte.` : "Arrume um jeito de pagar.", entra ? `Depois entra ${junta(entra.entradas)}, ${quando(entra)}.` : ""].filter(Boolean).join("\n") };
+  return { falta: true, frase: entra ? `Faltam ${brl(p.precisa)} até entrar ${junta(entra.entradas)}, ${quando(entra)}.` : `No ritmo de agora, o dinheiro acaba ${quando(p)}.`, sub: "" };
+}
+/** A frase do caixa de hoje, pronta para qualquer modo: a mesma conta e o mesmo texto no Finanças e no Motorista. */
+export const mensagemDoCaixa = (st, hoje, fmt) => fraseDoCaixa(rotaDoMes(st, hoje), fmt);

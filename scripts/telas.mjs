@@ -2062,6 +2062,126 @@ await testeDois("Dois aparelhos: banco sem o arquivo jornada-nuvem.sql: a jornad
   confere(servidor.eventos.length === 0, "gravou evento sem as tabelas");
 }, { sql: false });
 
+// ---------- v370: a jornada e as contas andam juntas ----------
+const V370 = "/tmp/v370"; fs.mkdirSync(V370, { recursive: true });
+const DM = "cg-demo-mot-v2";
+/** Muda os dados da demonstração do motorista (e o lado do app) e recarrega. `fn` roda dentro da página com `d` (os dados) e `agora`. */
+async function injetaMot(pg, w, fn, modo = "fin") {
+  await w(2500);
+  await pg.evaluate(([f, md]) => { localStorage.setItem("cg-modo-app", md); const d = JSON.parse(localStorage.getItem("cg-demo-mot-v2")); new Function("d", "agora", f)(d, Date.now()); localStorage.setItem("cg-demo-mot-v2", JSON.stringify(d)); }, [fn, modo]);
+  await pg.goto(BASE + "#motorista"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1200);
+}
+const dadosMot = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2")));
+const SEM_JORNADA = "d.prefs.motorista.ativo = null; d.prefs.motorista.turnos = []; d.lancamentos = d.lancamentos.filter((x) => !/^(Ganhos|Corridas):/i.test(x.descricao));";
+await teste("v370 Finanças: ganho da jornada não lançado vira faixa 'ainda não lançado' (Início e Extrato), não entra no Livre, e Lançar tem Desfazer", "#motorista", async ({ pg, w, clica, aviso }) => {
+  await injetaMot(pg, w, SEM_JORNADA + ' d.prefs.motorista.ativo = { id: "ja1", ini: agora - 3 * 3600000, pausado: 0, pausaIni: null, categoria: "UberX", parcialApps: { uber: 120, "99": 40 }, parcial: 160, parcialEm: agora };');
+  const livre0 = limpa(await pg.locator("#resumo .hero").first().innerText());
+  const faixa = limpa(await pg.locator(".ganho-pendente").first().innerText());
+  confere(/Jornada de hoje: R\$ ?160,00 ainda não lançado/.test(faixa), "a faixa do Início está errada: " + faixa);
+  await pg.screenshot({ path: V370 + "/1-faixa-inicio.png" });
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  confere(await pg.locator("#pane-l .ganho-pendente").count(), "o Extrato não mostrou a faixa");
+  await pg.screenshot({ path: V370 + "/1-faixa-extrato.png" });
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  await clica(".ganho-pendente"); await w(500);
+  confere(/Lançar R\$ ?160,00/.test(limpa(await pg.locator("#dlg").innerText())), "o toque na faixa não abriu o lançamento");
+  await pg.screenshot({ path: V370 + "/1-lancar.png" });
+  await clica("#gpLanca"); await w(1000);
+  let d = await dadosMot(pg);
+  const g = d.lancamentos.filter((x) => /^Ganhos:/.test(x.descricao));
+  confere(g.length === 1 && g[0].valor === 160 && g[0].data === "2026-11-14", "o ganho não foi lançado: " + JSON.stringify(g));
+  confere(!(await pg.locator(".ganho-pendente").count()) || !/ainda não lançado/.test(limpa(await pg.locator(".ganho-pendente").first().innerText())), "a faixa continuou depois de lançar");
+  confere(limpa(await pg.locator("#resumo .hero").first().innerText()) !== livre0, "o Livre não mudou depois de lançar (era " + livre0 + ")");
+  await pg.evaluate(() => [...document.querySelectorAll("#toast button")].find((b) => /Desfazer/.test(b.textContent))?.click()); await w(1000);
+  d = await dadosMot(pg);
+  confere(!d.lancamentos.some((x) => /^Ganhos:/.test(x.descricao)) && d.prefs.motorista.ativo.parcialApps.uber === 120, "o Desfazer não devolveu como estava");
+});
+await teste("v370 Finanças: sem ganho anotado a faixa pergunta 'Quanto você fez hoje?'", "#motorista", async ({ pg, w }) => {
+  await injetaMot(pg, w, SEM_JORNADA + ' d.prefs.motorista.ativo = { id: "ja2", ini: agora - 3600000, pausado: 0, pausaIni: null, categoria: "UberX" };');
+  confere(/Quanto você fez hoje\?/.test(limpa(await pg.locator(".ganho-pendente").first().innerText())), "a faixa não perguntou");
+});
+const COM_ENTRADA = SEM_JORNADA + ` d.lancamentos.push({ id: "lg1", data: "2026-11-14", tipo: "Receita", categoria: "Renda extra", descricao: "Ganhos: Uber + 99", forma: "", valor: 260 });
+  d.prefs.motorista.turnos = [{ id: "tj1", ini: agora - 6 * 3600000, fim: agora - 3600000, pausado: 0, apps: { uber: 200, "99": 60 }, viagensApp: {}, gastos: {}, viagens: 10, km: 80, comb: 0, rid: "lg1", cids: [], categoria: "UberX" }];`;
+await teste("v370 Extrato muda a jornada: editar o valor, excluir a entrada e Desfazer", "#motorista", async ({ pg, w, clica }) => {
+  await injetaMot(pg, w, COM_ENTRADA);
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  await clica('[data-ed="lg1"]'); await w(600);
+  await pg.locator("#eValor").fill("300"); await clica('#edForm button[type="submit"]'); await w(900);
+  let d = await dadosMot(pg), t = d.prefs.motorista.turnos[0];
+  confere(Math.round((t.apps.uber + t.apps["99"]) * 100) === 30000 && d.lancamentos.find((x) => x.id === "lg1").valor === 300, "editar no Extrato não mudou a jornada: " + JSON.stringify(t.apps));
+  await clica('[data-ed="lg1"]'); await w(600); await clica("#eExcluir"); await clica("#eExcluir"); await w(900);
+  d = await dadosMot(pg); t = d.prefs.motorista.turnos[0];
+  confere(!d.lancamentos.some((x) => x.id === "lg1") && t.semGanho && !Object.keys(t.apps).length, "excluir a entrada não deixou a jornada sem ganho lançado: " + JSON.stringify(t));
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  confere(/Faltam os ganhos de hoje/.test(limpa(await pg.locator(".ganho-pendente").first().innerText())), "a jornada sem ganho não apareceu como pendente");
+  await pg.screenshot({ path: V370 + "/2-jornada-sem-ganho.png" });
+  await pg.evaluate(() => [...document.querySelectorAll("#toast button")].find((b) => /Desfazer/.test(b.textContent))?.click()); await w(1000);
+  d = await dadosMot(pg); t = d.prefs.motorista.turnos[0]; const nova = d.lancamentos.find((x) => /^Ganhos:/.test(x.descricao));
+  confere(nova && t.rid === nova.id && (t.apps.uber + t.apps["99"]) === 300, "o Desfazer não religou a entrada à jornada: " + JSON.stringify([t, nova]));
+});
+await teste("v370 Saque: Transferência de valor maior que o ganho ainda não sacado pergunta e divide em saque + entrada nova", "#motorista", async ({ pg, w, clica }) => {
+  await injetaMot(pg, w, COM_ENTRADA);
+  await clica('#bnav [data-nav="mais"]'); await w(600);
+  await pg.locator("#fValor").fill("400"); await pg.locator("#fDesc").fill("Transferência Nubank");
+  await pg.evaluate(() => document.querySelector('#tipoSeg [data-t="Receita"]').click()); await w(400);
+  await clica("#fOk"); await w(800);
+  const t = limpa(await pg.locator("#dlg").innerText());
+  confere(/É um saque\?/.test(t) && /Dividir: R\$ ?260,00 saque \+ R\$ ?140,00 entrada/.test(t), "a pergunta não apareceu: " + t.slice(0, 200));
+  await pg.screenshot({ path: V370 + "/3-saque.png" });
+  await clica("#sqDivide"); await w(1500);
+  const d = await dadosMot(pg), novos = d.lancamentos.filter((x) => /Transfer/.test(x.descricao));
+  confere(novos.length === 2 && novos.some((x) => x.forma === "Saque" && x.valor === 260) && novos.some((x) => x.forma !== "Saque" && x.valor === 140), "não dividiu: " + JSON.stringify(novos));
+  await pg.evaluate(() => [...document.querySelectorAll("#toast button")].find((b) => /Desfazer/.test(b.textContent))?.click()); await w(1200);
+  confere(!(await dadosMot(pg)).lancamentos.some((x) => /Transfer/.test(x.descricao)), "o Desfazer não levou as duas linhas");
+});
+await teste("v370 Pagar conta lançando gasto: 'Isso paga a conta?' Sim marca paga sem duplicar, com Desfazer", "#motorista", async ({ pg, w, clica }) => {
+  await injetaMot(pg, w, SEM_JORNADA + ` d.fixos.push({ id: "fx-alu", tipo: "Despesa", descricao: "Aluguel", categoria: "Moradia", dia: 20, valor: 1200, desde: "2026-01-01", ate: null, forma: "Pix" }); d.pagos = (d.pagos || []).filter((p) => p.fixo_id !== "fx-alu");`);
+  const antes = (await dadosMot(pg)).lancamentos.length;
+  await clica('#bnav [data-nav="mais"]'); await w(600);
+  await pg.locator("#fValor").fill("1300"); await pg.locator("#fDesc").fill("Aluguel"); await clica("#fOk"); await w(800);
+  if (await pg.locator("#vaSim").count()) { await clica("#vaSim"); await w(800); }   // "Confira o valor": está certo
+  const t = limpa(await pg.locator("#dlg").innerText());
+  confere(/Isso paga a conta Aluguel\?/.test(t), "não perguntou: " + t.slice(0, 160));
+  await pg.screenshot({ path: V370 + "/6-paga-conta.png" });
+  await clica("#cfSim"); await w(900);
+  let d = await dadosMot(pg);
+  confere(d.lancamentos.length === antes && (d.pagos || []).some((p) => p.fixo_id === "fx-alu"), "Sim não marcou paga sem criar o gasto");
+  await pg.evaluate(() => [...document.querySelectorAll("#toast button")].find((b) => /Desfazer/.test(b.textContent))?.click()); await w(1200);
+  confere(!((await dadosMot(pg)).pagos || []).some((p) => p.fixo_id === "fx-alu"), "o Desfazer não tirou a marca de paga");
+});
+await teste("v370 Contas: com outro mês escolhido, o Falta pagar de Contas bate com o Início e o Extrato daquele mês", "#motorista", async ({ pg, w, clica }) => {
+  await injetaMot(pg, w, SEM_JORNADA);
+  const mes = await pg.evaluate(() => { const b = [...document.querySelectorAll("#mesesNoTopo [data-mes], [data-mes]")].find((x) => x.dataset.mes && x.dataset.mes < "2026-11"); return b?.dataset.mes || ""; });
+  confere(mes, "não achei um mês anterior para escolher");
+  await pg.evaluate((m) => document.querySelector(`[data-mes="${m}"]`).click(), mes); await w(900);
+  const valor = async (sel) => pg.locator(sel).first().getAttribute("data-falta-pagar", { timeout: 4000 }).catch(() => null);
+  const ini = await valor('#app [data-fn="contas"] [data-falta-pagar]');
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  const ext = await valor(".ext-num[data-falta-pagar]");
+  await clica('#bnav [data-nav="inicio"]'); await w(700);
+  await pg.evaluate(() => document.querySelector('[data-fn="contas"]')?.click()); await w(900);
+  const cts = await valor(".venc-falta[data-falta-pagar]"), tit = limpa(await pg.locator("#venc .sec-head h2").first().innerText().catch(() => ""));
+  await pg.screenshot({ path: V370 + "/7-contas-mes.png" });
+  confere(/^Contas de /.test(tit), "o título de Contas não é do mês escolhido: " + tit);
+  confere((ini ?? "0") === (ext ?? "0") && (ext ?? "0") === (cts ?? "0"), `Falta pagar de ${mes}: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
+});
+await teste("v370 'Entra' e 'Previsão do mês' são iguais em Finanças e em Motorista", "#motorista", async ({ pg, w, clica }) => {
+  const lê = async () => limpa(await pg.locator(".proj-nums").first().innerText().catch(() => ""));
+  await injetaMot(pg, w, "", "fin"); const fin = await lê();
+  await injetaMot(pg, w, "", "mot"); const mot = await lê();
+  confere(fin && fin === mot, `Entra/Previsão diferentes: Finanças "${fin}" e Motorista "${mot}"`);
+  await pg.screenshot({ path: V370 + "/5-motorista.png" });
+});
+await teste("v370 O km do painel anda com os km das jornadas (e dá para corrigir)", "#motorista", async ({ pg, w, clica }) => {
+  await injetaMot(pg, w, SEM_JORNADA + ` d.prefs.motorista.painel = { odo: 84000, em: agora - 5 * 86400000 }; d.prefs.motorista.turnos = [{ id: "tk1", ini: agora - 3 * 86400000, fim: agora - 3 * 86400000 + 3600000, pausado: 0, apps: { uber: 100 }, viagensApp: {}, gastos: {}, viagens: 5, km: 120, comb: 0, rid: null, cids: [], categoria: "UberX" }];`, "mot");
+  await clica('#bnav [data-nav="mot"]'); await w(900);
+  await pg.evaluate(() => [...document.querySelectorAll("[data-mot-aba]")].find((b) => /carro/i.test(b.textContent))?.click()); await w(700);
+  const t = limpa(await pg.locator("body").innerText());
+  confere(/84\.120/.test(t) && /Estimado/.test(t), "o km do painel não somou os km da jornada: " + (t.match(/Km do painel[\s\S]{0,120}/) || [""])[0]);
+  await pg.screenshot({ path: V370 + "/8-km-painel.png" });
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

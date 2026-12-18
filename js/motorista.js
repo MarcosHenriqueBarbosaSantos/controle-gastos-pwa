@@ -32,12 +32,18 @@ export function appsDoPerfil(perfil, usados = []) {
   const base = perfil?.veiculo ? (perfil.apps?.length ? perfil.apps : APPS_POR_VEICULO[perfil.veiculo] || []) : APPS.map(([k]) => k);
   return APPS.filter(([k]) => base.includes(k) || usados.includes(k));
 }
-/** O km do painel mais recente que o app conhece: o que a pessoa anotou ou o do começo/fim de uma jornada. */
+/**
+ * O km do painel que o app conhece agora. Parte da leitura mais recente (a que a pessoa anotou, ou o começo/fim de uma jornada)
+ * e soma o km das jornadas encerradas depois dela (v370): assim o aviso de troca de óleo anda sozinho, sem digitar o painel.
+ * `estimado` diz se há km somado; `base` é a leitura de verdade e `em` é o dia dela (para "anotado há N dias").
+ * Digitar o painel de novo vira a nova leitura e corrige a estimativa (vale a mais recente, mesmo que seja menor).
+ */
 export function painelAtual(painel, turnos = []) {
   const vistos = [[Number(painel?.odo) || 0, Number(painel?.em) || 0], ...turnos.flatMap((t) => [[Number(t.odoIni) || 0, Number(t.ini) || 0], [Number(t.odoFim) || 0, Number(t.fim) || 0]])].filter(([o]) => o > 0);
   if (!vistos.length) return null;
-  const [odo, em] = vistos.reduce((a, b) => (b[0] > a[0] ? b : a));
-  return { odo, em };
+  const [base, em] = vistos.reduce((a, b) => (b[1] > a[1] || (b[1] === a[1] && b[0] > a[0]) ? b : a));
+  const kmDepois = em > 0 ? r2((turnos || []).filter((t) => Number(t.fim) > em && !t.deAntes).reduce((s, t) => s + (Number(t.km) > 0 ? Number(t.km) : 0), 0)) : 0;
+  return { odo: Math.round(base + kmDepois), em, base, kmDepois, estimado: kmDepois > 0 };
 }
 /** Troca de óleo: quanto falta pelo km do painel. "perto" a partir de 1.000 km antes; "passou" quando já passou. */
 export function avisoOleo(odo, painel) {
@@ -1310,3 +1316,47 @@ export const diaPedeHoras = (turnos, dia) => !fatiaTurnos(turnos || []).some((t)
 /** Os dois sentidos de "por hora", com o nome que aparece na tela. Bruto = ganho dividido pelas horas. Livre de combustível = depois dos gastos da jornada. */
 export const POR_HORA_BRUTO = "Por hora (bruto)";
 export const POR_HORA_LIVRE = "Por hora (livre de combustível)";
+
+/* ---------- v370: o ganho da jornada e o lançamento dele andam juntos ---------- */
+/** Os lançamentos (entradas) de ganho que o turno pede: um por dia do ganho, pelo corte de cada app (Uber 04h, 99 e inDrive meia-noite). Os mesmos dias da Jornada e do Resumo do ano. */
+export function ganhosParaLancar(t) {
+  const por = new Map();
+  for (const [k, v] of Object.entries(soGanho(t?.apps))) { const dia = diaDoGanhoDoApp(t, k), g = por.get(dia) || {}; g[k] = v; por.set(dia, g); }
+  return [...por.keys()].sort().map((dia) => { const apps = por.get(dia); return { dia, apps, valor: somaValores(apps), descricao: "Ganhos: " + APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + ") }; });
+}
+/** Os ids dos lançamentos de ganho do turno (`rid` é o primeiro; `rids` guarda todos quando o ganho cai em dois dias). */
+export const ridsDoTurno = (t) => [...new Set([...(Array.isArray(t?.rids) ? t.rids : []), t?.rid].filter(Boolean))];
+/**
+ * A entrada de ganho do Extrato mudou de valor (ou saiu: `novoValor` 0): o que o turno ganhou muda junto. `dia` é a data da entrada.
+ * Com mais de um app, o valor novo se reparte na mesma proporção. Sem nada sobrando, a jornada volta a "sem ganho lançado"
+ * (turno de zero horas feito só para o ganho some). Devolve o turno novo, ou null para tirar o turno da lista.
+ */
+export function turnoComGanhoEditado(t, dia, novoValor) {
+  if (!t) return t;
+  const grupos = ganhosParaLancar(t), g = grupos.find((x) => x.dia === dia) || (grupos.length === 1 ? grupos[0] : null);
+  if (!g) return t;
+  const apps = { ...t.apps }; Object.keys(g.apps).forEach((k) => delete apps[k]);
+  const novo = r2(novoValor);
+  if (novo > 0) {
+    const ks = Object.keys(g.apps); let dado = 0;
+    ks.forEach((k, i) => { const v = i === ks.length - 1 ? r2(novo - dado) : r2((g.apps[k] * novo) / g.valor); dado = r2(dado + v); if (v > 0) apps[k] = v; });
+  }
+  if (somaValores(apps) > 0) return { ...t, apps };
+  if (t.deAntes || (t.manual && !(duracaoMs(t) > 0) && !(Number(t.km) > 0))) return null;
+  const { parcialApps, parcial, bolha, rids, ...resto } = t;
+  return { ...resto, apps: {}, viagensApp: {}, rid: null, semGanho: true };
+}
+/**
+ * O que a jornada já ganhou e ainda NÃO foi lançado como entrada (não entra no "Livre": só dinheiro lançado entra).
+ * Jornada rodando com valor anotado: `andamento`. Jornada encerrada sem ganho lançado (com ou sem valor lido/anotado): `encerrada`.
+ * Jornada rodando sem nada anotado: `andamento` com valor 0 ("Quanto você fez hoje?"). Nada pendente: null.
+ */
+export function ganhoNaoLancado({ turnos = [], ativo = null, agora = Date.now() } = {}) {
+  const hojeD = diaDeTrabalho(agora);
+  const valorDe = (o) => { const a = somaValores(o?.parcialApps); return a > 0 ? a : Number(o?.parcial) > 0 ? r2(o.parcial) : 0; };
+  const pend = (turnos || []).filter((t) => t.fim && t.semGanho && !(somaValores(t.apps) > 0)).slice(-5).reverse()[0] || null;
+  if (ativo?.ini && valorDe(ativo) > 0) return { tipo: "andamento", valor: valorDe(ativo), dia: hojeD, rotulo: "hoje", turnoId: null };
+  if (pend) { const dia = diaDeTrabalho(pend.ini); return { tipo: "encerrada", valor: valorDe(pend), dia, rotulo: rotuloDoDia(dia, hojeD), turnoId: pend.id, ms: duracaoMs(pend) }; }
+  if (ativo?.ini) return { tipo: "andamento", valor: 0, dia: hojeD, rotulo: "hoje", turnoId: null };
+  return null;
+}

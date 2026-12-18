@@ -18,7 +18,7 @@ test("os preços por mercado ficam nas preferências (nada de tabela nova) e nã
 });
 test("o gasto da compra: um lançamento só, com o Desfazer que leva a lista e os preços de volta", () => {
   assert.match(app, /const fim = concluiLista\(row\)/);
-  assert.match(app, /aposLancar\(flash\.textContent, envio\.then\(\(ok\) => \(ok \? idGuardado : ""\)\), manter, fim\?\.desfaz\)/);
+  assert.match(app, /envio\.then\(\(ok\) => \(ok \? idGuardado : ""\)\), manter,\s*restoSaque \? [^\n]*: fim\?\.desfaz/);
   assert.match(app, /aoDesfazer\?\.\(\)/);
   assert.match(app, /compraDoLancamento\(S\.listaFinalizando, lancado\)/, "v367: o gasto vem da compra pela origem, não pelo texto da descrição");
 });
