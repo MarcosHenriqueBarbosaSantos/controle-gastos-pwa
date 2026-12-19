@@ -98,7 +98,7 @@ test("Mais começa com o atalho Cor do app; Ajustes tem a lista e as horas; a ve
   for (const t of ["Automático", "Claro marinho", "Azul-noite", "Preto e azul"]) assert.ok(app.includes(t) || le("js/tema-cedo.js").includes(t), "falta o nome " + t);
   assert.match(app, /id="ajHoraClaro"/); assert.match(app, /id="ajHoraNoite"/);
   const v = le("js/config.js").match(/APP_VERSAO = "(\d+)"/)[1];
-  assert.equal(v, "374"); assert.match(le("sw.js"), /meus-gastos-v374/); assert.match(le("js/novidades.js"), /versao: "374"/);
+  assert.ok(Number(v) >= 374); assert.match(le("sw.js"), new RegExp("meus-gastos-v" + v)); assert.match(le("js/novidades.js"), /versao: "374"/);   // a versão só sobe (v375: logo)
 });
 test("o tema é escolhido antes de a tela aparecer, e o arquivo está no cache offline", () => {
   const html = le("index.html");
