@@ -42,9 +42,9 @@ No Claude Code, os cargos aparecem sozinhos como agentes ao abrir esta pasta.
 | Back-end | `backend-banco`, `backend-sync-offline`, `backend-integridade-dinheiro`, `backend-leitura-ofertas`, `backend-custos`, `backend-critico` | banco quer modelar certo, sync quer não perder dado, dinheiro quer conta exata, custos quer barato, o crítico contesta |
 | Engenharia (executam) | `web`, `android` | só executam depois de plano conferido |
 | Qualidade | `qa`, `auditor-do-qa`, `usuario-*`, `acessibilidade-e-carro`, `desempenho-e-bateria` | quem testa e quem confere quem testa |
-| Pessoas (RH) | `rh` | avalia cada agente (nota, evidência); recomenda manter, reescrever, fundir ou aposentar (arquivo vai para `.claude/agents/_arquivo/`, apagar de vez só com OK da pessoa dona) |
+| Pessoas (RH) | `rh` | também controla o custo de produção (assinaturas, tokens, Supabase) em `docs/empresa/custos.md`; avalia cada agente (nota, evidência); recomenda manter, reescrever, fundir ou aposentar (arquivo vai para `.claude/agents/_arquivo/`, apagar de vez só com OK da pessoa dona) |
 | Administração | `administracao` | PAINEL.md, decisões pendentes, prazos, caminho até o lançamento |
-| Almoxarifado | `almoxarifado` | inventário de ativos, duplicados, segredos |
+| Almoxarifado | (aposentado em 18/12/2026, arquivo em `.claude/agents/_arquivo/`; a pessoa dona disse que ainda não é necessário) | — |
 | TI | `ti-infra` | publicação, backup, plano de volta |
 | Jurídico e finanças | `juridico`, `financas`, `seguranca-e-privacidade` | lei, dinheiro do negócio, dados |
 | Mercado | `marketing`, `suporte`, `produto`, `pesquisa` | venda, ajuda, o que entra |
