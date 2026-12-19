@@ -23,7 +23,7 @@ h1,h2,h3{letter-spacing:-.03em}
 :root .hero .ln,:root .hero .entenda{color:inherit}
 :root:not([data-tema="claro"]) .btn.primary{box-shadow:0 0 0 1px color-mix(in srgb,var(--destaque) 45%,transparent),0 10px 28px color-mix(in srgb,var(--destaque) 22%,transparent);color:var(--on-destaque)}
 /* a aba Motorista mantém a barra de baixo, com a jornada rodando ou não: dá para ver as outras telas sem encerrar */
-@media (max-width:900px){#app[data-view="listas"][data-tab="mot"] #listas{bottom:var(--bnav-h,69px)}}
+@media (max-width:700px){#app[data-view="listas"][data-tab="mot"] #listas{bottom:var(--bnav-h,69px)}}
 :root:not([data-tema="claro"]) .fech-card,:root:not([data-tema="claro"]) .fech-card.neg{background:var(--surface-2);color:var(--ink)}
 :root[data-tema="claro"] .fech-card,:root[data-tema="claro"] .fech-card.neg{background:var(--navy);color:var(--branco)}
 :root:not([data-tema="claro"]) .inst-card .ava{color:var(--on-destaque)}
@@ -78,10 +78,11 @@ button,a,summary,.btn{touch-action:manipulation}
 
 /* v179: no computador, menu lateral fixo e uma tela por vez, como no celular. Nada aqui vale para o celular. */
 .bnav-marca{display:none}
-@media (min-width:901px){
-  body:has(#app:not([hidden])){padding-left:236px}
+@media (min-width:701px){   /* v378: o menu lateral começa nos 701 px (tablet); antes só a partir de 901 px e o tablet ficava sem navegação */
+  :root{--menu-w:208px}
+  body:has(#app:not([hidden])){padding-left:var(--menu-w)}
   .wrap{padding-block:26px 56px}
-  .bnav:not([hidden]){display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:236px;z-index:30;padding:22px 14px;background:var(--surface);border:0;border-right:1px solid var(--border);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .bnav:not([hidden]){display:flex;flex-direction:column;gap:4px;position:fixed;inset:0 auto 0 0;width:var(--menu-w);z-index:30;padding:22px 12px;overflow-y:auto;background:var(--surface);border:0;border-right:1px solid var(--border);backdrop-filter:none;-webkit-backdrop-filter:none}
   .bnav-marca{display:flex;align-items:center;gap:10px;order:-2;padding:0 8px 18px;font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
   .bnav-marca img{border-radius:9px}
   .bnav button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink-2);font-size:15px;font-weight:600;cursor:pointer}
@@ -95,18 +96,11 @@ button,a,summary,.btn{touch-action:manipulation}
   .top .actions>*:not(#btnBuscar){display:none}
   .wrap[data-view="inicio"] .v-listas,.wrap[data-view="listas"] .v-inicio,.wrap[data-view="mais"] .v-inicio,.wrap[data-view="mais"] .v-listas,.wrap[data-view="inicio"] .v-analise,.wrap[data-view="listas"] .v-analise,.wrap[data-view="mais"] .v-analise,.wrap[data-view="analise"] .v-inicio:not(.v-analise),.wrap[data-view="analise"] .v-listas{display:none!important}
   .wrap[data-view="analise"] .analise-topo{display:flex;align-items:center;gap:12px}
-  .wrap[data-view="mais"] .v-mais{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .wrap[data-view="mais"] .v-mais{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-items:start}
   .wrap[data-view="mais"] .mais-quem{grid-column:1/-1}
   .wrap:is([data-tab="l"],[data-tab="c"],[data-tab="m"],[data-tab="mot"],[data-tab="f"]) .tabs{display:none}
   #listaVoltar:not([hidden]),#lancFechar{display:inline-flex}
   .pl-analise{display:block}
-  .wrap[data-view="inicio"]{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
-  .wrap[data-view="inicio"]>*{grid-column:1/-1}
-  .wrap[data-view="inicio"]>#venc{grid-column:1}
-  .wrap[data-view="inicio"]>#semanaIni{grid-column:2}
-  .wrap[data-view="inicio"]{grid-auto-flow:dense}
-  .wrap[data-view="inicio"]>#venc{grid-row:span 2}
-  .wrap[data-view="inicio"]>#metaIni:not([hidden]){display:block!important;grid-column:2}
   #instCard:has(~ #fechCard:not([hidden])){display:none}
   .hero.cheia .hero-ver{display:none}
   .panel.quick{display:none;position:fixed;top:0;right:0;bottom:0;width:480px;z-index:40;margin:0;border:0;border-left:1px solid var(--border);border-radius:0;overflow:auto;align-content:start;gap:14px;padding:22px;background:var(--bg);box-shadow:-20px 0 60px rgba(0,0,0,.35)}
@@ -138,6 +132,19 @@ button,a,summary,.btn{touch-action:manipulation}
   #listas:has(.mot-dia.cheia) #listaVoltar,#listas:has(.mot-jornada) #listaVoltar{display:none}
   .wrap[data-tab="mot"] .mot-jornada{min-height:calc(100dvh - 120px)}
   .toast:not(.com-acao):not([hidden]){display:block;position:fixed;right:24px;bottom:24px;max-width:420px;z-index:50;padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:var(--shadow)}
+}
+/* v378: o Início e o Mais em duas colunas só cabem a partir de 1024 px */
+@media (min-width:1024px){
+  .wrap[data-view="mais"] .v-mais{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wrap[data-view="inicio"]{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+  .wrap[data-view="inicio"]>*{grid-column:1/-1}
+  .wrap[data-view="inicio"]>#venc{grid-column:1}
+  .wrap[data-view="inicio"]>#semanaIni{grid-column:2}
+  .wrap[data-view="inicio"]{grid-auto-flow:dense}
+  .wrap[data-view="inicio"]>#venc{grid-row:span 8}   /* a lista de contas na esquerda; a semana e a meta ficam juntas à direita, sem buraco */
+  .wrap[data-view="inicio"]>#semanaIni,.wrap[data-view="inicio"]>#metaIni:not([hidden]){align-self:start}
+  .wrap[data-view="inicio"]>#metaIni:not([hidden]){display:block!important;grid-column:2}
+  :root{--menu-w:236px}
 }
 
 /* v256: no tema claro (o padrão), a Jornada e o Desafio também são claros, como num app de banco.
@@ -574,14 +581,15 @@ button.lt{cursor:pointer;min-height:44px;border-radius:10px} button.lt:focus-vis
 .ev-pin span::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:var(--destaque);transform:translateX(-50%) rotate(45deg)}
 /* v337: tela deitada (central multimídia do carro, celular deitado, tablet): a Jornada em duas colunas.
    À esquerda o número grande, o relógio ou o mapa (parados no lugar ao rolar); à direita o resto. Em pé, nada muda. */
-@media (min-width:900px),(orientation:landscape) and (min-width:700px){
+@media (min-width:900px) and (orientation:landscape),(orientation:landscape) and (min-width:700px){   /* v378: em pé (retrato) a Jornada fica numa coluna só */
   #pane-mot>#motRoot.mot-comecar,#pane-mot>#motRoot.mot-jornada,#pane-mot>#motRoot.mapa-tela:has(>.mapa-wrap){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;row-gap:0;align-items:start}
   #pane-mot>#motRoot.mot-comecar>*,#pane-mot>#motRoot.mot-jornada>*,#pane-mot>#motRoot.mapa-tela:has(>.mapa-wrap)>*{grid-column:2;min-width:0}
   #pane-mot>#motRoot>.mot-abas,#pane-mot>#motRoot>.mot-topo,#pane-mot>#motRoot>.mot-esquecida{grid-column:1/-1}
-  #pane-mot>#motRoot.mot-comecar>.pn-topo,#pane-mot>#motRoot.mot-jornada>.pn-relogio,#pane-mot>#motRoot.mapa-tela>.mapa-wrap{grid-column:1;grid-row:span 40;position:sticky;top:12px;align-self:start}
+  #pane-mot>#motRoot.mot-comecar>.pn-topo,#pane-mot>#motRoot.mot-comecar>.mot-dia,#pane-mot>#motRoot.mot-jornada>.pn-relogio,#pane-mot>#motRoot.mapa-tela>.mapa-wrap{grid-column:1;grid-row:span 40;position:sticky;top:12px;align-self:start}
   #pane-mot>#motRoot.mapa-tela>.mapa-sel{grid-column:1}
+  #pane-mot>#motRoot.mot-comecar .mot-dia-base{margin-inline:0;border-radius:18px}   /* v378: no celular ela sangra até a borda; na coluna ela fica dentro */
   #pane-mot>#motRoot.mot-jornada>.pn-relogio{padding:22px 16px}
-  #pane-mot>#motRoot.mot-jornada>.pn-relogio .mot-cron{font-size:clamp(56px,7vw,84px)}
+  #pane-mot>#motRoot.mot-jornada>.pn-relogio .mot-cron{font-size:clamp(32px,3.4vw,44px)}   /* v378: o relógio cabe dentro do círculo */
   #pane-mot>#motRoot.mot-jornada>.mot-vivo-box .pn-vivo{margin-top:0}
   #pane-mot>#motRoot.mapa-tela>.mapa-wrap .mapa-box{height:calc(100dvh - 150px);min-height:300px;max-height:none}
   #pane-mot>#motRoot.mapa-tela>.mapa-sec:first-of-type{margin-top:0}
@@ -1015,4 +1023,6 @@ details>summary:not(#_){min-height:44px}
 .cor-bolas i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)} .cor-bolas i+i{margin-left:-6px}
 .mais-cor .hint{margin:0}
 .cor-horas{display:grid;grid-template-columns:1fr 1fr;gap:10px} .cor-horas[hidden]{display:none}
-@media (min-width:901px){.mais-cor{margin-inline:0}}
+@media (min-width:701px){.mais-cor{margin-inline:0}}
+/* v378: contraste AA do Tudo selecionado no Extrato, nos temas escuros, em tela larga (era 4,37:1) */
+@media (min-width:701px){:root:not([data-tema="claro"]) #lFiltros .seg button[aria-pressed="true"]{color:var(--ink)}}

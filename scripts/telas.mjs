@@ -765,18 +765,17 @@ await teste("Lançar: o Início do motorista não tem botão de lançar; o do me
   confere(await pg.locator("#fValor").isVisible(), "o botão do meio não abriu o Lançar");
   confere(await pg.locator("#btnLer").isVisible() && await pg.locator('#tipoSeg [data-t="Receita"]').isVisible(), "dentro do Lançar faltam a Câmera ou a Entrada");
 });
-await teste("Barra de cima (tablet): só Buscar, Baixar e Ajustes; o resto está no Ajustes", "#demo", async ({ pg, w, clica }) => {
+await teste("Barra de cima (tablet, a partir da v378 com menu lateral): só Buscar; Ajustes, Exportar e Instalar estão no Mais", "#demo", async ({ pg, w, clica }) => {
   await pg.setViewportSize({ width: 800, height: 900 }); await w(500);
   const vis = await pg.evaluate(() => [...document.querySelectorAll(".top .actions button")].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.innerText.trim()));
-  confere(vis.join(",") === "Buscar,Baixar,Ajustes", `a barra de cima devia ter 3 botões e tem: ${vis.join(",")}`);
-  await clica("#btnBaixar"); await w(500);
-  const dlg = limpa(await pg.locator("#dlg").innerText());
-  confere(/Relatório do mês/.test(dlg) && /Instalar o app/.test(dlg), "o Baixar não oferece o relatório e a instalação: " + dlg.slice(0, 120));
-  await fecha_(pg); await clica("#btnAjustes"); await w(700);
-  const aj = limpa(await pg.locator("#dlg .aj-atalhos").innerText());
-  confere(["Ferramentas", "Planejar", "Ajuda", "Sugerir", "Sair"].every((t) => aj.includes(t)), "o Ajustes do tablet perdeu um atalho: " + aj);
-  await clica('[data-aj-vai="btnFerramentas"]'); await w(900);
-  confere(/Ferramentas|Calculadoras|Lista de mercado/.test(limpa(await pg.locator("#dlg").innerText())), "Ferramentas não abriu pelo Ajustes");
+  confere(vis.join(",") === "Buscar", `a barra de cima devia ter só o Buscar e tem: ${vis.join(",")}`);
+  confere(await pg.locator('#bnav [data-nav="menu"]').isVisible(), "o menu lateral devia mostrar o Mais");
+  await clica('#bnav [data-nav="menu"]'); await w(700);
+  await pg.evaluate(() => document.querySelectorAll("#mais details").forEach((d) => (d.open = true))); await w(300);
+  const itens = limpa(await pg.locator("#mais").innerText());
+  confere(/Exportar e backup/.test(itens) && /Ajustes e categorias/.test(itens) && /Ferramentas/.test(itens) && /Ajuda/.test(itens), "o Mais do tablet perdeu Exportar, Ajustes, Ferramentas ou Ajuda: " + itens.slice(0, 200));
+  await clica('#mais [data-mais="btnAjustes"]'); await w(800);
+  confere(/Ajustes/.test(limpa(await pg.locator("#dlg").innerText())), "Ajustes não abriu pelo Mais");
 });
 await teste("Fixas: contas e entradas na mesma tela, com um cadastro só", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="f"]'); await w(900);
@@ -2499,6 +2498,50 @@ await teste("v373 Desfazer logo depois de Lançar (99): as 2 entradas do 99 some
   await clica('#bnav [data-nav="l"]'); await w(900);
   confere(/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "a faixa devia voltar depois do Desfazer");
 }, "2026-11-15T02:00:00");
+
+// ---------- v378: tablet e notebook (menu lateral, sem balançar para o lado). SO="v378" npm run telas ----------
+async function abreLargura(hash, w, h) {
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 });
+  await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("cg-conhece", "1"); localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } });
+  const pg = await ctx.newPage(); await pg.clock.install({ time: new Date("2026-11-14T10:00:00") });
+  await pg.goto(BASE + hash); await pg.waitForTimeout(1500);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {}); await pg.waitForTimeout(1800);
+  await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  return { ctx, pg };
+}
+for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1180, 820], [1366, 768]]) {
+  for (const hash of ["#demo", "#motorista"]) {
+    const nome = `v378 ${w}x${h} ${hash}: menu lateral fixo com 44 px, a barra de baixo some e a página não balança para o lado`;
+    if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) continue;
+    try {
+      const { ctx, pg } = await abreLargura(hash, w, h);
+      for (const tela of ["inicio", "l", "menu"]) {
+        await pg.evaluate((x) => document.querySelector(`#bnav [data-nav=${x}]`)?.click(), tela); await pg.waitForTimeout(700);
+        const r = await pg.evaluate(() => {
+          const nav = document.getElementById("bnav"), c = nav.getBoundingClientRect(), de = document.documentElement;
+          const itens = [...nav.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => Math.round(b.getBoundingClientRect().height));
+          return { sw: Math.max(de.scrollWidth, document.body.scrollWidth), W: de.clientWidth, x: Math.round(c.x), w: Math.round(c.width), h: Math.round(c.height), alvos: itens, altura: innerHeight };
+        });
+        confere(r.sw <= r.W + 1, `${tela}: a página balança para o lado (${r.sw} > ${r.W})`);
+        confere(r.x === 0 && r.w >= 180 && r.w <= 260 && r.h >= r.altura - 2, `${tela}: o menu devia ser uma coluna fixa à esquerda (x ${r.x}, largura ${r.w}, altura ${r.h})`);
+        confere(r.alvos.length >= 4 && r.alvos.every((a) => a >= 44), `${tela}: os itens do menu precisam de 44 px de altura: ${r.alvos.join(",")}`);
+      }
+      await ctx.close(); resultados.push({ nome, ok: true });
+    } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 200) }); }
+  }
+}
+{
+  const nome = "v378 celular 390x844 não muda: barra de baixo no pé da tela e sem menu lateral";
+  if (!process.env.SO || process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) {
+    try {
+      const { ctx, pg } = await abreLargura("#demo", 390, 844);
+      const r = await pg.evaluate(() => { const c = document.getElementById("bnav").getBoundingClientRect(), de = document.documentElement; return { top: Math.round(c.top), w: Math.round(c.width), alt: innerHeight, sw: de.scrollWidth, W: de.clientWidth, pad: getComputedStyle(document.body).paddingLeft }; });
+      confere(r.w === r.W && r.top > r.alt - 120 && r.pad === "0px" && r.sw <= r.W + 1, "o celular mudou: " + JSON.stringify(r));
+      await ctx.close(); resultados.push({ nome, ok: true });
+    } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 200) }); }
+  }
+}
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

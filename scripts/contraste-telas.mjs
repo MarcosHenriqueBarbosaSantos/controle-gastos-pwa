@@ -1,6 +1,6 @@
 // Mede o contraste (WCAG AA) do texto das telas, nos três temas e nos três tamanhos de letra.
 // Uso: com o servidor no ar (`python3 -m http.server 5180`), `node scripts/contraste-telas.mjs "#demo"` (ou "#motorista").
-// Opções por variável: TEMAS=claro,noite,preto  LETRAS=,grande,maior  CHROME=/usr/bin/google-chrome
+// Opções por variável: TEMAS=claro,noite,preto  LETRAS=,grande,maior  CHROME=/usr/bin/google-chrome  LARG=820x1180 (tablet/notebook; sem isto, celular 390x844)
 // Não depende do axe: lê as cores que o navegador de fato desenha. Texto sobre degradê ou imagem é medido pela cor mais clara e mais escura do degradê.
 let chromium; try { ({ chromium } = await import("playwright-core")); } catch { ({ chromium } = await import(process.env.PW || "/opt/node-tools/node_modules/playwright-core/index.mjs")); }
 const hash = process.argv[2] || "#demo";
@@ -50,7 +50,7 @@ const medir = () => {
 };
 let falhas = 0;
 for (const letra of letras) for (const tema of temas) {
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
+  const ctx = await nav.newContext({ viewport: { width: Number((process.env.LARG || "390x844").split("x")[0]), height: Number((process.env.LARG || "390x844").split("x")[1]) }, hasTouch: true, isMobile: !process.env.LARG, serviceWorkers: "block" });
   await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("cg-cor", t); if (l) localStorage.setItem("cg-letra", l); localStorage.setItem("cg-cor-visto", "1"); localStorage.setItem("cg-conhece", "1"); } catch { /* nada */ } }, [tema, letra]);
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date("2026-11-04T10:00:00") });

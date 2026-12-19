@@ -172,8 +172,8 @@ const noCelular = () => matchMedia("(max-width:700px)").matches;
 const usouMotorista = () => Boolean(S.prefs?.motorista?.usa);
 let modoApp = (() => { try { return localStorage.getItem("cg-modo-app") === "fin" ? "fin" : "mot"; } catch { return "mot"; } })();   // o lado escolhido fica só neste aparelho
 const emMot = () => usouMotorista() && modoApp !== "fin";
-/** No computador a barra de baixo vira menu lateral: uma tela por vez, como no celular, com a largura aproveitada. */
-const comMenuLateral = () => matchMedia("(min-width:901px)").matches;
+/** No tablet e no computador (a partir de 701 px) a barra de baixo vira menu lateral: uma tela por vez, como no celular, com a largura aproveitada. */
+const comMenuLateral = () => matchMedia("(min-width:701px)").matches;
 /* Preferências (metas, limites, categorias, fotos, ajustes): a tela muda na hora e o envio vai por trás, em fila,
    para dois toques seguidos não chegarem fora de ordem. Antes a tela esperava a internet a cada mudança — com sinal
    fraco parecia que "não atualizava". Uma cópia fica no aparelho e vale se for mais nova que a do servidor (store.js). */

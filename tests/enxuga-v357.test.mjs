@@ -11,7 +11,7 @@ const ids = [...barra.matchAll(/data-nav="([^"]+)"/g)].map((m) => m[1]);
 test("Barra de baixo: Início, Contas, Lançar, Jornada/Planejar e Mais; Mercado e Extrato seguem no HTML para o app clicar", () => {
   for (const id of ["inicio", "contas", "mais", "m", "menu", "merc", "l"]) assert.ok(ids.includes(id), `faltou data-nav="${id}"`);
   assert.deepEqual(ids.slice(0, 3), ["inicio", "contas", "mais"]);
-  assert.match(css, /@media \(max-width:900px\)\{\.bnav \[data-nav="merc"\],\.bnav \[data-nav="l"\]\{display:none\}/, "Mercado e Extrato precisam sair da barra do celular");
+  assert.match(css, /@media \(max-width:700px\)\{\.bnav \[data-nav="merc"\],\.bnav \[data-nav="l"\]\{display:none\}/, "Mercado e Extrato precisam sair da barra do celular");
   assert.ok(!/body\.modo-mot \.bnav \[data-nav="merc"\]/.test(css), "a barra ainda muda no modo motorista");
 });
 

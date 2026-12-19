@@ -3003,9 +3003,9 @@ button,[role=button],.btn,.chip,.mais-item,summary{-webkit-user-select:none;user
 
 /* Menu de baixo do celular, igual nos dois modos: Início, Contas, Lançar (no centro), Jornada (ou Planejar) e Mais.
    O Mercado e o Extrato continuam no HTML (o app clica neles por dentro) mas moram no Mais. No computador a barra vira menu lateral e mostra tudo, menos o Contas. */
-@media (max-width:900px){.bnav [data-nav="merc"],.bnav [data-nav="l"]{display:none}
+@media (max-width:700px){.bnav [data-nav="merc"],.bnav [data-nav="l"]{display:none}
   .bnav [data-nav="inicio"]{order:1}.bnav .bnav-contas{order:2}.bnav .mais{order:3}.bnav [data-slot]{order:4}.bnav .bnav-menu{order:5}}
-@media (min-width:901px){.bnav .bnav-contas{display:none}}
+@media (min-width:701px){.bnav .bnav-contas{display:none}}
 .hero-mes .hero-mais-bt{margin-left:4px}
 #btnMaisM[aria-current]{color:var(--series)}
 
@@ -3656,8 +3656,8 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 .modo-perfil{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2) center/cover no-repeat;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;display:grid;place-items:center;padding:0}
 .modo-barra::after{content:"";flex:none;width:34px}
 body.lancando .modo-barra{display:none}
-@media (max-width:900px){ .top{top:calc(env(safe-area-inset-top,0px) + var(--modo-h))!important} }
-@media (min-width:901px){ .modo-barra{margin-inline:0;border-radius:0 0 14px 14px} }
+@media (max-width:700px){ .top{top:calc(env(safe-area-inset-top,0px) + var(--modo-h))!important} }
+@media (min-width:701px){ .modo-barra{margin-inline:0;border-radius:0 0 14px 14px} }
 .perfil-foto{width:88px;height:88px;border-radius:50%;background:var(--surface-2) center/cover no-repeat;border:1px solid var(--border);display:grid;place-items:center;font-size:34px;font-weight:700;margin:4px auto 10px}
 .rota-sobra{margin:14px 0 4px;border-top:1px solid var(--border)}
 .rota-sobra>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
@@ -3912,3 +3912,18 @@ body.lancando .modo-barra{display:none}
 .rs-acoes .btn,.rs-acoes .link{min-height:44px}
 @media (max-width:700px){#resumo>.rs-ini{margin-inline:16px}}
 @media (max-width:700px){body.modo-mot .wrap[data-view="contas"] #maisDoMes{display:none!important}}
+
+/* ===== v378: tablet e notebook (a partir de 701 px). O celular (até 700 px) não muda. ===== */
+@media (min-width:701px){
+  /* nada empurra a página para o lado: filtros do extrato ocupam a linha toda e os chips rolam dentro dela */
+  .filtros>*{min-width:0} .filtros .lf-tudo{grid-column:1/-1}
+  .chips-rap{max-width:100%}
+  .filtros{grid-template-columns:minmax(0,1fr)} .filtros .seg{width:100%;max-width:560px}   /* antes: 3 colunas apertadas e os botões Gastos/Entradas/Fixas se sobrepunham */
+  .bnav-marca{white-space:nowrap;font-size:18px;gap:8px;padding-inline:4px}
+}
+/* notebook (1024 px ou mais): conteúdo com largura máxima, centralizado; cartões em 2 a 3 colunas; linhas de conta com largura legível */
+@media (min-width:1024px){
+  .wrap{max-width:1100px}
+  .caixas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}              /* Planejar: caixinhas em 3 colunas */
+  #venc li,.cal-lista li{max-width:760px}                                  /* linha de conta: não estica até o fim da tela */
+}
