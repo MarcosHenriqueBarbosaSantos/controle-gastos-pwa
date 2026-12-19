@@ -35,6 +35,23 @@ No Claude Code, os cargos aparecem sozinhos como agentes ao abrir esta pasta.
 4. O diretor junta, leva as decisões para a pessoa dona e só então a engenharia faz.
 5. QA confere; o diretor publica e atualiza o PAINEL.md.
 
+## Divisões (startup) — 12/2026
+| Divisão | Cargos | Como se contradizem |
+|---|---|---|
+| Front-end | `frontend-arquitetura`, `frontend-ux-fluxos`, `frontend-visual`, `frontend-estudo-financas`, `frontend-estudo-motorista`, `frontend-critico` | arquitetura quer dividir, UX quer cortar, visual quer marca, os dois estudos trazem o que o mercado faz, o crítico contesta todos |
+| Back-end | `backend-banco`, `backend-sync-offline`, `backend-integridade-dinheiro`, `backend-leitura-ofertas`, `backend-custos`, `backend-critico` | banco quer modelar certo, sync quer não perder dado, dinheiro quer conta exata, custos quer barato, o crítico contesta |
+| Engenharia (executam) | `web`, `android` | só executam depois de plano conferido |
+| Qualidade | `qa`, `auditor-do-qa`, `usuario-*`, `acessibilidade-e-carro`, `desempenho-e-bateria` | quem testa e quem confere quem testa |
+| Pessoas (RH) | `rh` | avalia cada agente (nota, evidência); recomenda manter, reescrever, fundir ou aposentar (arquivo vai para `.claude/agents/_arquivo/`, apagar de vez só com OK da pessoa dona) |
+| Administração | `administracao` | PAINEL.md, decisões pendentes, prazos, caminho até o lançamento |
+| Almoxarifado | `almoxarifado` | inventário de ativos, duplicados, segredos |
+| TI | `ti-infra` | publicação, backup, plano de volta |
+| Jurídico e finanças | `juridico`, `financas`, `seguranca-e-privacidade` | lei, dinheiro do negócio, dados |
+| Mercado | `marketing`, `suporte`, `produto`, `pesquisa` | venda, ajuda, o que entra |
+| Direção | `coordenador-da-reuniao` + diretor (Claude da conversa) | reunião final, uma lista de decisões |
+
+Como falar com um cargo: peça ao diretor "chama o <cargo> e me diga o que está fazendo". Vários estudos podem rodar ao mesmo tempo, mas só um agente edita `js/app.js` por vez.
+
 ## Quem confere quem (regra de 12/2026)
 Todo trabalho passa por três camadas, com olhares diferentes:
 1. **Quem faz** (web, android, design, financas...).
