@@ -4,7 +4,7 @@
  * km é tudo o que o carro andou, com ou sem passageiro: é sobre ele que o custo do carro incide.
  * kmPass é a parte com passageiro, quando a pessoa informa. kmEst marca o km total que o app estimou. */
 import { custoDoVeiculo } from "./extras.js";
-import { diaDoTurno, diasDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp } from "./dia.js";
+import { diaDoTurno, diasDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp, partesDoApp, corteDoApp } from "./dia.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const pad = (n) => String(n).padStart(2, "0");
@@ -779,6 +779,16 @@ export const pausadoAteOFim = (a, fim) => Math.min(Math.max(0, fim - Number(a?.i
  */
 export function perguntaDoFim({ ativo, agora = Date.now(), origem = "longa", fimj = null, ultimaPergunta = 0, jaPerguntouNestaAbertura = false } = {}) {
   if (!ativo?.ini) return null;
+  if (origem === "ontem") {   // v372: a jornada começou num dia de trabalho que já passou (corte das 04:00) e ninguém mexeu nela há um tempo
+    if (jaPerguntouNestaAbertura || diaDeTrabalho(ativo.ini) === diaDeTrabalho(agora)) return null;
+    if (Number(ultimaPergunta) > 0 && agora - Number(ultimaPergunta) < SILENCIO_PERGUNTA_MS && agora >= Number(ultimaPergunta)) return null;
+    const ult = ultimaAtividade(ativo, agora), parada = agora - (ult || Number(ativo.ini));
+    if (parada < (ult ? MIN_PARADA_PARA_PERGUNTAR : 6 * 3600000)) return null;   // anotou há pouco (ou saiu há pouco): a pessoa ainda deve estar rodando
+    const dia = (ms) => new Date(ms).toDateString(), quando = (ms) => (dia(ms) === dia(agora) ? "hoje " : dia(ms) === dia(agora - 86400000) ? "ontem " : `em ${String(new Date(ms).getDate()).padStart(2, "0")}/${String(new Date(ms).getMonth() + 1).padStart(2, "0")} `);
+    const titulo = "Sua jornada de ontem ainda está aberta";
+    if (ult) { const hora = horaDoFim(ult); return { origem, fim: ult, agora: false, hora, titulo, texto: `Ela começou ${quando(ativo.ini)}às ${horaDoFim(ativo.ini)}. A última vez que você anotou ganho ou km foi ${quando(ult)}às ${hora}. Encerrar nesse horário? Se ainda está rodando, toque em Continuar.`, botaoEncerra: `Encerrar às ${hora}`, botaoSegue: "Continuar" }; }
+    return { origem, fim: agora, agora: true, hora: horaDoFim(agora), titulo, texto: `Ela começou ${quando(ativo.ini)}às ${horaDoFim(ativo.ini)} e você não anotou nada nela. Encerrar agora? Se ainda está rodando, toque em Continuar.`, botaoEncerra: "Encerrar agora", botaoSegue: "Continuar" };
+  }
   if (origem === "longa") {
     const rodando = msAndamento(ativo, agora);
     if (jaPerguntouNestaAbertura || rodando < HORAS_PERGUNTA_LONGA * 3600000) return null;
@@ -1138,7 +1148,10 @@ export function contadoNoDia(turnos, ref, { antesDe = Infinity, semId = null } =
   const por = {}, doApp = (k) => (typeof ref === "number" ? diaDoApp(k, ref) : ref);
   (turnos || []).filter((t) => t.fim && t.id !== semId && Number(t.ini) < antesDe).forEach((t) => {
     const fonte = somaValores(t.apps) > 0 ? t.apps : t.semGanho ? t.parcialApps : null;
-    for (const [k, v] of Object.entries(soGanho(fonte))) if (diaDoGanhoDoApp(t, k) === doApp(k)) por[k] = r2((por[k] || 0) + v);
+    for (const [k, v] of Object.entries(soGanho(fonte))) {
+      const partes = fonte === t.apps ? partesDoApp(t, k) : [{ dia: diaDoGanhoDoApp(t, k), valor: v }];   // v372: o dinheiro de um app pode estar repartido em dois dias
+      for (const p of partes) if (p.dia === doApp(k)) por[k] = r2((por[k] || 0) + p.valor);
+    }
   });
   return por;
 }
@@ -1321,7 +1334,7 @@ export const POR_HORA_LIVRE = "Por hora (livre de combustível)";
 /** Os lançamentos (entradas) de ganho que o turno pede: um por dia do ganho, pelo corte de cada app (Uber 04h, 99 e inDrive meia-noite). Os mesmos dias da Jornada e do Resumo do ano. */
 export function ganhosParaLancar(t) {
   const por = new Map();
-  for (const [k, v] of Object.entries(soGanho(t?.apps))) { const dia = diaDoGanhoDoApp(t, k), g = por.get(dia) || {}; g[k] = v; por.set(dia, g); }
+  for (const k of Object.keys(soGanho(t?.apps))) for (const p of partesDoApp(t, k)) { const g = por.get(p.dia) || {}; g[k] = r2((g[k] || 0) + p.valor); por.set(p.dia, g); }   // v372: um app pode ter dinheiro em dois dias
   return [...por.keys()].sort().map((dia) => { const apps = por.get(dia); return { dia, apps, valor: somaValores(apps), descricao: "Ganhos: " + APPS.filter(([k]) => apps[k]).map(([, n]) => n).join(" + ") }; });
 }
 /** Os ids dos lançamentos de ganho do turno (`rid` é o primeiro; `rids` guarda todos quando o ganho cai em dois dias). */
@@ -1335,16 +1348,23 @@ export function turnoComGanhoEditado(t, dia, novoValor) {
   if (!t) return t;
   const grupos = ganhosParaLancar(t), g = grupos.find((x) => x.dia === dia) || (grupos.length === 1 ? grupos[0] : null);
   if (!g) return t;
-  const apps = { ...t.apps }; Object.keys(g.apps).forEach((k) => delete apps[k]);
-  const novo = r2(novoValor);
-  if (novo > 0) {
-    const ks = Object.keys(g.apps); let dado = 0;
-    ks.forEach((k, i) => { const v = i === ks.length - 1 ? r2(novo - dado) : r2((g.apps[k] * novo) / g.valor); dado = r2(dado + v); if (v > 0) apps[k] = v; });
-  }
-  if (somaValores(apps) > 0) return { ...t, apps };
+  const apps = { ...t.apps }, partes = { ...(t.partes || {}) };
+  const novo = r2(novoValor), ks = Object.keys(g.apps); let dado = 0;
+  ks.forEach((k, i) => {
+    const v = novo > 0 ? (i === ks.length - 1 ? r2(novo - dado) : r2((g.apps[k] * novo) / g.valor)) : 0; dado = r2(dado + v);
+    const antes = partesDoApp(t, k), padrao = diaDoGanhoDoApp({ ...t, partes: undefined }, k);
+    const depois = antes.map((p) => (p.dia === g.dia ? { dia: p.dia, valor: v } : p)).filter((p) => p.valor > 0);
+    delete apps[k]; delete partes[k];
+    if (!depois.length) return;
+    apps[k] = r2(depois.reduce((s2, p) => s2 + p.valor, 0));
+    if (!(depois.length === 1 && depois[0].dia === padrao)) partes[k] = Object.fromEntries(depois.map((p) => [p.dia, p.valor]));
+  });
+  const resto = { ...t, apps }; delete resto.partes;
+  if (Object.keys(partes).length) resto.partes = partes;
+  if (somaValores(apps) > 0) return resto;
   if (t.deAntes || (t.manual && !(duracaoMs(t) > 0) && !(Number(t.km) > 0))) return null;
-  const { parcialApps, parcial, bolha, rids, ...resto } = t;
-  return { ...resto, apps: {}, viagensApp: {}, rid: null, semGanho: true };
+  const { parcialApps, parcial, bolha, rids, partes: _p, ...sem } = t;
+  return { ...sem, apps: {}, viagensApp: {}, rid: null, semGanho: true };
 }
 /**
  * O que a jornada já ganhou e ainda NÃO foi lançado como entrada (não entra no "Livre": só dinheiro lançado entra).
@@ -1359,4 +1379,150 @@ export function ganhoNaoLancado({ turnos = [], ativo = null, agora = Date.now() 
   if (pend) { const dia = diaDeTrabalho(pend.ini); return { tipo: "encerrada", valor: valorDe(pend), dia, rotulo: rotuloDoDia(dia, hojeD), turnoId: pend.id, ms: duracaoMs(pend) }; }
   if (ativo?.ini) return { tipo: "andamento", valor: 0, dia: hojeD, rotulo: "hoje", turnoId: null };
   return null;
+}
+
+/* ---------- v372: cada valor ganho no dia certo do app onde foi feito ---------- */
+/*
+ * Regra: o dia de um ganho é o do APP, não o do relógio. Uber vira o dia às 04:00; 99, inDrive e os outros à meia-noite.
+ * Uma jornada que atravessa o corte do app tem dinheiro em dois dias. Ao encerrar, o app pergunta quanto foi de cada app
+ * e, se a jornada atravessou o corte, divide pelo que a pessoa informou ou, sem informação, pelas horas de cada lado.
+ *
+ * PONTO DE EXTENSÃO (futuro, NÃO implementado): ler o "total do dia" que o próprio app de corrida mostra (pela bolinha, por print ou
+ * pelo recibo semanal) daria o corte exato por dia, sem perguntar nada. Quando existir, ele deve entrar em `dividePeloCorte` como
+ * `informado` (um valor por dia) no lugar da divisão pelas horas. Hoje nada aqui lê, adivinha ou inventa o total do dia dos apps.
+ */
+
+/**
+ * Os trechos de uma jornada [ini, fim] que cabem cada um num dia do app: [{ dia, de, ate, ms }].
+ * `ms` é o tempo trabalhado do trecho (a pausa não tem hora marcada: sai na mesma proporção em todos os trechos).
+ * Jornada sem duração (fim <= ini) vira um trecho só, no dia do fim.
+ */
+export function trechosDoApp(app, ini, fim, pausado = 0) {
+  ini = Number(ini); fim = Number(fim);
+  if (!(ini > 0)) return [];
+  if (!(fim > ini)) return [{ dia: diaDoApp(app, fim > 0 ? fim : ini), de: ini, ate: fim > 0 ? fim : ini, ms: 0 }];
+  const corte = corteDoApp(app), total = fim - ini, util = Math.max(0, total - Math.min(total, Number(pausado) > 0 ? Number(pausado) : 0)), brutos = [];
+  let cur = ini;
+  while (cur < fim) {
+    const dia = diaDoApp(app, cur), [a, m, d] = dia.split("-").map(Number);
+    const prox = Math.min(fim, new Date(a, m - 1, d + 1, corte, 0, 0, 0).getTime());
+    brutos.push({ dia, de: cur, ate: prox > cur ? prox : fim }); cur = prox > cur ? prox : fim;
+  }
+  let dado = 0;
+  return brutos.map((x, i) => { const ms = i === brutos.length - 1 ? util - dado : Math.round(((x.ate - x.de) * util) / total); dado += ms; return { ...x, ms }; });
+}
+
+/** "depois das 04:00" (Uber) ou "depois da meia-noite" (os outros): o texto do corte do dia de um app. */
+export const textoDoCorte = (app) => (corteDoApp(app) > 0 ? `depois das ${pad(corteDoApp(app))}:00` : "depois da meia-noite");
+
+/**
+ * Divide o que um app pagou numa jornada pelos dias do app. Devolve { cruza, metodo, partes: [{ dia, valor }], trechos }.
+ *  - Jornada que cabe num dia só do app: uma parte, `cruza` falso.
+ *  - Atravessou o corte e a pessoa informou `depois` (o quanto foi depois do corte, entre 0 e o total): metodo "informado".
+ *  - Atravessou e não sabe (`depois` nulo): divide pelas horas de cada lado, metodo "horas". Os centavos fecham: a soma é sempre o total.
+ * Partes de valor zero não entram.
+ */
+export function dividePeloCorte({ app, total, ini, fim, pausado = 0, depois = null }) {
+  const tot = r2(Number(total) > 0 ? Number(total) : 0), trechos = trechosDoApp(app, ini, fim, pausado);
+  if (!trechos.length || !(tot > 0)) return { cruza: false, metodo: "vazio", partes: [], trechos };
+  if (trechos.length === 1) return { cruza: false, metodo: "um-dia", partes: [{ dia: trechos[0].dia, valor: tot }], trechos };
+  const dep = depois === null || depois === undefined || depois === "" ? null : Number(depois);
+  if (dep !== null && Number.isFinite(dep) && dep >= 0 && dep <= tot + 0.004 && trechos.length === 2) {
+    const d = r2(Math.min(dep, tot)), a = r2(tot - d);
+    return { cruza: true, metodo: "informado", partes: [{ dia: trechos[0].dia, valor: a }, { dia: trechos[1].dia, valor: d }].filter((p) => p.valor > 0), trechos };
+  }
+  const totalMs = trechos.reduce((s, x) => s + x.ms, 0), partes = []; let dado = 0;
+  trechos.forEach((x, i) => {
+    const v = i === trechos.length - 1 ? r2(tot - dado) : totalMs > 0 ? r2((tot * x.ms) / totalMs) : 0;
+    dado = r2(dado + v); if (v > 0) partes.push({ dia: x.dia, valor: v });
+  });
+  return { cruza: true, metodo: "horas", partes, trechos };
+}
+
+/** Os apps que a pergunta do fim da jornada mostra: os que já têm ganho anotado, o app da categoria e, sem nada disso, os de corrida do perfil. */
+export function appsDaPergunta(turno, perfil = null) {
+  const nota = Object.keys(soGanho(turno?.parcialApps)), tem = Object.keys(soGanho(turno?.apps)), cat = String(turno?.categoria || "");
+  const daCat = Object.entries(CATEGORIAS_POR_APP).filter(([, cs]) => cs.includes(cat)).map(([k]) => k);
+  const usados = [...new Set([...tem, ...nota, ...daCat])];
+  if (usados.length) return APPS.map(([k]) => k).filter((k) => usados.includes(k));
+  return appsDoPerfil(perfil).map(([k]) => k).filter((k) => !["particular", "outros"].includes(k)).slice(0, 3);
+}
+
+/**
+ * As perguntas do fim da jornada: uma por app, "Você fez R$ __ na Uber?". `valor` vem preenchido com o ganho anotado (ou o já lançado).
+ * Se a jornada atravessou o corte do app, `cruza` vem verdadeiro com `pergunta` ("Quanto disso foi depois das 04:00?") e a divisão
+ * pelas horas (`porHoras`), para quem não sabe. Devolve [{ app, valor, cruza, pergunta, porHoras }].
+ */
+export function perguntasDoFim(turno, perfil = null) {
+  return appsDaPergunta(turno, perfil).map((app) => {
+    const valor = r2(Number(turno?.apps?.[app]) > 0 ? turno.apps[app] : Number(turno?.parcialApps?.[app]) > 0 ? turno.parcialApps[app] : 0);
+    const d = dividePeloCorte({ app, total: valor || 1, ini: turno.ini, fim: turno.fim, pausado: turno.pausado });
+    return { app, valor, cruza: d.cruza, pergunta: `Quanto disso foi ${textoDoCorte(app)}?`, trechos: d.trechos };
+  });
+}
+
+/**
+ * O turno com os ganhos respondidos. `respostas`: { uber: { valor: 150, depois: 40 | null } }. Cada app vai para o dia certo do app;
+ * só quando a jornada atravessou o corte do app é que `partes` é guardado (o resto usa o dia do corte no fim da jornada, que já é o certo).
+ * Valor 0 ou vazio: o app fica de fora. Apps que a pessoa não respondeu continuam como estavam. Não mexe em turno de dia escolhido à mão (`diaGanho`).
+ */
+export function turnoComGanhosRespondidos(t, respostas = {}) {
+  const apps = { ...t.apps }, partes = { ...(t.partes || {}) };
+  for (const [k, r] of Object.entries(respostas || {})) {
+    const v = r2(Number(r?.valor) > 0 ? r.valor : 0);
+    delete apps[k]; delete partes[k];
+    if (!(v > 0)) continue;
+    apps[k] = v;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t.diaGanho || "")) continue;
+    const d = dividePeloCorte({ app: k, total: v, ini: t.ini, fim: t.fim, pausado: t.pausado, depois: r?.depois ?? null });
+    if (d.cruza) partes[k] = Object.fromEntries(d.partes.map((p) => [p.dia, p.valor]));
+  }
+  const novo = { ...t, apps }; delete novo.partes;
+  if (Object.keys(partes).length) novo.partes = partes;
+  return novo;
+}
+
+/** Mudou o total de um app (formulário de editar o turno): o que estava repartido em dias continua repartido na mesma proporção. */
+export function reescalaPartes(t, apps) {
+  const partes = {};
+  for (const [k, p] of Object.entries(t?.partes || {})) {
+    const novo = r2(Number(apps?.[k]) > 0 ? apps[k] : 0), antes = partesDoApp(t, k);
+    if (!(novo > 0) || !antes.length) continue;
+    const velho = antes.reduce((s, x) => s + x.valor, 0); let dado = 0;
+    const l = antes.map((x, i) => { const v = i === antes.length - 1 ? r2(novo - dado) : r2((x.valor * novo) / velho); dado = r2(dado + v); return [x.dia, v]; }).filter(([, v]) => v > 0);
+    if (l.length) partes[k] = Object.fromEntries(l);
+  }
+  const { partes: _p, ...resto } = t || {};
+  return Object.keys(partes).length ? { ...resto, partes } : resto;
+}
+
+/**
+ * A frase de um ganho que cai num dia diferente do relógio: "R$ 85 · Uber de ontem (feito hoje depois das 01:00)".
+ * `hojeISO` é o dia do calendário de hoje. Devolve [{ app, dia, valor, detalhe, texto }]; vazio se tudo cai no dia do relógio
+ * (o 99 e o inDrive quase sempre caem no dia do relógio; o Uber, entre 00:00 e 04:00, cai no dia anterior).
+ * Turno com dia escolhido à mão (`diaGanho`) não tem frase.
+ */
+export function frasesDoDiaDoApp(t, hojeISO, brl = (n) => "R$ " + String(r2(n)).replace(".", ",")) {
+  if (!t?.fim || !(Number(t.ini) > 0) || /^\d{4}-\d{2}-\d{2}$/.test(t.diaGanho || "") || t.deAntes) return [];
+  const hm = (ms) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`, da = (ms) => (new Date(ms).getHours() === 1 ? "da" : "das"), ate_ = (ms) => (new Date(ms).getHours() === 1 ? "a" : "as"), rot = (iso) => { const r = rotuloDoDia(iso, hojeISO); return r === "hoje" || r === "ontem" ? r : `dia ${r}`; };
+  const nome = (k) => (APPS.find(([x]) => x === k) || [k, k])[1], fora = [];
+  for (const k of Object.keys(soGanho(t.apps))) {
+    const trechos = trechosDoApp(k, t.ini, t.fim, t.pausado);
+    for (const p of partesDoApp(t, k)) {
+      const x = trechos.find((y) => y.dia === p.dia); if (!x) continue;
+      const comeca = isoLocal(x.de), termina = isoLocal(Math.max(x.de, x.ate - 1));
+      let detalhe = "";
+      if (comeca !== p.dia) detalhe = `feito ${rot(comeca)} depois ${da(x.de)} ${hm(x.de)}`;
+      else if (termina !== p.dia) detalhe = `feito até ${ate_(x.ate)} ${hm(x.ate)} de ${rot(termina)}`;
+      if (!detalhe) continue;
+      const dia = rotuloDoDia(p.dia, hojeISO);
+      fora.push({ app: k, dia: p.dia, valor: p.valor, detalhe, texto: `${brl(p.valor)} · ${nome(k)} de ${dia} (${detalhe})` });
+    }
+  }
+  return fora;
+}
+/** "na Uber", "na 99", "no inDrive": o app com a preposição, para a pergunta "Você fez R$ __ na Uber?". */
+export function naApp(app) {
+  const nome = (APPS.find(([k]) => k === app) || [app, app])[1];
+  return `${["indrive", "ifood", "particular"].includes(app) ? "no" : "na"} ${nome}`;
 }

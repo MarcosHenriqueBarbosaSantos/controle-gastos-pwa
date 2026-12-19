@@ -77,6 +77,24 @@ export const quandoDoGanho = (t) => (Number(t?.ganhoEm) > 0 ? Number(t.ganhoEm) 
 export const diaDoGanhoDoApp = (t, app) => (/^\d{4}-\d{2}-\d{2}$/.test(t?.diaGanho || "") ? t.diaGanho : diaDoApp(app, quandoDoGanho(t)));
 
 const positivo = (v) => (Number(v) > 0 ? Number(v) : 0);
+const c2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+/**
+ * v372: o dinheiro de um app, dia a dia. Uma jornada pode atravessar o corte do dia do app (Uber 04:00, 99 e inDrive meia-noite),
+ * e aí parte do que o app pagou é de um dia e parte é de outro. Isso fica em `t.partes`: { uber: { "2026-11-14": 100, "2026-11-15": 50 } }.
+ * Só vale se a soma bater com `t.apps[app]` (se alguém mexeu só em `apps`, volta a regra antiga: o dia do corte do app no fim da jornada)
+ * e se o turno não tiver `diaGanho` (dia escolhido à mão manda em tudo). Devolve [{ dia, valor }] em ordem de dia; sem partes, uma só.
+ */
+export function partesDoApp(t, app) {
+  const total = c2(positivo(t?.apps?.[app]));
+  if (!(total > 0)) return [];
+  const p = t?.partes?.[app];
+  if (p && typeof p === "object" && !/^\d{4}-\d{2}-\d{2}$/.test(t?.diaGanho || "")) {
+    const l = Object.entries(p).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && positivo(v) > 0).map(([dia, v]) => ({ dia, valor: c2(v) })).sort((a, b) => (a.dia < b.dia ? -1 : 1));
+    if (l.length && Math.abs(l.reduce((s, x) => s + x.valor, 0) - total) < 0.005) return l;
+  }
+  return [{ dia: diaDoGanhoDoApp(t, app), valor: total }];
+}
 const parte = (total, ms, totalMs, ultimo, dado) => (ultimo ? Math.round((total - dado) * 100) / 100 : totalMs > 0 ? Math.round((total * ms * 100) / totalMs) / 100 : 0);
 
 /**
@@ -90,7 +108,7 @@ export function fatiasDoTurno(t) {
   const hs = horasPorDia(t), base = hs[0]?.dia || diaDeTrabalho(t.ini);
   const apps = Object.entries(t.apps || {}).filter(([, v]) => positivo(v) > 0), viagensApp = Object.entries(t.viagensApp || {}).filter(([, v]) => positivo(v) > 0);
   const diaApp = (k) => diaDoGanhoDoApp(t, k);
-  const dias = [...new Set([...hs.map((h) => h.dia), ...apps.map(([k]) => diaApp(k)), ...viagensApp.map(([k]) => diaApp(k))])];
+  const dias = [...new Set([...hs.map((h) => h.dia), ...apps.flatMap(([k]) => partesDoApp(t, k).map((p) => p.dia)), ...viagensApp.map(([k]) => diaApp(k))])];
   if (dias.length <= 1 && (dias[0] || base) === base) return [t];
   if (!dias.length) return [t];
   dias.sort();
@@ -99,7 +117,7 @@ export function fatiasDoTurno(t) {
   return dias.map((dia) => {
     const ms = msDe(dia), ultimo = dia === ultimoComHoras, f = { _dia: dia, _de: t, ini: dia === hs[0]?.dia ? t.ini : inicioDoDia(dia), pausado: 0, apps: {}, viagensApp: {} };
     f.fim = f.ini + ms;
-    apps.forEach(([k, v]) => { if (diaApp(k) === dia) f.apps[k] = v; });
+    apps.forEach(([k]) => { const v = partesDoApp(t, k).filter((p) => p.dia === dia).reduce((s2, p) => c2(s2 + p.valor), 0); if (v > 0) f.apps[k] = v; });
     viagensApp.forEach(([k, v]) => { if (diaApp(k) === dia) f.viagensApp[k] = v; });
     for (const c of ["km", "comb", "kmPass", "viagens"]) { const tot = positivo(t[c]); const v = tot > 0 ? parte(tot, ms, totalMs, ultimo, dado[c]) : (t[c] ?? 0); f[c] = v; dado[c] += tot > 0 ? v : 0; }
     return { ...t, ...f, pausado: 0 };

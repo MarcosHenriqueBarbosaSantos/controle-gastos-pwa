@@ -80,8 +80,8 @@ test("o quadro só existe no app Android e o pedido só sai com conta de verdade
   assert.match(app, /function pedeAba\(acao, a, extra = \{\}\) \{\n  if \(!ehAppAndroid\(\) \|\| !jornadaViva\(a\)\) return;/);
   assert.match(app, /function garanteAba\(motivo = ""\) \{\n  if \(!ehAppAndroid\(\) \|\| S\.store\?\.kind !== "supabase" \|\| document\.hidden\) return;/);
 });
-test("versão 371 e o módulo na lista offline", () => {
-  assert.match(cfg, /APP_VERSAO = "371"/); assert.match(sw, /meus-gastos-v371/); assert.match(sw, /"js\/aba\.js"/); assert.match(nov, /versao: "371"/);
+test("versão 371 (ou mais nova) e o módulo na lista offline", () => {
+  assert.match(cfg, /APP_VERSAO = "3[7-9]\d"/); assert.match(sw, /meus-gastos-v3[7-9]\d/); assert.match(sw, /"js\/aba\.js"/); assert.match(nov, /versao: "371"/);
   assert.ok(fs.existsSync(new URL("../js/aba.js", import.meta.url)));
 });
 

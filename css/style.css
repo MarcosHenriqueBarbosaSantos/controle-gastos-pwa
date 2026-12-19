@@ -3675,3 +3675,22 @@ body.lancando .modo-barra{display:none}
   .mk-undo button{min-height:40px}
   .ml-resumo b{font-size:20px}
 }
+
+/* v372: pergunta dos ganhos ao encerrar a jornada e frase do dia do app */
+.dia-app{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--muted)}
+.fj-hs{margin:0 0 10px;font-size:16px}
+.fj-form{display:grid;gap:12px}
+.fj-app{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--sunk)}
+.fj-q{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px;font-weight:600;color:var(--ink)}
+.fj-q input.fj-v{flex:0 1 9em;width:9em;min-height:48px;font-size:20px;font-weight:700;text-align:right}
+.fj-corte{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--border)}
+.fj-corte label{font-size:15px;font-weight:600;color:var(--ink)}
+.fj-corte-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fj-corte-l input.in{flex:0 1 8em;width:8em;min-height:48px;text-align:right}
+.fj-corte-l .btn{min-height:48px;flex:1 1 12em}
+.fj-corte-l .btn[aria-pressed="true"]{border-color:var(--series,#3dd5f3);box-shadow:inset 0 0 0 1px var(--series,#3dd5f3)}
+.fj-corte .hint{margin:0;font-size:14px;color:var(--ink-2,var(--muted))}
+.fj-bts{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:2px}
+.fj-bts .btn{min-height:56px;font-size:18px;justify-content:center}
+.fj-mais{display:grid;gap:0;margin-top:8px}
+.fj-mais .link-toque{min-height:44px;text-align:center}
