@@ -379,12 +379,28 @@ async function boot() {
   if (chegada.get("atalho") === "fimjornada") { S.fimj = chegada.get("fimj"); S.fimAuto = chegada.get("auto") === "1"; }   // o app Android: quando parou de usar o Uber e o 99 (o endereço é limpo logo abaixo)
   if (chegada.has("compartilhado") || chegada.has("atalho")) { S.compartilhado = chegada.has("compartilhado"); S.atalho = chegada.get("atalho") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   S.avisoDeEntrada = erroDoLink();   // aparece na tela de entrada, se a pessoa cair nela
+  // A biblioteca do login vem de fora (index.html). Espera pouco por ela: sem ela, quem já usou o app abre com os dados guardados no aparelho.
+  const temBiblioteca = await Promise.race([window.cgSupabase || Promise.resolve(Boolean(window.supabase)), new Promise((ok) => setTimeout(() => ok(false), 11000))]);
+  let ultimoLogin = null; try { ultimoLogin = JSON.parse(localStorage.getItem("cg-ultimo")); } catch { /* nada */ }
+  if (!window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !temBiblioteca) {
+    S.client = clienteSemRede();
+    if (ultimoLogin?.id) return void startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + ultimoLogin.id }), ultimoLogin.email);
+    S.semBiblioteca = true;
+  }
   if (!configured()) {
     S.semLogin = true;
   } else {
     S.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Login que não responde (sinal fraco: o token venceu e a renovação fica pendurada): depois de 4 s, quem já usou o app abre com a cópia dos dados.
+    // Se o login nem respondeu, a internet está ruim: os dados também esperam pouco (1,5 s) antes de abrir com a cópia.
+    let chegouLogin = false;
+    setTimeout(() => {
+      if (chegouLogin || S.store || !ultimoLogin?.id) return;
+      startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + ultimoLogin.id, aoAbrir: 1500 }), ultimoLogin.email);
+    }, 4000);
     // O setTimeout evita chamar o Supabase de dentro do próprio callback (recomendação da biblioteca).
     S.client.auth.onAuthStateChange((ev, session) => setTimeout(() => {
+      chegouLogin = true;
       // Chegou pelo link de "esqueci minha senha": entra no app e já pede a senha nova.
       if (ev === "PASSWORD_RECOVERY") { S.recuperando = true; if (S.store?.kind === "supabase" && S.loaded) pedirNovaSenha(); }
       if (session) {
@@ -402,6 +418,11 @@ async function boot() {
   }
   semSessao();
 }
+/** Conta "sem conexão": cada pedido falha como falha a internet, e o app abre com a cópia dos dados deste aparelho (usado quando a biblioteca do login não carregou). */
+function clienteSemRede() {
+  const cai = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (ok, no) => Promise.reject(new Error("Failed to fetch")).then(ok, no) : cai), apply: () => cai });
+  return cai;
+}
 // A demonstração vale só enquanto o app estiver aberto: quem instala e abre pelo ícone cai em Entrar / Criar conta.
 function semSessao() {
   let demo = false; try { demo = sessionStorage.getItem("cg-modo") === "demo"; } catch { /* sem armazenamento */ }
@@ -414,7 +435,7 @@ const voltaPara = () => location.origin + location.pathname;   // para onde os l
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 function showAuth(modo = "") {
   const jaNaTela = !$("auth").hidden && !modo;
-  nuvemDesliga(); S.store = null; $("app").hidden = true; $("bnav").hidden = true; $("acesso").hidden = true; $("auth").hidden = false; fecharLancar();
+  nuvemDesliga(); S.store = null; $("app").hidden = true; $("bnav").hidden = true; $("acesso").hidden = true; $("auth").hidden = false; fecharLancar(); vigiaPronto();
   if (jaNaTela) return;   // a pessoa está no meio de um passo (código, confirmação): não desmancha
   let lembrado = ""; try { lembrado = localStorage.getItem("cg-email") || ""; } catch { /* nada */ }
   if (lembrado && !$("aEmail").value) $("aEmail").value = lembrado;
@@ -435,7 +456,7 @@ function authModo(m, msg = "", kind = "") {
   // Com o app à venda, quem cria conta fica sabendo do preço e de que o e-mail tem de ser o da compra.
   $("aPago").hidden = m !== "criar" || !LINK_COMPRA;
   if (LINK_COMPRA) $("aPago").innerHTML = `Teste <b>7 dias grátis</b>, sem cartão. Depois, ${esc(PRECO_PLANO)}. Já comprou? Use aqui o mesmo e-mail da compra. <a href="${esc(linkCompra())}" target="_blank" rel="noopener">Quero assinar já</a>`;
-  authMsg(S.semLogin && entrada ? "O login ainda não está ligado neste endereço. Você pode testar tudo na demonstração." : msg, kind);
+  authMsg(S.semBiblioteca && entrada ? "Não consegui carregar o login (internet fraca ou bloqueada). Feche e abra o app de novo, ou tente a demonstração." : S.semLogin && entrada ? "O login ainda não está ligado neste endereço. Você pode testar tudo na demonstração." : msg, kind);
 }
 /** Trava os botões enquanto um pedido está indo: um segundo toque mandaria outro e-mail e o primeiro deixaria de valer. */
 async function authFaz(botao, rotulo, fn) {
@@ -676,9 +697,15 @@ async function startApp(store, quem) {
   render();
   S.prefs = prefsPadrao();
   try {
-    S.data = await store.loadAll(); S.data.cartoes ||= [];
+    // Os quatro pedidos saem juntos: com sinal fraco a espera é uma só (a loja de dados já abre com a cópia do aparelho depois de alguns segundos).
+    const [dados, p, casal, acessoPedido] = await Promise.all([
+      store.loadAll(),
+      store.loadPrefs().catch(() => null),
+      store.casalMeu ? store.casalMeu().catch((e) => { console.warn("Conta de casal não conferida:", e?.message); return null; }) : null,
+      comPrazo(store.meuAcesso(), 6000).catch((e) => { console.warn("Acesso não conferido:", e?.message); return null; }),
+    ]);
+    S.data = dados; S.data.cartoes ||= [];
     const daCopia = Boolean(S.data.daCopia);
-    const p = await store.loadPrefs().catch(() => null);
     S.prefs = { ...prefsPadrao(), ...(p || {}) };
     if (!p && store.kind === "local") {   // exemplo da demonstração: duas metas e um desafio de economia já começado
       const m0 = mKey(hoje());
@@ -688,19 +715,19 @@ async function startApp(store, quem) {
       if (d) { d.feitas = [1, 2]; S.prefs.desafios = { demo: d }; }
     }
     // Conta de casal: com quem as contas são divididas e o que é dos dois (categorias, limites, metas, saldo).
-    S.casal = store.casalMeu ? await store.casalMeu().catch((e) => { console.warn("Conta de casal não conferida:", e?.message); return null; }) : null;
+    S.casal = casal;
     aplicaCasal(); S.carregadoEm = Date.now();
     if (!S.prefs.categorias) S.prefs.categorias = categoriasIniciais(S.data);
     // Acesso de quem comprou. Se a conferência falhar (sem internet, banco sem essa parte), o app abre normalmente.
-    S.acesso = await store.meuAcesso().catch((e) => { console.warn("Acesso não conferido:", e?.message); return null; });
-    S.loaded = true;
+    S.acesso = acessoPedido;
+    S.loaded = true; vigiaPronto();
     nuvemLiga(store);   // jornada compartilhada entre os aparelhos (só na conta de verdade)
     uso("aberto", { d: diasDeUso() });
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     render(); avisoDeRenovacao(); recebeAvisosBanco(); conferePublicada();
     setTimeout(() => garanteAba("abrir"), 1500);   // jornada rodando ou pausada: a aba lateral tem que existir (ver js/aba.js)
-    if (daCopia) showBanner("Sem internet: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.");
+    if (daCopia) showBanner("Sem internet ou com sinal fraco: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.", [["Tentar de novo", () => { if (S.store === store && !jornadaRodando()) startApp(store, quem); else toast("Termine ou pause a jornada antes."); }]]);
     else sincroniza();
     if (S.recuperando) pedirNovaSenha();
     else if (S.compartilhado || S.atalho || temConviteGuardado() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = temConviteGuardado() ? "desafios" : veioDoSiteMotorista() ? "motorista" : ""; try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
@@ -709,8 +736,16 @@ async function startApp(store, quem) {
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
     else if (store.kind !== "local" && !S.prefs.trabalho && !S.prefs.trabalhoPerguntado && !S.prefs.motorista?.usa && !S.prefs.motoristaOculto) { S.prefs.trabalhoPerguntado = true; salvaPrefs(); perguntaTrabalho(() => conviteAvisos()); }   // conta antiga que nunca respondeu: pergunta uma vez
     else conviteAvisos();
-  } catch (e) { console.error(e); showBanner("Não foi possível carregar seus dados. Confira a internet e recarregue a página."); }
+  } catch (e) { console.error(e); showBanner("Não foi possível carregar seus dados. Confira a internet e recarregue a página."); vigiaPronto(); }
 }
+/** Avisa o vigia de abertura (index.html) que o app desenhou uma tela. Sem o vigia (testes), não faz nada. */
+const vigiaPronto = () => { try { window.cgVigia?.pronto(); } catch { /* o vigia nunca atrapalha */ } };
+/** "Abrir mesmo assim" do vigia: a tela travou esperando a internet. Abre com a cópia deste aparelho; quem nunca entrou vê a tela de entrada. */
+if (window.cgVigia) window.cgVigia.abrir = () => {
+  if (S.loaded) return;
+  let u = null; try { u = JSON.parse(localStorage.getItem("cg-ultimo")); } catch { /* nada */ }
+  if (u?.id) startApp(comFila(createSupabaseStore(clienteSemRede()), { chave: "cg-" + u.id }), u.email); else showAuth();
+};
 
 /* ---------- acesso de quem comprou ---------- */
 const ddmmaaaa = (iso) => `${ddmm(iso)}/${iso.slice(0, 4)}`;
@@ -726,7 +761,7 @@ function telaDeAcesso(msg = "", kind = "") {
   const fimDoTeste = teste && venceu, m = fimDoTeste ? motDados() : null, deTeste = fimDoTeste ? seteDiasAntes(a.ate) : "", feito = fimDoTeste ? resumoDoTeste(m.turnos, deTeste, a.ate, S.prefs.veiculo || {}) : null;
   const tituloFim = fimDoTeste ? (feito ? "Seus 7 dias terminaram. Continue de onde parou." : "Seus 7 dias terminaram.") : titulo;
   const resumoFim = !feito ? "" : `<div class="ac-resumo"><small>Nos seus 7 dias</small><div>${[["Faturou", brl(feito.ganho)], [POR_HORA_BRUTO, feito.porHora === null ? "—" : brl(feito.porHora)], [feito.comCarro ? "Depois dos custos" : "Depois dos gastos", brl(feito.lucro)]].map(([r, v]) => `<p><small>${r}</small><b>${v}</b></p>`).join("")}</div></div><div id="acDesafio"></div>`;
-  $("app").hidden = true; $("bnav").hidden = true; $("auth").hidden = true; $("acesso").hidden = false; showBanner(""); fecharLancar(); scrollTo(0, 0);
+  $("app").hidden = true; $("bnav").hidden = true; $("auth").hidden = true; $("acesso").hidden = false; showBanner(""); fecharLancar(); scrollTo(0, 0); vigiaPronto();
   $("acessoCard").innerHTML = `<div class="auth-marca"><img src="icons/icon-192.png" alt="" width="48" height="48" class="auth-logo"><div><h1>Meus Gastos</h1><p class="auth-sub">Veja quanto sobra no seu mês.</p></div></div>
     <h2>${tituloFim}</h2>${resumoFim}<p class="auth-txt">${texto}</p>
     ${LINK_COMPRA ? `<a class="btn primary" id="acComprar" href="${esc(venceu ? LINK_COMPRA : linkCompra())}" target="_blank" rel="noopener">${fimDoTeste ? "Continuar" : venceu ? "Renovar" : "Comprar"} por ${esc(PRECO_PLANO)}</a>` : `<p class="auth-txt">As vendas ainda não estão abertas.</p>`}
@@ -4468,7 +4503,12 @@ async function atualizaAgora() {
   if (jornadaRodando()) return toast("Termine ou pause a jornada antes de atualizar.");
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) { await reg.update(); const novo = reg.installing || reg.waiting; if (novo && novo.state !== "activated") await new Promise((ok) => { novo.addEventListener("statechange", () => novo.state === "activated" && ok()); setTimeout(ok, 4000); }); }
+    if (reg) {
+      await reg.update();
+      const novo = reg.installing || reg.waiting;
+      if (novo && novo.state !== "activated") await new Promise((ok) => { novo.addEventListener("statechange", () => (novo.state === "installed" || novo.state === "activated") && ok()); if (novo.state === "installed") ok(); setTimeout(ok, 6000); });
+      if (reg.waiting) { reg.waiting.postMessage({ tipo: "pular" }); await new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(ok, 4000); }); }
+    }
   } catch { /* recarrega do mesmo jeito */ }
   location.reload();
 }
@@ -12083,12 +12123,30 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     try { localStorage.setItem("cg-auto-reload", String(Date.now())); } catch { return false; }   // sem como guardar o horário, não arrisca um laço
     location.reload(); return true;
   };
+  // Desde a v373 a versão nova espera pronta (baixada inteira) até a pessoa tocar: assim a tela aberta nunca mistura arquivo novo com velho.
+  // Se acabou de abrir e a pessoa não mexeu em nada, a troca é sozinha (mesma trava de antes: no máximo uma a cada 30 minutos).
+  let pediuTroca = false;
+  const trocaJa = (sw) => { pediuTroca = true; S.swEspera = null; try { sw.postMessage({ tipo: "pular" }); } catch { location.reload(); } setTimeout(() => location.reload(), 4000); };
+  const avisaEspera = (sw) => {
+    if (!sw || !tinhaVersao || versaoNova) return;
+    versaoNova = true; S.versaoNova = true; S.swEspera = sw; pintaPontinhoDaVersao();
+    if (Date.now() - abriuEm < 15000 && !interagiu && !ocupado()) { let u = 0; try { u = Number(localStorage.getItem("cg-auto-reload")) || 0; } catch { /* nada */ } if (podeRecarregarSozinho({ ultimaEm: u, agora: Date.now(), interagiu, ocupado: false })) return trocaJa(sw); }
+    if (jornadaRodando()) return;   // com a jornada rodando só fica o pontinho no menu: quem escolhe a hora é a pessoa
+    toastAcao("Nova versão, toque para atualizar.", "Atualizar", () => (S.swEspera ? trocaJa(S.swEspera) : location.reload()), 0);
+  };
+  registro.then((r) => {
+    if (!r) return;
+    if (r.waiting) avisaEspera(r.waiting);
+    r.addEventListener("updatefound", () => { const n = r.installing; n?.addEventListener("statechange", () => { if (n.state === "installed" && navigator.serviceWorker.controller) avisaEspera(n); }); });
+  });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!tinhaVersao) return;   // primeira instalação: a tela já é a mais nova
+    if (pediuTroca) { try { localStorage.setItem("cg-auto-reload", String(Date.now())); } catch { /* nada */ } return location.reload(); }
+    // Troca que não veio de um pedido nosso (versão antiga do service worker que troca na hora): o aviso de sempre.
     versaoNova = true; S.versaoNova = true; pintaPontinhoDaVersao();
     if (Date.now() - abriuEm < 15000 && recarregaSeguro()) return;
-    if (jornadaRodando()) return;   // com a jornada rodando só fica o pontinho no menu: quem escolhe a hora é a pessoa
-    toastAcao("Tem uma versão nova do app.", "Atualizar", () => location.reload(), 0);
+    if (jornadaRodando()) return;
+    toastAcao("Nova versão, toque para atualizar.", "Atualizar", () => location.reload(), 0);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
@@ -12103,7 +12161,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   });
 }
 
-addEventListener("load", boot);
+// Abre sem esperar o evento "load" (que espera fontes e bibliotecas de fora e, com sinal fraco, demora ou nunca chega).
+// O setTimeout deixa o arquivo terminar de ser lido antes de o boot começar.
+setTimeout(boot, 0);
 
 /* ---------- app Android (Play Store): o site dentro do app, com o botão flutuante ---------- */
 function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") === "1"; } catch { return false; } }

@@ -194,7 +194,7 @@ export const semRede = (e) => (typeof navigator !== "undefined" && navigator.onL
  * @param {object} base  a conta de verdade (createSupabaseStore)
  * @param {{chave:string, guarda?:Storage, uuid?:()=>string, agora?:()=>string}} op  `chave` separa os dados de cada pessoa neste aparelho
  */
-export function comFila(base, { chave, guarda = localStorage, uuid = () => crypto.randomUUID(), agora = () => new Date().toISOString(), espera = 6000 }) {
+export function comFila(base, { chave, guarda = localStorage, uuid = () => crypto.randomUUID(), agora = () => new Date().toISOString(), espera = 6000, aoAbrir = 5000, aoAbrirSemCopia = 20000 }) {
   const K_FILA = chave + "-fila", K_COPIA = chave + "-copia";
   const le = (k, padrao) => { try { return JSON.parse(guarda.getItem(k)) ?? padrao; } catch { return padrao; } };
   const escreve = (k, v) => { try { guarda.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -213,14 +213,34 @@ export function comFila(base, { chave, guarda = localStorage, uuid = () => crypt
     guardaCopia(d) { if (d?.lancamentos) escreve(K_COPIA, { ...d, lancamentos: d.lancamentos.filter((x) => !x.pendente) }); },
     /** Apaga a cópia deste aparelho (ao sair da conta). A fila fica: ela é enviada na próxima vez que a pessoa entrar. */
     esqueceCopia() { try { guarda.removeItem(K_COPIA); } catch { /* nada */ } },
+    /**
+     * Abre com os dados do servidor, mas nunca fica esperando por ele: com cópia neste aparelho, passados `aoAbrir` ms
+     * (sinal fraco, requisição pendurada) abre com a cópia. Se a resposta chegar depois, só atualiza a cópia para a próxima abertura.
+     * Sem cópia (primeira vez neste aparelho) espera mais, `aoAbrirSemCopia` ms, e então avisa em vez de ficar carregando para sempre.
+     */
     async loadAll() {
-      try { const d = await base.loadAll(); store.semRede = false; store.guardaCopia(d); return comFilaDentro(d); }
+      const guardada = le(K_COPIA, null), temCopia = Boolean(guardada?.lancamentos);
+      const pedido = base.loadAll();
+      pedido.then((d) => { if (d?.lancamentos) store.guardaCopia(d); }, () => {});
+      try { const d = await comPrazo(pedido, temCopia ? aoAbrir : aoAbrirSemCopia); store.semRede = false; store.guardaCopia(d); return comFilaDentro(d); }
       catch (e) {
-        const copia = semRede(e) ? le(K_COPIA, null) : null;
+        const copia = semRede(e) ? guardada : null;
         if (!copia?.lancamentos) throw e;
         store.semRede = true;
         return { ...comFilaDentro(copia), daCopia: true };
       }
+    },
+    /** Os ajustes: do servidor, ou a cópia deste aparelho se o servidor não responder a tempo (nunca abre com ajustes em branco por causa do sinal). */
+    async loadPrefs() {
+      try { return await comPrazo(base.loadPrefs(), aoAbrir + 500); }
+      catch { try { return JSON.parse(guarda.getItem("cg-prefs-" + chave.replace(/^cg-/, ""))) ?? null; } catch { return null; } }
+    },
+    /** Acesso de quem comprou: sem resposta a tempo, o erro de rede deixa o app abrir normalmente (como já era sem internet). */
+    async meuAcesso() { return comPrazo(base.meuAcesso(), aoAbrir + 500); },
+    /** Conta de casal: do servidor, ou a última resposta guardada neste aparelho. */
+    async casalMeu() {
+      try { return await comPrazo(base.casalMeu(), aoAbrir); }
+      catch (e) { try { const c = JSON.parse(guarda.getItem("cg-casal-" + chave.replace(/^cg-/, ""))); if (c?.situacao) return c; } catch { /* sem cópia */ } throw e; }
     },
     async addLancamentos(rows) {
       // Compra importada do extrato precisa da conexão (para não repetir o que já entrou) e não tem prazo.
@@ -278,6 +298,9 @@ export function comFila(base, { chave, guarda = localStorage, uuid = () => crypt
       return { enviados, faltam: fila.length, erro };
     },
   };
+  if (!base.loadPrefs) delete store.loadPrefs;   // quem não tem ajustes/casal na conta (testes, demonstração) não ganha o atalho
+  if (!base.casalMeu) delete store.casalMeu;
+  if (!base.meuAcesso) delete store.meuAcesso;
   return store;
 }
 

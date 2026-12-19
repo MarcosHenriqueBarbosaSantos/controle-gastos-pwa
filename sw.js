@@ -1,7 +1,9 @@
 // Service worker: guarda os arquivos do app para abrir na hora, com ou sem sinal, e funcionar como app instalado.
 // Os dados (Supabase) sempre vêm da internet; sem conexão, o app usa a cópia e a fila do aparelho (js/store.js, comFila).
 // Ao mudar arquivos, aumente a VERSAO: é ela que faz os celulares baixarem a versão nova.
-const VERSAO = "meus-gastos-v372";
+// Desde a v373 os arquivos do app (lista ARQUIVOS) vêm SEMPRE da cópia desta versão, inteira e gravada de uma vez na instalação:
+// nunca um index.html novo com um .js velho (ou o contrário). A versão nova espera, e só assume quando a pessoa toca em "Nova versão".
+const VERSAO = "meus-gastos-v373";
 const ARQUIVOS = [
   "./", "index.html", "css/style.css", "css/tech.css", "manifest.webmanifest",
   "js/app.js", "js/calc.js", "js/store.js", "js/excel.js", "js/leitor.js", "js/etiqueta.js", "js/notamercado.js", "js/qr.js", "js/extrato.js", "js/config.js", "js/voz.js", "js/aviso-banco.js", "js/extras.js", "js/conta.js", "js/escuta.js", "js/extratopdf.js", "js/motorista.js", "js/erros.js", "js/uso.js", "js/semana.js", "js/chat.js", "js/salas.js", "js/recibo.js", "js/anual.js", "js/prints.js", "js/oferta.js", "js/fotos-ofertas.js", "js/mapa.js", "js/video-turno.js", "js/eventos.js", "js/ganhogasto.js", "js/novidades.js", "js/arrumar.js", "js/paraondefoi.js", "js/casalvisao.js", "js/atualiza.js", "js/previa-mais.js", "js/dia.js", "js/mercado.js", "js/jornada-nuvem.js", "js/aba.js",
@@ -12,14 +14,24 @@ const DE_FORA = [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
 ];
 // Endereços de fora que podem ser guardados: bibliotecas e as fontes.
-const HOSTS = ["cdn.jsdelivr.net", "cdn.sheetjs.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "cdn.sheetjs.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+// Primeira versão com a atualização "espera a pessoa tocar". Quem vem de uma versão anterior (que não sabe pedir) troca na hora, uma vez só.
+const SEGURA_DESDE = 373;
+const ESTATICOS = new Set(ARQUIVOS.map((a) => new URL(a, self.registration.scope).pathname));
 
 self.addEventListener("install", (e) => {
   // cache: "reload" pula o cache do navegador, para a versão nova não nascer com arquivo velho.
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: "reload" })))
     .then(() => Promise.all(DE_FORA.map((u) => c.add(u).catch(() => {})))))
-    .then(() => self.skipWaiting()));
+    .then(precisaTrocarNaHora).then((troca) => troca && self.skipWaiting()));
 });
+/** Só a primeira troca para a v373 é imediata (as versões velhas do app não sabem pedir "pular"). Depois, a versão nova espera. */
+async function precisaTrocarNaHora() {
+  const antigas = (await caches.keys()).map((k) => /^meus-gastos-v(\d+)$/.exec(k)).filter((m) => m && m[1] !== VERSAO.replace(/\D/g, "")).map((m) => Number(m[1]));
+  return antigas.length > 0 && Math.max(...antigas) < SEGURA_DESDE;
+}
+// A tela pediu a troca (toque em "Nova versão"): a versão que espera assume.
+self.addEventListener("message", (e) => { if (e.data?.tipo === "pular") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO && k !== COMPARTILHADO).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
@@ -48,10 +60,22 @@ self.addEventListener("fetch", (e) => {
   if (url.hostname.endsWith("supabase.co")) return; // dados: sempre da rede
   if (url.origin === location.origin && url.pathname.endsWith("/sw.js")) return; // quem confere "tem versão nova" precisa do sw.js de verdade, não da cópia guardada
   if (url.origin !== location.origin && !HOSTS.includes(url.hostname)) return;
+  if (url.origin === location.origin && ESTATICOS.has(url.pathname)) return void e.respondWith(daCopiaDestaVersao(e.request));
   e.respondWith(daCopiaEAtualiza(e));
 });
 /**
- * Abre na hora com o que está guardado e busca a versão da rede por trás, para a próxima abertura
+ * Arquivos do app: só da cópia desta versão, sem trocar um por um por trás (isso misturava arquivo novo com velho quando o sinal caía no meio).
+ * Sem cópia (o navegador apagou), vai à rede sem guardar; sem rede, a navegação cai no index.html.
+ */
+async function daCopiaDestaVersao(req) {
+  const navega = req.mode === "navigate", c = await caches.open(VERSAO);
+  const copia = await c.match(req, { ignoreSearch: navega });
+  if (copia) return copia;
+  try { return await fetch(req); }
+  catch { return (navega && (await c.match("index.html"))) || Response.error(); }
+}
+/**
+ * Fora dos arquivos do app (site, fontes, bibliotecas): abre na hora com o que está guardado e busca a versão da rede por trás, para a próxima abertura
  * (stale-while-revalidate). Com sinal fraco, o app não fica esperando a rede para aparecer.
  * Sem cópia guardada, vai à rede; sem rede, a navegação cai no index.html.
  */

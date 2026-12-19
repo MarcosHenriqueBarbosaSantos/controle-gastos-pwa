@@ -22,17 +22,115 @@ var temaEscuro = true; try { temaEscuro = localStorage.getItem("cg-tema") !== "c
 if (!temaEscuro) { document.documentElement.dataset.tema = "claro"; document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0b2545"); }
 /* Acessibilidade: tamanho da letra e contraste alto, escolhidos em Ajustes e guardados neste aparelho. */
 try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "maior") document.documentElement.dataset.letra = L; if (localStorage.getItem("cg-contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* nada */ }</script>
+<script>/* VIGIA DE ABERTURA (v373). Roda antes de tudo e não depende do app.js: se em 6 segundos o app não desenhou a primeira tela,
+   ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
+   O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
+(function () {
+  var VERSAO = "373", PRAZO = 6000;
+  var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
+  var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
+  var guarda = function (f) { try { return f(); } catch (e) { return null; } };
+  var timer = setTimeout(function () { falha("demorou: o app não desenhou a primeira tela em " + PRAZO / 1000 + " s"); }, PRAZO);
+  function texto(t, n) { return String(t == null ? "" : t).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[e-mail]").replace(/\d[\d.\-\/ ]{8,}\d/g, "[número]").replace(/([?#])[^\s)]*/g, "$1").slice(0, n); }
+  function linha(motivo) {
+    var sw = guarda(function () { return navigator.serviceWorker && navigator.serviceWorker.controller ? "com service worker" : "sem service worker"; });
+    return { versao: VERSAO, mensagem: "[Vigia] " + texto(motivo, 400), pilha: texto("online=" + navigator.onLine + "; " + sw + "; etapas=" + v.motivos.join(" | "), 600), tela: "abertura", navegador: texto(navigator.userAgent, 200) };
+  }
+  function manda(l) {
+    return fetch(ERROS, { method: "POST", keepalive: true, headers: { apikey: CHAVE, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(l) })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); });
+  }
+  /* O aviso fica guardado e é enviado agora ou, se a internet é o problema, na próxima vez que o app abrir. */
+  function registra(motivo) {
+    var l = linha(motivo);
+    guarda(function () { localStorage.setItem("cg-vigia-pendente", JSON.stringify(l)); });
+    guarda(function () { if (sessionStorage.getItem("cg-vigia-avisou")) return; sessionStorage.setItem("cg-vigia-avisou", "1"); manda(l).then(function () { localStorage.removeItem("cg-vigia-pendente"); }, function () {}); });
+  }
+  function envia() {
+    var p = guarda(function () { return JSON.parse(localStorage.getItem("cg-vigia-pendente")); });
+    if (p && p.mensagem && navigator.onLine !== false) manda(p).then(function () { guarda(function () { localStorage.removeItem("cg-vigia-pendente"); }); }, function () {});
+  }
+  function tempo(p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(ok, ms); })]); }
+  /* Limpa só a cópia do app (arquivos guardados e service worker). Os lançamentos ficam: estão no aparelho e na conta. */
+  function limpaEVolta(botao, msg) {
+    botao.disabled = true; botao.textContent = "Limpando…"; msg.textContent = "";
+    var caches_ = window.caches ? tempo(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^meus-gastos-v\d+$/.test(k); }).map(function (k) { return caches.delete(k); })); }), 4000) : Promise.resolve();
+    var sws = navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? tempo(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }), 4000) : Promise.resolve();
+    Promise.all([caches_, sws]).catch(function () {}).then(function () {
+      var n = guarda(function () { return Number(sessionStorage.getItem("cg-vigia-tent")) || 0; }) || 0;
+      guarda(function () { sessionStorage.setItem("cg-vigia-tent", String(n + 1)); });
+      var q = location.search ? location.search + "&" : "?";
+      location.replace(location.pathname + q + "r=" + Date.now() + location.hash);
+    });
+  }
+  function el(tag, estilo, txt) { var e = document.createElement(tag); if (estilo) e.style.cssText = estilo; if (txt) e.textContent = txt; return e; }
+  function mostra(motivo) {
+    if (v.caixa) return;
+    var f = el("div", "position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto");
+    f.id = "vigia"; f.setAttribute("role", "alertdialog"); f.setAttribute("aria-labelledby", "vigiaT");
+    var c = el("div", "max-width:420px;width:100%;text-align:center");
+    var t = el("h1", "font-size:24px;line-height:1.25;margin:0 0 12px;font-weight:700", "O Meus Gastos não abriu direito"); t.id = "vigiaT";
+    var p = el("p", "margin:0 0 24px;color:#c9ccd1", "Pode ser sinal fraco ou uma cópia antiga guardada no celular. Os seus lançamentos não são apagados.");
+    var b = el("button", "display:block;width:100%;min-height:60px;margin:0 0 12px;border:0;border-radius:14px;background:#3dd5f3;color:#031820;font:700 19px system-ui,sans-serif;cursor:pointer", "Tentar de novo");
+    b.type = "button";
+    var m = el("p", "margin:14px 0 0;min-height:1.5em;color:#c9ccd1;font-size:15px"); m.setAttribute("role", "status");
+    b.onclick = function () { limpaEVolta(b, m); };
+    c.appendChild(t); c.appendChild(p); c.appendChild(b);
+    if (typeof v.abrir === "function") {
+      var o = el("button", "display:block;width:100%;min-height:56px;border:2px solid #3dd5f3;border-radius:14px;background:transparent;color:#3dd5f3;font:600 18px system-ui,sans-serif;cursor:pointer", "Abrir mesmo assim");
+      o.type = "button"; o.onclick = function () { esconde(); try { v.abrir(); } catch (e) { /* o app mostra o que der */ } };
+      c.appendChild(o);
+    }
+    if ((guarda(function () { return Number(sessionStorage.getItem("cg-vigia-tent")); }) || 0) >= 2) m.textContent = "Já tentamos limpar mais de uma vez. Se continuar assim, fale com o suporte: meugastos@gmail.com";
+    c.appendChild(m); f.appendChild(c); document.documentElement.appendChild(f); v.caixa = f; b.focus();
+  }
+  function esconde() { if (v.caixa) { v.caixa.remove(); v.caixa = null; } }
+  function falha(motivo) {
+    if (v.desenhou) return;
+    v.motivos.push(texto(motivo, 120));
+    registra(motivo);
+    var coloca = function () { mostra(motivo); };
+    if (document.documentElement) coloca();
+  }
+  function pronto() { v.desenhou = true; clearTimeout(timer); esconde(); setTimeout(envia, 3000); }
+  /* Arquivo do app que não carrega, ou módulo com erro de importação: não adianta esperar os 6 segundos. */
+  var MODULO = /does not provide an export|not found in module|Importing binding|Importing a module script failed|Failed to fetch dynamically|Failed to load module script|error resolving module/i;   // erro de sintaxe solto fica para o relógio de 6 s: um JSON.parse com defeito também é SyntaxError
+  addEventListener("error", function (e) {
+    if (v.desenhou) return;
+    var m = String(e.message || (e.error && e.error.message) || ""), arq = String(e.filename || "");
+    if (MODULO.test(m) || (e.target && e.target.tagName === "SCRIPT" && e.target.type === "module")) falha("módulo: " + m + " " + arq.replace(/^.*\//, ""));
+    else v.motivos.push("erro: " + texto(m, 80));
+  }, true);
+  v.falhaModulo = function (nome) { falha("módulo não carregou: " + texto(nome, 60)); };
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meus Gastos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/tech.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-<script type="module" src="js/app.js"></script>
+<script>/* Biblioteca do login (Supabase): carregada por aqui, sem travar o app. Se a primeira fonte não responder em 5 s, tenta a segunda.
+   O app espera esta promessa (window.cgSupabase), mas com tempo limite: sem a biblioteca, abre com os dados guardados no aparelho. */
+window.cgSupabase = new Promise(function (ok) {
+  if (window.supabase) return ok(true);
+  var fontes = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"];
+  (function tenta(i) {
+    if (window.supabase) return ok(true);
+    if (i >= fontes.length) return ok(false);
+    var s = document.createElement("script"), feito = false;
+    var passa = function () { if (feito) return; feito = true; clearTimeout(t); s.remove(); tenta(i + 1); };
+    var t = setTimeout(passa, i === 0 ? 5000 : 4000);
+    s.onload = function () { if (feito) return; feito = true; clearTimeout(t); ok(Boolean(window.supabase)); };
+    s.onerror = passa; s.async = true; s.src = fontes[i]; document.head.appendChild(s);
+  })(0);
+});
+</script>
+<script type="module" src="js/app.js" onerror="cgVigia.falhaModulo('js/app.js')"></script>
 </head>
 <body>
 <!-- Bloqueio com a digital ou o rosto (opcional, em Ajustes): cobre o app ao abrir e ao voltar depois de alguns minutos. -->

@@ -1422,7 +1422,7 @@ await teste("v363 item 7: jornada que passa da meia-noite mostra a frase dos doi
   confere(/Parte desta jornada é do dia 14 e parte do 15/.test(limpa(await pg.locator("#meForm").innerText())), "faltou a frase dos dois dias no formulário: " + limpa(await pg.locator("#meTot").innerText()));
   await clica("#meForm button[type=submit]"); await w(900);
   const lista = limpa(await pg.locator("#pane-mot").innerText());
-  confere(/Parte desta jornada é do dia 14 e parte do 15|Uber de ontem \(feito até as 03:00 de hoje\)/.test(lista), "a lista de ganhos do dia não traz a frase dos dois dias: " + lista.slice(0, 300));   // v372: com ganho em dia diferente do relógio, a frase por app (R$ 130 · Uber de ontem...) vale no lugar
+  confere(/R\$ ?130,00 · Uber de ontem \(feito até as 03:00 de hoje\)/.test(lista), "a lista de ganhos do dia não traz a frase 'R$ 130,00 · Uber de ontem (feito até as 03:00 de hoje)': " + lista.slice(0, 300));   // v373: uma frase só (antes aceitava duas, e a troca de uma pela outra passava)   // v372: com ganho em dia diferente do relógio, a frase por app (R$ 130 · Uber de ontem...) vale no lugar
 }, "2026-11-14T22:00:00");
 await teste("v363 menores: Salvar o dia só soma dinheiro sem pedir horas e 'Só na primeira vez' não volta", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
@@ -2319,14 +2319,14 @@ await teste("v372 encerrar: Desfazer devolve tudo (entradas somem e a faixa 'ain
   await pg.evaluate(() => document.querySelector("#toast .toast-acao")?.click()); await w(1200);
   confere((await entradas372(pg, "Ganhos: Uber")) === 0, "o Desfazer não apagou as entradas: " + (await entradas372(pg, "Ganhos: Uber")));
   await clica('#bnav [data-nav="l"]'); await w(900);
-  confere(/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "depois do Desfazer a faixa 'ainda não lançado' devia voltar: " + limpa(await pg.locator("#pane-l").innerText()).slice(0, 300));
+  confere(/Jornada de (hoje|ontem): R\$ ?150,00 ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "depois do Desfazer a faixa 'Jornada de ontem: R$ 150,00 ainda não lançado' devia voltar: " + limpa(await pg.locator("#pane-l").innerText()).slice(0, 300));
 }, "2026-11-15T05:00:00");
 await teste("v372 encerrar: Depois não lança nada e a faixa 'ainda não lançado' continua; lançar de novo não duplica", "#motorista", async (t) => {
   const { pg, w, clica } = t; await uber372(t);
   await clica("#dlg [data-close]"); await w(500);
   confere((await entradas372(pg, "Ganhos: Uber")) === 0, "Depois não devia lançar nada");
   await clica('#bnav [data-nav="l"]'); await w(900);
-  confere(/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "a faixa 'ainda não lançado' devia continuar depois de Depois: " + limpa(await pg.locator("#pane-l").innerText()).slice(0, 300));
+  confere(/Jornada de (hoje|ontem): R\$ ?150,00 ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "a faixa 'Jornada de ontem: R$ 150,00 ainda não lançado' devia continuar depois de Depois: " + limpa(await pg.locator("#pane-l").innerText()).slice(0, 300));
 }, "2026-11-15T05:00:00");
 await teste("v372 jornada de ontem aberta: avisa ao abrir o app, Encerrar às HH:MM (último ganho anotado) e abre a pergunta dos ganhos", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
@@ -2344,6 +2344,125 @@ await teste("v372 jornada de ontem aberta: avisa ao abrir o app, Encerrar às HH
   confere(!/Quanto disso foi depois das 04:00/.test(p), "a jornada de 22:00 à 01:00 não passa das 04:00: não devia perguntar o corte");
   await pg.screenshot({ path: "/tmp/v372/6-pergunta-depois-de-encerrar-ontem.png" });
 }, "2026-11-15T09:00:00");
+
+// ---------- v373: o que o auditor achou frouxo na v372. 99 e inDrive, "Não sei", valor editado, campo vazio/0/vírgula, Desfazer depois de "Depois". SO="v373" npm run telas ----------
+const lancsDe373 = (pg, desc) => pg.evaluate((d) => { const db = JSON.parse(localStorage.getItem("cg-demo-mot-v2")); return (db.lancamentos || []).filter((x) => x.descricao === d).map((x) => [x.data, Number(x.valor)]).sort((a, b) => (a[0] < b[0] ? -1 : 1)); }, desc);
+/** Abre a pergunta do fim com uma jornada que atravessa o corte: app, quanto atrás começou, o ganho anotado. */
+const pergunta373 = async ({ pg, w, clica }, app, atrasMs, valor) => {
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
+  const agora = await pg.evaluate(() => Date.now());
+  await jornadaAberta372(pg, w, atrasMs, { parcialApps: { [app]: valor }, parcial: valor, parcialEm: agora - 600000 });
+  await clica('#bnav [data-nav="mot"]'); await w(800);
+  await encerra363(pg, w, clica);
+  return dlgAberto(pg);
+};
+const frase373 = async (pg) => limpa(await pg.locator("[data-fj-p]").first().innerText());
+/** "Divido pelas horas: R$ 53,94 no dia 14/11 e R$ 36,06 no dia 15/11." -> [53.94, 36.06]. A jornada de teste termina alguns segundos depois da hora marcada (o relógio da tela anda), então pelas horas só dá para conferir a soma exata e o valor perto do esperado; os números exatos estão em tests/dia-do-app-v373.test.mjs. */
+const valoresDa373 = (f) => [...f.matchAll(/R\$ ?([\d.]+,\d{2})/g)].map((m) => Number(m[1].replace(".", "").replace(",", ".")));
+const pertoDe373 = (f, esperados, tol = 0.2) => { const v = valoresDa373(f); return v.length === esperados.length && v.every((x, i) => Math.abs(x - esperados[i]) <= tol) && Math.round(v.reduce((a, b) => a + b, 0) * 100) === Math.round(esperados.reduce((a, b) => a + b, 0) * 100); };
+await teste("v373 99: jornada de 21:00 às 02:00 divide à meia-noite (não às 04:00), pelas horas e pelo informado, e lança 2 dias de 99", "#motorista", async (t) => {
+  const { pg, w, clica } = t, txt = await pergunta373(t, "99", 5 * 3600000, 90);
+  confere(/na 99\?/.test(txt) && /Quanto disso foi depois da meia-noite\?/.test(txt), "a pergunta do 99 devia falar de meia-noite: " + txt.slice(0, 250));
+  confere(!/depois das 04:00/.test(txt), "o 99 não corta às 04:00: " + txt.slice(0, 250));
+  confere(/^Divido pelas horas: /.test(await frase373(pg)) && /no dia 14\/11 e .* no dia 15\/11\.$/.test(await frase373(pg)) && pertoDe373(await frase373(pg), [54, 36]), "pelas horas (3 h + 2 h): " + await frase373(pg));
+  await pg.locator("#fjd-99").fill("30"); await w(200);
+  confere((await frase373(pg)) === "R$ 60,00 no dia 14/11 e R$ 30,00 no dia 15/11.", "informado: " + await frase373(pg));
+  await clica(".fj-lanca"); await w(1000);
+  confere(limpa(await tostada372(pg)).includes("Lançado: R$ 90,00 (R$ 60,00 no dia 14/11 e R$ 30,00 no dia 15/11)"), "aviso: " + await tostada372(pg));
+  const l = await lancsDe373(pg, "Ganhos: 99"); confere(JSON.stringify(l) === JSON.stringify([["2026-11-14", 60], ["2026-11-15", 30]]), "entradas do 99: " + JSON.stringify(l));
+  confere((await lancsDe373(pg, "Ganhos: Uber")).length === 0, "não devia haver Uber");
+}, "2026-11-15T02:00:00");
+await teste("v373 inDrive: jornada de 23:30 às 01:00 divide à meia-noite e lança 2 dias de inDrive, valor com os centavos certos", "#motorista", async (t) => {
+  const { pg, w, clica } = t, txt = await pergunta373(t, "indrive", 90 * 60000, 60);
+  confere(/no inDrive\?/.test(txt) && /depois da meia-noite/.test(txt), "a pergunta do inDrive: " + txt.slice(0, 250));
+  confere(/^Divido pelas horas: /.test(await frase373(pg)) && /no dia 24\/11 e .* no dia 25\/11\.$/.test(await frase373(pg)) && pertoDe373(await frase373(pg), [20, 40], 0.3), "pelas horas (30 min + 60 min): " + await frase373(pg));
+  await pg.locator("#fjd-indrive").fill("25,50"); await w(200);
+  confere((await frase373(pg)) === "R$ 34,50 no dia 24/11 e R$ 25,50 no dia 25/11.", "informado com vírgula: " + await frase373(pg));
+  await clica(".fj-lanca"); await w(1000);
+  const l = await lancsDe373(pg, "Ganhos: inDrive"); confere(JSON.stringify(l) === JSON.stringify([["2026-11-24", 34.5], ["2026-11-25", 25.5]]), "entradas do inDrive: " + JSON.stringify(l));
+}, "2026-11-25T01:00:00");
+await teste("v373 'Não sei: dividir pelas horas': apaga o que foi digitado, volta à divisão pelas horas e lança 128,57 + 21,43", "#motorista", async (t) => {
+  const { pg, w, clica } = t; await uber372(t);
+  await pg.locator("#fjd-uber").fill("40"); await w(200);
+  confere((await frase373(pg)) === "R$ 110,00 no dia 14/11 e R$ 40,00 no dia 15/11.", "informado: " + await frase373(pg));
+  confere((await pg.locator('[data-fj-nsei="uber"]').getAttribute("aria-pressed")) === "false", "o botão Não sei devia estar solto com um valor digitado");
+  await clica('[data-fj-nsei="uber"]'); await w(200);
+  confere((await pg.locator("#fjd-uber").inputValue()) === "", "o campo devia esvaziar");
+  confere((await pg.locator('[data-fj-nsei="uber"]').getAttribute("aria-pressed")) === "true", "o botão devia ficar marcado");
+  const fr = await frase373(pg);
+  confere(/^Divido pelas horas: /.test(fr) && pertoDe373(fr, [128.57, 21.43]), "pelas horas: " + fr);
+  await clica(".fj-lanca"); await w(1000);
+  const l = await lancsDe373(pg, "Ganhos: Uber"), prometido = valoresDa373(fr);
+  confere(l.length === 2 && l[0][0] === "2026-11-14" && l[1][0] === "2026-11-15", "entradas: " + JSON.stringify(l));
+  confere(l[0][1] === prometido[0] && l[1][1] === prometido[1], `lançou diferente do que a tela mostrou (${prometido}): ` + JSON.stringify(l));
+  confere(Math.round((l[0][1] + l[1][1]) * 100) === 15000, "a soma tem de ser exatamente 150");
+}, "2026-11-15T05:00:00");
+await teste("v373 valor editado de 150 para 120: a divisão e o lançamento seguem o valor novo (80 + 40), e o Extrato soma 120", "#motorista", async (t) => {
+  const { pg, w, clica } = t; await uber372(t);
+  await pg.locator("#fjv-uber").fill("120"); await pg.locator("#fjd-uber").fill("40"); await w(200);
+  confere((await frase373(pg)) === "R$ 80,00 no dia 14/11 e R$ 40,00 no dia 15/11.", "informado com 120: " + await frase373(pg));
+  await clica(".fj-lanca"); await w(1000);
+  confere(limpa(await tostada372(pg)).includes("Lançado: R$ 120,00 (R$ 80,00 no dia 14/11 e R$ 40,00 no dia 15/11)"), "aviso: " + await tostada372(pg));
+  const l = await lancsDe373(pg, "Ganhos: Uber"); confere(JSON.stringify(l) === JSON.stringify([["2026-11-14", 80], ["2026-11-15", 40]]), "entradas: " + JSON.stringify(l));
+}, "2026-11-15T05:00:00");
+await teste("v373 campo vazio, 0 e 0,00: não lança nada e diz o que fazer; depois de corrigir lança normalmente", "#motorista", async (t) => {
+  const { pg, w, clica } = t; await uber372(t);
+  for (const v of ["", "0", "0,00", "abc"]) {
+    await pg.locator("#fjv-uber").fill(v); await clica(".fj-lanca"); await w(500);
+    confere(/Digite quanto você fez em pelo menos um app, ou toque em Depois/.test(await pg.locator("#fjMsg").innerText()), `com "${v}" faltou a mensagem: ` + await pg.locator("#fjMsg").innerText());
+    confere((await lancsDe373(pg, "Ganhos: Uber")).length === 0, `com "${v}" lançou mesmo assim`);
+    confere(await pg.evaluate(() => document.getElementById("dlg").open), `com "${v}" a pergunta fechou`);
+  }
+  await pg.locator("#fjv-uber").fill("150"); await pg.locator("#fjd-uber").fill("200"); await w(200);
+  confere((await frase373(pg)) === "Esse valor passa do total. Confira.", "depois maior que o total: " + await frase373(pg));
+  await clica(".fj-lanca"); await w(500);
+  confere(/passa do total/.test(await pg.locator("#fjMsg").innerText()) && (await lancsDe373(pg, "Ganhos: Uber")).length === 0, "depois maior que o total não pode lançar");
+  await pg.locator("#fjd-uber").fill(""); await clica(".fj-lanca"); await w(900);
+  confere((await lancsDe373(pg, "Ganhos: Uber")).length === 2, "depois de corrigir devia lançar os 2 dias");
+}, "2026-11-15T05:00:00");
+for (const [txt, esperado] of [["120,5", 120.5], ["120.5", 120.5], ["R$ 120,50", 120.5], ["1.234,56", 1234.56]]) {
+  await teste(`v373 digitou "${txt}": vale ${esperado} (vírgula, ponto e R$)`, "#motorista", async (t) => {
+    const { pg, w, clica } = t; await uber372(t);
+    await pg.locator("#fjv-uber").fill(txt); await pg.locator("#fjd-uber").fill("0"); await w(200);
+    await clica(".fj-lanca"); await w(1000);
+    const l = await lancsDe373(pg, "Ganhos: Uber"), soma = Math.round(l.reduce((a, x) => a + x[1], 0) * 100);
+    confere(soma === Math.round(esperado * 100) && l.length >= 1, `"${txt}" devia somar ${esperado}: ` + JSON.stringify(l));
+  }, "2026-11-15T05:00:00");
+}
+await teste("v373 Depois e depois lançar pela faixa 'ainda não lançado': lança os 150 uma vez só, a faixa some e salvar de novo não duplica (hoje esse caminho não faz a pergunta do corte: o valor vai ao dia do fim)", "#motorista", async (t) => {
+  const { pg, w, clica } = t; await uber372(t);
+  await clica("#dlg [data-close]"); await w(500);
+  confere((await lancsDe373(pg, "Ganhos: Uber")).length === 0, "Depois não devia lançar");
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  confere(/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "a faixa devia continuar");
+  await clica('[data-gp="encerrada"]'); await w(900);
+  confere(await pg.locator("#meForm").count() > 0, "a faixa devia abrir o formulário da jornada");
+  await pg.locator('[data-app="uber"]').fill("150"); await w(200);
+  await clica("#meForm button[type=submit]"); await w(1000);
+  if (/se cruza/.test(await pg.locator("#meMsg").innerText().catch(() => ""))) { await clica("#meForm button[type=submit]"); await w(1000); }   // a demonstração tem outra jornada nesse horário: o app avisa e pede o segundo toque
+  confere(!(await pg.locator("#meMsg").count()) || !(await pg.locator("#meMsg").innerText()), "o formulário recusou: " + (await pg.locator("#meMsg").innerText().catch(() => "")));
+  const dois = await lancsDe373(pg, "Ganhos: Uber");
+  const soma373 = (l) => Math.round(l.reduce((a, x) => a + x[1], 0) * 100);
+  confere(dois.length >= 1 && soma373(dois) === 15000, "depois de lançar pela faixa: " + JSON.stringify(dois) + " | tela: " + limpa(await pg.locator("body").innerText()).slice(0, 300) + " | toast: " + await tostada372(pg));
+  // um segundo envio do mesmo valor não pode duplicar
+  await clica('#bnav [data-nav="mot"]'); await w(700); await clica('[data-mot-aba="resumo"]'); await w(500); await clica('[data-mot-sub="jornadas"]'); await w(700);
+  await clica("[data-jver]"); await w(700);
+  if (await pg.locator("#meForm").count()) { await clica("#meForm button[type=submit]"); await w(900); }
+  const final373 = await lancsDe373(pg, "Ganhos: Uber");
+  confere(soma373(final373) === 15000 && final373.length === dois.length, "lançar de novo duplicou: " + JSON.stringify(final373));
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  confere(!/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "depois de lançar a faixa 'ainda não lançado' devia sumir");
+}, "2026-11-15T05:00:00");
+await teste("v373 Desfazer logo depois de Lançar (99): as 2 entradas do 99 somem, e Lançar de novo traz as mesmas 2 (sem sobrar nenhuma)", "#motorista", async (t) => {
+  const { pg, w, clica } = t; await pergunta373(t, "99", 5 * 3600000, 90);
+  await clica(".fj-lanca"); await w(1000);
+  confere((await lancsDe373(pg, "Ganhos: 99")).length === 2, "devia lançar 2");
+  await pg.evaluate(() => document.querySelector("#toast .toast-acao")?.click()); await w(1200);
+  confere((await lancsDe373(pg, "Ganhos: 99")).length === 0, "o Desfazer não apagou: " + JSON.stringify(await lancsDe373(pg, "Ganhos: 99")));
+  await clica('#bnav [data-nav="l"]'); await w(900);
+  confere(/ainda não lançado/.test(limpa(await pg.locator("#pane-l").innerText())), "a faixa devia voltar depois do Desfazer");
+}, "2026-11-15T02:00:00");
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

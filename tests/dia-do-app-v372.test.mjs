@@ -268,9 +268,9 @@ test("ponto de extensão documentado: o app não lê nem inventa o 'total do dia
   assert.match(mot, /PONTO DE EXTENSÃO \(futuro, NÃO implementado\)/);
   assert.match(mot, /Hoje nada aqui lê, adivinha ou inventa o total do dia dos apps/);
 });
-test("versão 372 no ar, no cache offline e na tela Novidades", () => {
-  assert.match(readFileSync(new URL("../js/config.js", import.meta.url), "utf8"), /APP_VERSAO = "372"/);
-  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /meus-gastos-v372/);
+test("versão 372 (ou mais nova) no ar e na tela Novidades", () => {
+  assert.ok(Number(readFileSync(new URL("../js/config.js", import.meta.url), "utf8").match(/APP_VERSAO = "(\d+)"/)[1]) >= 372);
+  assert.ok(Number(readFileSync(new URL("../sw.js", import.meta.url), "utf8").match(/meus-gastos-v(\d+)/)[1]) >= 372);
   assert.match(readFileSync(new URL("../js/novidades.js", import.meta.url), "utf8"), /\{ versao: "372"/);
 });
 test("somaValores continua exata com centavos das partes", () => {
