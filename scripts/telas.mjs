@@ -109,8 +109,8 @@ await teste("Escanear explica o que dá para ler (Mais › Escanear e importar)"
   await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="escanear"]'); await w(600);
   confere((await pg.locator(".esc-ex li").count()) >= 3, "sem os exemplos do escanear");
 });
-await teste("Tema escuro é o padrão, e o Início não tem botão de lançar (está na barra)", "#demo", async ({ pg }) => {
-  confere(await pg.evaluate(() => document.documentElement.dataset.tema) !== "claro", "o app não abriu no tema escuro");
+await teste("Cor do app: Claro marinho é o padrão, e o Início não tem botão de lançar (está na barra)", "#demo", async ({ pg }) => {
+  confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "o app não abriu no Claro marinho");
   confere(!(await pg.locator(".acoes-ini").count()), "o Início não devia ter fileira de ações");
 });
 await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tudo abre o Mais com Ferramentas", "#demo", async ({ pg, w }) => {
@@ -531,7 +531,7 @@ await teste("Motorista: nível e medalhas da jornada nas Conquistas", "#motorist
 });
 
 await teste("Motorista no tema claro: jornada pausada com texto legível", "#motorista", async ({ pg, w, clica }) => {
-  await pg.evaluate(() => { localStorage.setItem("cg-tema", "claro"); document.documentElement.dataset.tema = "claro"; });
+  await pg.evaluate(() => window.cgCor.aplica("claro", true));
   await clica('#bnav [data-nav="mot"]'); await w(800);
   if (await pg.locator("#motIniciar").count()) await inicia(pg, w);
   await clica("#motCirc"); await w(600);
@@ -2344,6 +2344,41 @@ await teste("v372 jornada de ontem aberta: avisa ao abrir o app, Encerrar às HH
   confere(!/Quanto disso foi depois das 04:00/.test(p), "a jornada de 22:00 à 01:00 não passa das 04:00: não devia perguntar o corte");
   await pg.screenshot({ path: "/tmp/v372/6-pergunta-depois-de-encerrar-ontem.png" });
 }, "2026-11-15T09:00:00");
+
+// ---------- v374: Cor do app (Claro marinho, Azul-noite, Preto e azul, Automático). SO="v374" npm run telas ----------
+await teste("v374: Mais começa com Cor do app; tocar numa bolinha troca a cor na hora e guarda a escolha", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  confere(/Cor do app: Claro marinho/.test(limpa(await pg.locator("#mais .mais-cor h2").innerText())), "o Mais não começa com a Cor do app (ou o padrão não é o Claro marinho)");
+  confere((await pg.locator("#mais .mais-cor").evaluate((e) => e === e.parentElement.querySelector(":scope > section, :scope > div")?.parentElement.querySelectorAll("section")[0])), "a Cor do app não é a primeira caixa do Mais");
+  for (const [v, nome] of [["noite", "Azul-noite"], ["preto", "Preto e azul"], ["claro", "Claro marinho"]]) {
+    await clica(`#mais [data-cor="${v}"]`); await w(300);
+    confere(await pg.evaluate(() => document.documentElement.dataset.tema) === v, `não trocou para ${v}`);
+    confere(await pg.evaluate(() => localStorage.getItem("cg-cor")) === v, `não guardou ${v}`);
+    confere(new RegExp("Cor do app: " + nome).test(limpa(await pg.locator("#mais .mais-cor h2").innerText())), `o título não mostra ${nome}`);
+    const meta = await pg.evaluate(() => document.querySelector('meta[name="theme-color"]').content), esperado = await pg.evaluate((t) => cgCor.TEMAS[t].barra, v);
+    confere(meta === esperado, `a barra de cima não acompanhou: ${meta}`);
+  }
+  const alvos = await pg.locator("#mais .cor-op").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
+  confere(alvos.length === 4 && alvos.every((h) => h >= 44), "os botões de cor têm menos de 44 px: " + alvos.join(","));
+});
+await teste("v374: Automático usa claro de dia e azul-noite à noite, pelas horas escolhidas em Ajustes", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-cor="auto"]'); await w(300);
+  confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "às 10h o Automático devia ser claro");
+  await pg.evaluate(() => { localStorage.setItem("cg-cor-horas", "6-9"); cgCor.aplica("auto", false); });
+  confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "noite", "às 10h, com o claro só até as 9h, devia ser azul-noite");
+  await clica('[data-mais="btnAjustes"]'); await w(600);
+  await pg.evaluate(() => document.querySelector('.aj-det[data-id="aparencia"]')?.setAttribute("open", ""));
+  confere(await pg.locator("#ajHoras").isVisible(), "as horas do Automático não aparecem em Ajustes");
+  await pg.selectOption("#ajHoraNoite", "20"); await w(300);
+  confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "com o claro até as 20h (6 a 20), às 10h devia ser claro");
+});
+await teste("v374: quem tinha o escuro antigo abre no Azul-noite; quem nunca escolheu abre no Claro marinho", "#demo", async ({ pg, w }) => {
+  const url = pg.url(), p2 = await pg.context().newPage();
+  await p2.addInitScript(() => { try { localStorage.removeItem("cg-cor"); localStorage.setItem("cg-tema", "escuro"); localStorage.setItem("cg-conhece", "1"); } catch { /* nada */ } });
+  await p2.goto(url); await w(1500);
+  confere(await p2.evaluate(() => document.documentElement.dataset.tema) === "noite", "o escuro antigo não virou Azul-noite");
+  confere(await p2.evaluate(() => document.querySelector('meta[name="theme-color"]').content) === await p2.evaluate(() => cgCor.TEMAS.noite.barra), "a barra de cima não é a do Azul-noite");
+});
 
 // ---------- v373: o que o auditor achou frouxo na v372. 99 e inDrive, "Não sei", valor editado, campo vazio/0/vírgula, Desfazer depois de "Depois". SO="v373" npm run telas ----------
 const lancsDe373 = (pg, desc) => pg.evaluate((d) => { const db = JSON.parse(localStorage.getItem("cg-demo-mot-v2")); return (db.lancamentos || []).filter((x) => x.descricao === d).map((x) => [x.data, Number(x.valor)]).sort((a, b) => (a[0] < b[0] ? -1 : 1)); }, desc);

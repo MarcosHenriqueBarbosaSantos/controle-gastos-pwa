@@ -723,6 +723,7 @@ async function startApp(store, quem) {
     S.loaded = true; vigiaPronto();
     nuvemLiga(store);   // jornada compartilhada entre os aparelhos (só na conta de verdade)
     uso("aberto", { d: diasDeUso() });
+    try { if (!localStorage.getItem("cg-cor-visto")) { localStorage.setItem("cg-cor-visto", "1"); setTimeout(() => toastAcao("Novo: dá para trocar a cor do app. Toque em Ver.", "Ver", () => document.querySelector("[data-nav=menu]")?.click(), 12000), 2500); } } catch { /* nada */ }   // v374: avisa uma vez só onde fica a cor
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     render(); avisoDeRenovacao(); recebeAvisosBanco(); conferePublicada();
@@ -4775,6 +4776,7 @@ function renderMais(c) {
   host.innerHTML = `<div class="mais-quem"><span class="ava">${naDemo ? ico("pessoa") : esc(quem.trim().charAt(0).toUpperCase() || "?")}</span>
       <div class="tx"><b>${esc(naDemo ? "Demonstração" : quem)}</b><span>${naDemo ? "Dados de exemplo, guardados só neste aparelho." : esc(textoDoAcesso())}</span></div>
       <button class="iconbtn" type="button" data-mais="btnAjustes" aria-label="Ajustes e categorias">${ico("ajustes")}</button></div>
+    ${htmlCorDoApp()}
     ${atalhosDoMais()}
     ${grupo("Contas e cartões", [
       linha("l", "lista", "Extrato"),
@@ -4790,6 +4792,7 @@ function renderMais(c) {
       linha("btnAjustes", "ajustes", "Ajustes e categorias"),
       linha("ajuda", "ajuda", "Ajuda", `versão ${APP_VERSAO}`),
       linha("btnSair", "sair", esc($("btnSair").textContent))], true)}`;
+  host.querySelectorAll("[data-cor]").forEach((b) => (b.onclick = () => { window.cgCor.aplica(b.dataset.cor, true); corDaBarra(); try { localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } renderMais(c); }));
   host.querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => {
     contaUsoDoMais(b.dataset.mais);
     vaiPara(b.dataset.mais);
@@ -8897,11 +8900,9 @@ function paraRevisarTela() {
   }));
 }
 /** A barra de cima do celular (cor do tema) acompanha uma tela de cor própria, como o Modo motorista, e volta ao normal ao sair. */
-function corDaBarra(escura) {
+function corDaBarra() {
   const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
-  if (!m.dataset.orig) m.dataset.orig = m.getAttribute("content") || "";
-  const claro = document.documentElement.dataset.tema === "claro";   // no claro a Jornada também é clara: a barra fica no azul do app
-  m.setAttribute("content", claro ? "#0b2545" : escura ? "#000000" : m.dataset.orig);
+  m.setAttribute("content", window.cgCor.TEMAS[document.documentElement.dataset.tema]?.barra || window.cgCor.TEMAS.claro.barra);   // a barra de cima acompanha a cor do app, em todas as telas
 }
 /** Os jeitos de chamar a pessoa da conta casal (para reconhecer o dinheiro que passa de um para o outro); vazio sem conta de casal. */
 const nomesDoParceiro = () => (casalAtivo() ? [nomeDoOutro(), nomeDoEmail(S.casal.outro)].filter(Boolean) : []);
@@ -10978,6 +10979,17 @@ function escolheDesenho(cat, voltar = null) {
 /** Seções dos Ajustes que a pessoa abriu: ficam abertas quando a tela se redesenha (ao adicionar uma categoria, por exemplo). */
 const ajAberto = new Set();
 const secAj = (id, titulo, resumo, corpo) => `<details class="aj-det" data-id="${id}"${ajAberto.has(id) ? " open" : ""}><summary><span class="tx"><b>${titulo}</b><span>${resumo}</span></span></summary><div class="aj-corpo">${corpo}</div></details>`;
+const horasOpc = (sel) => Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === sel ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
+const nomeDaCor = () => { const e = window.cgCor.escolhaSalva(); return e === "auto" ? "Automático" : window.cgCor.TEMAS[e].nome; };
+/** O atalho "Cor do app" no topo do menu Mais: as bolinhas de cada cor e a escolha de agora, a um toque. */
+function htmlCorDoApp() {
+  const e = window.cgCor.escolhaSalva(), T = window.cgCor.TEMAS;
+  const op = (v, nome, bolas) => `<button type="button" class="cor-op" data-cor="${v}" aria-pressed="${e === v}"><span class="cor-bolas" aria-hidden="true">${bolas}</span><span>${nome}</span></button>`;
+  const b = (t) => `<i style="background:${T[t].bolinha}"></i>`;
+  return `<section class="mais-cor" aria-label="Cor do app"><h2>Cor do app: <b>${nomeDaCor()}</b></h2>
+    <div class="cor-ops">${op("auto", "Automático", b("claro") + b("noite"))}${op("claro", T.claro.nome, b("claro"))}${op("noite", T.noite.nome, b("noite"))}${op("preto", T.preto.nome, b("preto"))}</div>
+    ${e === "auto" ? `<p class="hint">Claro de dia, azul-noite à noite. Horas em Ajustes.</p>` : ""}</section>`;
+}
 function ajustes() {
   const first = primeiroMes(S.data) || mKey(hoje()), cur = mKey(hoje()), meses = [];
   for (let m = first, i = 0; m <= cur && i < 120; m = addM(m, 1), i++) meses.push(m);
@@ -10993,8 +11005,9 @@ function ajustes() {
     ${atalhosTablet}
     ${secAj("cats", "Categorias", `${cats("Despesa").length} de gasto, ${cats("Receita").length} de entrada e ${cats("Reserva").length} para guardar`, bloco("Despesa", "Categorias de gasto") + bloco("Receita", "Categorias de entrada") + bloco("Reserva", "Onde você guarda dinheiro") + `<p class="hint" style="margin:-4px 0 0">Toque no nome para mudar. Remover uma categoria não apaga os lançamentos que já usam ela.</p>`)}
     ${secAj("trabalho", "Seu trabalho", { motorista: "Motorista de aplicativo", extra: "Motorista, renda extra", nao: "Não sou motorista" }[S.prefs.trabalho] || (S.prefs.motorista?.usa ? "Motorista de aplicativo" : "Não informado"), `<label class="f">Você trabalha com app de transporte?<select class="in" id="ajTrab"><option value=""${S.prefs.trabalho ? "" : " selected"}>Não informado</option><option value="motorista"${S.prefs.trabalho === "motorista" ? " selected" : ""}>Sou motorista de aplicativo</option><option value="extra"${S.prefs.trabalho === "extra" ? " selected" : ""}>Faço só como renda extra</option><option value="nao"${S.prefs.trabalho === "nao" ? " selected" : ""}>Não sou motorista</option></select></label><p class="hint">Quem não é motorista não vê o modo motorista nem a Comunidade.</p>${S.prefs.trabalho === "nao" ? "" : `<button class="link" type="button" id="motRodizio">Rodízio de São Paulo: final da placa</button>`}`)}
-    ${secAj("aparencia", "Aparência", `Tema ${document.documentElement.dataset.tema === "claro" ? "claro" : "escuro"}, letra ${{ grande: "grande", maior: "maior" }[document.documentElement.dataset.letra] || "normal"}${document.documentElement.dataset.contraste === "alto" ? ", contraste alto" : ""}`, `<div class="aj-sec" style="margin:0">
-      <label class="f">Tema<select class="in" id="ajTema"><option value="escuro">Escuro</option><option value="claro"${document.documentElement.dataset.tema === "claro" ? " selected" : ""}>Claro</option></select></label>
+    ${secAj("aparencia", "Aparência", `Cor ${nomeDaCor()}, letra ${{ grande: "grande", maior: "maior" }[document.documentElement.dataset.letra] || "normal"}${document.documentElement.dataset.contraste === "alto" ? ", contraste alto" : ""}`, `<div class="aj-sec" style="margin:0">
+      <label class="f">Cor do app<select class="in" id="ajTema">${[["auto", "Automático (claro de dia, azul-noite à noite)"], ["claro", "Claro marinho"], ["noite", "Azul-noite"], ["preto", "Preto e azul (teste)"]].map(([v, t]) => `<option value="${v}"${window.cgCor.escolhaSalva() === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="cor-horas" id="ajHoras"${window.cgCor.escolhaSalva() === "auto" ? "" : " hidden"}><label class="f">Claro a partir das<select class="in" id="ajHoraClaro">${horasOpc(window.cgCor.horas()[0])}</select></label><label class="f">Azul-noite a partir das<select class="in" id="ajHoraNoite">${horasOpc(window.cgCor.horas()[1])}</select></label></div>
       <label class="f">Tamanho da letra<select class="in" id="ajLetra"><option value="">Normal</option><option value="grande"${document.documentElement.dataset.letra === "grande" ? " selected" : ""}>Grande</option><option value="maior"${document.documentElement.dataset.letra === "maior" ? " selected" : ""}>Maior</option></select></label>
       <label class="check"><input type="checkbox" id="ajContraste" ${document.documentElement.dataset.contraste === "alto" ? "checked" : ""}> Contraste alto (letras mais escuras e bordas mais fortes)</label>
     </div>`)}
@@ -11091,11 +11104,11 @@ function ajustes() {
   $("ajTrab").onchange = (e) => { if (e.target.value) { escolheTrabalho(e.target.value); toast("Salvo."); } else { delete S.prefs.trabalho; salvaPrefs(); render(); } };
   $("dlg").querySelectorAll("[data-aj-vai]").forEach((b) => (b.onclick = () => { const id = b.dataset.ajVai; $("dlg").close(); setTimeout(() => $(id).click(), 150); }));
   $("ajTema").onchange = (e) => {
-    const claro = e.target.value === "claro";
-    if (claro) document.documentElement.dataset.tema = "claro"; else delete document.documentElement.dataset.tema;
-    try { localStorage.setItem("cg-tema", claro ? "claro" : "escuro"); } catch { /* sem armazenamento: vale só agora */ }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", claro ? "#0b2545" : "#000000");
+    window.cgCor.aplica(e.target.value, true); corDaBarra();
+    $("ajHoras").hidden = e.target.value !== "auto";
   };
+  const mudaHoras = () => { if (window.cgCor.salvaHoras(Number($("ajHoraClaro").value), Number($("ajHoraNoite").value))) window.cgCor.aplica("auto", false); else toast("Escolha duas horas diferentes."); };
+  $("ajHoraClaro").onchange = mudaHoras; $("ajHoraNoite").onchange = mudaHoras;
   $("ajLetra").onchange = (e) => {
     const v = e.target.value; if (v) document.documentElement.dataset.letra = v; else delete document.documentElement.dataset.letra;
     try { if (v) localStorage.setItem("cg-letra", v); else localStorage.removeItem("cg-letra"); } catch { /* vale só agora */ }

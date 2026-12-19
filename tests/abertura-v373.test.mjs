@@ -9,6 +9,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, APP_VERSAO } from "../js/config.js";
 
 const le = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const html = le("index.html"), swTexto = le("sw.js");
+const VATUAL = "meus-gastos-v" + APP_VERSAO;   // a cópia da versão que está no ar (sobe sozinha a cada versão)
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /* ================= o vigia de abertura (script no index.html) ================= */
@@ -227,12 +228,12 @@ test("sw.js instalação: primeira troca (vindo de uma versão velha que não sa
   await daNova.dispara("message", { data: { tipo: "outra-coisa" } }); assert.equal(daNova.pulos.length, 1);
 });
 test("sw.js ativação: apaga as cópias velhas, guarda a atual e a pasta de compartilhados", async () => {
-  const sw = criaSw({ caches0: { "meus-gastos-v372": {}, "meus-gastos-v373": {}, "meus-gastos-compartilhado": {}, "meus-gastos-v300": {} } });
+  const sw = criaSw({ caches0: { "meus-gastos-v372": {}, [VATUAL]: {}, "meus-gastos-compartilhado": {}, "meus-gastos-v300": {} } });
   await sw.dispara("activate");
-  assert.deepEqual([...sw.lojas.keys()].sort(), ["meus-gastos-compartilhado", "meus-gastos-v373"]);
+  assert.deepEqual([...sw.lojas.keys()].sort(), ["meus-gastos-compartilhado", VATUAL]);
 });
 test("sw.js: arquivo do app sai SEMPRE da cópia desta versão; a rede com arquivo novo não troca um arquivo só (nada de HTML novo com JS velho)", async () => {
-  const sw = criaSw({ caches0: { "meus-gastos-v373": { "https://app.test/js/app.js": new Response("APP VELHO"), "https://app.test/index.html": new Response("<html>velho</html>"), "https://app.test/": new Response("<html>velho</html>") } }, rede: new Map([["/js/app.js", "APP NOVO"], ["/index.html", "<html>novo</html>"]]) });
+  const sw = criaSw({ caches0: { [VATUAL]: { "https://app.test/js/app.js": new Response("APP VELHO"), "https://app.test/index.html": new Response("<html>velho</html>"), "https://app.test/": new Response("<html>velho</html>") } }, rede: new Map([["/js/app.js", "APP NOVO"], ["/index.html", "<html>novo</html>"]]) });
   const e = await sw.dispara("fetch", { request: requisicao("/js/app.js") });
   assert.equal(await (await e.resposta).text(), "APP VELHO");
   const nav = await sw.dispara("fetch", { request: requisicao("/?atalho=lancar", "navigate") });
@@ -242,17 +243,17 @@ test("sw.js: arquivo do app sai SEMPRE da cópia desta versão; a rede com arqui
   assert.equal(sw.buscas.length, 0, "e nem sai pedido para a rede");
 });
 test("sw.js: arquivo que não está na cópia vai à rede e NÃO é guardado; sem rede, a navegação cai no index.html guardado e o resto falha limpo", async () => {
-  const sw = criaSw({ caches0: { "meus-gastos-v373": { "https://app.test/index.html": new Response("<html>guardado</html>") } }, rede: new Map([["/js/app.js", "DA REDE"]]) });
+  const sw = criaSw({ caches0: { [VATUAL]: { "https://app.test/index.html": new Response("<html>guardado</html>") } }, rede: new Map([["/js/app.js", "DA REDE"]]) });
   const e = await sw.dispara("fetch", { request: requisicao("/js/app.js") });
   assert.equal(await (await e.resposta).text(), "DA REDE"); assert.equal(sw.puts.length, 0);
-  const off = criaSw({ caches0: { "meus-gastos-v373": { "https://app.test/index.html": new Response("<html>guardado</html>") } }, semRede: true });
+  const off = criaSw({ caches0: { [VATUAL]: { "https://app.test/index.html": new Response("<html>guardado</html>") } }, semRede: true });
   const nav = await off.dispara("fetch", { request: requisicao("/", "navigate") });
   assert.equal(await (await nav.resposta).text(), "<html>guardado</html>");
   const js = await off.dispara("fetch", { request: requisicao("/js/app.js") });
   assert.equal((await js.resposta).type, "error");
 });
 test("sw.js: o sw.js, o Supabase e pedidos que não são GET passam direto (sem cópia guardada)", async () => {
-  const sw = criaSw({ caches0: { "meus-gastos-v373": {} } });
+  const sw = criaSw({ caches0: { [VATUAL]: {} } });
   for (const r of [requisicao("/sw.js"), new Request("https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/x"), new Request("https://app.test/js/app.js", { method: "HEAD" })]) {
     const e = await sw.dispara("fetch", { request: r }); assert.equal(e.resposta, undefined, r.url);
   }

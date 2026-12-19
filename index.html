@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Meus Gastos</title>
 <meta name="description" content="Controle de gastos pessoal: lance no dia a dia, acompanhe o custo do mês e a projeção, contas fixas e faturas de cartão.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#12305a">
 <script>/* Link de parceiro (?p=código do hotlink): o primeiro parceiro que trouxe a pessoa fica guardado até a compra. */
 try { var pc = new URLSearchParams(location.search).get("p"); if (pc && /^[A-Za-z0-9]{4,24}$/.test(pc) && !localStorage.getItem("cg-parceiro")) localStorage.setItem("cg-parceiro", pc); } catch (e) { /* sem armazenamento: a venda fica sem parceiro */ }</script>
 <script>/* Quem chega pela primeira vez ao endereço do app, pelo navegador, vê antes o site que explica o app (pasta site/).
@@ -17,16 +17,14 @@ try {
   else localStorage.setItem("cg-conhece", "1");
 } catch (e) { /* sem armazenamento: abre o app normalmente */ }
 </script>
-<script>/* Tema: escuro por padrão desde a v297 (mais moderno, cansa menos a vista à noite); claro se a pessoa escolher em Ajustes. Roda antes de a tela aparecer, para não piscar. */
-var temaEscuro = true; try { temaEscuro = localStorage.getItem("cg-tema") !== "claro"; } catch (e) { /* sem armazenamento: fica o escuro */ }
-if (!temaEscuro) { document.documentElement.dataset.tema = "claro"; document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0b2545"); }
-/* Acessibilidade: tamanho da letra e contraste alto, escolhidos em Ajustes e guardados neste aparelho. */
+<script src="js/tema-cedo.js"></script>
+<script>/* Acessibilidade: tamanho da letra e contraste alto, escolhidos em Ajustes e guardados neste aparelho. */
 try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "maior") document.documentElement.dataset.letra = L; if (localStorage.getItem("cg-contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* nada */ }</script>
 <script>/* VIGIA DE ABERTURA (v373). Roda antes de tudo e não depende do app.js: se em 6 segundos o app não desenhou a primeira tela,
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "373", PRAZO = 6000;
+  var VERSAO = "374", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -66,18 +64,18 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
   function el(tag, estilo, txt) { var e = document.createElement(tag); if (estilo) e.style.cssText = estilo; if (txt) e.textContent = txt; return e; }
   function mostra(motivo) {
     if (v.caixa) return;
-    var f = el("div", "position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto");
+    var f = el("div", "position:fixed;inset:0;z-index:2147483647;background:#0a1424;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto");
     f.id = "vigia"; f.setAttribute("role", "alertdialog"); f.setAttribute("aria-labelledby", "vigiaT");
     var c = el("div", "max-width:420px;width:100%;text-align:center");
     var t = el("h1", "font-size:24px;line-height:1.25;margin:0 0 12px;font-weight:700", "O Meus Gastos não abriu direito"); t.id = "vigiaT";
-    var p = el("p", "margin:0 0 24px;color:#c9ccd1", "Pode ser sinal fraco ou uma cópia antiga guardada no celular. Os seus lançamentos não são apagados.");
-    var b = el("button", "display:block;width:100%;min-height:60px;margin:0 0 12px;border:0;border-radius:14px;background:#3dd5f3;color:#031820;font:700 19px system-ui,sans-serif;cursor:pointer", "Tentar de novo");
+    var p = el("p", "margin:0 0 24px;color:#bccadf", "Pode ser sinal fraco ou uma cópia antiga guardada no celular. Os seus lançamentos não são apagados.");
+    var b = el("button", "display:block;width:100%;min-height:60px;margin:0 0 12px;border:0;border-radius:14px;background:#4d8dff;color:#06142b;font:700 19px system-ui,sans-serif;cursor:pointer", "Tentar de novo");
     b.type = "button";
-    var m = el("p", "margin:14px 0 0;min-height:1.5em;color:#c9ccd1;font-size:15px"); m.setAttribute("role", "status");
+    var m = el("p", "margin:14px 0 0;min-height:1.5em;color:#bccadf;font-size:15px"); m.setAttribute("role", "status");
     b.onclick = function () { limpaEVolta(b, m); };
     c.appendChild(t); c.appendChild(p); c.appendChild(b);
     if (typeof v.abrir === "function") {
-      var o = el("button", "display:block;width:100%;min-height:56px;border:2px solid #3dd5f3;border-radius:14px;background:transparent;color:#3dd5f3;font:600 18px system-ui,sans-serif;cursor:pointer", "Abrir mesmo assim");
+      var o = el("button", "display:block;width:100%;min-height:56px;border:2px solid #4d8dff;border-radius:14px;background:transparent;color:#4d8dff;font:600 18px system-ui,sans-serif;cursor:pointer", "Abrir mesmo assim");
       o.type = "button"; o.onclick = function () { esconde(); try { v.abrir(); } catch (e) { /* o app mostra o que der */ } };
       c.appendChild(o);
     }
