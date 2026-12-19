@@ -60,5 +60,7 @@ Todo trabalho passa por três camadas, com olhares diferentes:
 No fim, o `coordenador-da-reuniao` põe tudo lado a lado, resolve o que dá e leva à pessoa dona só o que é decisão dela (no máximo 3 perguntas). O diretor (Claude da conversa) só diz "pronto" depois dessas camadas e do teste da própria pessoa dona no aparelho.
 Limite de custo: a rodada completa é para mudanças grandes; mudança pequena usa só qa e um testador.
 
+Detalhe do passo a passo, pares de conferência e a conversa entre quem fez e quem conferiu: [protocolo-revisao.md](protocolo-revisao.md).
+
 ## Rodadas
 - 04/12/2026: rodada 1 (redesenho e enxugar o app). Relatórios em `docs/empresa/rodadas/2026-12-04-*.md`.
