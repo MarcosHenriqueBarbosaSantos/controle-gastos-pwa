@@ -46,3 +46,4 @@ Escolher a cor; OK do SQL da jornada; Deploy da função avisos no Supabase; com
 6. Dado e localização só com consentimento claro; o app pergunta, nunca lança sozinho.
 7. Cada rodada termina com uma lista só (coordenador), no máximo 3 perguntas para ele.
 8. Nada novo enquanto houver problema grave aberto.
+9. (19/12, palavra dele) O congelamento de função nova vale para pedidos soltos DELE, para evitar escopo sem fim. Ideia ou função necessária achada pelos agentes ou pelo diretor PODE entrar, desde que passe pelo `advogado-do-diabo` e pelas três camadas de conferência, e que o diretor conte a ele em uma frase.
