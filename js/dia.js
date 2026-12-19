@@ -105,6 +105,19 @@ const parte = (total, ms, totalMs, ultimo, dado) => (ultimo ? Math.round((total 
  */
 export function fatiasDoTurno(t) {
   if (!t || t._dia || !(Number(t.fim) > 0)) return [t];
+  // Turno encerrado quase nunca muda (editar gera um objeto novo): guarda a conta por objeto. A assinatura abaixo só serve de
+  // trava caso alguém mude o turno no mesmo objeto; sem mudança, o resultado é idêntico ao da conta feita do zero.
+  const sig = JSON.stringify([t.ini, t.fim, t.pausado, t.ganhoEm, t.diaGanho, t.km, t.comb, t.kmPass, t.viagens, t.apps, t.viagensApp, t.partes]);
+  const guardado = CACHE_FATIAS.get(t);
+  if (guardado && guardado.sig === sig) return guardado.fatias;
+  const fatias = calculaFatias(t);
+  CACHE_FATIAS.set(t, { sig, fatias });
+  return fatias;
+}
+const CACHE_FATIAS = new WeakMap();
+/** A conta de verdade, sem guardar nada. `fatiasDoTurno` devolve sempre o mesmo que ela (os testes comparam). */
+export function calculaFatias(t) {
+  if (!t || t._dia || !(Number(t.fim) > 0)) return [t];
   const hs = horasPorDia(t), base = hs[0]?.dia || diaDeTrabalho(t.ini);
   const apps = Object.entries(t.apps || {}).filter(([, v]) => positivo(v) > 0), viagensApp = Object.entries(t.viagensApp || {}).filter(([, v]) => positivo(v) > 0);
   const diaApp = (k) => diaDoGanhoDoApp(t, k);

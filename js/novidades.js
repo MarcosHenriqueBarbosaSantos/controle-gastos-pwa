@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "377", itens: ["Mais rápido no celular fraco: o app não fica mais trabalhando à toa com a jornada rodando (o aquecimento e o gasto de bateria caem muito), e Pausar, Continuar, Iniciar e Encerrar respondem mais depressa.", "Leitura das ofertas: com Uber e 99 lado a lado na tela, o app agora marca o app certo, e saldo, ganhos do dia e preço sugerido não viram mais o preço da corrida."] },
   { versao: "376", itens: ["Início das Finanças como banco: saldo, Para pagar (uma lista por data, atrasadas em vermelho, com Já paguei) e Extrato por dia.", "Contas atrasadas abrem direto, todas de todos os meses.", "Reserva do mês: separe 25% do que entra (você muda a porcentagem).", "Motorista mostra só as contas do carro; as da casa ficam em Finanças."] },
   { versao: "375", itens: ["Novo logo: um M grosso, branco e azul, sobre fundo preto. Ele aparece no ícone do app, na abertura e na tela de entrada."] },
   { versao: "374", itens: ["Cor do app: Claro marinho (padrão), Azul-noite, Preto e azul e Automático (claro de dia, azul-noite à noite). Troque no começo do Mais."] },

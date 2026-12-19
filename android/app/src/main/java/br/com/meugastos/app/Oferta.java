@@ -19,7 +19,7 @@ final class Oferta {
     long t = System.currentTimeMillis();
 
     // Regras iguais às de js/oferta.js (leituraDaOferta). Cada Pattern tem o mesmo texto da expressão de lá.
-    private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{2})?)(?!\\d|,\\d)");
+    private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{1,2})?)(?!\\d|,\\d)");
     /** Palavras que só a tela de oferta tem. Da foto do 99 vêm também "CPF verif.", "Preço x1,1" e "R$1,73/krm". Igual a MARCA_DE_OFERTA (js/oferta.js). */
     static final Pattern MARCA_DE_OFERTA = Pattern.compile("aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\\.?\\s*de\\s*r\\$|/\\s*kr?m|por deslocamento|inclu[ií]d|exclusivo|verificado|verif\\.|pre[çc]o\\s*x\\s*\\d|perfil (?:premium|essencial)|ofert|solicita", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     /** "Solicitações de viagem pausadas" é da viagem em andamento: não conta como oferta. Igual a PEDIDOS_PAUSADOS. */
@@ -45,6 +45,10 @@ final class Oferta {
     private static final Pattern NAO_PRECO_PERTO = Pattern.compile("/\\s*(?:km|h\\b|hora)|\\spor\\s|km aprox|inclu[ií]d", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern PALAVRA_DEPOIS = Pattern.compile("^\\s*[a-zà-ú]{2,}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern MULTIPLICADOR = Pattern.compile("^\\s*[O0o⊙]\\s*x", Pattern.CASE_INSENSITIVE);
+    /** Igual a LINHA_SEM_PRECO e à faixa "R$ 16 - R$ 24" (js/oferta.js): linhas com R$ que não é o preço da corrida. */
+    private static final Pattern LINHA_SEM_PRECO = Pattern.compile("saldo|ganh|hoje|recomend|sugerid|justo|m[ií]nimo|m[aá]ximo|\\bentre\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern FAIXA_DE_PRECO = Pattern.compile("R\\$\\s?\\d[\\d.,]*\\s*[-–a]\\s*R\\$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern BOTAO_DO_CARTAO = Pattern.compile("^(?:tenho interesse|aceitar|selecionar)", Pattern.CASE_INSENSITIVE);
     private static final Pattern CONTRAOFERTA = Pattern.compile("^(?:\\s*R\\$\\s?\\d[\\d.,]*\\w?){2,}\\s*$");
 
     // Erros comuns da foto (leitor de texto). Igual a corrigeFoto (js/oferta.js). No Java, "$1" + "1" é o grupo 1 seguido do número 1.
@@ -161,10 +165,11 @@ final class Oferta {
         int[] inicioDaLinha = new int[linhas.length];
         for (int i = 1; i < linhas.length; i++) inicioDaLinha[i] = inicioDaLinha[i - 1] + linhas[i - 1].length() + 1;
         Oferta o = new Oferta();
-        int precoIni = 0, precoFim = 0;
+        int precoIni = 0, precoFim = 0, linhaPreco = 0;
         fora:
         for (int i : ordem) {
             String l = linhas[i];
+            if (LINHA_SEM_PRECO.matcher(l).find() || FAIXA_DE_PRECO.matcher(l).find()) continue;   // saldo, ganhos, preço sugerido, faixa
             Matcher m = VALOR.matcher(l);
             while (m.find()) {
                 String seguinte = l.substring(m.end()), depois = l.substring(m.start(), Math.min(l.length(), m.end() + 14));
@@ -174,7 +179,7 @@ final class Oferta {
                 if (seguinte.matches("(?s)^\\s*/.*") || NAO_PRECO_PERTO.matcher(depois).find()) continue;             // por km, por hora, "por embarque", "incluído"
                 if (PALAVRA_DEPOIS.matcher(seguinte).find() && !MULTIPLICADOR.matcher(seguinte).find()) continue;     // "R$1,27 Tarifa base"; mas "R$33,32 Ox1,9" é preço
                 if (CONTRAOFERTA.matcher(l).find()) continue;                                                        // "R$10,53 R$11,03 R$11,53" (botões do 99)
-                o.valor = val; precoIni = inicioDaLinha[i] + m.start(); precoFim = precoIni + (m.end() - m.start()); break fora;
+                o.valor = val; linhaPreco = i; precoIni = inicioDaLinha[i] + m.start(); precoFim = precoIni + (m.end() - m.start()); break fora;
             }
         }
         if (!(o.valor > 0) || o.valor > 5000) return null;
@@ -210,7 +215,14 @@ final class Oferta {
         o.embarque = busca != null ? endereco(linhas, busca.linha, busca.resto) : "";
         o.destino = viagem != null ? endereco(linhas, viagem.linha, viagem.resto) : "";
         o.nota = notaDoPassageiro(linhas);
-        String nome = appDaOferta(tudo, daJanela ? app : "");
+        // o app vem do cartão lido (do preço até o botão), não da tela toda: com dois cartões na foto o texto tem as duas marcas (igual a js/oferta.js)
+        Par ref = viagem != null ? viagem : pares.get(0);
+        int fimBloco = ref.linha + 3;
+        for (int i = ref.linha + 1; i < linhas.length; i++) if (BOTAO_DO_CARTAO.matcher(linhas[i]).find()) { fimBloco = i; break; }
+        StringBuilder bloco = new StringBuilder();
+        for (int i = Math.max(0, linhaPreco - 2); i <= Math.min(fimBloco, linhas.length - 1); i++) { if (bloco.length() > 0) bloco.append('\n'); bloco.append(linhas[i]); }
+        String nome = appDaOferta(bloco.toString(), daJanela ? app : "");
+        if (nome.isEmpty()) nome = appDaOferta(tudo, daJanela ? app : "");
         o.app = nome.isEmpty() ? (app == null ? "" : app) : nome;   // sem nome no texto: o da cor da foto
         o.porKm = r2(o.valor / o.km);
         if (o.min > 0) { o.porHora = r2(o.valor / (o.min / 60.0)); o.porMin = r2(o.valor / o.min); }

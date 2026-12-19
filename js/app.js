@@ -860,10 +860,16 @@ function mesesNoTopo(mostrar) {
   host.querySelectorAll("[data-mes]").forEach((b) => (b.onclick = () => { S.mes = b.dataset.mes; render(); }));
 }
 /* ================= render ================= */
-function render() {
+/**
+ * Refaz a tela. `render("leve")`: só para Iniciar, Pausar, Continuar e Encerrar com a Jornada em tela cheia no celular:
+ * refaz o que a pessoa vê (a Jornada, a barra de baixo, o ponto de aviso) e deixa Início, Extrato e Mais para o próximo render() completo,
+ * que acontece em qualquer troca de tela. Nenhum número muda: é o mesmo cálculo, só adiado para quando a tela aparecer.
+ */
+function render(modo) {
+  const leve = modo === "leve" && S.loaded && noCelular() && S.view === "listas" && S.tab === "mot";
   S.data.foraDoMes = S.prefs.foraDoMes || [];
-  const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hojeMot(), motDados().diasSemana) : null;
-  S.prevCorridas = prevCorridas; S.data.corridasPrevistas = 0;   // v370: "Entra" e "Previsão do mês" são iguais nos dois modos; as corridas previstas aparecem à parte, só no Motorista
+  if (!leve) { const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hojeMot(), motDados().diasSemana) : null;
+  S.prevCorridas = prevCorridas; } S.data.corridasPrevistas = 0;   // v370: "Entra" e "Previsão do mês" são iguais nos dois modos; as corridas previstas aparecem à parte, só no Motorista
   const [y, mo] = S.mes.split("-").map(Number);
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
   if (S.view === "contas" && !noCelular()) S.view = "inicio";
@@ -872,7 +878,8 @@ function render() {
   $("mesTitulo").textContent = naMais ? "Mais" : `${MESES[mo - 1]} ${y}`;
   $("hoje").hidden = naMais || S.mes === mKey(hoje());
   mesesNoTopo(!naMais && noCelular());
-  const c = calcMes(S.data, S.mes, hoje());
+  const c = leve ? null : calcMes(S.data, S.mes, hoje());
+  S.renderLeve = leve;
   // No celular aparece uma tela por vez; a barra de baixo mostra onde a pessoa está.
   // Barra de baixo: Início · Extrato · + · Planejar · Mais (as ferramentas moram no Mais; o Mercado abre por lá e pela busca). Cartões e Contas fixas ficam na faixa "Ir para" do Início.
   if ($("bnav").offsetHeight && !comMenuLateral()) document.documentElement.style.setProperty("--bnav-h", `${$("bnav").offsetHeight}px`);
@@ -905,7 +912,9 @@ function render() {
   $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa do turno" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = false;
   $("listaVoltar").hidden = !sub;
-  renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderCartaoIni(); renderBancoIni(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); aplicaInicio();
+  if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
+  else { renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderCartaoIni(); renderBancoIni(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); }
+  aplicaInicio();
   avisoDaFila(); pintaPontinhoDaVersao(); renderModo();
 }
 
@@ -1213,14 +1222,17 @@ function resumoDoLancar() {
   const v = $("fData").value || hoje(), dia = v === hoje() ? "Hoje" : v === ontemISO() ? "Ontem" : ddmm(v);
   // Categoria, forma e dia já escolhidos aparecem como chips em destaque: a pessoa vê o que vai valer antes de salvar.
   const cat = $("fCat").value && $("fCat").value !== NOVA_CAT ? $("fCat").value : "";
-  bt.innerHTML = `<span class="resumo-chips" aria-label="Vai valer: ${esc([cat, forma, dia].filter(Boolean).join(", "))}">${[cat, forma, dia].filter(Boolean).map((t, i) => `<span class="resumo-chip${i === 0 && cat ? " cat" : ""}">${esc(t)}</span>`).join("")}</span><b>${form.classList.contains("detalhes") ? "Fechar" : "Mudar"}</b>`;
+  const html = `<span class="resumo-chips" aria-label="Vai valer: ${esc([cat, forma, dia].filter(Boolean).join(", "))}">${[cat, forma, dia].filter(Boolean).map((t, i) => `<span class="resumo-chip${i === 0 && cat ? " cat" : ""}">${esc(t)}</span>`).join("")}</span><b>${form.classList.contains("detalhes") ? "Fechar" : "Mudar"}</b>`;
+  // Só reescreve se o texto mudou: reescrever sempre acordava o observador de ligaChipsDoForm e fazia um laço sem fim (uns 60 por segundo).
+  if (bt.dataset.k !== html) { bt.dataset.k = html; bt.innerHTML = html; }
   bt.setAttribute("aria-expanded", String(form.classList.contains("detalhes")));
 }
 $("fResumo")?.addEventListener("click", () => { $("formLanc").classList.toggle("detalhes"); resumoDoLancar(); });
 (function ligaChipsDoForm() {
   const form = $("formLanc"); if (!form) return;
   let agendado = false;
-  const sync = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; chipsDoForm(); }); };
+  const sync = () => { if (agendado || form.getClientRects().length === 0) return; agendado = true;   // formulário fechado: nada a refazer (abrirLancar refaz ao abrir)
+    requestAnimationFrame(() => { agendado = false; chipsDoForm(); }); };
   form.addEventListener("click", (e) => {
     const b = e.target.closest(".chip-op"); if (!b) return sync();
     const sel = b.closest("label").querySelector("select");
@@ -4441,7 +4453,7 @@ function toastAcao(t, rotulo, acao, dura = 7000, protege = false) {
 const toastDesfazer = (t, desfazer, dura, protege) => toastAcao(t, "Desfazer", desfazer, dura, protege);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && comMenuLateral() && !$("dlg").open) fecharLancar(); });
 function abrirLancar(ganhoPrimeiro = false) {
-  document.body.classList.add("lancando"); ofereceCopiado(); $("flash").textContent = ""; diaOutroAberto = false; formaDoCostume(); syncDiaChips(); rotuloGanhoMot();
+  document.body.classList.add("lancando"); if (S.renderLeve) { S.renderLeve = false; renderForm(); } else chipsDoForm(); ofereceCopiado(); $("flash").textContent = ""; diaOutroAberto = false; formaDoCostume(); syncDiaChips(); rotuloGanhoMot();
   try { if (!history.state?.lanc) history.pushState({ lanc: true }, ""); } catch { /* sem histórico: o ✕ fecha */ }   // o botão Voltar do celular fecha a tela
   // O foco vai para o valor na hora do toque: o iPhone só abre o teclado quando o foco vem direto do toque,
   // e não de um setTimeout. O setTimeout fica só para quando a tela abre sem toque (compartilhar, atalho).
@@ -7786,7 +7798,7 @@ function passoGanhoDeAntes_(odoIni, depois) {
     if (indo) return; indo = true;
     if (g?.total > VALOR_MAX) { indo = false; return toast(ALTO_DEMAIS); }
     if (g?.total > 0) { const ok = await lancaGanhoDeAntes(g.apps); if (!ok) { indo = false; return; } }
-    $("dlg").close(); motEntrou = true; iniciarJornada(odoIni); render(); scrollTo(0, 0);
+    $("dlg").close(); motEntrou = true; iniciarJornada(odoIni); render("leve"); scrollTo(0, 0);
     if (g?.total > 0) toast(`Anotado: ${brl(g.total)} de antes da jornada. Conta no dia, não no valor por hora.`);
     depois?.();
   };
@@ -8209,7 +8221,7 @@ function paneMot() {
     const alternaPausa = () => {
       const mm = motDados(), t = Date.now(), parou = !mm.ativo.pausaIni;
       if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t;
-      gravaMot(mm); vibra(parou ? [40, 60, 40] : 30); render(); toast(parou ? "Jornada pausada. O relógio parou." : "Jornada continuando. O relógio voltou a contar.");
+      gravaMot(mm); vibra(parou ? [40, 60, 40] : 30); render("leve"); toast(parou ? "Jornada pausada. O relógio parou." : "Jornada continuando. O relógio voltou a contar.");
       bolhaAvisa(false);
     };
     $("motCirc").onclick = alternaPausa; if ($("motContinuar")) $("motContinuar").onclick = alternaPausa;
@@ -8319,7 +8331,7 @@ function encerraJornada(fimPedido, { auto = false } = {}) {
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos, turno] });
   if (!pedeTrilha(a.ini)) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
-  motSub = null; motFechando = false; vibra(30); render(); scrollTo(0, 0);
+  motSub = null; motFechando = false; vibra(30); render("leve"); scrollTo(0, 0);
   if (auto) return turno.id;   // encerrar sozinho: quem chamou mostra o aviso com Desfazer
   resumoDoEncerrar(turno);   // v372: a pergunta "Você fez R$ __ na Uber?" abre sempre, também quando o app Android vai buscar o trajeto
   return turno.id;

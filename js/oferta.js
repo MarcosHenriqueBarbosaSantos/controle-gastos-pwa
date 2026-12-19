@@ -31,6 +31,8 @@ const POR_KM_NA_TELA = /R\$\s?(\d{1,2},\d{1,2})\s*\/\s*kr?m/gi;
 export const TOLERANCIA_POR_KM = 0.15;
 /** Sem R$/km na tela, uma conta fora disto é leitura errada e o cartão não aparece. */
 export const POR_KM_MIN = 0.3, POR_KM_MAX = 15;
+/** Linhas com estas palavras trazem R$ que não é o preço da corrida (saldo, ganhos do dia, preço sugerido, faixa de preço). */
+export const LINHA_SEM_PRECO = /saldo|ganh|hoje|recomend|sugerid|justo|m[ií]nimo|m[aá]ximo|\bentre\b/i;
 /** Velocidade média (km/h) que nenhuma corrida da cidade tem: acima disto, os minutos ou os km foram lidos errado e o cartão não aparece. */
 export const KMH_MAX = 150;
 /** Mesmo limite quando o km veio de valor ÷ R$/km do app e os minutos são de um trecho só (a foto perdeu o outro): aqui o limite é menor. */
@@ -139,10 +141,11 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   const ate = pares[0].linha, fim = pares[Math.min(1, pares.length - 1)].linha;
   const ordem = [...Array(ate + 1).keys()].reverse().concat([...Array(Math.max(0, fim - ate)).keys()].map((k) => ate + 1 + k));
   const inicioDaLinha = []; ls.reduce((pos, l, i) => { inicioDaLinha[i] = pos; return pos + l.length + 1; }, 0);
-  let valor = 0, precoIni = 0, precoFim = 0;
+  let valor = 0, precoIni = 0, precoFim = 0, linhaPreco = 0;
   for (const i of ordem) {
     if (valor) break;
-    for (const m of ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{2})?)(?!\d|,\d)/gi)) {
+    if (LINHA_SEM_PRECO.test(ls[i]) || /R\$\s?\d[\d.,]*\s*[-–a]\s*R\$/i.test(ls[i])) continue;   // saldo, ganhos, preço sugerido, faixa "R$ 16 - R$ 24"
+    for (const m of ls[i].matchAll(/(\+?)\s?R\$\s?(\d{1,4}(?:\.\d{3})*(?:,\d{1,2})?)(?!\d|,\d)/gi)) {
       const depois = ls[i].slice(m.index, m.index + m[0].length + 14), seguinte = ls[i].slice(m.index + m[0].length);
       const v = num(m[2].includes(",") ? m[2] : `${m[2]},00`);   // o inDrive mostra sem centavos ("R$ 20")
       if (!m[2].includes(",") && v >= 1000) continue;                                  // "R$ 1705" é "R$ 17,05" sem a vírgula: nenhum preço sem centavos passa de R$ 999
@@ -150,7 +153,7 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
       if (/^\s*\//.test(seguinte) || /\/\s*(?:km|h\b|hora)|\spor\s|km aprox|inclu[ií]d/i.test(depois)) continue;   // por km, por hora, "R$1,59 por embarque", "incluído"
       if (/^\s*[a-zà-ú]{2,}/i.test(seguinte) && !/^\s*[O0o⊙]\s*x/i.test(seguinte)) continue;   // "R$1,27 Tarifa base..." (99); mas "R$33,32 Ox1,9" é o preço com o multiplicador
       if (/^(?:\s*R\$\s?\d[\d.,]*\w?){2,}\s*$/.test(ls[i])) continue;                 // "R$10,53 R$11,03 R$11,53": botões de contraoferta do 99
-      valor = v; precoIni = inicioDaLinha[i] + m.index; precoFim = precoIni + m[0].length; break;
+      valor = v; linhaPreco = i; precoIni = inicioDaLinha[i] + m.index; precoFim = precoIni + m[0].length; break;
     }
   }
   if (!(valor > 0) || valor > 5000) return null;
@@ -177,6 +180,10 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   if (!(km > 0)) return null;
   // minutos e km que não cabem numa corrida (ex.: 20,2 km em 3 min, quando a foto perdeu o segundo trecho): melhor não mostrar do que mostrar R$/hora falso
   if (min > 0 && km / min * 60 > (kmCorrigido ? KMH_MAX_KM_CORRIGIDO : KMH_MAX)) return null;
+  // o app vem do cartão lido (do preço até o botão), não da tela toda: no tablet com Uber e 99 lado a lado o texto tem os dois cartões
+  let fimBloco = (viagem || pares[0]).linha + 3;
+  for (let i = (viagem || pares[0]).linha + 1; i < ls.length; i++) if (/^(?:tenho interesse|aceitar|selecionar)/i.test(ls[i])) { fimBloco = i; break; }
+  const app = appDaOferta(ls.slice(Math.max(0, linhaPreco - 2), fimBloco + 1).join("\n"), appDaJanela) || appDaOferta(tudo, appDaJanela);
   if (!pk.v && (valor / km > POR_KM_MAX || valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda: leitura errada
   // a busca fica como foi lida (se couber no total) e a viagem é o resto: busca + viagem = km e minutos mostrados
   const buscaKm = busca && busca.km <= km ? busca.km : 0, buscaMin = busca && busca.min <= min ? busca.min : 0;
@@ -191,7 +198,7 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
       if (l.length >= 3) dest.push(l);
     }
   }
-  return { valor, buscaMin, buscaKm, viagemMin: min - buscaMin, viagemKm: r1(km - buscaKm), km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app: appDaOferta(tudo, appDaJanela), nota: notaDoPassageiro(ls) };
+  return { valor, buscaMin, buscaKm, viagemMin: min - buscaMin, viagemKm: r1(km - buscaKm), km, min, destino: dest.join(", ").replace(/\s*,\s*,/g, ","), app, nota: notaDoPassageiro(ls) };
 }
 
 /** Link do Google Maps para o destino (lá dá para abrir o Street View). */
