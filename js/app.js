@@ -9,6 +9,7 @@ import { fechamentoDoMes, noCartaoDoMes, diaADiaDoMes, notaDoDinheiro, fixosDoMe
 import { leEtiquetaDePreco } from "./etiqueta.js";
 import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comPrazo } from "./store.js";
 import { criaNuvem, mesmaJornada } from "./jornada-nuvem.js";
+import { jornadaViva, estadoDaChegada, urlAba, decideAuto, estadoValido, quadro as quadroAba, CHAVE as CHAVE_ABA, CHAVE_PEDIDO as CHAVE_PEDIDO_ABA } from "./aba.js";
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
@@ -360,6 +361,11 @@ async function boot() {
   if (chegada.get("app") === "android" || document.referrer.startsWith("android-app://br.com.meugastos.app")) { try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ } if (chegada.get("app")) history.replaceState(null, "", location.pathname + location.hash); }
   if (chegada.has("of")) { try { S.ofertasBolha = JSON.parse(chegada.get("of")); } catch { /* nada */ } }   // as ofertas que a bolinha viu
   if (chegada.has("nb")) { S.avisosBanco = leAvisos(chegada.get("nb")); const q = new URLSearchParams(location.search); q.delete("nb"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }   // os avisos do banco que o app Android leu: vão para a fila de conferir
+  if (chegada.has("ab")) {   // a resposta do app Android sobre a aba lateral (ligada, desligada ou sem permissão): guarda e mostra na tela Jornada
+    const e = estadoDaChegada(chegada.get("ab")), q = new URLSearchParams(location.search); q.delete("ab"); q.delete("le");
+    if (e) { abaGuarda(e, Number(chegada.get("ini")) || 0, chegada.get("le") === "1" ? true : chegada.get("le") === "0" ? false : null); S.abaMsg = e; }
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  }
   if (chegada.has("crash")) {   // o app Android caiu ou pegou um erro: o estado técnico (sem texto de corrida) vai para o aviso de erros, uma vez
     const cr = chegada.get("crash") || ""; const q = new URLSearchParams(location.search); q.delete("crash"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
     if (cr && SUPABASE_URL && SUPABASE_ANON_KEY) {
@@ -693,7 +699,7 @@ async function startApp(store, quem) {
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     render(); avisoDeRenovacao(); recebeAvisosBanco(); conferePublicada();
-    setTimeout(religaBolhaSeJornada, 1500);
+    setTimeout(() => garanteAba("abrir"), 1500);   // jornada rodando ou pausada: a aba lateral tem que existir (ver js/aba.js)
     if (daCopia) showBanner("Sem internet: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.");
     else sincroniza();
     if (S.recuperando) pedirNovaSenha();
@@ -960,6 +966,7 @@ function listaBanco(editando = "") {
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
+  if (S.abaMsg) { const m = S.abaMsg; S.abaMsg = ""; setTimeout(() => toast(m === "ligada" ? "Aba lateral ligada. Pode abrir o Uber ou o 99." : m === "desligada" ? "Aba lateral desligada." : "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração."), 700); }
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
   recebeAvisosBanco();   // os avisos do banco: só entram numa fila para conferir (nada é lançado sem um toque)
   if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
@@ -5010,7 +5017,7 @@ function aplicaJornadaDaNuvem() {
     $("faixaJornada")?.remove();
     if ($("dlg").open && $("dlg").dataset.pergunta === "fim") $("dlg").close();
   }
-  if (ehAppAndroid()) bolhaAvisa(false);   // o relógio do botão flutuante acompanha
+  if (ehAppAndroid()) bolhaAvisa(false);   // o relógio do botão flutuante acompanha; com jornada, também garante que a aba exista (jornada que chegou de outro aparelho)
   nuvemRender();
 }
 /** Uma volta de sincronização: manda a fila, lê o que há de novo, põe na tela. */
@@ -7704,7 +7711,7 @@ function iniciarJornada(odoIni = null) {
 /** As abas do modo motorista: Hoje (a jornada), Ganhos (resultado, mapa, relatórios e a meta) e Carro (km, peças, custos e reservas). As contas moram no Início e no Mais; o mapa abre em tela cheia a partir de Hoje e de Ganhos. */
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}</div>`;
+  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}</div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -12014,23 +12021,65 @@ addEventListener("load", boot);
 
 /* ---------- app Android (Play Store): o site dentro do app, com o botão flutuante ---------- */
 function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") === "1"; } catch { return false; } }
-/** Avisa o botão flutuante do estado da jornada (início e pausas), para ele mostrar o relógio. liga: se o botão estiver desligado, liga (pede as permissões). */
+/** Avisa o botão flutuante do estado da jornada (início e pausas), para ele mostrar o relógio. liga: se o botão estiver desligado, liga (pede as permissões).
+ *  Com jornada rodando ou pausada, "atualizar" também garante que a aba exista: assim a jornada que chegou de outro aparelho, ou que saiu da pausa, ganha a aba. */
 function bolhaAvisa(liga) {
   if (!ehAppAndroid() || S.store?.kind !== "supabase") return;
-  const a = motDados().ativo, q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
-  if (!liga) q.set("so", "atualiza"); else try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
-  location.href = `intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
-}
-/** Abriu o app com uma jornada rodando (e não pausada): religa o botão flutuante sozinho, sem perguntar e sem sair do app.
- *  Serve para depois de atualizar o app ou de o Android fechar o botão. Uma vez por abertura. */
-function religaBolhaSeJornada() {
-  if (!ehAppAndroid() || S.store?.kind !== "supabase" || religaBolhaSeJornada.feito) return;
   const a = motDados().ativo;
-  if (!a?.ini || a.pausaIni) return;
-  religaBolhaSeJornada.feito = true;
-  const q = new URLSearchParams({ ini: String(a.ini), pausado: String(Math.round(a.pausado || 0)), pausaIni: "0", ...faixasParaBolha() });
-  location.href = `intent://religa?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`;
+  if (liga) S.abaManual = Date.now();   // a pessoa está no meio das perguntas do Android (permissões): o pedido automático espera um pouco
+  if (!liga && jornadaViva(a)) { if (!abaOff(a)) pedeAba("garante", a); return; }
+  const q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
+  if (!liga) q.set("so", "atualiza"); else try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
+  abaIntent(`intent://${liga ? "bolha" : "estado"}?${q}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`);
 }
+
+/* ---------- A aba lateral do Android: ligar sozinho, ligar à mão, desligar (regras em js/aba.js; o lado do Android é BolhaActivity/AbaGarante) ----------
+   A ponte é só um endereço intent://aba?acao=...: o app web não recebe resposta direta. O Android responde abrindo a tela Jornada com &ab=<estado>. */
+const lerJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+const gravaJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* nada */ } };
+/** Manda o endereço ao app Android. (window.__abaIntent existe só nos testes de tela, para ver o pedido sem sair da página.) */
+function abaIntent(url) { if (typeof window.__abaIntent === "function") { window.__abaIntent(url); return; } location.href = url; }
+/** A jornada em que a pessoa desligou a aba (o pedido automático respeita e não religa). */
+function abaOff(a) { try { return Number(localStorage.getItem("cg-aba-off")) === Math.round(a?.ini || 0) && Number(a?.ini) > 0; } catch { return false; } }
+function abaGuarda(e, ini, le) { gravaJson(CHAVE_ABA, { e, em: Date.now(), ini: Math.round(ini || 0), le: le ?? null }); }
+function abaEstadoAgora() { return estadoValido(lerJson(CHAVE_ABA), motDados().ativo); }
+/** Manda "garante" (automático), "liga" ou "desliga" ao Android. */
+function pedeAba(acao, a, extra = {}) {
+  if (!ehAppAndroid() || !jornadaViva(a)) return;
+  if (acao === "liga") S.abaManual = Date.now();
+  if (acao !== "desliga") try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
+  const antes = abaEstadoAgora();
+  gravaJson(CHAVE_PEDIDO_ABA, { chave: `${Math.round(a.ini)}|${Number(a.pausaIni) > 0 ? 1 : 0}`, em: Date.now() });
+  abaIntent(urlAba(acao, a, { ...faixasParaBolha(), ...(acao === "garante" && antes ? { antes } : {}), ...extra }));
+}
+/** Pedido automático: há jornada (rodando ou pausada) e o app está aberto, voltou do segundo plano ou a jornada chegou? Então a aba tem que existir. Idempotente. */
+function garanteAba(motivo = "") {
+  if (!ehAppAndroid() || S.store?.kind !== "supabase" || document.hidden) return;
+  if (Date.now() - (S.abaManual || 0) < 90000) return;   // acabou de ligar à mão: não atropela as perguntas do Android
+  const a = motDados().ativo;
+  const d = decideAuto({ ativo: a, off: Number(localStorage.getItem("cg-aba-off")) || 0, agora: Date.now(), ultimo: lerJson(CHAVE_PEDIDO_ABA), motivo });
+  if (d.pede) pedeAba("garante", a);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.loaded) garanteAba("volta"); });
+addEventListener("pageshow", (e) => { if (e.persisted && S.loaded) garanteAba("volta"); });
+// O Android só deixa um site abrir o app por um toque: o primeiro toque na tela, com jornada rodando, repete o pedido (uma vez por abertura).
+document.addEventListener("click", (e) => {
+  if (garanteAba.toque || !S.loaded || !ehAppAndroid() || !jornadaViva(motDados().ativo)) return;
+  if (e.target.closest?.("[data-aba-liga],[data-aba-desliga]")) return;
+  garanteAba.toque = true; garanteAba("toque");
+}, true);
+/** O quadro da aba lateral na tela Jornada: o estado em uma linha e os botões (só no app Android, só com jornada). */
+function htmlAba() {
+  const a = motDados().ativo, saved = lerJson(CHAVE_ABA);
+  const q = quadroAba({ android: ehAppAndroid(), ativo: a, estado: abaEstadoAgora(), leitura: saved && saved.le === false && Math.round(saved.ini) === Math.round(a?.ini || 0) ? false : null });
+  if (!q.visivel) return "";
+  return `<section class="jn-aba ${q.tom}" aria-label="Aba lateral"><p class="jn-aba-txt">${esc(q.texto)}</p><div class="jn-aba-bt"><button type="button" class="btn${q.estado === "sem_permissao" ? " primary" : ""}" data-aba-liga>${esc(q.ligar)}</button>${q.desligar ? `<button type="button" class="btn" data-aba-desliga>Desligar a aba lateral</button>` : ""}</div></section>`;
+}
+document.addEventListener("click", (e) => {
+  const a = motDados().ativo;
+  if (e.target.closest?.("[data-aba-liga]")) { try { localStorage.removeItem("cg-aba-off"); } catch { /* nada */ } toast("Ligando a aba lateral..."); pedeAba("liga", a); }
+  else if (e.target.closest?.("[data-aba-desliga]")) { if (!jornadaViva(a)) return; try { localStorage.setItem("cg-aba-off", String(Math.round(a.ini))); } catch { /* nada */ } toast("Desligando a aba lateral..."); pedeAba("desliga", a); }
+});
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-agenda-trab]")) agendaTela(); });
 const DIAS_CURTOS = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 /** [1,2,3,4,5] → "seg a sex"; [1,3,5] → "seg, qua e sex"; todos → "todo dia". */

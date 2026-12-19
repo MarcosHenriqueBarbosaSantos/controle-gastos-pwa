@@ -1813,11 +1813,15 @@ await teste("v367 letra Maior: caminho inteiro (adicionar, mexer no carrinho, co
 // Cada teste abre um celular (390x844) e um tablet (820x1180) com relógios diferentes (o tablet adiantado 41 s). SO="dois aparelhos" npm run telas
 const PREFS_MOTORISTA = { boasVindas: true, tourVisto: true, trabalhoPerguntado: true, trabalho: "motorista", motorista: { usa: true, ativo: null, turnos: [], diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] }, perguntouInicio: true } };
 const FALAM = (e) => /ResizeObserver|Failed to load resource/i.test(e);
-async function abreAparelho(servidor, nome, viewport, skew) {
+async function abreAparelho(servidor, nome, viewport, skew, android = false) {
   const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true });
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
   await ctx.exposeFunction("__srv", servidor.para(nome));
+  if (android) await ctx.addInitScript(() => {   // faz de conta que é o app Android: os pedidos à aba lateral (intent://...) ficam anotados em vez de sair da página
+    try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ }
+    window.__abaIntent = (u) => { try { const l = JSON.parse(sessionStorage.getItem("__i") || "[]"); l.push(u); sessionStorage.setItem("__i", JSON.stringify(l)); } catch { /* nada */ } };
+  });
   await ctx.addInitScript(() => {
     try { localStorage.setItem("cg-conhece", "1"); } catch { /* nada */ }   // sem isto o endereço do app mostra antes o site de venda
     window.__avisos = [];   // tudo o que apareceu no aviso de baixo (some em poucos segundos)
@@ -1839,19 +1843,21 @@ async function abreAparelho(servidor, nome, viewport, skew) {
     fecha: () => pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((x) => x.close())),
     semRede: async (v) => { if (v) servidor.offline.add(nome); else servidor.offline.delete(nome); await ctx.setOffline(v); if (!v) await pg.evaluate(() => dispatchEvent(new Event("online"))); },
     jornada: async () => { await pg.evaluate(() => document.querySelector('#bnav [data-nav="mot"]')?.click()); await w(900); },
+    // os pedidos à aba lateral que o app mandou ao Android (só com android): { host, q } de cada intent://
+    intents: async () => (await pg.evaluate(() => JSON.parse(sessionStorage.getItem("__i") || "[]"))).map((u) => ({ host: u.replace(/^intent:\/\//, "").split("?")[0], q: Object.fromEntries(new URLSearchParams(u.split("?")[1]?.split("#")[0] || "")) })),
     inicia: () => inicia(pg, w),
     // a jornada local deste aparelho, como o app a guarda (lida da cópia das preferências)
     fecharTudo: () => ctx.close() };
   return d;
 }
 /** O mesmo teste com um celular e um tablet na mesma conta. `esperaPoll`: tempo para o outro aparelho ver a mudança (a volta é de 8 s). */
-async function testeDois(nome, fn, { sql = true, prefs = PREFS_MOTORISTA } = {}) {
+async function testeDois(nome, fn, { sql = true, prefs = PREFS_MOTORISTA, android = [] } = {}) {
   if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) return;
   const servidor = criaServidorFalso({ prefs: JSON.parse(JSON.stringify(prefs)), sqlAplicado: sql });
   let cel, tab;
   try {
-    cel = await abreAparelho(servidor, "celular", { width: 390, height: 844 }, 0);
-    tab = await abreAparelho(servidor, "tablet", { width: 820, height: 1180 }, 41000);
+    cel = await abreAparelho(servidor, "celular", { width: 390, height: 844 }, 0, android.includes("celular"));
+    tab = await abreAparelho(servidor, "tablet", { width: 820, height: 1180 }, 41000, android.includes("tablet"));
     await fn({ cel, tab, servidor });
     const erros = [...cel.erros, ...tab.erros];
     if (erros.length) throw new Error("erro na tela: " + erros[0]);
@@ -2181,6 +2187,87 @@ await teste("v370 O km do painel anda com os km das jornadas (e dá para corrigi
   confere(/84\.120/.test(t) && /Estimado/.test(t), "o km do painel não somou os km da jornada: " + (t.match(/Km do painel[\s\S]{0,120}/) || [""])[0]);
   await pg.screenshot({ path: V370 + "/8-km-painel.png" });
 });
+
+
+// ---------- v371: a aba lateral do Android (js/aba.js). O app Android é um site dentro de um app: o pedido é um endereço intent://aba e a resposta volta em &ab=. SO="aba lateral" npm run telas ----------
+const garantes = (l) => l.filter((x) => x.host === "aba" && x.q.acao === "garante");
+await testeDois("Aba lateral: jornada iniciada no tablet chega ao celular (Android) e o celular pede a aba; sem jornada não pede nada", async ({ cel, tab }) => {
+  await cel.jornada(); await tab.jornada();
+  confere(!(await cel.intents()).some((x) => x.host === "aba"), "o celular pediu a aba sem jornada nenhuma");
+  await tab.inicia(); await cel.w(VOLTA);
+  confere(await cel.tem("#motCirc"), "a jornada do tablet não chegou ao celular");
+  const g = garantes(await cel.intents());
+  confere(g.length >= 1, "o celular recebeu a jornada de outro aparelho e não pediu a aba lateral");
+  confere(Number(g[0].q.ini) > 0 && g[0].q.pausaIni === "0", "o pedido não levou o começo da jornada: " + JSON.stringify(g[0].q));
+  confere(!(await tab.intents()).length, "o tablet (sem Android) mandou pedido de aba");
+  confere(!(await tab.tem(".jn-aba")), "o navegador comum mostrou o quadro da aba lateral");
+}, { android: ["celular"] });
+await testeDois("Aba lateral: pausar e continuar em outro aparelho pede a aba de novo (a aba pausada volta ao continuar); encerrar manda o estado sem jornada", async ({ cel, tab }) => {
+  await cel.jornada(); await tab.jornada();
+  await tab.inicia(); await cel.w(VOLTA);
+  const n0 = garantes(await cel.intents()).length;
+  await tab.clica("#motCirc"); await cel.w(VOLTA);
+  const g1 = garantes(await cel.intents());
+  confere(g1.length > n0 && g1.at(-1).q.pausaIni !== "0", "pausar no tablet não gerou novo pedido de aba com a pausa: " + JSON.stringify(g1.at(-1)?.q));
+  await tab.clica("#motCirc"); await cel.w(VOLTA);
+  const g2 = garantes(await cel.intents());
+  confere(g2.length > g1.length && g2.at(-1).q.pausaIni === "0", "continuar no tablet não gerou novo pedido de aba");
+  await tab.clica("#motParar"); await tab.w(200); await tab.clica("#motParar"); await tab.w(1200); await cel.w(VOLTA);
+  const f = (await cel.intents()).at(-1);
+  confere(f.host === "estado" && f.q.ini === "0", "a jornada acabou em outro aparelho e o celular não avisou a aba (último pedido: " + JSON.stringify(f) + ")");
+}, { android: ["celular"] });
+await testeDois("Aba lateral: iniciar pelo celular (Android) ainda liga a aba, e voltar ao app não duplica o pedido na hora", async ({ cel }) => {
+  await cel.jornada(); await cel.inicia(); await cel.w(1500);
+  const l = await cel.intents(), b = l.filter((x) => x.host === "bolha");
+  confere(b.length === 1 && Number(b[0].q.ini) > 0, "iniciar no celular não ligou a aba: " + JSON.stringify(l.map((x) => x.host)));
+  await cel.pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await cel.w(500);
+  confere(!garantes(await cel.intents()).length, "pediu a aba de novo logo depois de ligar à mão");
+}, { android: ["celular"] });
+for (const [estado, esperaTexto, esperaBotoes] of [["ligada", /A aba lateral está ligada\./, ["Ligar de novo a aba lateral", "Desligar a aba lateral"]], ["desligada", /A aba lateral está desligada\./, ["Ligar a aba lateral"]], ["sem_permissao", /Falta permitir exibir sobre outros apps/, ["Abrir a configuração"]]]) {
+  await testeDois(`Aba lateral: estado ${estado} na tela Jornada, com os botões de 44 px e sem problema de acessibilidade`, async ({ cel }) => {
+    await cel.jornada(); await cel.inicia(); await cel.w(1500);
+    const ini = (await cel.intents()).find((x) => x.host === "bolha").q.ini;
+    await cel.pg.goto(BASE + `?atalho=jornada&ab=${estado}&ini=${ini}&le=1`); await cel.w(2600);   // o Android respondendo
+    confere(await cel.tem(".jn-aba"), "o quadro da aba lateral não apareceu na Jornada");
+    const t = await cel.texto(".jn-aba");
+    confere(esperaTexto.test(t), `texto do estado ${estado}: ${t}`);
+    const bts = await cel.pg.locator(".jn-aba button").allInnerTexts();
+    confere(JSON.stringify(bts.map(limpa)) === JSON.stringify(esperaBotoes), `botões do estado ${estado}: ${JSON.stringify(bts)}`);
+    confere((await tamanhoDoToque(cel.pg, ".jn-aba button")).every((n) => n >= 44), "botão da aba com menos de 44 px");
+    confere(!(await cel.pg.url()).includes("ab="), "o &ab= ficou no endereço");
+    await cel.pg.addScriptTag({ content: AXE }); const g = await AX_GRAVES(cel.pg); confere(!g.length, "problema de acessibilidade " + g.join("; "));
+    if (process.env.PRINTS) await cel.pg.screenshot({ path: `${process.env.PRINTS}/aba-${estado}.png` });
+  }, { android: ["celular"] });
+}
+await testeDois("Aba lateral: Ligar manda o pedido ao Android; Desligar manda o pedido, e o pedido automático não religa nesta jornada", async ({ cel }) => {
+  await cel.jornada(); await cel.inicia(); await cel.w(1500);
+  const ini = (await cel.intents()).find((x) => x.host === "bolha").q.ini;
+  await cel.pg.goto(BASE + `?atalho=jornada&ab=desligada&ini=${ini}`); await cel.w(2600);
+  await cel.pg.evaluate(() => sessionStorage.removeItem("__i"));
+  await cel.clica("[data-aba-liga]"); await cel.w(300);
+  const l = await cel.intents();
+  confere(l.length === 1 && l[0].host === "aba" && l[0].q.acao === "liga" && l[0].q.ini === ini, "Ligar a aba lateral não mandou o pedido certo: " + JSON.stringify(l));
+  await cel.pg.goto(BASE + `?atalho=jornada&ab=ligada&ini=${ini}`); await cel.w(2600);
+  await cel.pg.evaluate(() => sessionStorage.removeItem("__i"));
+  await cel.clica("[data-aba-desliga]"); await cel.w(300);
+  const d = await cel.intents();
+  confere(d.length === 1 && d[0].q.acao === "desliga" && d[0].q.ini === ini, "Desligar não mandou o pedido certo: " + JSON.stringify(d));
+  await cel.pg.goto(BASE + `?atalho=jornada&ab=desligada&ini=${ini}`); await cel.w(2600);   // o app abre de novo: com a aba desligada de propósito, não pede
+  await cel.pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await cel.clica("body"); await cel.w(2200);
+  confere(!garantes(await cel.intents()).length, "o pedido automático religou a aba que a pessoa desligou");
+}, { android: ["celular"] });
+await testeDois("Aba lateral: com a resposta 'sem permissão' o app mostra o aviso e o botão abre a configuração (pedido liga)", async ({ cel }) => {
+  await cel.jornada(); await cel.inicia(); await cel.w(1500);
+  const ini = (await cel.intents()).find((x) => x.host === "bolha").q.ini;
+  await cel.pg.goto(BASE + `?atalho=jornada&ab=sem_permissao&ini=${ini}&le=0`); await cel.w(2600);
+  confere(/Falta permitir exibir sobre outros apps/.test(await cel.avisos()), "não apareceu o aviso de falta de permissão: " + await cel.avisos());
+  await cel.pg.evaluate(() => sessionStorage.removeItem("__i"));
+  await cel.clica("[data-aba-liga]"); await cel.w(300);
+  const l = await cel.intents();
+  confere(l.length === 1 && l[0].q.acao === "liga", "o botão Abrir a configuração não pediu ao Android: " + JSON.stringify(l));
+}, { android: ["celular"] });
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

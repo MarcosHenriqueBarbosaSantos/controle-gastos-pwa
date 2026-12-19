@@ -95,6 +95,7 @@ public class BolhaService extends Service {
     private android.location.LocationManager lm;
     private android.location.LocationListener ouvinte;
     private double lat = 0, lng = 0, ultLat = 0, ultLng = 0; private long locEm = 0, ultT = 0;
+    private final Runnable saiSeSemJornada = new Runnable() { @Override public void run() { try { if (ini <= 0) stopSelf(); } catch (Throwable t) { Registro.erro(BolhaService.this, "saiSeSemJornada", t); } } };
     private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } try { confereEsquecida(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereEsquecida", t); } try { confereAba(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereAba", t); } h.postDelayed(this, 20000); } };
     // Jornada esquecida aberta (AvisoJornada): as posições da jornada, só em memória, para saber se a pessoa está parada. Só a linha principal mexe aqui.
     private final Posicoes posicoes = new Posicoes(); private long posIni = 0;
@@ -137,6 +138,10 @@ public class BolhaService extends Service {
         }
         // jornada nova ou que voltou da pausa (comparando com o que estava guardado, para o "religa" não contar como uso): o relógio dos 30 min do aviso de jornada esquecida recomeça
         passo("avisoJornada.inicio", () -> { android.content.SharedPreferences sp = prefs(); if (ini > 0 && (sp.getLong("jIni", 0) != ini || (sp.getLong("jPausaIni", 0) > 0 && pausaIni <= 0))) AvisoJornada.marcaInicio(this); });
+        // a jornada acabou (aqui ou em outro aparelho): a aba sai sozinha depois de alguns segundos (dá tempo de o app ler o trajeto). Se uma jornada nova começar antes, ela fica.
+        final boolean acabou = i != null && i.hasExtra("ini") && AbaGarante.acabou(prefs().getLong("jIni", 0), ini);
+        h.removeCallbacks(saiSeSemJornada);
+        if (acabou) h.postDelayed(saiSeSemJornada, AbaGarante.SOME_DEPOIS_DO_FIM_MS);
         // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
         prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
         passo("avisoJornada.confere", this::confereEsquecida);   // acabou ou pausou: apaga o aviso que estiver no ar
@@ -384,7 +389,7 @@ public class BolhaService extends Service {
                         if (segurou) return true;   // foi "segurar para recolher": não abre o painel
                         if (!moveu) { if (menu != null) fechaMenu(); else abreMenu(); return true; }
                         boolean tira = pertoDaLixeira(e.getRawX(), e.getRawY()); escondeLixeira();
-                        if (tira) { Toast.makeText(BolhaService.this, "Botão desligado. Para ligar de novo: Jornada › Ligar a bolinha", Toast.LENGTH_LONG).show(); stopSelf(); return true; }
+                        if (tira) { if (ini > 0) prefs().edit().putLong("abaOffIni", ini).apply(); Toast.makeText(BolhaService.this, "Aba desligada. Para ligar de novo: Jornada › Ligar a aba lateral", Toast.LENGTH_LONG).show(); stopSelf(); return true; }
                         // solta: gruda na borda mais perto, fora da zona segura de baixo, e guarda o lugar
                         DisplayMetrics m = medidas();
                         naDireita = Aba.soltouNaDireita(e.getRawX(), m.widthPixels);

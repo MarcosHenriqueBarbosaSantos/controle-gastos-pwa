@@ -30,11 +30,13 @@ public class BolhaActivity extends Activity {
         Uri u = getIntent().getData();
         String o = u == null ? "bolha" : (u.getHost() == null ? "bolha" : u.getHost());
         if ("desligar".equals(o)) {
+            marcaDesligada(getSharedPreferences("bolha", MODE_PRIVATE).getLong("jIni", 0));   // o botão Desligar do aviso fixo: nesta jornada o pedido automático não religa
             stopService(new Intent(this, BolhaService.class));
             Toast.makeText(this, "Botão flutuante desligado", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+        if ("aba".equals(o)) { trataAba(u); return; }   // a aba lateral: garantir sozinho (acao=garante), ligar, desligar ou ver o estado (botões da tela Jornada)
         if ("agenda".equals(o)) {   // horários de trabalho: guarda, marca o aviso e, se pedido, põe o despertador do celular
             String hora = u.getQueryParameter("hora"), dias = u.getQueryParameter("dias");
             Agenda.salva(this, dias, hora);
@@ -84,6 +86,7 @@ public class BolhaActivity extends Activity {
         // Trava anti-laço: com o botão desligado, o "religa" só vale uma vez a cada 2 minutos e nunca com queda do app nos últimos 2 minutos (TravaReliga, Registro).
         // Com o botão já ligado, só se atualiza o estado da jornada (não sobe serviço nenhum).
         if ("religa".equals(o)) {
+            if (getSharedPreferences("bolha", MODE_PRIVATE).getLong("abaOffIni", 0) == num(u.getQueryParameter("ini"))) { finish(); return; }   // o motorista tirou a aba nesta jornada
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
             else if ((Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this)) && Registro.podeReligar(this)) {
                 Intent s = comEstado(new Intent(this, BolhaService.class), u);
@@ -100,7 +103,11 @@ public class BolhaActivity extends Activity {
             finish();
             return;
         }
-        // antes de ligar: avisos (Android 13+) e localização (para o mapa do turno), numa pergunta só; depois segue
+        pedeAvisosESegue();
+    }
+
+    /** Antes de ligar: avisos (Android 13+) e localização (para o mapa do turno), numa pergunta só; depois segue. */
+    private void pedeAvisosESegue() {
         java.util.List<String> falta = new java.util.ArrayList<>();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) falta.add(Manifest.permission.POST_NOTIFICATIONS);
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) { falta.add(Manifest.permission.ACCESS_FINE_LOCATION); falta.add(Manifest.permission.ACCESS_COARSE_LOCATION); }
@@ -111,6 +118,102 @@ public class BolhaActivity extends Activity {
         }
         segue();
     }
+
+    // ---- A aba lateral: meusgastos://aba?acao=garante|liga|desliga|estado&ini=..&pausado=..&pausaIni=.. (as decisões ficam em AbaGarante.java, que tem teste) ----
+    private boolean modoAba = false;          // o pedido é "liga" (botão da tela Jornada): ao terminar, volta ao app com o estado (&ab=)
+    private boolean jaFoiAosAjustes = false;  // já levou a pessoa à configuração "aparecer sobre outros apps" neste pedido
+
+    private boolean sobrepor() { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this); }
+
+    private void trataAba(Uri u) {
+        String acao = u.getQueryParameter("acao");
+        if (acao == null) acao = "estado";
+        long ini = num(u.getQueryParameter("ini"));
+        boolean sobrepor = sobrepor();
+        if ("estado".equals(acao)) { voltaAoApp(AbaGarante.estado(BolhaService.ligado, sobrepor), ini); return; }
+        if ("desliga".equals(acao)) {
+            marcaDesligada(ini);   // nesta jornada o pedido automático não religa
+            stopService(new Intent(this, BolhaService.class));
+            Toast.makeText(this, "Aba lateral desligada", Toast.LENGTH_SHORT).show();
+            voltaAoApp("desligada", ini);
+            return;
+        }
+        if ("garante".equals(acao)) { garante(u, ini, sobrepor); return; }
+        // "liga": a pessoa apertou o botão. Vale mesmo que tenha desligado antes e não passa pela trava dos 2 minutos.
+        modoAba = true;
+        limpaDesligada();
+        if (BolhaService.ligado && sobrepor) {   // já ligada: só atualiza o relógio (se a aba tinha sumido da tela, o serviço a põe de volta); nunca cria uma segunda
+            startService(comEstado(new Intent(this, BolhaService.class), u));
+            Toast.makeText(this, "A aba lateral está ligada", Toast.LENGTH_SHORT).show();
+            voltaAoApp("ligada", ini);
+            return;
+        }
+        pedeAvisosESegue();
+    }
+
+    /** O pedido automático: jornada rodando ou pausada, aba precisa estar ligada. Só volta ao app quando há o que contar (falta permissão). */
+    private void garante(Uri u, long ini, boolean sobrepor) {
+        android.content.SharedPreferences sp = getSharedPreferences("bolha", MODE_PRIVATE);
+        int d = AbaGarante.decide(ini, BolhaService.ligado, sobrepor, sp.getLong("abaOffIni", 0));
+        boolean deuCerto = false;
+        if (d == AbaGarante.ATUALIZA) {
+            startService(comEstado(new Intent(this, BolhaService.class), u));
+            deuCerto = true;
+        } else if (d == AbaGarante.LIGA) {
+            if (!Registro.podeReligar(this)) { finish(); return; }   // trava anti-laço (2 minutos), como no "religa"
+            Intent s = comEstado(new Intent(this, BolhaService.class), u);
+            try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); deuCerto = true; }
+            catch (Throwable t) { Registro.erro(this, "BolhaActivity.garante", t); }
+        } else if (d == AbaGarante.SEM_PERMISSAO) {
+            long agora = System.currentTimeMillis();
+            if (AbaGarante.podeAvisarPermissao(agora, sp.getLong("abaAvisoEm", 0))) {
+                sp.edit().putLong("abaAvisoEm", agora).apply();
+                Toast.makeText(this, "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração na tela Jornada", Toast.LENGTH_LONG).show();
+                voltaAoApp("sem_permissao", ini);
+                return;
+            }
+        }
+        if (deuCerto && AbaGarante.avisaQueDeuCerto(u.getQueryParameter("antes"))) { voltaAoApp("ligada", ini); return; }
+        finish();
+    }
+
+    /** O botão "Ligar a aba lateral": falta só a permissão de aparecer sobre outros apps (a leitura das corridas é outra coisa e não impede a aba). */
+    private void segueAba() {
+        Uri d = getIntent().getData();
+        long ini = num(d == null ? null : d.getQueryParameter("ini"));
+        if (!sobrepor()) {
+            if (jaFoiAosAjustes) { voltaAoApp("sem_permissao", ini); return; }   // voltou da configuração sem permitir
+            jaFoiAosAjustes = true;
+            foiAosAjustes = true;
+            Toast.makeText(this, "Ative \"Meus Gastos\" para aparecer sobre outros apps e volte", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        Intent s = comEstado(new Intent(this, BolhaService.class), d);
+        try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); }
+        catch (Throwable t) {
+            Registro.erro(this, "BolhaActivity.segueAba", t);
+            Toast.makeText(this, "Não deu para ligar a aba agora. Tente de novo.", Toast.LENGTH_LONG).show();
+            voltaAoApp("desligada", ini);
+            return;
+        }
+        Toast.makeText(this, "Aba lateral ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
+        voltaAoApp("ligada", ini);
+    }
+
+    /** Abre o app web na tela Jornada com o estado da aba (&ab=). */
+    private void voltaAoApp(String estado, long ini) {
+        try {
+            startActivity(new Intent(this, com.google.androidbrowserhelper.trusted.LauncherActivity.class).setAction(Intent.ACTION_VIEW)
+                    .setData(Uri.parse(AbaGarante.enderecoDeVolta(estado, ini, leituraLigada(this)))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) { Registro.erro(this, "BolhaActivity.voltaAoApp", t); }
+        finish();
+    }
+
+    private void marcaDesligada(long ini) {
+        if (ini > 0) getSharedPreferences("bolha", MODE_PRIVATE).edit().putLong("abaOffIni", ini).apply();
+    }
+    private void limpaDesligada() { getSharedPreferences("bolha", MODE_PRIVATE).edit().remove("abaOffIni").apply(); }
 
     @Override
     public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
@@ -128,6 +231,7 @@ public class BolhaActivity extends Activity {
     }
 
     private void segue() {
+        if (modoAba) { segueAba(); return; }   // pedido do botão da tela Jornada: só precisa da permissão de aparecer sobre outros apps
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Ative \"Meus Gastos\" para aparecer sobre outros apps e volte", Toast.LENGTH_LONG).show();
             foiAosAjustes = true;
@@ -168,6 +272,7 @@ public class BolhaActivity extends Activity {
     }
     /** Liga a bolinha: com dados = com print; sem dados = só a leitura automática. */
     private void liga(Intent dados, int resultado) {
+        limpaDesligada();   // quem liga à mão quer a aba
         Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData());
         if (dados != null) s.putExtra("codigo", resultado).putExtra("dados", dados);
         try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); }

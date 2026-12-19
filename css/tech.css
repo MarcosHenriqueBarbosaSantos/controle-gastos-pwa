@@ -1037,3 +1037,13 @@ details>summary:not(#_){min-height:44px}
 .jn-nuvem{margin:0;padding:8px 12px;border-radius:12px;background:var(--series-soft);border:1px solid var(--border);color:var(--ink);font-size:13.5px;line-height:1.35}
 .jn-nuvem b{font-weight:700}
 .jn-nuvem.sem{background:var(--surface-2);color:var(--ink-2)}
+
+/* v371: a aba lateral do Android na tela Jornada: o estado em uma linha e os botões Ligar e Desligar (44 px de toque). Só aparece no app Android, com jornada. */
+.jn-aba-box:empty{display:none}
+.jn-aba-box{margin:8px 0 2px}
+.jn-aba{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);color:var(--ink)}
+.jn-aba.ok{border-color:var(--good)}
+.jn-aba.aviso{border-color:var(--series);background:var(--series-soft)}
+.jn-aba-txt{margin:0;font-size:13.5px;line-height:1.35}
+.jn-aba-bt{display:flex;flex-wrap:wrap;gap:8px}
+.jn-aba-bt .btn{min-height:44px;flex:1 1 150px;justify-content:center}
