@@ -19,7 +19,14 @@ No Claude Code, os cargos aparecem sozinhos como agentes ao abrir esta pasta.
 | Marketing | `marketing` | site de venda, divulgação |
 | Suporte | `suporte` | ajuda, mensagens de erro, perguntas frequentes |
 | Jurídico | `juridico` | LGPD, Play Store, marcas e termos de mapas |
-| Usuários | `usuario-motorista`, `usuario-casa` | testam como gente de verdade |
+| Usuários | `usuario-motorista`, `usuario-casa`, `usuario-novato`, `usuario-casal` | testam como gente de verdade, de perfis diferentes |
+| Conferência | `auditor-do-qa` | confere o QA: o que ele não testou, se o "passou" é confiável |
+| Conferência | `advogado-do-diabo` | visão contrária de propósito: por que vai dar errado, alternativa oposta |
+| Conferência | `acessibilidade-e-carro` | sol, uma mão, letra grande, relance, trânsito |
+| Conferência | `seguranca-e-privacidade` | RLS, dados, permissões, consentimento |
+| Conferência | `desempenho-e-bateria` | velocidade, bateria, offline |
+| Texto | `redator` | texto simples e igual em todas as telas |
+| Reunião | `coordenador-da-reuniao` | junta todos os relatórios e entrega UMA lista de decisões |
 
 ## Como é uma rodada
 1. A pessoa dona pede (pela conversa).
@@ -27,6 +34,14 @@ No Claude Code, os cargos aparecem sozinhos como agentes ao abrir esta pasta.
 3. Cada cargo entrega um relatório curto em `docs/empresa/rodadas/<data>-<cargo>.md`.
 4. O diretor junta, leva as decisões para a pessoa dona e só então a engenharia faz.
 5. QA confere; o diretor publica e atualiza o PAINEL.md.
+
+## Quem confere quem (regra de 12/2026)
+Todo trabalho passa por três camadas, com olhares diferentes:
+1. **Quem faz** (web, android, design, financas...).
+2. **Quem confere o resultado** (qa, usuarios, acessibilidade, seguranca, desempenho, redator).
+3. **Quem confere o conferente e discorda de propósito** (auditor-do-qa, advogado-do-diabo): procuram o que os outros não olharam.
+No fim, o `coordenador-da-reuniao` põe tudo lado a lado, resolve o que dá e leva à pessoa dona só o que é decisão dela (no máximo 3 perguntas). O diretor (Claude da conversa) só diz "pronto" depois dessas camadas e do teste da própria pessoa dona no aparelho.
+Limite de custo: a rodada completa é para mudanças grandes; mudança pequena usa só qa e um testador.
 
 ## Rodadas
 - 04/12/2026: rodada 1 (redesenho e enxugar o app). Relatórios em `docs/empresa/rodadas/2026-12-04-*.md`.
