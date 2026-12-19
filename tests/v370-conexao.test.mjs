@@ -124,7 +124,7 @@ test("7) as contas de qualquer mês somam o mesmo 'Falta pagar' do Início e do 
     assert.equal(soma, faltaPagarNoMes(calcMes(st, m, "2027-01-02")), m);
   }
   assert.deepEqual(vencimentosDoMes(st, "2026-12", "2027-01-02").map((x) => x.titulo), ["Fatura Roxo", "Aluguel"]);
-  assert.match(app, /vencimentosDoMes\(S\.data, S\.mes, hoje\(\)\)/);
+  assert.match(app, /contasEmLista\(S\.data, hj, \{ desde: S\.prefs\.saldoDesde, mes: S\.mes \}\)/);   // v376: a lista usa vencimentosDoMes por dentro
   assert.match(app, /function htmlFaltaPagar\(cls = "", m = S\.mes\)/);
 });
 

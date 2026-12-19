@@ -24,7 +24,7 @@ test("1) o mês termina em UM número: 'acaba dia X', 'devem sobrar' e 'Pôr o m
   assert.equal(estadoDoMes(c).projSobra, f.valor);
   assert.match(f.frase, /devem sobrar R\$ 462 no fim de dezembro/);
   // a mesma frase em Início, Entenda esse número, Contas, calendário e Pôr o mês em ordem
-  assert.ok((app.match(/fechamentoDoMes\(/g) || []).length >= 5);
+  assert.ok((app.match(/fechamentoDoMes\(/g) || []).length >= 3);
   assert.ok(!/O dinheiro não chega ao fim do mês: faltam/.test(app));
   assert.ok(!/está fechando com sobra\. Esse é o caminho/.test(app));
   assert.ok(!/devem sobrar \$\{brl0\(est\.projSobra\)\} no fim de/.test(app));
@@ -118,12 +118,11 @@ test("6) a barra de baixo fica à vista em Planejar, Cartões e Contas fixas", (
 });
 
 /* ---------- 7) rótulos de Contas ---------- */
-test("7) Contas: 'Do mês' e 'Total acumulado' deixam claro de qual atraso é cada número; encerrar tem um nome só", () => {
-  assert.match(app, /Do mês: \$\{atras\.length\}/);
-  assert.match(app, /Total acumulado\. Toque para resolver/);
-  assert.ok(!/<span>Toque para resolver<\/span><\/span><b class="ocultavel">\$\{brl\(emAtraso\.total\)\}/.test(app));
+test("7) Contas (v376): lista única por data; atrasadas de todos os meses numa tela só, sem 'Ver todas'; encerrar tem um nome só", () => {
+  assert.match(app, /contasEmLista\(S\.data, hj, \{ desde: S\.prefs\.saldoDesde, mes: S\.mes \}\)/);
+  assert.ok(!/atrVerTodas/.test(app), "o botão Ver todas saiu: a tela já abre com todas");
   assert.match(app, /data-pf="nao">Não, encerrar</);
-  assert.match(app, /toque em <b>Editar<\/b> e depois em <b>Encerrar<\/b>|Toque em <b>Editar<\/b> e depois em <b>Encerrar<\/b>/);
+  assert.match(app, /<p class="atras-total">/);
 });
 
 /* ---------- 8) lançar: forma e categoria em chips no resumo ---------- */

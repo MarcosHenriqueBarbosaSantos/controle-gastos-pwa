@@ -3864,3 +3864,51 @@ body.lancando .modo-barra{display:none}
 .fj-bts .btn{min-height:56px;font-size:18px;justify-content:center}
 .fj-mais{display:grid;gap:0;margin-top:8px}
 .fj-mais .link-toque{min-height:44px;text-align:center}
+
+/* ===== v376: Para pagar, Extrato e Contas em lista simples (nome grande, dia, valor e um botão) ===== */
+.pp-ini,.ex-ini{display:grid;gap:10px}
+.pp-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pp-cab h2{margin:0;font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-.02em}
+.pp-atras{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.pp-atras .ic{width:16px;height:16px}
+.pp-falta,.venc-falta{margin:0;font-size:16px;color:var(--ink-2)} .pp-falta b,.venc-falta b{font-size:20px;color:var(--ink)}
+.cta-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nome valor" "nome botao";align-items:center;column-gap:12px;row-gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+.cta-nome{grid-area:nome;display:grid;gap:2px;min-width:0;min-height:44px;align-content:center;text-align:left;background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer}
+.cta-nome b{font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.cta-nome small{font-size:14px;color:var(--ink-2)}
+.cta-valor{grid-area:valor;justify-self:end;font-family:var(--display);font-size:20px;font-weight:800;white-space:nowrap}
+.cta-pagar{grid-area:botao;justify-self:end;min-height:44px;min-width:112px;padding:0 18px;font-size:16px;border-radius:999px}
+.cta-ok{grid-area:botao;justify-self:end;min-height:44px;display:inline-flex;align-items:center;font-size:15px;font-weight:700;color:var(--f-bom-texto)}
+.cta.atrasada{border-color:var(--bad)} .cta.atrasada .cta-nome b,.cta.atrasada .cta-nome small{color:var(--bad)}
+.cta.paga{opacity:.8} .cta.paga .cta-nome b{font-weight:600}
+.cta-vazio{margin:0;padding:14px;border:1px dashed var(--border);border-radius:16px;text-align:center;font-size:16px;color:var(--ink-2)}
+.cta-frase{margin:0;padding:12px 14px;border-radius:14px;background:var(--series-soft);font-size:16px;line-height:1.35;color:var(--ink)} .cta-frase b{font-size:19px}
+.ex-dia{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--ink-2);text-transform:none;letter-spacing:0}
+.ex-lista{list-style:none;margin:0;padding:0;display:grid;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.ex-lista li+li{border-top:1px solid var(--border)}
+.ex-lin{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 14px;background:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.ex-t{display:grid;gap:1px;min-width:0} .ex-t b{font-size:16px;font-weight:600;overflow-wrap:anywhere} .ex-t small{font-size:13.5px;color:var(--ink-2)}
+.ex-v{font-size:17px;font-weight:700;white-space:nowrap} .ex-v.pos{color:var(--f-bom-texto)}
+.mot-meta-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:10px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:17px;color:var(--ink);cursor:pointer}
+.mot-meta-lin b{font-family:var(--display);font-size:22px}
+.atras-total{margin:0 0 8px;font-size:17px;color:var(--ink-2)} .atras-total b{font-size:26px;color:var(--ink);font-family:var(--display)}
+.venc-comb{margin-top:12px}
+.ganho-pendente{min-height:52px} .ganho-pendente .tx b{font-size:16px}
+@media (min-width:701px){.cta{max-width:720px}}
+@media (max-width:700px){
+  #resumo>.pp-ini,#resumo>.ex-ini,#resumo>#carroIni{margin-inline:16px}
+  #resumo>.mot-meta-lin{margin-inline:16px;width:calc(100% - 32px)}
+  .wrap[data-view="contas"] #venc .sec-head h2{display:none}
+  .wrap[data-view="contas"] #venc{display:grid;gap:10px}
+}
+@media (max-width:700px){.wrap[data-view="contas"] #venc .sec-head{justify-content:flex-end}}
+.venc-cal{min-height:44px;min-width:44px}
+.rs-ini{display:grid;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+.rs-top{font-size:16px;color:var(--ink-2)} .rs-top b{font-family:var(--display);font-size:20px;color:var(--ink)}
+.rs-bar{height:12px;border-radius:999px;background:var(--sunk);overflow:hidden} .rs-bar i{display:block;height:100%;border-radius:999px;background:var(--series)}
+.rs-ini p{margin:0;font-size:15px;color:var(--ink-2)}
+.rs-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.rs-acoes .btn,.rs-acoes .link{min-height:44px}
+@media (max-width:700px){#resumo>.rs-ini{margin-inline:16px}}
+@media (max-width:700px){body.modo-mot .wrap[data-view="contas"] #maisDoMes{display:none!important}}

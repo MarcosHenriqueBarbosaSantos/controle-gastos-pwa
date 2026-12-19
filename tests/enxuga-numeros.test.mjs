@@ -81,7 +81,7 @@ test("Início do motorista: o atraso não traz um terceiro valor de 'falta'", ()
   const l = linhaDasContas({ atraso, brl, valorDoAtraso: false });
   assert.equal(l.valor, "");
   assert.equal(l.titulo, "2 contas atrasadas");
-  assert.match(app, /linhaContasMot\(!dMot\)/);
+  assert.ok(!/linhaContasMot\(!dMot\)/.test(app), "v376: o Início do motorista não traz mais a lista de contas da casa");
   assert.match(app, /`Faltam \$\{brl\(meta\.falta\)\} para cobrir \$\{mesNome\}`/);   // uma linha só (v351)
   assert.ok(!/Recomendada pelas contas: falta ganhar/.test(app));
 });
@@ -98,7 +98,7 @@ test("Comunidade e Desafios: um texto só; um cartão compacto no Início do mot
   assert.ok(!/Compare com os seus amigos|Compare os seus ganhos com os amigos/.test(app), "sobrou um dos dois textos antigos");
   assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
   assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1, "o Início do motorista precisa de UM cartão Comunidade (nem zero, nem dois)");
-  assert.match(app, /const com = dMot \? `<button type="button" class="ci-contas ci-com/, "o cartão Comunidade só aparece para o motorista");
+  assert.match(app, /return dMot \? `<button type="button" class="ci-contas ci-com/, "o cartão Comunidade só aparece para o motorista");
   assert.match(app, /titulo: "Seu dia a dia", ids: \["motorista", "mercado", "salas"\]/, "a Comunidade precisa estar na lista do Mais");
   assert.match(app, /motComunidade/, "a Comunidade precisa continuar na jornada rodando");
 });

@@ -2055,3 +2055,85 @@ export function fraseDoCaixa(rota, { brl, esc = (x) => x, mes = "" }) {
 }
 /** A frase do caixa de hoje, pronta para qualquer modo: a mesma conta e o mesmo texto no Finanças e no Motorista. */
 export const mensagemDoCaixa = (st, hoje, fmt) => fraseDoCaixa(rotaDoMes(st, hoje), fmt);
+
+/* ===================== v376: lista única de contas, "guarde até", reserva de 25% e contas do carro ===================== */
+/**
+ * Todas as contas de um mês numa lista só, na ordem que a pessoa precisa: as atrasadas (de qualquer mês) primeiro, depois as que vencem
+ * (por data) e, no fim, as já pagas. Cada item ganha `estado`: "atrasada", "vence" ou "paga". Gasto de todo dia só entra no dia de hoje.
+ * @returns {{itens:object[], atrasadas:{n:number,total:number}, aPagar:{n:number,total:number}, pagas:{n:number,total:number}}}
+ */
+export function listaDeContas(st, hoje, { desde = null, mes = mKey(hoje) } = {}) {
+  const cur = mKey(hoje), soma = (a) => round2(a.reduce((t, x) => t + (Number(x.valor) || 0), 0));
+  const atras = (mes === cur ? contasEmAtraso(st, hoje, desde).itens : []).map((x) => ({ ...x, estado: "atrasada" }));
+  const chaveDe = (x) => `${x.tipo}|${x.id || x.cartao_id}|${x.data}`, jaTem = new Set(atras.map(chaveDe));
+  const pend = vencimentosDoMes(st, mes, hoje).filter((x) => !(x.diario && x.dias !== 0) && !jaTem.has(chaveDe(x)) && (mes !== cur || x.dias >= 0 || mes < cur))
+    .map((x) => ({ ...x, estado: x.dias < 0 ? "atrasada" : "vence" }));
+  const c = calcMes(st, mes, hoje), pagas = [
+    ...c.fx.filter((o) => !noCartao(o) && c.pagosSet.has(o.id + "|" + o.chave) && !(o.repete === "diario")).map((o) => ({ tipo: "fixo", id: o.id, titulo: o.descricao, valor: Number(o.valor), data: o.data, dias: diasEntre(hoje, o.data), mes, chave: o.chave, estado: "paga" })),
+    ...c.fat.filter((f) => f.status === "Paga" && Number(f.valor) > 0).map((f) => ({ tipo: "fatura", id: f.id, cartao_id: f.cartao_id || null, cartao: f.cartao, titulo: `Fatura ${f.cartao}`, valor: Number(f.valor), data: f.vencimento, dias: diasEntre(hoje, f.vencimento), mes, estado: "paga" })),
+  ].sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
+  const abertas = [...atras, ...pend].sort((a, b) => (a.estado === b.estado ? 0 : a.estado === "atrasada" ? -1 : 1) || a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo));
+  const at = abertas.filter((x) => x.estado === "atrasada"), vc = abertas.filter((x) => x.estado === "vence");
+  return { itens: [...abertas, ...pagas], atrasadas: { n: at.length, total: soma(at) }, aPagar: { n: vc.length, total: soma(vc) }, pagas: { n: pagas.length, total: soma(pagas) } };
+}
+
+/**
+ * "Guarde R$ X até o dia Y. Seu próximo pagamento é dia Z.": X = o que ainda falta pagar (atrasadas e contas que vencem) antes da próxima entrada;
+ * Y = o dia da última dessas contas; Z = o dia da próxima entrada. Sem próxima entrada ou sem conta antes dela, devolve null (o app não inventa).
+ * @returns {{valor:number, ate:string, entrada:string, valorEntrada:number}|null}
+ */
+export function guardarAteProximaEntrada(st, hoje) {
+  const cur = mKey(hoje), prox = addM(cur, 1);
+  const entradasDe = (m) => { const c = calcMes(st, m, hoje); return [...c.fr.map((o) => ({ data: o.data, valor: Number(o.valor) })), ...c.it.filter((x) => x.tipo === "Receita").map((x) => ({ data: String(x.data).slice(0, 10), valor: Number(x.valor) }))]; };
+  const e = [...entradasDe(cur), ...entradasDe(prox)].filter((x) => x.data > hoje && x.valor > 0).sort((a, b) => a.data.localeCompare(b.data))[0];
+  if (!e) return null;
+  const contas = [...listaDeContas(st, hoje).itens.filter((x) => x.estado !== "paga"), ...listaDeContas(st, hoje, { mes: prox }).itens.filter((x) => x.estado === "vence")]
+    .filter((x) => x.data < e.data && Number(x.valor) > 0);
+  const valor = round2(contas.reduce((t, x) => t + Number(x.valor), 0));
+  if (!(valor > 0)) return null;
+  const ate = contas.reduce((m, x) => (x.data > m ? x.data : m), hoje);
+  return { valor, ate, entrada: e.data, valorEntrada: round2(e.valor) };
+}
+
+/* ---------- Reserva: separar uma parte (padrão 25%) de tudo que entra. É sugestão editável, nunca regra. ---------- */
+export const RESERVA_PADRAO = 25;
+export const MESES_PARA_SUBIR = 12;
+export const pctReserva = (p) => { const n = Number(p); return Number.isFinite(n) && n >= 1 && n <= 90 ? Math.round(n) : RESERVA_PADRAO; };
+/** "Separe R$ X": a parte de uma entrada que vai para a reserva. */
+export const reservaDaEntrada = (valor, pct = RESERVA_PADRAO) => round2(Math.max(0, Number(valor) || 0) * pctReserva(pct) / 100);
+/**
+ * A reserva do mês: meta = pct% do que entrou no mês; guardado = o que foi guardado menos o que foi retirado (nunca negativo).
+ * Cada mês tem a sua meta: guardar a mais num mês NÃO diminui a do mês seguinte.
+ */
+export function reservaDoMes(st, m, hoje, pct = RESERVA_PADRAO) {
+  const c = calcMes(st, m, hoje), meta = reservaDaEntrada(c.rec, pct), guardado = Math.max(0, c.res);
+  return { pct: pctReserva(pct), entradas: c.rec, meta, guardado, falta: Math.max(0, round2(meta - guardado)), feito: meta > 0 && guardado >= meta, retirou: c.resOut > 0 };
+}
+/** Quantos meses fechados, um atrás do outro (até o mês passado), a pessoa guardou pelo menos pct% do que entrou. */
+export function mesesGuardando(st, hoje, pct = RESERVA_PADRAO) {
+  const first = primeiroMes(st); if (!first) return 0;
+  let n = 0;
+  for (let m = addM(mKey(hoje), -1), g = 0; m >= first && g < 120; m = addM(m, -1), g++) {
+    const r = reservaDoMes(st, m, hoje, pct);
+    if (r.meta > 0 && r.guardado >= r.meta) n++; else break;
+  }
+  return n;
+}
+/** Só depois de cerca de 12 meses guardando 25% (ou 30%) o app sugere subir para 30% (ou 40%). Antes disso, null. */
+export function sugestaoDeSubirReserva(st, hoje, pct = RESERVA_PADRAO) {
+  const p = pctReserva(pct); if (p < 25 || p >= 40) return null;
+  return mesesGuardando(st, hoje, p) >= MESES_PARA_SUBIR ? (p < 30 ? 30 : 40) : null;
+}
+
+/* ---------- Contas do carro (aparecem na aba Motorista e também em Finanças) ---------- */
+export const CATS_DO_CARRO = ["Combustível", "Manutenção", "Carro", "Veículo", "Estacionamento", "Pedágio", "Seguro do carro", "IPVA"];
+const PALAVRAS_DO_CARRO = /parcela do carro|financiamento do carro|sem parar|conectcar|veloe|ped[aá]gio|combust[ií]vel|gasolina|etanol|diesel|[oó]leo|manuten[cç][aã]o|seguro do carro|seguro (da|do) (moto|carro)|ipva|licenciamento|reserva do carro|lavagem do carro|estacionamento/i;
+/**
+ * A conta é do carro? A marca "É do carro" que a pessoa escolheu vale sempre (`marcas` = { idDaConta: true|false });
+ * sem marca, vale a categoria (Combustível, Manutenção, Pedágio...) ou o nome (parcela do carro, Sem Parar, IPVA...).
+ */
+export function contaEhDoCarro(x, marcas = {}) {
+  const id = x?.id; if (id && typeof marcas?.[id] === "boolean") return marcas[id];
+  if (CATS_DO_CARRO.includes(x?.categoria)) return true;
+  return PALAVRAS_DO_CARRO.test(String(x?.titulo || x?.descricao || ""));
+}

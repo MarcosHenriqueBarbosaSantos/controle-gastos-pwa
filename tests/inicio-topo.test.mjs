@@ -5,7 +5,7 @@ import fs from "node:fs";
 
 const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
-const hero = app.slice(app.indexOf("$(\"resumo\").innerHTML = `${S.prefs.motorista?.ativo?.ini"), app.indexOf("Abaixo dos Próximos vencimentos"));
+const hero = app.slice(app.indexOf("$(\"resumo\").innerHTML = `${dMot && S.prefs.motorista?.ativo?.ini"), app.indexOf("Abaixo dos Próximos vencimentos"));
 
 test("Finanças: o (i) abre o Entenda esse número, e o link sublinhado saiu", () => {
   assert.match(hero, /class="hero-info" id="heroEntenda"/);

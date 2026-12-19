@@ -57,7 +57,7 @@ for (const letra of letras) for (const tema of temas) {
   await p.goto("http://localhost:5180/" + hash); await p.waitForTimeout(4500);
   for (let i = 0; i < 3; i++) { const b = p.locator("dialog[open] button", { hasText: /^Pular$/ }); if (await b.count()) { await b.first().click(); await p.waitForTimeout(300); } }
   const ir = async (n) => { await p.evaluate((x) => document.querySelector(`[data-nav=${x}]`)?.click(), n); await p.waitForTimeout(900); };
-  const telas = [["Início", "inicio"], ["Extrato", "l"], ["Jornada", "mot"], ["Mais", "menu"], ["Lançar", "mais"]];
+  const telas = [["Início", "inicio"], ["Extrato", "l"], ["Jornada", "mot"], ["Mais", "menu"], ["Lançar", "mais"], ["Contas", "contas"]];
   for (const [nome, id] of telas) {
     await ir(id);
     const r = await p.evaluate(medir);

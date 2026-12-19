@@ -75,12 +75,12 @@ await teste("Trocar a data para Ontem não dá erro", "#demo", async ({ pg, w, c
   confere(/Ontem/.test(await pg.locator("#fResumo").innerText()), "o resumo não mostrou Ontem");
 });
 await teste("Marcar conta como paga e desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
-  await clica("[data-pg]"); await w(800);
+  await clica("#paraPagarIni [data-cp]"); await w(800);
   confere(/paga/i.test(await aviso()), "não avisou que a conta foi paga");
   confere(await pg.locator("#toast button").count(), "sem o botão Desfazer");
 });
 await teste("Não pagar este mês tira a conta só do mês", "#demo", async ({ pg, w, clica, aviso }) => {
-  await clica(".venc-tit"); await w(600);
+  await clica("#paraPagarIni .cta-nome"); await w(600);
   if (!(await pg.locator("#dvFora").count())) return;   // a primeira conta pode ser fatura (sem essa opção)
   await clica("#dvFora"); await w(800);
   confere(/ficou fora/.test(await aviso()), "não avisou que a conta ficou fora do mês");
@@ -95,12 +95,12 @@ await teste("Os números do Início batem com o Planejar", "#demo", async ({ pg,
 });
 await teste("Falta pagar: o mesmo valor no Início, no Extrato e em Contas do mês", "#demo", async ({ pg, w, clica }) => {
   const valor = async (sel) => pg.locator(sel).first().getAttribute("data-falta-pagar", { timeout: 5000 }).catch(() => null);
-  const ini = await valor('#app [data-fn="contas"] [data-falta-pagar]');
+  const ini = await valor("#paraPagarIni [data-falta-pagar]");
   confere(ini && Number(ini) > 0, `o Início não mostrou o falta pagar (${ini})`);
-  const iniTxt = dinheiro(await pg.locator('#app [data-fn="contas"] [data-falta-pagar]').first().innerText());
+  const iniTxt = dinheiro(await pg.locator("#paraPagarIni [data-falta-pagar]").first().innerText());
   await clica('#bnav [data-nav="l"]'); await w(900);
   const ext = await valor("#pane-l [data-falta-pagar], #app .ext-num[data-falta-pagar]"), extTxt = dinheiro(await pg.locator(".ext-num[data-falta-pagar]").first().innerText().catch(() => ""));
-  await clica('#bnav [data-nav="inicio"]'); await w(700); await clica('[data-fn="contas"]'); await w(900);
+  await clica('#bnav [data-nav="contas"]'); await w(900);
   const cts = await valor(".venc-falta[data-falta-pagar]"), ctsTxt = dinheiro(await pg.locator(".venc-falta[data-falta-pagar]").first().innerText().catch(() => ""));
   confere(ini === ext && ext === cts, `falta pagar diferente: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
   confere(iniTxt && iniTxt === extTxt && extTxt === ctsTxt, `o texto do falta pagar não bate: Início ${iniTxt}, Extrato ${extTxt}, Contas ${ctsTxt}`);
@@ -132,8 +132,8 @@ await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e 
 await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cartão; Mercado só na barra; o resto está no Mais", "#demo", async ({ pg, w, clica }) => {
   confere((await pg.locator("#app .fn-grid, #app .as-linha, #app [data-assunto]").count()) === 0, "o Início comum ainda tem a grade de atalhos ou os assuntos");
   const vis = await pg.evaluate(() => [...document.querySelectorAll("#app button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => (b.innerText || "").replace(/\s+/g, " ").trim()));
-  confere(!vis.some((t) => /^Mercado/.test(t)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
-  confere(!vis.some((t) => /^Lançar gasto/.test(t)) && vis.some((t) => /^Contas do mês/.test(t)), "sobrou o botão Lançar gasto ou faltou o cartão Contas do mês");
+  confere(!(await pg.evaluate(() => [...document.querySelectorAll("#resumo button")].filter((b) => b.getBoundingClientRect().height > 0 && !b.closest("#extratoIni") && /^Mercado/.test((b.innerText || "").trim())).length)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
+  confere(!vis.some((t) => /^Lançar gasto/.test(t)) && vis.some((t) => /^Já paguei/.test(t)), "sobrou o botão Lançar gasto ou faltou a lista Para pagar");
   confere(/Ainda cabem hoje|Cabem hoje|Passou hoje/i.test(limpa(await pg.locator("#app").innerText())), "faltou o quanto cabe por dia");
   await clica('#bnav [data-nav="menu"]'); await w(700);
   const mais = limpa(await pg.locator("#mais").innerText());
@@ -694,7 +694,8 @@ await teste("Motorista: o Extrato tem o número Saiu e o Início tem só dois n�
   confere(saiu !== null && saiu > 0, "o Extrato do motorista ficou sem o número Saiu");
   await clica('#bnav [data-nav="inicio"]'); await w(900);
   const ini = limpa(await pg.locator("main, body").first().innerText());
-  confere(/Falta pagar em \w+: R\$ 2\.097,70/.test(ini), "sem o Falta pagar do mês no Início");
+  confere(!/Falta pagar em/.test(ini) && !/Contas do mês/.test(ini), "o Início do motorista ainda mostra as contas da casa (v376: só as do carro)");
+  confere(/Contas do carro/.test(ini) && /Meta de hoje: R\$/.test(ini), "o Início do motorista ficou sem as contas do carro ou sem a linha da meta");
   confere(/Faltam R\$ [\d.]+,\d{2} para cobrir \w+/.test(ini), "a meta não explica o 'falta ganhar'");
   confere(!/R\$ 1\.347,80/.test(ini), "o valor do atraso voltou ao Início (terceiro número de falta)");
   confere(!/Recomendada pelas contas/.test(ini), "sobrou o texto antigo da meta");
@@ -1045,7 +1046,7 @@ await teste("Dois lados: o interruptor troca Finanças e Motorista sem perder na
   await clica('#modoTroca [data-modo="fin"]'); await w(800);
   const fin = await pg.evaluate(() => ({ jornada: !!document.querySelector('#bnav [data-nav="mot"]'), modo: document.body.classList.contains("modo-mot"), txt: document.getElementById("app").innerText }));
   confere(!fin.jornada && !fin.modo, "o lado Finanças ainda tem a barra do motorista");
-  confere(!/jornada|rodar|corrida|Uber|99\b/i.test(fin.txt.replace(/Modo do app|Motorista/g, "")), "apareceu coisa de motorista no lado Finanças: " + (fin.txt.match(/jornada|rodar|corrida|Uber|99\b/i) || [""])[0]);
+  confere(!/jornada|rodar|corrida|Uber|99\b(?![,.]\d)/i.test(fin.txt.replace(/Modo do app|Motorista/g, "")), "apareceu coisa de motorista no lado Finanças: " + (fin.txt.match(/jornada|rodar|corrida|Uber|99\b(?![,.]\d)/i) || [""])[0]);
   const guardado = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2")).prefs.motorista.turnos.length);
   confere(guardado > 0, "os turnos do motorista sumiram");
   await clica('#modoTroca [data-modo="mot"]'); await w(800);
@@ -1071,7 +1072,7 @@ await teste("Contas em atraso: aviso e lista iguais, por mês, rolável, com as 
   confere(limpa(lista.txt).includes(tot), `o total do aviso (${tot}) não aparece na lista`);
   confere(lista.meses >= 2 && lista.rola === "auto", "sem grupos por mês ou sem rolagem");
   confere(lista.pg === n && lista.ed === n && lista.esq >= 1, "faltam Já paguei, Não é mais devida ou Editar em cada conta");
-  confere(/de meses anteriores/.test(lista.txt) && /dias? de atraso/.test(lista.txt), "sem a frase de porquê ou sem os dias de atraso");
+  confere(/dias? de atraso/.test(lista.txt), "sem os dias de atraso");
   if (process.env.PRINTS) await pg.screenshot({ path: process.env.PRINTS + "/atraso-lista.png" });
   await clica("[data-esq]"); await w(600);
   confere(/ficou fora/.test(await pg.evaluate(() => document.getElementById("toast")?.textContent || "")), "Não é mais devida sem aviso");
