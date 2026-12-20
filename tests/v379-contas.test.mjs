@@ -59,10 +59,7 @@ test("CSS: abas de 48 px, menu Mais com 44 px e a parte Guardar", () => {
   assert.match(css, /\.venc-guardar\{/);
 });
 
-test("Versão 379 em todos os lugares", () => {
+test("A v379 continua nas novidades (a versão atual é conferida no teste da versão mais nova)", () => {
   const ler = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-  assert.match(ler("js/config.js"), /APP_VERSAO = "379"/);
-  assert.match(ler("sw.js"), /const VERSAO = "meus-gastos-v379"/);
-  assert.match(ler("index.html"), /var VERSAO = "379"/);
   assert.match(ler("js/novidades.js"), /versao: "379"/);
 });

@@ -105,11 +105,11 @@ test("o tema é escolhido antes de a tela aparecer, e o arquivo está no cache o
   assert.ok(html.indexOf("js/tema-cedo.js") > 0 && html.indexOf("js/tema-cedo.js") < html.indexOf("js/app.js"), "tema-cedo.js tem de rodar antes do app");
   assert.match(html, /name="theme-color" content="#12305a"/); assert.match(le("sw.js"), /"js\/tema-cedo\.js"/);
 });
-test("o site usa as mesmas cores do Azul-noite do app, e o manifest e a barra acompanham", () => {
-  const s = le("site/tech.css"), n = TEMAS.noite;
-  for (const k of ["bg", "surface", "sunk", "border"]) assert.ok(s.includes(n[k]), "site sem " + n[k]);
-  assert.ok(s.includes(n.destaque) && s.includes(n.good) && s.includes(n.bad), "site sem destaque/bom/ruim do Azul-noite");
+test("o site usa as mesmas cores do Claro marinho do app (v380), e o manifest e a barra acompanham", () => {
+  const s = le("site/index.html"), c = TEMAS.claro;
+  for (const k of ["bg", "surface", "sunk", "border", "ink", "destaque", "good", "bad", "warn"]) assert.ok(s.toLowerCase().includes(c[k].toLowerCase()), "site sem " + c[k]);
+  assert.ok(!/#0a1424/i.test(s) && !/#4d8dff/i.test(s), "o site ainda tem o Azul-noite");
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(le("site/tech.css")), "tech.css não pode ter código de cor solto");
   const man = JSON.parse(le("manifest.webmanifest")); assert.equal(man.theme_color, "#12305a"); assert.equal(man.background_color, "#f2f5fa");
-  assert.match(le("site/index.html"), /name="theme-color" content="#0a1424"/);
-  for (const p of ["site/termos.html", "site/privacidade.html"]) assert.match(le(p), /name="theme-color" content="#12305a"/);
+  for (const p of ["site/index.html", "site/termos.html", "site/privacidade.html"]) assert.match(le(p), /name="theme-color" content="#12305a"/);
 });
