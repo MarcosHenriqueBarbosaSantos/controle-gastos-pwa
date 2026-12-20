@@ -18,9 +18,9 @@ test("Atrasadas: o aviso abre direto a tela com todas, sem 'Ver todas' e com uma
 });
 test("Contas: 'Já paguei' em cada linha, frase Guarde/Faça e sem texto de apoio", () => {
   assert.match(app, /class="btn primary cta-pagar" data-cp=/);
-  assert.match(app, /Guarde <b class="ocultavel">/);
+  assert.match(app, /vencem <b class="ocultavel">/);   // v381: era "Guarde R$ X até o dia Y"
   assert.match(app, /Faça <b class="ocultavel">/);
-  assert.match(app, /Seu próximo pagamento é dia/);
+  assert.match(app, /quando entra dinheiro, vencem/);
 });
 test("Reserva: sugestão ao lançar entrada, barra no Início, percentual editável e frase ao retirar", () => {
   assert.match(app, /Separe <b>\$\{brl\(reservaDaEntrada\(v, S\.prefs\.reservaPct\)\)\}<\/b> de reserva/);

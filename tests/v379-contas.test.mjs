@@ -42,8 +42,7 @@ test("tela Contas: barra A pagar | Atrasadas | Pagas, Atrasadas por dentro de at
   assert.match(app, /ligaLinhasAtraso\(\$\("dlgBody"\), ex, todas/);
   assert.match(app, /id="ctOrganizar">Organizar tudo/);
   assert.match(app, /<h3 class="venc-guardar">Guardar<\/h3>/);
-  for (const t of ["Já paguei", "Adiar", "Dividir", "Não é mais devida", "Editar"]) assert.ok(app.includes(t), t);
-  assert.match(app, /data-dv="\$\{i\}">Dividir/); assert.match(app, /equilibrioTela\(de\(b, "dv"\)\.itens\[0\]\.mes\)/);
+  for (const t of ["Já paguei", "Adiar", "Não é mais devida", "Editar"]) assert.ok(app.includes(t), t);   // v381: o botão Dividir saiu (abria a mesma tela de Organizar tudo)
   assert.ok(!/Combinado diário da meta/.test(app), "a meta não se descreve mais como conta");
 });
 

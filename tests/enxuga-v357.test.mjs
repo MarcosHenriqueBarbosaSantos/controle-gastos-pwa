@@ -48,7 +48,7 @@ test("Mapa: 3 filtros à vista (o resto em Mais), sem o aviso de exemplo, detalh
 
 test("Planejar: número grande com o mesmo valor do texto para leitor de tela; Extrato: Saiu em destaque com ícones", () => {
   assert.match(app, /class="sobra-valor ocultavel/);
-  assert.match(app, /Restam \$\{brl\(s\.resta\)\} para viver \$\{mes\}/);
+  assert.match(app, /Livre para gastar em \${mes}: \${brl\(s\.resta\)}/);
   const f = app.slice(app.indexOf("function fraseDoExtrato(c)"), app.indexOf('/** "Falta pagar" do mês de hoje'));
   assert.match(f, /data-falta-pagar/);
   assert.match(f, /<svg class="ic"/);

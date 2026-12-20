@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "380", PRAZO = 6000;
+  var VERSAO = "381", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -369,7 +369,7 @@ window.cgSupabase = new Promise(function (ok) {
     <h2 class="so-mobile" id="listaTitulo"></h2>
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-l" aria-selected="true" data-tab="l">Lançamentos</button>
-      <button role="tab" id="tab-f" aria-selected="false" data-tab="f">Contas</button>
+      <button role="tab" id="tab-f" aria-selected="false" data-tab="f">Contas fixas</button>
       <button role="tab" id="tab-c" aria-selected="false" data-tab="c">Cartões</button>
       <button role="tab" id="tab-m" aria-selected="false" data-tab="m">Planejar</button>
       <button role="tab" id="tab-mot" aria-selected="false" data-tab="mot" hidden>Jornada</button>

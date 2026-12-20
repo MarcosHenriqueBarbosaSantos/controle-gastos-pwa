@@ -428,6 +428,8 @@ body{font-size:15px;line-height:1.5}
 :root:not([data-tema="claro"]) .agora-c::after{background:color-mix(in srgb,var(--destaque) 14%,transparent);color:var(--destaque)}
 .saudacao{margin:6px 20px 12px}
 .hero.banco .hero-valor .v{font-family:var(--display);letter-spacing:-.02em;font-size:clamp(34px,11vw,44px)}
+html[data-letra="maior"] .hero.banco .hero-valor .v{font-size:clamp(28px,9.2vw,36px);white-space:nowrap}   /* v381: o número do Início não quebra em duas linhas */
+html[data-letra="grande"] .hero.banco .hero-valor .v{white-space:nowrap}
 .agora-c>span{padding-right:4px}
 .agora-c{padding-bottom:48px}
 /* v265: anel da meta do dia na aba Começar da Jornada */
@@ -474,7 +476,7 @@ table.lanc td.num{font-family:var(--sans);letter-spacing:0;font-weight:700}
 :root:not([data-tema="claro"]) table.lanc tr:not(.dia)::after{background:color-mix(in srgb,var(--destaque) 14%,transparent);color:var(--destaque)}
 
 /* v267: o bom-dia é um botão (toque para mudar o nome), mas continua com cara de título */
-button.saudacao{display:block;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-height:32px}
+button.saudacao{display:block;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-height:44px}
 
 /* v374: sem "vidro" nem manchas de cor: no claro os cartões são brancos de verdade, sobre o fundo claro. */
 :root[data-tema="claro"] .card,:root[data-tema="claro"] .panel,:root[data-tema="claro"] .ext-num,:root[data-tema="claro"] table.lanc tr:not(.dia),

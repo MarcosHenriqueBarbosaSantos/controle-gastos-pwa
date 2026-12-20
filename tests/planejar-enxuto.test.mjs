@@ -8,7 +8,7 @@ const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8"
 const sobra = app.slice(app.indexOf("function htmlSobra(c)"), app.indexOf('$("dlg").addEventListener("click"'));
 
 test("Planejar: o número e a barra ficam; o aviso de ritmo, o Cabe por dia e a lista de datas saíram", () => {
-  assert.match(sobra, /Restam \$\{brl\(s\.resta\)\} para viver \$\{mes\}/);
+  assert.match(sobra, /Livre para gastar em \${mes}: \${brl\(s\.resta\)}/);
   assert.match(sobra, /class="sobra-barra"/);
   assert.ok(!/Mais rápido que o ideal|Cabe por dia|Como a sobra foi mudando/.test(sobra), "o Planejar ainda repete o aviso, o Cabe por dia ou a lista");
 });

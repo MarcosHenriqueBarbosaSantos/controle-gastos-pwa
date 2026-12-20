@@ -420,6 +420,11 @@ export function semEntradaNoMes(c) {
   return c.fase === "atual" && !(c.rec > 0) && (c.it.length + c.fx.length + c.fat.length) > 0;
 }
 
+/** v381: o mês só tem o que entra (o salário) e nenhuma conta, gasto, fatura nem guardado: "100% livre" e a nota 80 não dizem nada ainda. */
+export function soTemEntrada(c) {
+  return c.fase === "atual" && c.rec > 0 && c.fx.length === 0 && c.fat.length === 0 && !(c.vari > 0) && !(c.comprasCartao > 0) && !(c.res !== 0);
+}
+
 /**
  * "Dia a dia" do mês: o que foi pago FORA do cartão (Pix, débito, dinheiro). É a mesma conta no Extrato, no Planejar e no Início.
  * A compra no cartão não entra aqui: ela vai para a fatura do mês em que vencer. `nota` é o texto curto igual nas telas.
@@ -441,7 +446,9 @@ export function noCartaoDoMes(st, m, fmt = (v) => String(v)) {
   const soma = (data, cartaoId, v) => { const k = mapa.has(cartaoId) ? mesDaFatura(mapa.get(cartaoId), data) : addM(m, 1); por[k] = round2((por[k] || 0) + v); };
   for (const x of c.it.filter((y) => y.tipo === "Despesa" && noCartao(y))) soma(x.data, x.cartao_id, valorDasParcelas(x.valor, x.parcelas)[0]);
   for (const o of c.fx.filter(noCartao)) soma(o.data, o.cartao_id, Number(o.valor));
-  const itens = Object.keys(por).sort().map((k) => ({ mes: k, valor: por[k] })).filter((x) => x.valor > 0), total = round2(itens.reduce((t, x) => t + x.valor, 0));
+  // v381: o valor de cada mês é o da FATURA daquele mês (compras do mês, parcelas antigas e gastos fixos no cartão), o mesmo do cartão do Início e da tela Cartões.
+  const daFatura = (k) => round2(faturasDoMes(st, k).filter((f) => f.status !== "Paga").reduce((t, f) => t + Number(f.valor), 0));
+  const itens = Object.keys(por).sort().map((k) => ({ mes: k, valor: Math.max(por[k], daFatura(k)) })).filter((x) => x.valor > 0), total = round2(itens.reduce((t, x) => t + x.valor, 0));
   return { itens, total, frase: itens.length ? `No cartão, vem em ${itens.map((x) => `${MESES[Number(x.mes.slice(5, 7)) - 1]}: ${fmt(x.valor)}`).join("; ")}` : "" };
 }
 
@@ -1848,6 +1855,13 @@ export function semanaNoCombinado(st, c, hoje) {
   return { de: dias[0], ate: dias[dias.length - 1], dias: dias.length, gasto, combinado, sobrou: round2(combinado - gasto), ok: gasto <= combinado };
 }
 
+/**
+ * v381: "Livre para gastar", o número que o app chama assim em todas as telas (Início, Planejar, explicações).
+ * É o que sobra das entradas depois das contas fixas, das faturas, do que foi guardado e do dia a dia já gasto.
+ * `metas` é o que falta guardar das caixinhas, só quando a pessoa pediu para contar (metasNaContaDoMes no app).
+ */
+export const livreParaGastar = (c, metas = 0) => sobraDoMes(c, metas).resta;
+
 export function sobraDiaADia(c) {
   const s = sobraDoMes(c), n = c.n, ate = c.fase === "atual" ? c.dias : c.fase === "passado" ? n : 0;
   const porDia = new Array(n + 1).fill(0);
@@ -2061,8 +2075,8 @@ export function fraseDoCaixa(rota, { brl, esc = (x) => x, mes = "" }) {
   const p = rota.prazo, minimo = Math.min(rota.saldoHoje, ...rota.pontos.map((x) => x.saldo));
   if (!p) {
     const prox = rota.proximo ? `Próxima conta: ${junta(rota.proximo.saidas)}, ${quando(rota.proximo)}.` : "";
-    return minimo > 0 ? { falta: false, frase: `Você tem ${brl(minimo)} livres para gastar.`, sub: `Já descontando todas as contas do mês. ${prox}`.trim() }
-      : { falta: false, frase: `As contas de ${mes} estão cobertas.`, sub: prox };
+    // v381: sem número aqui. "Livre para gastar" tem uma conta só (livreParaGastar) e mora no Início; esta frase só diz que as contas estão cobertas.
+    return { falta: false, frase: `As contas de ${mes} estão cobertas.`, sub: prox };
   }
   const cobertas = rota.pontos.filter((x) => x.dias < p.dias && x.saidas.length), ult = cobertas[cobertas.length - 1];
   const contasCob = ult ? junta(cobertas.flatMap((x) => x.saidas)) : "", contas = p.saidas.length ? junta(p.saidas) : "";

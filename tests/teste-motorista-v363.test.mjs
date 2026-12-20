@@ -94,7 +94,7 @@ test("menor: Salvar o dia só pede horas se o dia ainda não tem horas rodadas",
 });
 
 test("item 5: o por hora de toda tela é o bruto; o livre de combustível tem nome próprio e os números não trocam de sentido", () => {
-  assert.equal(POR_HORA_BRUTO, "Por hora (bruto)"); assert.equal(POR_HORA_LIVRE, "Por hora (livre de combustível)");
+  assert.equal(POR_HORA_BRUTO, "Por hora (bruto)"); assert.equal(POR_HORA_LIVRE, "Por hora (depois do combustível)");
   const ms = 4 * H, antes = ritmoAoVivo({ ganho: 220, gastos: 0, ms }), depois = ritmoAoVivo({ ganho: 220, gastos: 85, ms });
   assert.equal(antes.porHora, 55); assert.equal(depois.porHora, 55);   // abastecer não muda o bruto
   assert.equal(antes.liquidoPorHora, 55); assert.equal(depois.liquidoPorHora, 33.75);   // o livre de combustível cai, e tem outro nome

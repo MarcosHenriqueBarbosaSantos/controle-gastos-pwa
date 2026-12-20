@@ -248,9 +248,10 @@ export function metaDoDia({ saldoSemHoje, extra = 0, restam, diasSemana = 6, kmD
  * minimo = o líquido por hora que a pessoa precisa para bater a meta do dia rodando `horasDia` horas.
  * Só dá o veredito depois de 15 minutos, porque a primeira corrida sozinha engana.
  */
-export function ritmoAoVivo({ ganho, gastos, ms, liquidoDia = 0, horasDia = 8 }) {
+export function ritmoAoVivo({ ganho, gastos, ms, liquidoDia = 0, horasDia = 8, minimoHora = 0 }) {
   const h = ms / 3600000, liquido = r2(ganho - gastos), ok = h >= 0.05;
-  const minimo = liquidoDia > 0 && horasDia > 0 ? r2(liquidoDia / horasDia) : 0;
+  // v381: o mínimo por hora é o MESMO do Leitor de ofertas (faixa "ruim abaixo de", R$ 35 se a pessoa não mudou), em toda tela. Sem `minimoHora`, a conta antiga (meta do dia ÷ horas).
+  const minimo = Number(minimoHora) > 0 ? r2(minimoHora) : liquidoDia > 0 && horasDia > 0 ? r2(liquidoDia / horasDia) : 0;
   const liquidoPorHora = ok ? r2(liquido / h) : null;
   // Sem ganho informado não há o que julgar: dizer "abaixo" só porque a pessoa ainda não contou quanto fez desanima à toa.
   const veredito = ganho > 0 && liquidoPorHora !== null && minimo > 0 && h >= 0.25 ? (liquidoPorHora >= minimo ? "bom" : "abaixo") : null;
@@ -1328,7 +1329,7 @@ export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0 } = {}) {
 export const diaPedeHoras = (turnos, dia) => !fatiaTurnos(turnos || []).some((t) => t.fim && diaDoTurno(t) === dia && !t.deAntes && duracaoMs(t) > 0);
 /** Os dois sentidos de "por hora", com o nome que aparece na tela. Bruto = ganho dividido pelas horas. Livre de combustível = depois dos gastos da jornada. */
 export const POR_HORA_BRUTO = "Por hora (bruto)";
-export const POR_HORA_LIVRE = "Por hora (livre de combustível)";
+export const POR_HORA_LIVRE = "Por hora (depois do combustível)";
 
 /* ---------- v370: o ganho da jornada e o lançamento dele andam juntos ---------- */
 /** Os lançamentos (entradas) de ganho que o turno pede: um por dia do ganho, pelo corte de cada app (Uber 04h, 99 e inDrive meia-noite). Os mesmos dias da Jornada e do Resumo do ano. */
