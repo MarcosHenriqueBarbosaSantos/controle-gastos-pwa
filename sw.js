@@ -3,7 +3,7 @@
 // Ao mudar arquivos, aumente a VERSAO: é ela que faz os celulares baixarem a versão nova.
 // Desde a v373 os arquivos do app (lista ARQUIVOS) vêm SEMPRE da cópia desta versão, inteira e gravada de uma vez na instalação:
 // nunca um index.html novo com um .js velho (ou o contrário). A versão nova espera, e só assume quando a pessoa toca em "Nova versão".
-const VERSAO = "meus-gastos-v378";
+const VERSAO = "meus-gastos-v379";
 const ARQUIVOS = [
   "./", "index.html", "css/style.css", "css/tech.css", "manifest.webmanifest",
   "js/app.js", "js/calc.js", "js/store.js", "js/excel.js", "js/leitor.js", "js/etiqueta.js", "js/notamercado.js", "js/qr.js", "js/extrato.js", "js/config.js", "js/voz.js", "js/aviso-banco.js", "js/extras.js", "js/conta.js", "js/escuta.js", "js/extratopdf.js", "js/motorista.js", "js/erros.js", "js/uso.js", "js/semana.js", "js/chat.js", "js/salas.js", "js/recibo.js", "js/anual.js", "js/prints.js", "js/oferta.js", "js/fotos-ofertas.js", "js/mapa.js", "js/video-turno.js", "js/eventos.js", "js/ganhogasto.js", "js/novidades.js", "js/arrumar.js", "js/paraondefoi.js", "js/casalvisao.js", "js/atualiza.js", "js/previa-mais.js", "js/dia.js", "js/mercado.js", "js/jornada-nuvem.js", "js/aba.js", "js/tema-cedo.js",

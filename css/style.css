@@ -3927,3 +3927,21 @@ body.lancando .modo-barra{display:none}
   .caixas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}              /* Planejar: caixinhas em 3 colunas */
   #venc li,.cal-lista li{max-width:760px}                                  /* linha de conta: não estica até o fim da tela */
 }
+
+/* ---------- v379: Contas com três abas (A pagar, Atrasadas, Pagas), linha de atraso com menu "Mais" e a parte "Guardar" ---------- */
+.contas-filtro{grid-template-columns:repeat(3,1fr);margin:6px 0 12px}
+.contas-filtro button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font-size:16px}
+.contas-filtro em{font-style:normal;font-size:14px;font-weight:700;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--surface);color:var(--ink)}
+.contas-filtro em.mal,.contas-filtro button[aria-pressed="true"] em.mal{background:var(--f-ruim);color:var(--branco)}
+.atras-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 8px} .atras-topo .atras-total{margin:0} .atras-topo .btn{min-height:48px;font-size:16px}
+#venc .atras-mes-t{position:static;padding-inline:0} #venc .atras-mes-t b{font-size:16px} #venc .atras-mes-t span{font-size:14px}
+#venc .atras-lista{display:grid;gap:8px;list-style:none;padding:0;margin:0 0 10px}
+#venc .atras-lista li{border:1px solid var(--bad);border-radius:16px;padding:12px 14px;background:var(--surface);min-height:0}
+#venc .atras-lista li>span:first-child b{font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:anywhere} #venc .atras-lista li>span:first-child small{font-size:14px;color:var(--ink-2)}
+#venc .atras-lista li>b{font-family:var(--display);font-size:20px;font-weight:800;white-space:nowrap}
+.atras-acoes .btn.primary{min-height:44px;padding:0 20px;font-size:16px;border-radius:999px;flex:0 0 auto}
+.atr-menu{flex:0 0 auto} .atr-menu[open]{flex:1 1 100%}
+.atr-menu summary{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:999px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
+.atr-menu summary::-webkit-details-marker{display:none}
+.atr-menu-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px} .atr-menu-lista .btn{min-height:44px;width:100%;font-size:15px}
+.venc-guardar{margin:18px 0 6px;font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-.02em}

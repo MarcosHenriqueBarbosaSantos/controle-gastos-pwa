@@ -61,5 +61,5 @@ test("nenhuma tela diz mais que apagar 'não dá para desfazer' onde agora dá",
   assert.ok(!/Não dá para desfazer depois de confirmar/.test(app));
 });
 test("o 'Não é mais devida' vale para fatura e para conta fixa nas contas atrasadas", () => {
-  assert.match(app, /x\.tipo === "fixo" \|\| x\.tipo === "fatura" \? `<button class="btn sm leve" type="button" data-esq/);
+  assert.match(app, /<button class="btn sm leve" type="button" data-esq="\$\{i\}">Não é mais devida<\/button>/);   // v379: a linha de atraso (fixa ou fatura) tem o botão no menu Mais
 });

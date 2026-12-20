@@ -52,9 +52,6 @@ test("Jornada deitada (1024 px ou mais): relógio à esquerda e o resto à direi
   assert.match(tech, /\.mot-cron\{font-size:clamp\(32px,3\.4vw,44px\)\}/);
 });
 
-test("Versão 378 em todos os lugares", () => {
-  assert.match(ler("js/config.js"), /APP_VERSAO = "378"/);
-  assert.match(ler("sw.js"), /const VERSAO = "meus-gastos-v378"/);
-  assert.match(html, /var VERSAO = "378"/);
+test("A v378 continua nas novidades (o número da versão atual é conferido no teste da versão mais nova)", () => {
   assert.match(ler("js/novidades.js"), /versao: "378"/);
 });

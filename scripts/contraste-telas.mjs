@@ -51,19 +51,29 @@ const medir = () => {
 let falhas = 0;
 for (const letra of letras) for (const tema of temas) {
   const ctx = await nav.newContext({ viewport: { width: Number((process.env.LARG || "390x844").split("x")[0]), height: Number((process.env.LARG || "390x844").split("x")[1]) }, hasTouch: true, isMobile: !process.env.LARG, serviceWorkers: "block" });
+  if (process.env.CENARIO) await ctx.addInitScript((d) => { try { localStorage.setItem("cg-demo-v12", JSON.stringify(d)); } catch { /* nada */ } }, (await import("../tests/fixtures/cenario-v379.mjs")).cenarioV379());   // CENARIO=v379: as contas dos prints do dono, em 19/12/2026
   await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("cg-cor", t); if (l) localStorage.setItem("cg-letra", l); localStorage.setItem("cg-cor-visto", "1"); localStorage.setItem("cg-conhece", "1"); } catch { /* nada */ } }, [tema, letra]);
   const p = await ctx.newPage();
-  await p.clock.install({ time: new Date("2026-11-04T10:00:00") });
+  await p.clock.install({ time: new Date(process.env.CENARIO ? "2026-12-19T10:00:00" : "2026-11-04T10:00:00") });
   await p.goto("http://localhost:5180/" + hash); await p.waitForTimeout(4500);
   for (let i = 0; i < 3; i++) { const b = p.locator("dialog[open] button", { hasText: /^Pular$/ }); if (await b.count()) { await b.first().click(); await p.waitForTimeout(300); } }
   const ir = async (n) => { await p.evaluate((x) => document.querySelector(`[data-nav=${x}]`)?.click(), n); await p.waitForTimeout(900); };
-  const telas = [["Início", "inicio"], ["Extrato", "l"], ["Jornada", "mot"], ["Mais", "menu"], ["Lançar", "mais"], ["Contas", "contas"]];
+  const telas = process.env.CENARIO ? [["Início", "inicio"], ["Contas", "contas"]] : [["Início", "inicio"], ["Extrato", "l"], ["Jornada", "mot"], ["Mais", "menu"], ["Lançar", "mais"], ["Contas", "contas"]];
   for (const [nome, id] of telas) {
     await ir(id);
     const r = await p.evaluate(medir);
     falhas += r.ruins.length;
     console.log(`[${tema}${letra ? "/" + letra : ""}] ${nome}: ${r.total} textos, ${r.ruins.length} abaixo do AA`);
     r.ruins.slice(0, Number(process.env.MOSTRA || 12)).forEach((x) => console.log(`    ${x.razao}:1 (precisa ${x.alvo}) ${x.el} "${x.txt}"`));
+  }
+  if (process.env.CENARIO) {   // Contas nas três abas e com o menu Mais aberto
+    for (const k of ["atrasadas", "pagar", "pagas"]) {
+      await p.evaluate((x) => document.querySelector(`[data-cf=${x}]`)?.click(), k); await p.waitForTimeout(500);
+      if (k === "atrasadas") await p.evaluate(() => document.querySelector(".atr-menu summary")?.click());
+      const r = await p.evaluate(medir); falhas += r.ruins.length;
+      console.log(`[${tema}${letra ? "/" + letra : ""}] Contas, aba ${k}: ${r.total} textos, ${r.ruins.length} abaixo do AA`);
+      r.ruins.slice(0, Number(process.env.MOSTRA || 12)).forEach((x) => console.log(`    ${x.razao}:1 (precisa ${x.alvo}) ${x.el} "${x.txt}"`));
+    }
   }
   if (hash === "#motorista") {   // a jornada rodando também é uma tela
     await ir("mot"); await p.evaluate(() => document.getElementById("motIniciar")?.click()); await p.waitForTimeout(900);

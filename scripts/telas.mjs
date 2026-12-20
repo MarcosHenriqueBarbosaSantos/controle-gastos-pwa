@@ -2543,6 +2543,85 @@ for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1180, 820], [1366,
   }
 }
 
+// ---------- v379: Contas com A pagar / Atrasadas / Pagas, com as contas dos prints do dono (19/12). SO="v379" npm run telas ----------
+async function abreCenario(w, h) {
+  const { cenarioV379 } = await import("../tests/fixtures/cenario-v379.mjs");
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 });
+  await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await ctx.addInitScript((d) => { try { localStorage.setItem("cg-demo-v12", JSON.stringify(d)); localStorage.setItem("cg-conhece", "1"); localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } }, cenarioV379());
+  const pg = await ctx.newPage(), erros = []; pg.on("pageerror", (e) => erros.push(e.message));
+  await pg.clock.install({ time: new Date("2026-12-19T10:00:00") });
+  await pg.goto(BASE + "#demo"); await pg.waitForTimeout(1500);
+  await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {}); await pg.waitForTimeout(1800);
+  await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  return { ctx, pg, erros };
+}
+const vencTexto = (pg) => pg.evaluate(() => limpaTexto(document.getElementById("venc").innerText));
+for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
+  const nome = `v379 ${nomeAp}: Contas abre em Atrasadas com tudo, Já paguei e menu Mais, A pagar sem metas, Guardar à parte`;
+  if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) continue;
+  try {
+    const { ctx, pg, erros } = await abreCenario(w, h);
+    await pg.evaluate(() => { window.limpaTexto = (t) => String(t || "").replace(/\s+/g, " "); });
+    if (w < 701) { await pg.evaluate(() => document.querySelector("#bnav [data-nav=contas]").click()); await pg.waitForTimeout(700); }
+    else { await pg.evaluate(() => document.getElementById("venc").scrollIntoView()); await pg.waitForTimeout(300); }
+    let t = await vencTexto(pg);
+    confere(/A pagar 4 Atrasadas 3 Pagas 0/.test(t), "a barra devia ter A pagar 4, Atrasadas 3, Pagas 0: " + t.slice(0, 80));
+    confere(await pg.evaluate(() => document.querySelector("[data-cf=atrasadas]").getAttribute("aria-pressed")) === "true", "com atraso, a aba Atrasadas devia abrir sozinha");
+    confere(/R\$ 1\.480,00 em 3 contas/.test(t) && /Organizar tudo/.test(t), "faltou o total em atraso ou o botão Organizar tudo");
+    confere(/novembro de 2026/.test(t) && /dezembro de 2026/.test(t), "as atrasadas de todos os meses, agrupadas por mês");
+    for (const n of ["Conta caixa", "Conta de luz", "Parcela Carro mãe"]) confere(t.includes(n), "faltou " + n);
+    confere((t.match(/Parcela Carro mãe/g) || []).length === 1 && /todo dia · venceu 18\/12/.test(t), "a conta de todo dia devia ser uma linha, com 'todo dia' e a data");
+    confere(!/Guardar hoje|Carro novo|Feitura/.test(t), "meta misturada às atrasadas");
+    // o menu Mais abre com um toque e tem as quatro opções, de 44 px
+    await pg.evaluate(() => document.querySelector(".atr-menu summary").click()); await pg.waitForTimeout(200);
+    const menu = await pg.evaluate(() => [...document.querySelectorAll(".atr-menu[open] .atr-menu-lista button")].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)]));
+    confere(menu.map((m) => m[0]).join("|") === "Adiar|Dividir|Não é mais devida|Editar", "o menu devia ter Adiar, Dividir, Não é mais devida e Editar: " + menu.map((m) => m[0]));
+    confere(menu.every((m) => m[1] >= 44), "as opções do menu precisam de 44 px: " + menu.map((m) => m[1]));
+    // Já paguei na conta de luz: 2 contas e R$ 1.330; Desfazer volta
+    await pg.evaluate(() => [...document.querySelectorAll("[data-pg]")].find((b) => /Conta de luz/.test(b.closest("li").innerText)).click()); await pg.waitForTimeout(500);
+    t = await vencTexto(pg); confere(/R\$ 1\.330,00 em 2 contas/.test(t) && !/Conta de luz/.test(t.split("Pagas")[1] || ""), "depois do Já paguei devia ficar R$ 1.330,00 em 2 contas: " + t.slice(0, 120));
+    await pg.evaluate(() => document.querySelector("#toast [data-desfazer], #toast button")?.click()); await pg.waitForTimeout(500);
+    t = await vencTexto(pg); confere(/R\$ 1\.480,00 em 3 contas/.test(t), "o Desfazer devia trazer a conta de volta");
+    // Dividir abre o assistente existente (Pôr o mês em ordem)
+    await pg.evaluate(() => document.querySelector("[data-dv]").click()); await pg.waitForTimeout(400);
+    confere(/Pôr o mês em ordem/.test(await pg.evaluate(() => document.getElementById("dlgBody").innerText)), "Dividir devia abrir o Pôr o mês em ordem");
+    await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+    // Organizar tudo abre o mesmo assistente
+    await pg.evaluate(() => document.getElementById("ctOrganizar").click()); await pg.waitForTimeout(400);
+    confere(/Pôr o mês em ordem/.test(await pg.evaluate(() => document.getElementById("dlgBody").innerText)), "Organizar tudo devia abrir o assistente");
+    await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+    // A pagar: sem as atrasadas, com a conta de todo dia de hoje e a parte Guardar depois das contas
+    await pg.evaluate(() => document.querySelector("[data-cf=pagar]").click()); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(() => { const lista = document.querySelector("#venc .cta-lista")?.innerText || "", g = document.querySelector(".venc-guardar"), u = document.querySelector("#venc .cta-lista"); return { lista: lista.replace(/\s+/g, " "), guardar: Boolean(g), depois: g && u ? Boolean(u.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) : false, metas: document.querySelectorAll(".venc-comb li").length, sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), W: document.documentElement.clientWidth }; });
+    confere(/Parcela Carro mãe todo dia · vence hoje/.test(r.lista) && !/Conta caixa dia 25.*Conta de luz/.test(r.lista) && !/Conta de luz/.test(r.lista), "A pagar: devia ter a parcela de hoje e não as atrasadas: " + r.lista.slice(0, 120));
+    confere(!/Guardar hoje|Carro novo|Feitura/.test(r.lista), "as metas não podem estar na lista de contas a pagar");
+    confere(r.guardar && r.depois && r.metas === 2, "a parte Guardar devia vir depois das contas, com as 2 metas: " + JSON.stringify(r));
+    confere(r.sw <= r.W + 1, `a página balança para o lado (${r.sw} > ${r.W})`);
+    // Pagas
+    await pg.evaluate(() => document.querySelector("[data-cf=pagas]").click()); await pg.waitForTimeout(300);
+    confere(/Nada pago ainda/.test(await vencTexto(pg)), "Pagas vazio devia dizer Nada pago ainda");
+    confere(!erros.length, "erro na tela: " + erros[0]);
+    await ctx.close(); resultados.push({ nome, ok: true });
+  } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 220) }); }
+}
+{
+  const nome = "v379 Início: a parcela de todo dia aparece só em Todo dia (não repete em Para pagar) e o vermelho tem um número só";
+  if (!process.env.SO || process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) {
+    try {
+      const { ctx, pg, erros } = await abreCenario(390, 844);
+      const t = await pg.evaluate(() => document.getElementById("resumo").innerText.replace(/\s+/g, " "));
+      const pp = await pg.evaluate(() => (document.getElementById("paraPagarIni")?.innerText || "").replace(/\s+/g, " "));
+      confere(/Todo dia Parcela Carro mãe/.test(t), "o cartão Todo dia devia continuar com a parcela");
+      confere(!/Parcela Carro mãe/.test(pp), "Para pagar repetiu a Parcela Carro mãe: " + pp.slice(0, 160));
+      confere(/Gastou além do que entrou em dezembro/.test(t) && !/já passam das entradas/.test(t), "o vermelho devia mostrar um número só (sem 'já passam das entradas')");
+      confere(/Falta pagar em dezembro/.test(pp), "Para pagar devia dizer Falta pagar em dezembro");
+      confere(!erros.length, "erro na tela: " + erros[0]);
+      await ctx.close(); resultados.push({ nome, ok: true });
+    } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 220) }); }
+  }
+}
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

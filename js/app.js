@@ -3,7 +3,7 @@ import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
 import { fechamentoDoMes, noCartaoDoMes, diaADiaDoMes, notaDoDinheiro, fixosDoMes, agendaDaRota, CATS_PADRAO, RETIRADA, JA_TINHA, FORMAS, MESES, MES3, pad, toISO, mKey, addM, parseMoney, round2, VALOR_MAX, calcMes, catMap, custoAcumulado,
   categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasPorAba, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, fraseDoCaixa, contaFixaParaGasto, vencimentosDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, cartoesAVista, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
-  DIAS_SEM_PERGUNTAR, faturasAte, faturasDoMes, chaveFaturaFora, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, atrasoExplicado, fixasEsquecidas, entradaParecidaComGanho, dividirSaque, comoSaque, ehSaque, SAQUE, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
+  DIAS_SEM_PERGUNTAR, faturasAte, faturasDoMes, chaveFaturaFora, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, atrasoExplicado, agrupaTodoDia, fixasEsquecidas, entradaParecidaComGanho, dividirSaque, comoSaque, ehSaque, SAQUE, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
   andamentoDaMeta, metasEmAndamento, sugestaoDaMeta, situacaoDaMeta, metasAGuardarNoMes, combinadosDoMes , buscaLancamentos, maisUsados, categoriaAprendida, ultimoParecido, descricoesParecidas, ultimosMeses, comparaCategorias , calendarioDoMes, agendaDoMes, estadoDoMes, sobraDoMes, sobraDiaADia, mesDaVez, lancamentoRepetido, fixoRepetido, repetidosDoMes, chaveDoPar,
   listaDeContas as contasEmLista, guardarAteProximaEntrada, contaEhDoCarro, reservaDoMes, reservaDaEntrada, pctReserva, sugestaoDeSubirReserva, RESERVA_PADRAO, comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, mesesDaFixa, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
 import { leEtiquetaDePreco } from "./etiqueta.js";
@@ -1634,7 +1634,7 @@ function renderKpis(c) {
     <div class="hero-top"><span class="l">${rotulo}${passos ? `<button type="button" class="hero-info" id="heroEntenda" aria-label="Entenda esse número">${ico("info")}</button>` : ""}</span>
       <button type="button" class="olho" id="olho" aria-pressed="${ocultos}" aria-label="${ocultos ? "Mostrar os valores" : "Esconder os valores"}">${ico(ocultos ? "olhoFechado" : "olho")}</button></div>
     <div class="hero-valor"><span class="v ocultavel" data-det="saldo" role="button" tabindex="0" aria-label="${rotulo}: ${brl(Math.abs(rx.sobra))}. Abrir">${brl(Math.abs(rx.sobra))}</span>${sb.entra > 0 && c.fase !== "futuro" ? anelDoLivre(usado, tempo) : ""}</div>
-    ${sb.entra > 0 && !(atualM && !falta && sb.livre >= 0) ? `
+    ${sb.entra > 0 && !(atualM && !falta && sb.livre >= 0) && !(falta && sb.livre < 0) ? `
     <div class="hsub ocultavel"><span>${atualM || c.fase === "passado" ? (sb.livre < 0 ? `as contas do mês já passam das entradas em ${brl(-sb.livre)}` : falta ? `depois das contas, sobravam ${brl(sb.livre)} para o dia a dia` : atualM ? `ainda livres de ${brl(sb.livre)} depois das contas` : `de ${brl(sb.livre)} depois das contas`) : `previsto, depois das contas`}</span></div>` : ""}
     ${fraseNoCartao(S.mes)}
     ${frN || fraseDoMes || notaIni || rotaN?.pontos.length ? `<div class="hero-estado">${(() => { const fr = frN ? frN.frase : fraseDoMes, vai = Boolean(rotaN?.pontos.length), t = fr || (vai ? "Ver o mês dia a dia" : ""); return !t ? "<span></span>" : vai ? `<button type="button" class="hero-aviso hero-aviso-bt ocultavel" id="heroRota"><span>${t}</span>${ico("chev")}</button>` : `<p class="hero-aviso ocultavel">${t}</p>`; })()}${notaIni ? `<button type="button" class="hero-nota n-${notaIni.nivel}" id="heroNota" aria-label="Saúde do dinheiro: ${notaIni.nota} de 100, ${notaIni.rotulo}. Ver o que conta"><span class="hn-num ocultavel">${notaIni.nota}</span></button>` : ""}</div>` : ""}
@@ -2462,36 +2462,66 @@ function htmlAlertaMot() {
  * Por conta: Já paguei, Não é mais devida (só a conta fixa; ela sai só daquele mês) e Editar. Tudo com Desfazer.
  * `soMes` (opcional): só as contas daquele mês, como no aviso de um mês que já passou.
  */
+/** v379: as linhas de atraso (uma por conta; os dias de uma conta de "todo dia" viram uma linha só), agrupadas por mês. Usada pelo aviso e pela aba Atrasadas de Contas. */
+function linhasDeAtraso(ex) {
+  const todas = [], gs = ex.grupos.map((g) => { const linhas = agrupaTodoDia(g.itens, S.data.fixos); todas.push(...linhas); return { ...g, linhas }; });
+  return { gs, todas };
+}
+/** Uma conta atrasada: nome grande, valor, dias de atraso, "Já paguei" e um menu "Mais" (Adiar, Dividir, Não é mais devida, Editar). */
+function htmlLinhaAtraso(l, i) {
+  const dias = (n) => `${n} ${n === 1 ? "dia" : "dias"} de atraso`, ad = S.prefs.adiados || {}, hj = hoje(), fixo = l.tipo === "fixo";
+  const adiada = fixo && l.itens.every((x) => ad[`${x.id}|${x.chave}`] > hj), ult = l.itens[l.itens.length - 1].data;
+  const sub = l.todoDia ? (l.n > 1 ? `todo dia · ${l.n} dias · ${ddmm(l.data)} a ${ddmm(ult)}` : `todo dia · venceu ${ddmm(l.data)} · ${dias(l.atraso)}`) : `venceu ${ddmm(l.data)} · ${dias(l.atraso)}`;
+  return `<li><span><b>${esc(l.titulo)}</b><small>${sub}${adiada ? " · volta amanhã" : ""}</small></span><b class="ocultavel">${brl(l.valor)}</b>
+    <span class="atras-acoes"><button class="btn primary sm" type="button" data-pg="${i}">Já paguei</button>
+    <details class="atr-menu"><summary aria-label="Mais opções de ${esc(l.titulo)}">Mais</summary><div class="atr-menu-lista">${fixo ? `<button class="btn sm leve" type="button" data-ad="${i}">Adiar</button>` : ""}<button class="btn sm leve" type="button" data-dv="${i}">Dividir</button><button class="btn sm leve" type="button" data-esq="${i}">Não é mais devida</button><button class="btn sm leve" type="button" data-ed="${i}">Editar</button></div></details></span></li>`;
+}
+function htmlGruposAtraso(gs, todas) {
+  return gs.map((g, gi) => `<section class="atras-mes"><div class="atras-mes-t"><b>${nomeMes(g.mes)} de ${g.mes.slice(0, 4)}</b><span>${g.n} ${g.n === 1 ? "conta" : "contas"} · ${brl(g.total)}</span>${g.n > 1 ? `<button class="btn sm" type="button" data-gp="${gi}">Já paguei todas de ${nomeMes(g.mes)}</button>` : ""}</div>
+      <ul class="itens atras-lista">${g.linhas.map((l) => htmlLinhaAtraso(l, todas.indexOf(l))).join("")}</ul></section>`).join("");
+}
+/** Liga os botões das linhas de atraso (no aviso e na aba). `refaz(rolagem)` redesenha o lugar onde a lista está. Tudo com Desfazer. */
+function ligaLinhasAtraso(raiz, ex, todas, refaz, guarda) {
+  const de = (b, dado) => todas[Number(b.dataset[dado])], fecha = () => { if ($("dlg").open) $("dlg").close(); };
+  raiz.querySelectorAll("[data-pg]").forEach((b) => (b.onclick = async () => {
+    const r = guarda(), l = de(b, "pg"); b.disabled = true;
+    if (l.n === 1) await pagarConta(l.itens[0]);
+    else { l.itens.forEach((x) => mudaPago(x, true)); toastDesfazer(`${l.titulo}: ${l.n} dias marcados como pagos.`, async () => { for (const x of l.itens) await mudaPago(x, false); render(); }); }
+    refaz(r);
+  }));
+  raiz.querySelectorAll("[data-esq]").forEach((b) => (b.onclick = () => {
+    const r = guarda(), l = de(b, "esq"), ks = l.itens.map(chaveForaDe);
+    mudaFora(ks, true); refaz(r);   // a lista se refaz primeiro: se era a última conta, o aviso "Nenhuma conta atrasada" não pode cobrir o Desfazer
+    toastDesfazer(`${l.titulo} ficou fora de ${nomeMes(l.itens[0].mes)}. Nada foi apagado.`, () => mudaFora(ks, false));
+  }));
+  raiz.querySelectorAll("[data-ed]").forEach((b) => (b.onclick = () => {
+    const x = de(b, "ed").itens[0]; fecha();
+    if (x.tipo === "fixo") editarFixo(x.id); else abrirItem({ k: "fatura", id: x.id, cartao_id: x.cartao_id, cartao: x.cartao, venc: x.data });
+  }));
+  raiz.querySelectorAll("[data-ad]").forEach((b) => (b.onclick = () => {
+    const r = guarda(), l = de(b, "ad"), ks = l.itens.map((x) => `${x.id}|${x.chave}`), amanha = toISO(new Date(Date.now() + 864e5));
+    S.prefs.adiados = { ...(S.prefs.adiados || {}), ...Object.fromEntries(ks.map((k) => [k, amanha])) }; salvaPrefs(); render(); refaz(r);
+    toastDesfazer(`Certo, ${l.titulo} volta a aparecer amanhã.`, () => { const a2 = { ...(S.prefs.adiados || {}) }; ks.forEach((k) => delete a2[k]); S.prefs.adiados = a2; salvaPrefs(); render(); });
+  }));
+  raiz.querySelectorAll("[data-dv]").forEach((b) => (b.onclick = () => equilibrioTela(de(b, "dv").itens[0].mes)));   // o jeito calmo de repor em vários meses
+  raiz.querySelectorAll("[data-gp]").forEach((b) => (b.onclick = async () => {
+    const r = guarda(), g = ex.grupos[Number(b.dataset.gp)]; b.disabled = true;
+    g.itens.forEach((x) => mudaPago(x, true));   // cada uma muda na tela na hora; o envio vai em fila, uma por vez
+    toastDesfazer(`${g.n} contas de ${nomeMes(g.mes)} marcadas como pagas.`, async () => { for (const x of g.itens) await mudaPago(x, false); render(); });
+    refaz(r);
+  }));
+}
 function atrasadasTela(soMes = "", rolagem = 0) {   // v376: sem argumento mostra TODAS as contas em atraso, de todos os meses, agrupadas por mês e já abertas
   const at = contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde), ex = atrasoExplicado(at, hoje(), soMes);
   if (!ex.n) { if ($("dlg").open) $("dlg").close(); render(); return toast("Nenhuma conta atrasada."); }
-  const esquecer = ex.itens.filter((x) => !x.semValor && (x.tipo === "fixo" || x.tipo === "fatura")), dias = (n) => `${n} ${n === 1 ? "dia" : "dias"} de atraso`;
-  const dica = false && ex.repetidas[0] ? `<p class="hint" style="margin:0 0 10px"><b>${esc(ex.repetidas[0].titulo)}</b> aparece ${ex.repetidas[0].n} vezes porque é uma conta fixa de todo mês e esses meses nunca foram marcados como pagos. Se já pagou, use <b>Já paguei todas</b> em cada mês.</p>` : "";
+  const esquecer = ex.itens.filter((x) => !x.semValor && (x.tipo === "fixo" || x.tipo === "fatura")), { gs, todas } = linhasDeAtraso(ex);
   openDlg(`<h3>Contas em atraso</h3>${htmlPerguntaFixa(at)}<p class="atras-total"><b class="ocultavel">${brl(ex.total)}</b> em ${ex.n} ${ex.n === 1 ? "conta" : "contas"}</p>
-    <div class="atras-rolagem" id="atrRolagem">${ex.grupos.map((g, gi) => `<section class="atras-mes"><div class="atras-mes-t"><b>${nomeMes(g.mes)} de ${g.mes.slice(0, 4)}</b><span>${g.n} ${g.n === 1 ? "conta" : "contas"} · ${brl(g.total)}</span>${g.n > 1 ? `<button class="btn sm" type="button" data-gp="${gi}">Já paguei todas de ${nomeMes(g.mes)}</button>` : ""}</div>
-      <ul class="itens atras-lista">${g.itens.map((x) => `<li><span><b>${esc(x.titulo)}</b><small>venceu ${ddmm(x.data)} · ${dias(x.atraso)}</small></span><b>${brl(x.valor)}</b>
-        <span class="atras-acoes"><button class="btn sm" type="button" data-pg="${ex.itens.indexOf(x)}">Já paguei</button>${x.tipo === "fixo" || x.tipo === "fatura" ? `<button class="btn sm leve" type="button" data-esq="${ex.itens.indexOf(x)}">Não é mais devida</button>` : ""}<button class="btn sm leve" type="button" data-ed="${ex.itens.indexOf(x)}">Editar</button></span></li>`).join("")}</ul></section>`).join("")}</div>
+    <div class="atras-rolagem" id="atrRolagem">${htmlGruposAtraso(gs, todas)}</div>
     ${esquecer.length > 1 ? `<button class="btn" type="button" id="atrEsquecer">Não é mais devida: todas as contas desta lista</button>` : ""}
     <div class="actions">${ex.n > 1 ? `<button class="btn primary" type="button" id="atrTodas">Já paguei todas</button>` : ""}<button class="btn" type="button" id="atrOrdem">Não dá para pagar agora</button><button class="btn" type="button" id="atrDepois">Lembrar daqui a 7 dias</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   const rol = $("atrRolagem"); if (rol && rolagem) rol.scrollTop = rolagem;
   ligaPerguntaFixa($("dlgBody"), () => { if (atrasoExplicado(contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde), hoje(), soMes).n) atrasadasTela(soMes); else { if ($("dlg").open) $("dlg").close(); render(); } });   // sem mais nada atrasado, não abre o aviso "Nenhuma conta atrasada": ele cobriria o Desfazer
-  const guarda = () => ($("atrRolagem") ? $("atrRolagem").scrollTop : 0), de = (b, dado) => ex.itens[Number(b.dataset[dado])];
-  document.querySelectorAll("#dlgBody [data-pg]").forEach((b) => (b.onclick = async () => { const r = guarda(); b.disabled = true; await pagarConta(de(b, "pg")); atrasadasTela(soMes, r); }));
-  document.querySelectorAll("#dlgBody [data-esq]").forEach((b) => (b.onclick = () => {
-    const r = guarda(), x = de(b, "esq"), k = chaveForaDe(x);
-    mudaFora([k], true); atrasadasTela(soMes, r);   // a lista se refaz primeiro: se era a última conta, o aviso "Nenhuma conta atrasada" não pode cobrir o Desfazer
-    toastDesfazer(`${x.titulo} ficou fora de ${nomeMes(x.mes)}. Nada foi apagado.`, () => mudaFora([k], false));
-  }));
-  document.querySelectorAll("#dlgBody [data-ed]").forEach((b) => (b.onclick = () => {
-    const x = de(b, "ed"); $("dlg").close();
-    if (x.tipo === "fixo") editarFixo(x.id); else abrirItem({ k: "fatura", id: x.id, cartao_id: x.cartao_id, cartao: x.cartao, venc: x.data });
-  }));
-  document.querySelectorAll("#dlgBody [data-gp]").forEach((b) => (b.onclick = async () => {
-    const r = guarda(), g = ex.grupos[Number(b.dataset.gp)]; b.disabled = true;
-    g.itens.forEach((x) => mudaPago(x, true));   // cada uma muda na tela na hora; o envio vai em fila, uma por vez
-    toastDesfazer(`${g.n} contas de ${nomeMes(g.mes)} marcadas como pagas.`, async () => { for (const x of g.itens) await mudaPago(x, false); render(); });
-    atrasadasTela(soMes, r);
-  }));
+  ligaLinhasAtraso($("dlgBody"), ex, todas, (r) => atrasadasTela(soMes, r), () => ($("atrRolagem") ? $("atrRolagem").scrollTop : 0));
   if ($("atrEsquecer")) armDelete($("atrEsquecer"), () => { const ks = esquecer.map(chaveForaDe); mudaFora(ks, true); atrasadasTela(soMes); toastDesfazer(`${ks.length} contas ficaram de fora. Nada foi apagado.`, () => mudaFora(ks, false)); }, "Toque de novo para confirmar");
   $("atrOrdem").onclick = () => equilibrioTela();
   $("atrDepois").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 7); S.prefs.atrasAdiado = toISO(d); salvaPrefs(); $("dlg").close(); render(); toast("Combinado. Em 7 dias o Início mostra essas contas de novo. Elas continuam na lista de atrasadas."); };
@@ -2504,7 +2534,7 @@ function atrasadasTela(soMes = "", rolagem = 0) {   // v376: sem argumento mostr
 /* ---------- v376: a mesma linha de conta no Início e em Contas: nome grande, dia, valor e um botão "Já paguei" ---------- */
 const eDoCarroApp = (x) => contaEhDoCarro({ id: x.id, descricao: x.titulo, categoria: x.tipo === "fixo" ? S.data.fixos.find((f) => f.id === x.id)?.categoria : "" }, S.prefs.carroFixo || {});
 function htmlLinhaConta(x, i) {
-  const dia = x.data.slice(8, 10), q = x.estado === "atrasada" ? `${ddmm(x.data)} · ${quandoVence(x.dias)}` : x.estado === "paga" ? `dia ${dia} · paga` : `dia ${dia} · ${quandoVence(x.dias)}`;
+  const dia = x.data.slice(8, 10), td = x.diario ? "todo dia · " : "", q = x.estado === "atrasada" ? `${td}${ddmm(x.data)} · ${quandoVence(x.dias)}` : x.estado === "paga" ? `dia ${dia} · paga` : `${td}${x.diario ? "" : `dia ${dia} · `}${quandoVence(x.dias)}`;
   return `<li class="cta ${x.estado}"><button type="button" class="cta-nome" data-cd="${i}"><b>${esc(x.titulo)}</b><small>${q}</small></button><b class="cta-valor ocultavel">${brl(x.valor)}</b>${x.estado === "paga" ? `<span class="cta-ok">✓ paga</span>` : `<button type="button" class="btn primary cta-pagar" data-cp="${i}">Já paguei</button>`}</li>`;
 }
 function ligaLinhasDeContas(host, itens) {
@@ -2520,7 +2550,8 @@ function ligaLinhasDeContas(host, itens) {
 function htmlParaPagarIni() {
   if (!S.loaded) { S.ppItens = []; return ""; }
   const hj = hoje(), ad = S.prefs.adiados || {};
-  const ab = contasEmLista(S.data, hj, { desde: S.prefs.saldoDesde, mes: S.mes }).itens.filter((x) => x.estado !== "paga" && !(x.tipo === "fixo" && ad[`${x.id}|${x.chave}`] > hj));
+  const diarias = S.mes === mKey(hj) ? new Set(S.data.fixos.filter((f) => f.repete === "diario").map((f) => f.id)) : new Set();   // v379: a conta de todo dia já aparece no cartão "Todo dia" (Mandei / Não mandei): aqui não repete
+  const ab = contasEmLista(S.data, hj, { desde: S.prefs.saldoDesde, mes: S.mes }).itens.filter((x) => x.estado !== "paga" && !(x.tipo === "fixo" && ad[`${x.id}|${x.chave}`] > hj) && !(x.tipo === "fixo" && diarias.has(x.id)));
   S.ppItens = ab;
   const nAt = ab.filter((x) => x.estado === "atrasada").length;
   return `<section class="pp-ini" id="paraPagarIni" aria-label="Para pagar"><div class="pp-cab"><h2>Para pagar</h2>${nAt ? `<button type="button" class="pp-atras" data-atrasadas>${nAt} ${nAt === 1 ? "atrasada" : "atrasadas"} ${ico("chev")}</button>` : ""}</div>${htmlFaltaPagar("pp-falta")}
@@ -2588,28 +2619,50 @@ function fraseDasContas() {
   const g = guardarAteProximaEntrada(S.data, hj); if (!g) return "";
   return `<p class="cta-frase">Guarde <b class="ocultavel">${brl(g.valor)}</b> ${g.ate <= hj ? "hoje" : `até o dia ${g.ate.slice(8, 10)}`}. Seu próximo pagamento é dia ${g.entrada.slice(8, 10)}.</p>`;
 }
+/** v379: a aba escolhida em Contas ("pagar", "atrasadas" ou "pagas"); vazio = o app escolhe (Atrasadas, se houver). */
+let contasFiltro = "";
 function renderVenc() {
   const host = $("venc"), hj = hoje(), mot = Boolean(emMot()), outroMes = S.loaded && S.mes !== mKey(hj);
   if (!S.loaded) { host.innerHTML = `<div class="sec-head"><h2>Contas</h2></div><p class="cta-vazio">Carregando…</p>`; return; }
   const ad = S.prefs.adiados || {}, adiado = (x) => x.tipo === "fixo" && ad[`${x.id}|${x.chave}`] > hj;
   const itens = contasEmLista(S.data, hj, { desde: S.prefs.saldoDesde, mes: S.mes }).itens.filter((x) => !adiado(x) && (!mot || eDoCarroApp(x)));
+  // Todas as atrasadas, de todos os meses: a mesma conta do aviso do Início (atrasoExplicado).
+  const at = contasEmAtraso(S.data, hj, S.prefs.saldoDesde), exAt = atrasoExplicado(mot ? { itens: at.itens.filter(eDoCarroApp) } : at, hj);
   // Cartão sem valor de fatura e contas que parecem se repetir: só em Finanças, no mês de hoje.
   const extras = !mot && !outroMes ? [...faturasSemValor(S.data, hj, 30), ...proximasRepetidas(contasQueSeRepetem(S.data.lancamentos, S.data.fixos, hj), hj, 30)] : [];
   const comb = !mot && !outroMes ? combinadosDoMes(S.data, S.prefs.metas, hj) : [];
+  const aba = ["pagar", "atrasadas", "pagas"].includes(contasFiltro) ? contasFiltro : exAt.n ? "atrasadas" : "pagar";
+  // "Guardar" (metas) fica numa parte só dela, abaixo das contas: guardar não é conta a pagar.
   const combHtml = comb.map((x, i) => `<li class="comb" data-u="ok"><span class="dt"><b>${x.data.slice(8, 10)}</b><span>${MES3[Number(x.data.slice(5, 7)) - 1]}</span></span>
-      <span class="oque"><b>${x.diario ? "Guardar hoje" : "Guardar"} para ${esc(x.destino)}</b><span>${x.diario ? "Combinado diário da meta" : "Combinado da meta"} · você escolhe</span></span>
-      <span class="quando ok">${x.diario ? "hoje" : x.chegou ? "quando der" : "dia " + x.data.slice(8, 10)}</span><span class="valor">${brl(x.valor)}</span>
+      <span class="oque"><b>${esc(x.destino)}</b><span>${x.diario ? "guardar hoje" : x.chegou ? "guardar quando der" : "guardar até o dia " + x.data.slice(8, 10)}</span></span>
+      <span class="valor">${brl(x.valor)}</span>
       <span class="dupla"><button class="btn sm" type="button" data-cg="${i}">Guardei</button><button class="btn sm leve" type="button" data-cp2="${i}">Pular</button><button class="btn sm leve" type="button" data-ca="${i}">Ajustar</button></span></li>`).join("");
   const linhasExtra = extras.map((x, j) => `<li class="cta vence"><button type="button" class="cta-nome" data-cx="${j}"><b>${esc(x.titulo)}</b><small>${x.semValor ? "falta o valor" : "parece se repetir todo mês"}</small></button><b class="cta-valor ocultavel">${x.semValor ? "?" : "~ " + brl(x.valor)}</b>${x.semValor ? `<button class="btn primary cta-pagar" type="button" data-iv="${j}">Informar valor</button>` : `<button class="btn cta-pagar" type="button" data-vf="${j}">Virar conta fixa</button>`}</li>`).join("");
-  const abertas = itens.filter((x) => x.estado !== "paga"), pagas = itens.filter((x) => x.estado === "paga");
+  const aPagar = itens.filter((x) => x.estado === "vence"), pagas = itens.filter((x) => x.estado === "paga");
   const idx = (x) => itens.indexOf(x);
-  const linhas = [...abertas, ...pagas].map((x) => htmlLinhaConta(x, idx(x))).join("");
   const ct = $("contasTopo")?.querySelector("h2"); if (ct) ct.textContent = mot ? "Contas do carro" : "Contas do mês";
   const titulo = outroMes ? `Contas de ${nomeMes(S.mes)}` : mot ? "Contas do carro" : "Contas";
-  host.innerHTML = `<div class="sec-head"><h2>${titulo}</h2>${S.loaded ? `<button class="link venc-cal" type="button" id="vencCal" aria-label="Ver no calendário">${ico("agenda")}</button>` : ""}</div>${mot ? "" : htmlFaltaPagar("venc-falta")}${fraseDasContas()}
-    ${linhas || linhasExtra ? `<ul class="cta-lista">${linhas}${linhasExtra}</ul>` : `<p class="cta-vazio">${mot ? "Nenhuma conta do carro." : "Tudo pago."}</p>`}
-    ${combHtml ? `<ul class="venc venc-comb">${combHtml}</ul>` : ""}`;
+  const abas = [["pagar", "A pagar", aPagar.length], ["atrasadas", "Atrasadas", exAt.n], ["pagas", "Pagas", pagas.length]];
+  const barra = `<div class="mot-abas tres contas-filtro" role="group" aria-label="Que contas ver">${abas.map(([k, n, q]) => `<button type="button" data-cf="${k}" aria-pressed="${aba === k}"><span>${n}</span><em${k === "atrasadas" && q ? ` class="mal"` : ""}>${q}</em></button>`).join("")}</div>`;
+  let corpo, linhasAt = null;
+  if (aba === "atrasadas") {
+    linhasAt = linhasDeAtraso(exAt);
+    corpo = exAt.n ? `<div class="atras-topo"><p class="atras-total"><b class="ocultavel">${brl(exAt.total)}</b> em ${exAt.n} ${exAt.n === 1 ? "conta" : "contas"}</p>${!mot ? `<button class="btn primary" type="button" id="ctOrganizar">Organizar tudo</button>` : ""}</div>${htmlPerguntaFixa(at)}${htmlGruposAtraso(linhasAt.gs, linhasAt.todas)}` : `<p class="cta-vazio">Nenhuma conta atrasada.</p>`;
+  } else if (aba === "pagas") {
+    corpo = pagas.length ? `<ul class="cta-lista">${pagas.map((x) => htmlLinhaConta(x, idx(x))).join("")}</ul>` : `<p class="cta-vazio">Nada pago ainda.</p>`;
+  } else {
+    const linhas = aPagar.map((x) => htmlLinhaConta(x, idx(x))).join("");
+    corpo = `${mot ? "" : htmlFaltaPagar("venc-falta")}${fraseDasContas()}${linhas || linhasExtra ? `<ul class="cta-lista">${linhas}${linhasExtra}</ul>` : `<p class="cta-vazio">${mot ? "Nenhuma conta do carro." : "Tudo pago."}</p>`}
+      ${combHtml ? `<h3 class="venc-guardar">Guardar</h3><ul class="venc venc-comb">${combHtml}</ul>` : ""}`;
+  }
+  host.innerHTML = `<div class="sec-head"><h2>${titulo}</h2>${S.loaded ? `<button class="link venc-cal" type="button" id="vencCal" aria-label="Ver no calendário">${ico("agenda")}</button>` : ""}</div>${barra}${corpo}`;
+  host.querySelectorAll("[data-cf]").forEach((b) => (b.onclick = () => { contasFiltro = b.dataset.cf; render(); }));
   ligaLinhasDeContas(host, itens);
+  if (linhasAt) {
+    ligaLinhasAtraso(host, exAt, linhasAt.todas, () => render(), () => 0);
+    ligaPerguntaFixa(host, () => render());
+    if ($("ctOrganizar")) $("ctOrganizar").onclick = () => equilibrioTela();   // o assistente de pôr as contas em ordem (recomeço leve, dividir em meses)
+  }
   host.querySelectorAll("[data-iv]").forEach((b) => (b.onclick = () => { const x = extras[Number(b.dataset.iv)]; editarFatura({ ...x, vencimento: x.data, itens: [], calculado: 0, valor: 0, valor_fixo: false, status: "Aberta" }); }));
   host.querySelectorAll("[data-cx]").forEach((b) => (b.onclick = () => detalheVencimento(extras[Number(b.dataset.cx)])));
   host.querySelectorAll("[data-vf]").forEach((b) => (b.onclick = async () => {
@@ -4597,7 +4650,7 @@ function abrirAnalise() {
 /** Celular: as contas que vencem, os cartões, o casal e o resto do mês ficam numa tela só, e o Início fica limpo. No computador, só rola até elas. */
 function abrirContas() {
   if (!noCelular()) return $("venc").scrollIntoView({ block: "start", behavior: "smooth" });
-  S.view = "contas";
+  S.view = "contas"; contasFiltro = "";   // v379: cada vez que abre, a aba é escolhida de novo (Atrasadas, se houver; senão A pagar)
   try { if (!history.state?.sub) history.pushState({ sub: true }, ""); } catch { /* sem histórico: o botão Voltar da tela resolve */ }
   render(); scrollTo(0, 0);
 }

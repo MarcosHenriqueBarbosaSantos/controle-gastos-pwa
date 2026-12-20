@@ -749,6 +749,25 @@ export function atrasoExplicado(at, hoje, soMes = "") {
 }
 
 /**
+ * v379: junta os dias de uma conta de "todo dia" (como a Parcela Carro mãe) em uma linha só ("3 dias, R$ 600"), em vez de uma linha por dia.
+ * Qualquer outra conta (mensal, semanal, fatura) fica uma linha por conta. O número de contas e o total não mudam: só o jeito de mostrar.
+ * Cada linha: o primeiro item (o dia mais antigo) mais `n` (quantos dias), `itens` (todos), `valor` (a soma) e `todoDia`.
+ * @param {object[]} itens  contas (de contasEmAtraso ou atrasoExplicado)  @param {{id:string,repete?:string}[]} fixos
+ */
+export function agrupaTodoDia(itens, fixos = []) {
+  const diaria = new Set((fixos || []).filter((f) => f.repete === "diario").map((f) => f.id)), out = [], por = new Map();
+  (itens || []).forEach((x) => {
+    if (x.tipo === "fixo" && diaria.has(x.id)) {
+      const g = por.get(x.id);
+      if (g) { g.itens.push(x); g.n++; g.valor = round2(g.valor + Number(x.valor)); g.atraso = Math.max(g.atraso || 0, x.atraso || 0); return; }
+      const nova = { ...x, todoDia: true, n: 1, itens: [x], valor: round2(Number(x.valor)) }; por.set(x.id, nova); out.push(nova); return;
+    }
+    out.push({ ...x, todoDia: false, n: 1, itens: [x], valor: round2(Number(x.valor)) });
+  });
+  return out;
+}
+
+/**
  * Conta fixa esquecida: uma conta fixa (mensal, sem prazo) com 2 ou mais meses seguidos sem pagamento, ainda em andamento (o último mês sem pagar é o atual ou o anterior).
  * A pessoa responde "Você ainda paga isso?". `respostas` guarda o "Sim, ainda pago": { idDaConta: "AAAA-MM-DD" }; a pergunta só volta depois de `DIAS_SEM_PERGUNTAR` dias.
  * `at` é o resultado de contasEmAtraso (a mesma lista do Início, do Extrato e da tela de atrasadas), então o que sai daqui some igual de todos os lugares.
