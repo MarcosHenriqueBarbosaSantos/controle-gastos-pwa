@@ -279,13 +279,13 @@ export function criaSalas(app) {
       })();
       return;
     }
-    const g = agrupaSalas(lista), CONV = app.codigoConvite?.() || "", NOVO = `    <section class="sala-amigos"><h3 class="mot-h">Conversar só com amigos</h3><p class="${CONV ? "sala-convidou-txt" : "hint"}">${CONV ? "Você foi convidado para uma sala. Escreva seu apelido ali em cima e toque em Entrar." : "Crie uma sala e mande o convite, ou entre com o código que um amigo passou."}</p>
+    const g = agrupaSalas(lista), CONV = app.codigoConvite?.() || "", NOVO = `    <section class="sala-amigos"><h3 class="mot-h">Conversar só com amigos</h3><p class="${CONV ? "sala-convidou-txt" : "hint"}">${CONV ? "Você foi convidado para uma sala. Escreva seu apelido ali em cima e toque em Entrar." : "Crie uma sala ou entre com o código de um amigo."}</p>
     <form class="sala-novo" id="slCria" autocomplete="off"><input class="in" id="slNome" maxlength="40" placeholder="Nome da sala" aria-label="Nome da sala privada" enterkeyhint="done"><button class="btn primary" type="submit">Criar sala</button></form>
     <form class="sala-novo" id="slCod" autocomplete="off"><input class="in" id="slCodigo" maxlength="8" placeholder="Código do convite" aria-label="Código da sala" autocapitalize="characters" value="${esc(app.codigoConvite?.() || "")}"><button class="btn" type="submit">Entrar</button></form></section>
 `;
     host.innerHTML = `<div id="motRoot" class="sala">
     <button class="mot-voltar" type="button" id="slSai"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
-    <p class="hint">Converse com outros motoristas por texto ou áudio curto. Para entrar numa sala, escreva seu apelido e toque nela.</p>
+    <p class="hint">Escreva seu apelido e toque numa sala para conversar.</p>
     ${erroLista ? `<p class="auth-msg err" role="alert">${esc(erroLista)}</p>` : ""}
     <label class="f">Seu apelido nas salas<input class="in" id="slApelido" maxlength="24" value="${esc(app.apelido())}" placeholder="Como os outros vão te chamar" autocomplete="nickname"></label>
     <p class="auth-msg err" id="slMsgLista" role="alert"></p>

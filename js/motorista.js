@@ -116,6 +116,17 @@ export function combustivelDoMes(turnos, veic, lancamentos, hoje) {
 }
 
 /**
+ * v382: a conta do lucro, uma só para a jornada rodando, o dia fechado e a aba Ganhos.
+ * Com o carro preenchido e km rodado, o custo é km x custo total por km; senão, o que foi gasto e lançado (combustível, pedágio).
+ * @returns {{custo:number, lucro:number, comCarro:boolean}}
+ */
+export function lucroComCusto({ ganho = 0, km = 0, gastos = 0, veic } = {}) {
+  const porKm = custoTotalPorKm(veic), comCarro = Boolean(porKm && Number(km) > 0);
+  const custo = comCarro ? r2(Number(km) * porKm) : r2(Number(gastos) || 0);
+  return { custo, lucro: r2((Number(ganho) || 0) - custo), comCarro };
+}
+
+/**
  * Soma dos turnos terminados entre duas datas (inclusive, pelo dia em que o turno começou).
  * O lucro desconta o custo do carro por km (tudo: combustível, manutenção, desvalorização...).
  * Sem o carro preenchido, desconta só o combustível que a pessoa informou.
@@ -126,7 +137,7 @@ export function resumoTurnos(turnos, de, ate, veic) {
   const ganho = sum(ganhoDoTurno), km = sum((t) => Number(t.km) || 0), viagens = lista.reduce((s, t) => s + (Number(t.viagens) || 0), 0);
   const comb = sum((t) => Number(t.comb) || 0), ms = lista.reduce((s, t) => s + duracaoMs(t), 0);
   const porKm = custoTotalPorKm(veic);
-  const custo = porKm && km > 0 ? r2(km * porKm) : comb, lucro = r2(ganho - custo), horas = ms / 3600000;
+  const { custo, lucro } = lucroComCusto({ ganho, km, gastos: comb, veic }), horas = ms / 3600000;
   // Os km sem passageiro só valem nos turnos em que a pessoa informou os dois números.
   const comPass = lista.filter((t) => Number(t.kmPass) > 0 && Number(t.km) > 0), kmBase = r2(comPass.reduce((s, t) => s + Number(t.km), 0)), kmPass = r2(comPass.reduce((s, t) => s + Number(t.kmPass), 0));
   const kmVazio = r2(Math.max(0, kmBase - kmPass)), ganhoBase = r2(comPass.reduce((s, t) => s + ganhoDoTurno(t), 0));
@@ -1217,12 +1228,12 @@ export function rotuloDoDia(iso, hojeISO) {
   const [a, m, d] = String(hojeISO).split("-").map(Number);
   return iso === isoLocal(new Date(a, m - 1, d - 1, 12).getTime()) ? "ontem" : ddmmDe(iso);
 }
-/** Uma jornada em palavras: "jornada de hoje, 06:10 às 12:00" (aberta: "às agora"; lançada à mão, sem horário: "dia 14/11, lançado à mão"). */
+/** Uma jornada em palavras: "jornada de hoje, 06:10 às 12:00" (aberta: "desde 06:10"; lançada à mão, sem horário: "dia 14/11, lançado à mão"). */
 export function fraseDaJornada(t, agora = Date.now()) {
   if (!t?.ini) return "";
   const hoje = diaDeTrabalho(agora), dia = diaDeTrabalho(t.ini), quando = rotuloDoDia(dia, hoje);
   if (t.manual) return `dia ${quando === "hoje" || quando === "ontem" ? quando : ddmmDe(dia)}, lançado à mão (sem horário)`;
-  return `jornada de ${quando}, ${hmDe(t.ini)} às ${t.fim ? hmDe(t.fim) : "agora"}${t.pausaIni && !t.fim ? " (pausada)" : ""}`;
+  return `jornada de ${quando}, ${t.fim ? `${hmDe(t.ini)} às ${hmDe(t.fim)}` : `desde ${hmDe(t.ini)}`}${t.pausaIni && !t.fim ? " (pausada)" : ""}`;
 }
 /**
  * Onde um ganho, km ou corrida que chega agora entra? Com jornada rodando: nela. Sem ela: na última jornada já encerrada

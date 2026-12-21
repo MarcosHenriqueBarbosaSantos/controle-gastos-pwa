@@ -82,3 +82,12 @@ test("PDF, texto e planilha trazem os mesmos totais", () => {
   const csv = csvDoResumoAnual(r);
   assert.match(csv, /Resultado;Ganhos menos gastos com o veículo;;420,00/); assert.match(csv, /Gasto do veículo;Combustível: Gasolina;01\/05\/2026;200,00/);
 });
+
+test("v382: gastos do carro agrupados por nome, do maior para o menor, sem perder o total", async () => {
+  const { agrupaGastosDoCarro } = await import("../js/anual.js");
+  const itens = [{ descricao: "Combustível", valor: 100 }, { descricao: "combustível", valor: 50.5 }, { descricao: "Combustível", valor: 80 }, { categoria: "Pedágio", valor: 9.6 }, { descricao: "Lavagem", valor: 400 }];
+  const g = agrupaGastosDoCarro(itens);
+  assert.deepEqual(g.map((x) => [x.nome, x.n, x.valor]), [["Lavagem", 1, 400], ["Combustível", 3, 230.5], ["Pedágio", 1, 9.6]]);
+  assert.equal(g.reduce((t, x) => t + x.valor, 0), 640.1);
+  assert.deepEqual(agrupaGastosDoCarro([]), []);
+});

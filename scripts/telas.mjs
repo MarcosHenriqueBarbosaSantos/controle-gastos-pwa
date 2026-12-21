@@ -105,9 +105,9 @@ await teste("Falta pagar: o mesmo valor no Início, no Extrato e em Contas do m�
   confere(ini === ext && ext === cts, `falta pagar diferente: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
   confere(iniTxt && iniTxt === extTxt && extTxt === ctsTxt, `o texto do falta pagar não bate: Início ${iniTxt}, Extrato ${extTxt}, Contas ${ctsTxt}`);
 });
-await teste("Escanear explica o que dá para ler (Mais › Escanear e importar)", "#demo", async ({ pg, w, clica }) => {
+await teste("Escanear mostra as opções (Mais › Escanear e importar)", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="escanear"]'); await w(600);
-  confere((await pg.locator(".esc-ex li").count()) >= 3, "sem os exemplos do escanear");
+  confere((await pg.locator("#esQr").count()) === 1 && (await pg.locator("#esMsg").count()) === 1, "faltam as opções do escanear");   // v382: sem a lista de exemplos, só as opções
 });
 await teste("Cor do app: Claro marinho é o padrão, e o Início não tem botão de lançar (está na barra)", "#demo", async ({ pg }) => {
   confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "o app não abriu no Claro marinho");
@@ -667,7 +667,7 @@ await teste("Extrato: uma faixa com Entrou, Saiu e Falta pagar; Saiu não é men
 await teste("Planejar enxuto: número e barra, sem 'Cabe por dia', sem aviso de ritmo e sem a lista de datas; a lista mora em O mês dia a dia", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="m"]'); await w(1000);
   const t = limpa(await pg.locator("#pane-m").innerText());
-  confere(/Restam R\$ 638,80 para viver novembro/.test(t), "o Planejar perdeu o número de sobra: " + t.slice(0, 120));
+  confere(/Livre para gastar[\s\S]*638,80/.test(t), "o Planejar perdeu o número de sobra: " + t.slice(0, 120));
   confere(!/Cabe por dia|Mais rápido que o ideal|Como a sobra foi mudando|Defina o limite do mês/.test(t), "o Planejar ainda repete: " + t.slice(0, 300));
   confere(/Limite de gasto do mês/.test(t), "o Planejar perdeu o Limite de gasto do mês");
   await clica('#bnav [data-nav="inicio"]'); await w(800); await clica("#heroRota"); await w(700);
@@ -685,7 +685,7 @@ await teste("Início: o dinheiro que acaba e o 'cabem hoje' falam do mesmo fim d
   const t = limpa(await pg.locator("main, body").first().innerText());
   // v365: uma resposta só. Na demonstração devem sobrar R$ 230, então nada diz que o dinheiro acaba (antes dizia dia 27) e a linha do cartão está à vista.
   confere(!/o dinheiro (do mês )?acaba dia/.test(t) && /vai fechar bem/.test(t), "o Início contradiz a previsão de sobra");
-  confere(/No cartão, vem em dezembro: R\$ 334,70/.test(t), "faltou a linha 'No cartão, vem em dezembro'");
+  confere(/No cartão, vem em dezembro: R\$ 454,60/.test(t), "faltou a linha 'No cartão, vem em dezembro'");
   confere(!/até o dia 30 · 17 dias/.test(t), "o cartão Ainda cabem hoje voltou a ter a linha de datas");
 });
 await teste("Motorista: o Extrato tem o número Saiu e o Início tem só dois números de falta", "#motorista", async ({ pg, w, clica }) => {
@@ -2576,17 +2576,13 @@ for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
     // o menu Mais abre com um toque e tem as quatro opções, de 44 px
     await pg.evaluate(() => document.querySelector(".atr-menu summary").click()); await pg.waitForTimeout(200);
     const menu = await pg.evaluate(() => [...document.querySelectorAll(".atr-menu[open] .atr-menu-lista button")].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)]));
-    confere(menu.map((m) => m[0]).join("|") === "Adiar|Dividir|Não é mais devida|Editar", "o menu devia ter Adiar, Dividir, Não é mais devida e Editar: " + menu.map((m) => m[0]));
+    confere(menu.map((m) => m[0]).join("|") === "Adiar|Não é mais devida|Editar", "o menu devia ter Adiar, Não é mais devida e Editar (v381: o Dividir saiu): " + menu.map((m) => m[0]));
     confere(menu.every((m) => m[1] >= 44), "as opções do menu precisam de 44 px: " + menu.map((m) => m[1]));
     // Já paguei na conta de luz: 2 contas e R$ 1.330; Desfazer volta
     await pg.evaluate(() => [...document.querySelectorAll("[data-pg]")].find((b) => /Conta de luz/.test(b.closest("li").innerText)).click()); await pg.waitForTimeout(500);
     t = await vencTexto(pg); confere(/R\$ 1\.330,00 em 2 contas/.test(t) && !/Conta de luz/.test(t.split("Pagas")[1] || ""), "depois do Já paguei devia ficar R$ 1.330,00 em 2 contas: " + t.slice(0, 120));
     await pg.evaluate(() => document.querySelector("#toast [data-desfazer], #toast button")?.click()); await pg.waitForTimeout(500);
     t = await vencTexto(pg); confere(/R\$ 1\.480,00 em 3 contas/.test(t), "o Desfazer devia trazer a conta de volta");
-    // Dividir abre o assistente existente (Pôr o mês em ordem)
-    await pg.evaluate(() => document.querySelector("[data-dv]").click()); await pg.waitForTimeout(400);
-    confere(/Pôr o mês em ordem/.test(await pg.evaluate(() => document.getElementById("dlgBody").innerText)), "Dividir devia abrir o Pôr o mês em ordem");
-    await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
     // Organizar tudo abre o mesmo assistente
     await pg.evaluate(() => document.getElementById("ctOrganizar").click()); await pg.waitForTimeout(400);
     confere(/Pôr o mês em ordem/.test(await pg.evaluate(() => document.getElementById("dlgBody").innerText)), "Organizar tudo devia abrir o assistente");

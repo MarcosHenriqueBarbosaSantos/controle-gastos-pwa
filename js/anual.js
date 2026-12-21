@@ -151,6 +151,20 @@ export function textoDoResumoAnual(r, brl, d = {}) {
   return l.join("\n");
 }
 
+/**
+ * v382: os gastos de um grupo na tela, juntos por nome ("Combustível · 12 vezes · R$ 1.240"), do maior para o menor.
+ * Cada lançamento continua no PDF e na planilha; a tela só mostra o resumo.
+ * @returns {{nome:string, n:number, valor:number}[]}
+ */
+export function agrupaGastosDoCarro(itens) {
+  const m = new Map();
+  for (const x of itens || []) {
+    const nome = String(x.descricao || x.categoria || "Outros").trim() || "Outros", k = nome.toLocaleLowerCase("pt-BR");
+    const g = m.get(k) || { nome, n: 0, valor: 0 }; g.n++; g.valor += Number(x.valor) || 0; m.set(k, g);
+  }
+  return [...m.values()].map((g) => ({ ...g, valor: r2(g.valor) })).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
 /** Planilha (CSV com ponto e vírgula, abre direto no Excel) com cada ganho e cada gasto do veículo do ano. */
 export function csvDoResumoAnual(r) {
   const num = (v) => r2(v).toFixed(2).replace(".", ","), cel = (s) => { s = String(s ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -189,7 +203,7 @@ export function criaResumoAnual(app) {
         <h3 class="an-h">Gastos com o veículo</h3>
         <ul class="rc-linhas">${GRUPOS_CARRO.filter(([k]) => r.gastos[k]).map(([k, n]) => { const it = r.itensCarro.filter((x) => x.grupo === k);
           return `<li class="an-grupo"><details><summary><span>${n} <small>${it.length} ${it.length === 1 ? "gasto" : "gastos"}</small></span><b>${brl(r.gastos[k])}</b></summary>
-            <ul>${it.slice(-40).reverse().map((x) => `<li><span>${dataBr(x.data).slice(0, 5)} · ${esc(x.descricao || x.categoria)}</span><b>${brl(x.valor)}</b></li>`).join("")}${it.length > 40 ? `<li><span>e mais ${it.length - 40} no PDF</span></li>` : ""}</ul></details></li>`; }).join("") || lin("Nenhum gasto do carro lançado", brl(0))}${lin("Total de gastos", brl(r.gastoCarro), "tot")}</ul>
+            <ul>${agrupaGastosDoCarro(it).slice(0, 8).map((x) => `<li><span>${esc(x.nome)}${x.n > 1 ? ` <small>${x.n} vezes</small>` : ""}</span><b>${brl(x.valor)}</b></li>`).join("")}${agrupaGastosDoCarro(it).length > 8 ? `<li><span>e mais ${agrupaGastosDoCarro(it).length - 8} no PDF</span></li>` : ""}</ul></details></li>`; }).join("") || lin("Nenhum gasto do carro lançado", brl(0))}${lin("Total de gastos", brl(r.gastoCarro), "tot")}</ul>
         ${r.parcelaCarro > 0 ? `<ul class="rc-linhas an-parcela">${lin(`Parcela do carro <small>fora do total, não é gasto dedutível: confirme com o contador</small>`, brl(r.parcelaCarro))}</ul>` : ""}
       </div>
       ${av.length ? `<section class="rc-bloco an-confira" aria-label="Confira antes de mandar"><h3>Confira antes de mandar</h3><ul>${av.map((a) => `<li><p>${a.t}</p><button class="btn sm" type="button" data-an-ir="${a.onde}">${a.onde === "jornada" ? "Lançar os ganhos" : "Lançar combustível"}</button></li>`).join("")}</ul></section>` : ""}

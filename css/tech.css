@@ -1019,7 +1019,7 @@ details>summary:not(#_){min-height:44px}
 .mais-cor{display:grid;gap:8px;padding:14px 16px;margin:0 var(--e4,16px) 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
 .mais-cor h2{margin:0;font-size:15px;font-weight:600;color:var(--ink-2)} .mais-cor h2 b{color:var(--ink)}
 .cor-ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.cor-op{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
+.cor-op{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 8px;white-space:nowrap;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
 .cor-op[aria-pressed="true"]{border-color:var(--destaque);box-shadow:inset 0 0 0 1px var(--destaque)}
 .cor-bolas{display:inline-flex;flex:none}
 .cor-bolas i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 35%,transparent)} .cor-bolas i+i{margin-left:-6px}
@@ -1028,3 +1028,12 @@ details>summary:not(#_){min-height:44px}
 @media (min-width:701px){.mais-cor{margin-inline:0}}
 /* v378: contraste AA do Tudo selecionado no Extrato, nos temas escuros, em tela larga (era 4,37:1) */
 @media (min-width:701px){:root:not([data-tema="claro"]) #lFiltros .seg button[aria-pressed="true"]{color:var(--ink)}}
+/* v382: no tema Claro marinho o quadro do km é azul-marinho: o botão e as frases ficam em branco (azul sobre azul-marinho não se lia) */
+:root[data-tema="claro"] .car-odo.pn-num>span,:root[data-tema="claro"] .car-odo.pn-num b small{color:var(--branco);opacity:.85}
+:root[data-tema="claro"] .car-odo .sc-odo{background:rgba(255,255,255,.16);color:var(--branco);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+:root[data-tema="claro"] .car-odo .sc-odo.velho{background:var(--branco);color:var(--navy);box-shadow:none}
+/* v382: nome de cliente ou motorista muito longo quebra em mais de uma linha no Recibo, em vez de ser cortado */
+#rcPrevia,#rcPrevia p,#rcPrevia .rc-topo small,#rcPrevia .rc-linhas li span,.rc-enviados li,.rc-enviados li *{overflow-wrap:anywhere;min-width:0}
+/* v382: peças ainda sem troca anotada: uma frase e os nomes em botões, em vez de uma linha repetida para cada peça */
+.sc-chips{display:flex;flex-wrap:wrap;gap:var(--e2,8px);margin-top:var(--e2,8px)}
+.sc-chip{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}

@@ -21,8 +21,8 @@ test("rotuloDoDia: hoje, ontem e dd/mm (inclusive na virada de mês e de ano)", 
 
 test("fraseDaJornada: aberta, pausada, encerrada, de ontem e lançada à mão", () => {
   const agora = em(14, 14, 0);
-  assert.equal(fraseDaJornada({ ini: em(14, 6, 10) }, agora), "jornada de hoje, 06:10 às agora");
-  assert.equal(fraseDaJornada({ ini: em(14, 6, 10), pausaIni: em(14, 13) }, agora), "jornada de hoje, 06:10 às agora (pausada)");
+  assert.equal(fraseDaJornada({ ini: em(14, 6, 10) }, agora), "jornada de hoje, desde 06:10");
+  assert.equal(fraseDaJornada({ ini: em(14, 6, 10), pausaIni: em(14, 13) }, agora), "jornada de hoje, desde 06:10 (pausada)");
   assert.equal(fraseDaJornada({ ini: em(14, 6, 10), fim: em(14, 12) }, agora), "jornada de hoje, 06:10 às 12:00");
   assert.equal(fraseDaJornada({ ini: em(13, 18, 0), fim: em(13, 23, 30) }, agora), "jornada de ontem, 18:00 às 23:30");
   assert.equal(fraseDaJornada({ ini: em(10, 8, 0), fim: em(10, 12, 0) }, agora), "jornada de 10/11, 08:00 às 12:00");
@@ -35,8 +35,8 @@ test("fraseDaJornada: aberta, pausada, encerrada, de ontem e lançada à mão", 
 test("a jornada que passa das 04h continua no dia de trabalho em que começou", () => {
   const agora = em(15, 2, 0);   // 02:00 de domingo ainda é o sábado de trabalho
   assert.equal(diaDeTrabalho(agora), "2026-11-14");
-  assert.equal(fraseDaJornada({ ini: em(14, 20, 0) }, agora), "jornada de hoje, 20:00 às agora");
-  assert.equal(fraseDaJornada({ ini: em(14, 20, 0) }, em(15, 4, 30)), "jornada de ontem, 20:00 às agora");
+  assert.equal(fraseDaJornada({ ini: em(14, 20, 0) }, agora), "jornada de hoje, desde 20:00");
+  assert.equal(fraseDaJornada({ ini: em(14, 20, 0) }, em(15, 4, 30)), "jornada de ontem, desde 20:00");
 });
 
 /* ---------- Iniciar, pausar, continuar, encerrar: onde o lançamento entra ---------- */
@@ -44,7 +44,7 @@ test("ondeEntra: jornada rodando recebe o lançamento; pausada e continuada dize
   const agora = em(14, 10, 0), ativo = { ini: em(14, 6, 10) };
   const r = ondeEntra({ turnos: [], ativo, agora });
   assert.equal(r.tipo, "andamento"); assert.equal(r.turnoId, null);
-  assert.equal(r.frase, "Entrou na jornada de hoje, 06:10 às agora.");
+  assert.equal(r.frase, "Entrou na jornada de hoje, desde 06:10.");
   assert.match(ondeEntra({ turnos: [], ativo: { ...ativo, pausaIni: em(14, 9) }, agora }).frase, /\(pausada\)\.$/);
   assert.doesNotMatch(ondeEntra({ turnos: [], ativo: { ...ativo, pausaIni: null, pausado: 20 * MIN }, agora }).frase, /pausada/);
 });
@@ -52,7 +52,7 @@ test("ondeEntra: jornada rodando recebe o lançamento; pausada e continuada dize
 test("ondeEntra: jornada rodando ganha da encerrada (duas no mesmo dia)", () => {
   const agora = em(14, 18, 0), antes = turno("a", em(14, 6, 0), em(14, 12, 0));
   const r = ondeEntra({ turnos: [antes], ativo: { ini: em(14, 15, 0) }, agora });
-  assert.equal(r.tipo, "andamento"); assert.match(r.frase, /15:00 às agora/);
+  assert.equal(r.tipo, "andamento"); assert.match(r.frase, /desde 15:00/);
 });
 
 test("ondeEntra: depois de encerrar, vai para a última jornada encerrada do dia e diz isso", () => {
@@ -82,7 +82,7 @@ test("ondeEntra: lançada à mão, 'de antes', sem fim e no futuro não recebem 
 
 test("ondeEntra: esqueceu de encerrar (jornada de ontem ainda aberta) diz 'de ontem'", () => {
   const r = ondeEntra({ ativo: { ini: em(13, 18, 0) }, agora: em(14, 9, 0) });
-  assert.equal(r.tipo, "andamento"); assert.equal(r.frase, "Entrou na jornada de ontem, 18:00 às agora.");
+  assert.equal(r.tipo, "andamento"); assert.equal(r.frase, "Entrou na jornada de ontem, desde 18:00.");
 });
 
 test("ondeEntra: passou das 04h vira outro dia de trabalho; antes das 04h ainda é o mesmo", () => {

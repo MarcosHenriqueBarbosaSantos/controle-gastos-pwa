@@ -62,7 +62,7 @@ export function paraOndeFoi(st, m, hoje, { teto = 0 } = {}) {
   if (maiorAlta) leituras.push({ tom: "erro", titulo: `${maiorAlta.nome} subiu ${reais(maiorAlta.dif)}`, texto: `Foram ${reais(maiorAlta.valor)} contra ${reais(maiorAlta.ant)} em ${nomeAnt} (${maiorAlta.difPct}% a mais).` });
   if (outros && outros.valor >= 50 && outros.pct >= 15) leituras.push({ tom: "erro", titulo: `${reais(outros.valor)} ficaram sem categoria`, texto: `${outros.pct}% do que você gastou está em "Outros": assim não dá para saber para onde o dinheiro foi.` });
   if (fixosPct >= 50) leituras.push({ tom: "erro", titulo: `As contas fixas levam ${fixosPct}% do que entra`, texto: `São ${reais(c.fxT)} por mês antes de gastar com qualquer outra coisa. É aqui que mais pesa.` });
-  else if (todas[0] && todas[0].pct >= 35 && todas[0].nome !== "Outros") leituras.push({ tom: "info", titulo: `${todas[0].nome} é ${todas[0].pct}% do seu gasto`, texto: `${reais(todas[0].valor)} de ${reais(total)}. É a categoria que mais pesa no mês.` });
+  else if (todas[0] && todas[0].pct >= 35 && todas[0].nome !== "Outros") leituras.push({ tom: "info", titulo: `O maior gasto é ${todas[0].nome}: ${todas[0].pct}%`, texto: `${reais(todas[0].valor)} de ${reais(total)}. É onde mais saiu dinheiro no mês.` });
   if (maiorQueda) leituras.push({ tom: "ok", titulo: `${maiorQueda.nome} caiu ${reais(maiorQueda.dif)}`, texto: `Foram ${reais(maiorQueda.valor)} contra ${reais(maiorQueda.ant)} em ${nomeAnt}. Bom sinal.` });
   if (meta && c.fase !== "futuro") {
     const dif = round2(base - meta.media), pct = Math.round((dif / meta.media) * 100);
