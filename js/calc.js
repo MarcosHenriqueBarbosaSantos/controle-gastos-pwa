@@ -2170,3 +2170,27 @@ export function contaEhDoCarro(x, marcas = {}) {
   if (CATS_DO_CARRO.includes(x?.categoria)) return true;
   return PALAVRAS_DO_CARRO.test(String(x?.titulo || x?.descricao || ""));
 }
+
+/* ---------- v383: Lista de mercado fácil (contas puras; a tela só monta o texto) ---------- */
+/** Nome sem acento, em minúsculas e sem "s" no fim, para saber se dois nomes são o mesmo produto (ovo = Ovos). */
+export function chaveDeProduto(nome) {
+  const t = String(nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t;
+}
+/** Quantos itens faltam e quantos já estão no carrinho (o rodapé da lista). Item apagado não conta. */
+export function contagemDaLista(itens) {
+  let faltam = 0, noCarrinho = 0;
+  for (const x of itens || []) { if (!x || x.apagado) continue; if (x.pego) noCarrinho++; else faltam++; }
+  return { faltam, noCarrinho, total: faltam + noCarrinho };
+}
+/** Sugestões de um toque: primeiro o que a pessoa mais compra ou comprou por último, depois os itens comuns; nunca o que já está na lista e nunca repetido. */
+export function sugestoesDoMercado({ recentes = [], comuns = [], naLista = [], max = 12 } = {}) {
+  const tem = new Set((naLista || []).map((x) => chaveDeProduto(typeof x === "string" ? x : x?.nome)).filter(Boolean)), saida = [];
+  for (const n of [...recentes, ...comuns]) {
+    const nome = String(n || "").trim().slice(0, 40), k = chaveDeProduto(nome);
+    if (!k || tem.has(k)) continue;
+    tem.add(k); saida.push(nome);
+    if (saida.length >= max) break;
+  }
+  return saida;
+}

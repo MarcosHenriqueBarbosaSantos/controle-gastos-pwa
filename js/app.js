@@ -5,7 +5,7 @@ import { fechamentoDoMes, noCartaoDoMes, diaADiaDoMes, notaDoDinheiro, fixosDoMe
   categoriasIniciais, primeiroMes, saldoAnterior, faltaPagarNoMes, contasPorAba, contasQueNaoFecham, quandoOsDinheiroAcaba, apertoAteAEntrada, rotaDoMes, fraseDoCaixa, contaFixaParaGasto, vencimentosDoMes, diariosDeHoje, fimPorTotal, totalAteFim, podeGastarHoje, oQueFazerAgora, gastoAVistaDoDia, semEntradaNoMes, soTemEntrada, itensDoCusto, reservaAcumulada, guardadoPorDestino, comprasCartaoPorCategoria, proximosVencimentos, avisosDeHoje, usoDoLimite, cartoesAVista, proximaFatura, parcelasPorMes, dim, diaNoMes, diasEntre, semanaNoCombinado, CARTAO, DIAS_SEMANA, DIAS3, diaDaSemana,
   DIAS_SEM_PERGUNTAR, faturasAte, faturasDoMes, chaveFaturaFora, raioX, livrePorDia, sequenciaDeDias, gastoDoDia, comparaComMesAnterior, usoDosLimites, usoDoTeto, primeirosPassos, semCartaoNoMes, novaVersaoDeFixo, saldoAcumulado, contasEmAtraso, atrasoExplicado, agrupaTodoDia, fixasEsquecidas, entradaParecidaComGanho, dividirSaque, comoSaque, ehSaque, SAQUE, planoDoMes, faturasSemValor, mesDaFatura, valorDasParcelas, mesesEntre, periodoDaFatura,
   andamentoDaMeta, metasEmAndamento, sugestaoDaMeta, situacaoDaMeta, metasAGuardarNoMes, combinadosDoMes , buscaLancamentos, maisUsados, categoriaAprendida, ultimoParecido, descricoesParecidas, ultimosMeses, comparaCategorias , calendarioDoMes, agendaDoMes, estadoDoMes, sobraDoMes, sobraDiaADia, mesDaVez, lancamentoRepetido, fixoRepetido, repetidosDoMes, chaveDoPar,
-  listaDeContas as contasEmLista, guardarAteProximaEntrada, contaEhDoCarro, reservaDoMes, reservaDaEntrada, pctReserva, sugestaoDeSubirReserva, RESERVA_PADRAO, comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, mesesDaFixa, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
+  contagemDaLista, sugestoesDoMercado, listaDeContas as contasEmLista, guardarAteProximaEntrada, contaEhDoCarro, reservaDoMes, reservaDaEntrada, pctReserva, sugestaoDeSubirReserva, RESERVA_PADRAO, comumDoCasal, juntaPrefsDoCasal, apelidoDoEmail, divisaoDoMes, ocorrencias, mesesDaFixa, vezesNoPrazo, restanteDoPrazo, prazosEmAndamento, valorForaDoComum, formaMaisUsada, formaDaCategoria, ultimoDaCategoria, gastoAteODia, assinaturasDetectadas, paraRevisar, estadoDoLimite, iconeDaCategoria, ICONES_CATEGORIA, dependentesDoCartao } from "./calc.js";
 import { leEtiquetaDePreco } from "./etiqueta.js";
 import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comPrazo } from "./store.js";
 import { criaNuvem, mesmaJornada } from "./jornada-nuvem.js";
@@ -93,6 +93,7 @@ const ICO = {
   ok: "M5 12.5l4.5 4.5L19 7.5",
   fogo: "M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.2.4-2.2 1-3 .3 1.2 1 2 2 2.3C10.5 8.5 11 5.5 12 3zM7 14a5 5 0 0 0 10 0",
   carrinho: "M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20 8H6M9 20h.01M17 20h.01",
+  carrinhoCheio: "M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20 8H6zM9 20h.01M17 20h.01",
   casa: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
   calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
   sol: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
@@ -6143,10 +6144,9 @@ function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
   const catsD = cats("Despesa"), padrao = catsD.includes("Mercado") ? "Mercado" : catsD[0];
   let timer = null, confirmaLimpar = false, busca = "", ultima = null, novoAberto = false, sugAtual = [];
-  // Dois jeitos de usar: "Montar a lista" (em casa, só os nomes) e "No mercado" (marcar e pôr preço). Fica lembrado neste aparelho.
-  let modo = (() => { try { return localStorage.getItem("cg-ml-modo") || ""; } catch { return ""; } })();
-  if (modo !== "montar" && modo !== "mercado") modo = listaDe().itens.some((x) => x.pego) ? "mercado" : "montar";
-  const trocaModo = (m) => { modo = m; try { localStorage.setItem("cg-ml-modo", m); } catch { /* nada */ } desenha(); };
+  // v383: uma tela só (sem "Montar" e "No mercado"). O carrinho de cada item é o que diz o que já foi pego; nada vai ao carrinho sozinho, só com preço digitado.
+  const modo = "montar";
+  let aberto = "";   // o item com os detalhes abertos (preço, medida, nome, tirar)
   const muda = (fn) => { const l = listaDe(), ctx = { dados: dadosMerc() }, antes = ctx.dados; fn(l, ctx); if (ctx.dados !== antes) S.prefs.mercadoPrecos = ctx.dados; gravaLista(l); };
   // Redesenhar no meio de um "change" quebra o foco do campo. E se o dedo ainda está apertando outro botão (a bolinha do carrinho), redesenhar agora
   // troca o botão debaixo do dedo e o toque se perde (precisava de dois toques): o redesenho espera o dedo soltar.
@@ -6280,72 +6280,67 @@ function mercado() {
     const catDoItem = (x) => { if (x.cat) return x.cat; const ap = aprendidas[chaveDoItem(x.nome)]; if (ap && catsD.includes(ap)) return ap; const g = guessCat(x.nome || "", "Despesa"); return g && g !== "Outros" && catsD.includes(g) ? g : padrao; };
     const textoPreco = (x, ln) => {
       const pr = ln.preco, q = ln.qtd, qtxt = `${MC.textoDaQtd(q)}${x.un === "kg" || x.un === "L" ? " " + x.un : ""}`;
-      if (!(pr.valor > 0)) return modo === "montar" && !atual ? (q > 1 || x.un ? `${qtxt}${x.un ? "" : " unidades"}` : "") : `<span class="mk-sem">sem preço</span>${modo === "mercado" ? " · digite o valor" : ""}`;
+      if (!(pr.valor > 0)) return atual ? `<span class="mk-sem">sem preço</span>` : (x.un ? qtxt : "");
       const vr = MC.variacaoNoMercado(base, x.nome, x.un || "", atual, pr.valor);
       const est = pr.fonte === "estimado", valorTxt = `${est ? "≈ " : ""}${brl(ln.centavos / 100)}${q > 1 || x.un === "kg" || x.un === "L" ? ` (${qtxt} × ${brl(pr.valor)})` : ""}`;
-      if (est) return `<span class="mk-est">${valorTxt} · ${esc(MC.rotuloDoPreco(pr))}. Confirme o preço.</span>`;
-      return `${valorTxt} · ${MC.rotuloDoPreco(pr, { ddmm })}${vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}% desde ${ddmm(vr.desde)}` : ""}`;
+      if (est) return `<span class="mk-est">${valorTxt} · confirme o preço</span>`;
+      return `${valorTxt}${vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}%` : ""}`;
     };
     const linha = (x) => {
-      const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "";
-      return `<li class="ml-item${x.pego ? " pego" : ""}">
-        <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${esc(x.nome || "item")}">${ico("ok")}</button>
-        <span class="ml-corpo"><button type="button" class="ml-nome" data-renomeia="${id}" aria-label="Mudar o nome de ${esc(x.nome || "item")}"><b>${esc(x.nome || "Item")}</b></button><small>${textoPreco(x, ln)}</small></span>
-        <button class="mc-x" type="button" data-x="${id}" aria-label="Tirar da lista: ${esc(x.nome || "item")}">×</button>
-        <span class="ml-ajuste">
-          <span class="ml-qtd" role="group" aria-label="Quantidade de ${esc(x.nome || "item")}"><button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button><output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
-          <label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${esc(x.nome || "item")}${un ? ` (por ${un})` : ""}" placeholder="${pr.valor > 0 ? esc((pr.fonte === "estimado" ? "≈ " : "") + pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${pr.fonte === "informado" ? esc(pr.valor.toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${esc(x.nome || "item")} pela câmera">${ico("camera")}</button></label>
-          <select class="in ml-un" data-un="${id}" aria-label="Medida de ${esc(x.nome || "item")}">${[["", "sem medida"], ["un", "por un"], ["kg", "por kg"], ["L", "por L"]].map(([v, r]) => `<option value="${v}"${v === un ? " selected" : ""}>${r}</option>`).join("")}</select>
-        </span>
-        ${l.outraCat ? `<select class="in ml-cat" data-cat="${id}" aria-label="Categoria de ${esc(x.nome || "item")}">${(catsD.includes(catDoItem(x)) ? catsD : [catDoItem(x), ...catsD]).map((k) => `<option${k === catDoItem(x) ? " selected" : ""}>${esc(k)}</option>`).join("")}${optNova("Despesa")}</select>` : ""}
+      const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "", nm = esc(x.nome || "item"), abre = aberto === x.id;
+      return `<li class="ml-item${x.pego ? " pego" : ""}${abre ? " aberto" : ""}">
+        <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${nm}">${ico(x.pego ? "carrinhoCheio" : "carrinho")}</button>
+        <span class="ml-corpo"><span class="ml-nome"><b>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button></span>
+        <span class="ml-qtd" role="group" aria-label="Quantidade de ${nm}"><button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button><output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
+        ${abre ? `<div class="ml-det">
+          <label class="ml-dl">Nome<input class="in" data-nome="${id}" maxlength="40" value="${esc(x.nome || "")}" enterkeyhint="done"></label>
+          <div class="ml-dlinha"><label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${nm}${un ? ` (por ${un})` : ""}" placeholder="${pr.valor > 0 ? esc((pr.fonte === "estimado" ? "≈ " : "") + pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${pr.fonte === "informado" ? esc(pr.valor.toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${nm} pela câmera">${ico("camera")}</button></label>
+          <select class="in ml-un" data-un="${id}" aria-label="Medida de ${nm}">${[["", "sem medida"], ["un", "por un"], ["kg", "por kg"], ["L", "por L"]].map(([v, r]) => `<option value="${v}"${v === un ? " selected" : ""}>${r}</option>`).join("")}</select></div>
+          ${l.outraCat ? `<select class="in ml-cat" data-cat="${id}" aria-label="Categoria de ${nm}">${(catsD.includes(catDoItem(x)) ? catsD : [catDoItem(x), ...catsD]).map((k) => `<option${k === catDoItem(x) ? " selected" : ""}>${esc(k)}</option>`).join("")}${optNova("Despesa")}</select>` : ""}
+          <button class="btn ml-tira" type="button" data-x="${id}">Tirar da lista</button>
+        </div>` : ""}
       </li>`;
     };
     const raiz = $("dlg"), rolou = raiz.scrollTop;
-    let sug = modo === "montar" ? sugestoesDeItens(S.prefs.ultimaCompraMercado, S.prefs.historicoPrecos || {}, l.itens, 10) : [];
-    const sugBasica = modo === "montar" && !sug.length && l.itens.length < 4;   // sem histórico: os itens comuns, até a lista ter 4
-    if (sugBasica) sug = ITENS_BASICOS.filter((n) => !itemRepetido(l.itens, n));
-    openDlg(`<div id="mlRoot" class="modo-${modo}"><h3>Lista de mercado</h3>
-      <div class="ml-modos" role="tablist" aria-label="Jeito de usar a lista"><button type="button" role="tab" data-modo="montar" aria-selected="${modo === "montar"}">${ico("editar")}Montar a lista</button><button type="button" role="tab" data-modo="mercado" aria-selected="${modo === "mercado"}">${ico("carrinho")}No mercado</button></div>
-      ${outro ? `<p class="ml-par">${ico("casal")}<span>Dividida com <b>${esc(outro)}</b>. O que um adiciona ou marca aparece para o outro em instantes.</span></p>` : ""}
-      <div class="mk-bar" role="group" aria-label="Mercado onde você está">
-        <div class="mk-topo"><span class="mk-rot">${atual ? "Mercado" : dm.mercados.length ? "Em qual mercado você está?" : "Em qual mercado você vai comprar?"}</span>${l.itens.length ? `<button class="btn sm mk-comp" type="button" id="mlComparar">Comparar mercados</button>` : ""}</div>
-        <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "+ Novo mercado"}</button></div>
-        ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
-        ${!dm.mercados.length && !novoAberto ? `<p class="hint mk-dica">Escolha o mercado para ver os preços de lá.</p>` : ""}
-      </div>
-      <div class="ml-resumo mk-resumo">
-        <div class="mk-car"><small>Total do carrinho</small><b id="mlTotalCar">${brl(t.carrinho.total)}</b>
-          <small>${quebra(t.carrinho) || (e.pegos ? "ponha o preço dos itens" : "nada no carrinho ainda")}</small>${e.total ? `<small class="mk-cont">${e.pegos} de ${e.total} ${e.total === 1 ? "item" : "itens"}</small>` : ""}${semPrecoNoCarrinho ? `<small class="neg ml-sempreco">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço" : "itens sem preço"}, fora do total</small>` : ""}${cabe === null ? "" : `<small class="${cabe < 0 ? "neg" : ""}">${cabe >= 0 ? `ainda cabem ${brl(cabe)}` : `passou ${brl(-cabe)} do limite`}</small>`}</div>
-        <div><small>Lista inteira</small><b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : brl(0)}</b>
-          <small>${t.todos.total > 0 ? (t.todos.semPreco ? `${t.todos.semPreco} ${t.todos.semPreco === 1 ? "item sem preço" : "itens sem preço"}` : "todos com preço") : e.pelaMedia > 0 ? "pela sua compra média" : "informe os preços"}</small></div>
-      </div>
-      ${tk.n > 0 ? `<p class="ml-hist">${fraseDoMercado({ nome: padrao, noMes, media: tk.media, n: tk.n }, brl, esc)}</p>` : ""}
+    const sug = sugestoesDoMercado({ recentes: sugestoesDeItens(S.prefs.ultimaCompraMercado, S.prefs.historicoPrecos || {}, l.itens, 12), comuns: ITENS_BASICOS, naLista: l.itens, max: 12 });
+    const cnt = contagemDaLista(l.itens), vazia = !l.itens.length;
+    const pedacos = [semPrecoNoCarrinho ? `<span class="neg">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço" : "itens sem preço"}, fora do total</span>` : "", t.carrinho.naoInformado > 0 ? quebra(t.carrinho) : "", cabe === null ? "" : `<span class="${cabe < 0 ? "neg" : ""}">${cabe >= 0 ? `cabem mais ${brl(cabe)}` : `passou ${brl(-cabe)} do limite`}</span>`].filter(Boolean);
+    openDlg(`<div id="mlRoot" class="mlx"><h3>Lista de mercado</h3>
+      ${outro ? `<p class="ml-par">${ico("casal")}<span>Dividida com <b>${esc(outro)}</b>.</span></p>` : ""}
       <form id="mlForm" class="ml-add" autocomplete="off">
-        <input class="in" id="mlNome" maxlength="400" autocapitalize="sentences" placeholder="${modo === "montar" ? "O que precisa comprar?" : "Adicionar item"}" aria-label="Procurar na lista ou adicionar um item" enterkeyhint="done" value="${esc(busca)}">
-        <input class="in money ml-add-preco" id="mlPreco" inputmode="decimal" placeholder="Preço" aria-label="Preço do item, opcional. Com preço, o item já entra no carrinho" enterkeyhint="done">
-        <span class="ml-add-bt">${Reconhecedor ? `<button class="ml-mais ml-voz-btn" type="button" id="mlVoz" aria-label="Falar os itens da lista">${ico("mic")}</button>` : ""}
-        <button class="ml-mais ml-foto-add" type="button" id="mlFotoAdd" aria-label="Ler o nome e o preço da etiqueta pela câmera">${ico("camera")}</button>
-        <button class="ml-mais" type="submit" aria-label="Adicionar à lista">${ico("mais")}</button></span>
+        <input class="in" id="mlNome" maxlength="400" autocapitalize="sentences" placeholder="O que precisa comprar?" aria-label="Escrever o que comprar, ou procurar na lista" enterkeyhint="done" value="${esc(busca)}">
+        <input class="in money ml-add-preco" id="mlPreco" inputmode="decimal" hidden aria-hidden="true" tabindex="-1">
+        <div class="ml-add-bt"><button class="btn primary ml-adicionar" type="submit">${ico("mais")}Adicionar</button>
+        ${Reconhecedor ? `<button class="ml-mais ml-voz-btn" type="button" id="mlVoz" aria-label="Falar os itens da lista">${ico("mic")}</button>` : ""}
+        <button class="ml-mais ml-foto-add" type="button" id="mlFotoAdd" aria-label="Ler o nome e o preço da etiqueta pela câmera">${ico("camera")}</button></div>
       </form>
       <div class="mk-auto" id="mlAuto" role="listbox" aria-label="Itens que você já comprou" hidden></div>
       <p class="ml-voz" id="mlVozPainel" role="status" aria-live="polite" hidden>${ico("mic")}<span id="mlVozTxt">Ouvindo… diga os itens, por exemplo: arroz, feijão e leite.</span></p>
       <p class="hint ml-busca-info" id="mlBuscaInfo" role="status" aria-live="polite" hidden></p>
-      ${sug.length ? `<div class="ml-sug" aria-label="${sugBasica ? "Itens comuns" : "Você sempre compra"}"><small>${sugBasica ? "Itens comuns: toque para pôr na lista" : "Toque para pôr na lista"}</small><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>` : ""}
       ${repetir.length ? `<button class="btn sm ml-repete" type="button" id="mlRepete">Repetir a última compra · ${repetir.length} ${repetir.length === 1 ? "item" : "itens"}</button>` : ""}
-      ${falta.length ? `<h4 class="ml-h">Falta pegar <span>${falta.length}</span></h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : `<p class="ml-vazio">A lista está vazia.<br>Digite o que precisa comprar e toque em +.<br><b>Digite o preço uma vez; o app lembra nas próximas compras.</b></p>`}
-      ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4>${modo === "mercado" ? `<p class="hint ml-dica-car">Para mudar o preço, a quantidade ou a medida, é só mexer aqui mesmo. Dá para desfazer.</p>` : ""}<ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
-      ${semPrecoNoCarrinho ? `<p class="ml-aviso">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço, fora do total" : "itens sem preço, fora do total"}. Toque no preço do item e digite o valor para ele entrar na conta.</p>` : ""}
+      ${vazia ? `<p class="ml-vazio">Sua lista está vazia. Toque em um item ou escreva acima.</p>` : ""}
+      ${sug.length ? `<div class="ml-sug${vazia ? " vazia" : ""}" role="group" aria-label="${vazia ? "Itens comuns" : "Itens para adicionar"}"><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>` : ""}
+      <div class="mk-bar" role="group" aria-label="Mercado onde você está">
+        <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "Em qual mercado? +"}</button></div>
+        ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
+      </div>
+      ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span></h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
+      ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4><ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
       <details class="ml-opc"><summary>Mais opções</summary>
+        <p class="ml-hist">Lista inteira: <b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : brl(0)}</b>${t.todos.semPreco ? ` · ${t.todos.semPreco} sem preço` : ""}</p>
+        ${tk.n > 0 ? `<p class="ml-hist">${fraseDoMercado({ nome: padrao, noMes, media: tk.media, n: tk.n }, brl, esc)}</p>` : ""}
         <label class="f">Quanto quero gastar (opcional)<input class="in money" id="mlLimite" inputmode="decimal" placeholder="Ex.: 300,00" value="${l.limite > 0 ? esc(l.limite.toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}"></label>
         <label class="check"><input type="checkbox" id="mlOutra" ${l.outraCat ? "checked" : ""}> Tem item de outra categoria (limpeza, higiene...)</label>
-        ${outro ? "" : `<p class="hint">Para outra pessoa ver e marcar a lista junto com você dentro do app, use a <button class="link" type="button" id="mlCasal">Conta de casal</button>.</p>`}
-        ${l.itens.length ? `<button class="btn" type="button" id="mlLimpa">${confirmaLimpar ? "Toque de novo para apagar tudo" : "Limpar a lista"}</button>` : ""}
+        ${outro ? "" : `<p class="hint">Para outra pessoa ver e marcar a lista junto com você, use a <button class="link" type="button" id="mlCasal">Conta de casal</button>.</p>`}
+        ${l.itens.length ? `<button class="btn ml-opc-bt" type="button" id="mlComparar">Comparar mercados</button>` : ""}
+        <button class="btn ml-opc-bt" type="button" id="mlConf"${l.itens.some((x) => x.pego) ? "" : " disabled"}>${ico("camera")}Conferir com a nota (QR code)</button>
+        <button class="btn ml-opc-bt" type="button" id="mlManda"${falta.length ? "" : " disabled"}>Mandar a lista por mensagem</button>
+        ${l.itens.length ? `<button class="btn ml-opc-bt" type="button" id="mlLimpa">${confirmaLimpar ? "Toque de novo para apagar tudo" : "Limpar a lista"}</button>` : ""}
       </details>
-      <button class="btn" type="button" id="mlConf" style="width:100%;margin:8px 0 0"${l.itens.some((x) => x.pego) ? "" : " disabled"}>${ico("camera")}Conferir com a nota (QR code)</button>
-      ${(() => { const desf = ultima ? `<p class="mk-undo" id="mlUndo" role="status"><span>${esc(ultima.msg)}</span><button type="button" id="mlUndoBtn">Desfazer</button></p>` : ""; const semPrecoAinda = l.itens.length > 0 && !(t.todos.total > 0), est = t.todos.total > 0 ? brl(t.todos.total) : "—";   // a compra média do mês não entra aqui: não é preço dos itens
-        return modo === "montar" ? `<div class="ml-barra">${desf}<span><small>${l.itens.length} ${l.itens.length === 1 ? "item" : "itens"} na lista${t.todos.total > 0 ? ` · estimativa${t.todos.semPreco ? `, ${t.todos.semPreco} sem preço` : ""}` : ""}</small>${semPrecoAinda ? `<b class="sem">sem preço ainda</b>` : `<b>${est}</b>`}</span><button class="btn primary" type="button" data-modo="mercado"${l.itens.length ? "" : " disabled"}>${ico("carrinho")}Ir às compras</button></div>`
-        : `<div class="ml-barra">${desf}<span><small>No carrinho</small><b>${brl(t.carrinho.total)}</b></span><button class="btn primary" type="button" id="mlOk"${e.pegos > 0 ? "" : " disabled"}>Finalizar compra</button></div>`; })()}
-      <div class="actions"><button class="btn" type="button" id="mlManda"${falta.length ? "" : " disabled"}>Mandar a lista por mensagem</button><button class="btn" type="button" data-close>Fechar</button></div></div>`);
+      ${(() => { const desf = ultima ? `<p class="mk-undo" id="mlUndo" role="status"><span>${esc(ultima.msg)}</span><button type="button" id="mlUndoBtn">Desfazer</button></p>` : "";
+        if (vazia && !desf) return "";
+        return `<div class="ml-barra">${desf}<span class="ml-rod"><small>${cnt.faltam ? `Faltam ${cnt.faltam}` : "Nada falta"} · No carrinho</small><b id="mlTotalCar">${brl(t.carrinho.total)}</b>${pedacos.length ? `<small class="mk-resumo">${pedacos.join(" · ")}</small>` : ""}</span><button class="btn primary" type="button" id="mlOk"${e.pegos > 0 ? "" : " disabled"}>Finalizar compra</button></div>`; })()}
+      <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div></div>`);
     raiz.scrollTop = rolou;
     // Com muitos mercados a fila rola de lado; o mercado de agora fica sempre à vista, no meio.
     const mkRola = () => { const r = $("mkRola"), c = r?.querySelector('[aria-pressed="true"]'); if (r && c) r.scrollLeft = Math.max(0, c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2); };
@@ -6356,7 +6351,7 @@ function mercado() {
       itens.forEach((li) => { const ok = !q || norm(li.querySelector(".ml-nome b, .ml-nome-in")?.textContent || "").includes(q); li.hidden = !ok; if (ok) ach++; });
       $("dlgBody").querySelectorAll(".ml-lista").forEach((ul) => { const algum = [...ul.children].some((li) => !li.hidden); ul.hidden = !algum; const h = ul.previousElementSibling; if (h && h.tagName === "H5") h.hidden = !algum; });
       const info = $("mlBuscaInfo"); info.hidden = !q;
-      if (q) info.textContent = ach ? `${ach} de ${itens.length} ${itens.length === 1 ? "item" : "itens"} na lista. Para adicionar "${busca.trim().slice(0, 40)}" como item novo, toque em +.` : `Nenhum item na lista com "${busca.trim().slice(0, 40)}". Toque em + para adicionar.`;
+      if (q) info.textContent = ach ? `${ach} de ${itens.length} ${itens.length === 1 ? "item" : "itens"} na lista. Para adicionar "${busca.trim().slice(0, 40)}" como item novo, toque em Adicionar.` : `Nenhum item na lista com "${busca.trim().slice(0, 40)}". Toque em Adicionar.`;
     };
     // Sugestões do que a pessoa já comprou, com o que pagou, a média e a faixa. Só esta caixa é refeita ao digitar: o teclado e o foco do campo ficam como estão.
     const mostraSug = () => {
@@ -6382,7 +6377,6 @@ function mercado() {
     };
     $("mlNome").addEventListener("input", () => { busca = $("mlNome").value; aplicaBusca(); mostraSug(); });
     mostraSug();
-    $("dlgBody").querySelectorAll("[data-modo]").forEach((b) => (b.onclick = () => { if (b.dataset.modo !== modo) trocaModo(b.dataset.modo); }));
     $("dlgBody").querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => {
       const nome = b.dataset.sug; if (itemRepetido(listaDe().itens, nome) || listaDe().itens.length >= 300) return;
       muda((m) => { m.itens.push({ id: crypto.randomUUID(), nome: nome.slice(0, 40), qtd: 1, preco: 0, pego: false, t: agora() }); }); vibra?.(); desenha();
@@ -6438,42 +6432,34 @@ function mercado() {
           if (etq?.nome && !$("mlNome").value.trim()) $("mlNome").value = etq.nome;
           $("mlPreco").value = v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
           const extra = etq?.tipo === "pesado" ? ` (${String(etq.peso).replace(".", ",")} kg${etq.porKg ? ` a ${brl(etq.porKg)} o kg` : ""})` : etq?.unidade === "kg" ? " o kg" : "";
-          toastOuFlash(`Li ${etq?.nome ? etq.nome + ": " : ""}${brl(v)}${extra}. Confira e toque em +.`);
+          toastOuFlash(`Li ${etq?.nome ? etq.nome + ": " : ""}${brl(v)}${extra}. Confira e toque em Adicionar.`);
           if (!$("mlNome").value.trim()) $("mlNome").focus();
         } catch { toastOuFlash("Não consegui ler a foto agora. Digite o nome e o preço."); }
       };
       f.click();
     };
-    // Tocar no nome do item deixa mudar o nome na hora (a marca ou o tipo que a pessoa pegou de fato); Enter ou sair do campo confirma, Esc cancela.
-    $("dlgBody").querySelectorAll("[data-renomeia]").forEach((bt) => (bt.onclick = () => {
-      const id = bt.dataset.renomeia, x = listaDe().itens.find((z) => z.id === id); if (!x) return;
-      const inp = document.createElement("input"); inp.className = "in ml-nome-in"; inp.maxLength = 40; inp.value = x.nome || ""; inp.setAttribute("aria-label", "Nome do item"); inp.enterKeyHint = "done";
-      bt.replaceWith(inp); inp.focus(); inp.select();
-      let feito = false;
-      const fim = (salva) => {
-        if (feito) return; feito = true;
-        const n = inp.value.trim().slice(0, 40);
-        if (salva && n && n !== x.nome) {
-          if (itemRepetido(listaDe().itens.filter((z) => z.id !== id), n)) { toast(`${n} já está na lista.`); return void tarde(desenha); }
-          return void comDesfaz(`Nome mudado para ${n}.`, (m) => { const z = m.itens.find((w) => w.id === id); if (z) { z.nome = n; z.t = agora(); } }, true);
-        }
-        tarde(desenha);
-      };
-      inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); fim(true); } else if (e.key === "Escape") fim(false); };
-      inp.onblur = () => fim(true);
+    // v383: o preço mostrado embaixo do nome abre os detalhes do item (nome, preço, medida, tirar); o nome é mudado no campo de lá.
+    $("dlgBody").querySelectorAll("[data-mdet]").forEach((bt) => (bt.onclick = () => { aberto = aberto === bt.dataset.mdet ? "" : bt.dataset.mdet; desenha(); if (aberto) $("dlgBody").querySelector("[data-preco]")?.focus(); }));
+    $("dlgBody").querySelectorAll("[data-nome]").forEach((inp) => (inp.onchange = () => {
+      const id = inp.dataset.nome, x = listaDe().itens.find((z) => z.id === id); if (!x) return;
+      const n = inp.value.trim().slice(0, 40); if (!n || n === x.nome) return void (inp.value = x.nome || "");
+      if (itemRepetido(listaDe().itens.filter((z) => z.id !== id), n)) { toast(`${n} já está na lista.`); return void tarde(desenha); }
+      comDesfaz(`Nome mudado para ${n}.`, (m) => { const z = m.itens.find((w) => w.id === id); if (z) { z.nome = n; z.t = agora(); } }, true);
     }));
+    // A linha inteira é o botão do carrinho: tocar no nome ou no vazio da linha alterna (o resto da linha tem botões próprios).
+    $("dlgBody").querySelectorAll(".ml-item").forEach((li) => (li.onclick = (ev) => { if (ev.target.closest("button, input, select, label, a, .ml-det")) return; li.querySelector("[data-pega]")?.click(); }));
     $("dlgBody").querySelectorAll("[data-pega]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.pega, x0 = listaDe().itens.find((z) => z.id === id); if (!x0) return;
       vibra?.(); comDesfaz(`${x0.nome || "Item"} ${x0.pego ? "voltou para a lista" : "no carrinho"}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.pego = !x.pego; x.t = agora(); } });
     }));
     $("dlgBody").querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => {
-      const tirado = listaDe().itens.find((x) => x.id === b.dataset.x);
+      const tirado = listaDe().itens.find((x) => x.id === b.dataset.x); aberto = "";
       muda((m) => { m.itens = m.itens.filter((x) => x.id !== b.dataset.x); m.apagados = [...m.apagados, { id: b.dataset.x, t: agora() }]; }); desenha();
       if (tirado) toastDesfazer(`${tirado.nome || "Item"} saiu da lista.`, () => { muda((m) => { m.itens = [...m.itens, { ...tirado, id: crypto.randomUUID() }]; }); if ($("mlRoot")) desenha(); });   // volta com um código novo: o outro aparelho já pode ter recebido o aviso de que o antigo saiu
     }));
     const mudaQ = (id, delta) => {
       const x0 = listaDe().itens.find((z) => z.id === id); if (!x0) return;
-      const nova = MC.mudaQtd(x0.qtd, x0.un || "", delta); if (nova === MC.qtdValida(x0.qtd, x0.un || "")) return void toast(delta < 0 ? "Menos que isso não dá. Para tirar o item, toque no ×." : "O máximo é 99.");
+      const nova = MC.mudaQtd(x0.qtd, x0.un || "", delta); if (nova === MC.qtdValida(x0.qtd, x0.un || "")) return void toast(delta < 0 ? "Menos que isso não dá. Para tirar o item, toque no preço dele e em Tirar da lista." : "O máximo é 99.");
       if (delta > 0 && passaDoTotal(listaDe().itens.map((z) => (z.id === id ? { ...z, qtd: nova } : z)))) return void toast(ALTO_DEMAIS);
       comDesfaz(`${x0.nome || "Item"}: quantidade ${MC.textoDaQtd(nova)}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.qtd = nova; x.t = agora(); } });
     };
@@ -6489,6 +6475,7 @@ function mercado() {
       if (!pr.vazio && !ok) { toast(erroDoPreco(pr)); return void tarde(desenha); }   // preço ruim: nada muda (o que estava antes continua)
       if (ok && passaDoTotal(listaDe().itens.map((z) => (z.id === id ? { ...z, preco: v, mp: atual } : z)))) { toast(ALTO_DEMAIS); return void tarde(desenha); }
       const msg = ok ? (x0.pego ? `${x0.nome || "Item"}: preço ${brl(v)}.` : `${x0.nome || "Item"}: preço ${brl(v)} e item no carrinho.`) : `${x0.nome || "Item"}: preço apagado.`;
+      aberto = "";
       comDesfaz(msg, (m, ctx) => {
         const x = m.itens.find((z) => z.id === id); if (!x) return;
         x.preco = ok ? v : 0; x.mp = atual; x.t = agora();

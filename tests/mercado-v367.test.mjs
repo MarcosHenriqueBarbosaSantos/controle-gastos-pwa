@@ -108,7 +108,7 @@ test("v367 item 8: preço de mercado sem marca só serve quando não há nenhum 
 /* ---------- 9: estimativa da barra ---------- */
 test("v367 item 9: a barra de Montar não mostra a compra média do mês como preço dos itens", () => {
   const f = app.slice(app.indexOf("function mercado() {"), app.indexOf("/* ---------- Meu carro ou moto"));
-  assert.match(f, /sem preço ainda/);
+  assert.match(f, /Faltam \$\{cnt\.faltam\}/);   // v383: o rodapé mostra quantos faltam e o total do carrinho (sem "sem preço ainda")
   assert.doesNotMatch(f, /const est = [^;]*pelaMedia/, "a barra de baixo não usa mais a compra média");
   const t = totaisDaLista([item("1", "arroz")], A, montaBase(comMercados()));
   assert.equal(t.todos.total, 0); assert.equal(t.todos.semPreco, 1);

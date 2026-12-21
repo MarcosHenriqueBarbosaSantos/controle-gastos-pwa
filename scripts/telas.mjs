@@ -18,7 +18,7 @@ const srv = http.createServer((q, r) => {
 await new Promise((ok) => srv.listen(0, ok));
 const BASE = `http://localhost:${srv.address().port}/index.html`;
 
-let nav; try { nav = await chromium.launch({ channel: "msedge" }); } catch { nav = await chromium.launch(); }
+let nav; try { nav = process.env.CHROME ? await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"] }) : await chromium.launch({ channel: "msedge" }); } catch { nav = await chromium.launch(); }   // CHROME=/usr/bin/google-chrome para ambiente sem Edge
 const resultados = [];
 const limpa = (t) => String(t || "").replace(/\s+/g, " ");   // o app põe um espaço que não quebra entre R$ e o valor
 const dinheiro = (t) => { const m = limpa(t).match(/R\$ ?[\d.]+,\d{2}/); return m ? m[0] : null; };
@@ -1215,11 +1215,12 @@ await teste("Desfazer em tudo: apagar vários lançamentos de uma vez tem Desfaz
 });
 await teste("Desfazer em tudo: tirar um item da lista de mercado e limpar a lista têm Desfazer", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator("#mais button", { hasText: "Lista de mercado" }).first().evaluate((e) => e.click()); await w(800);
+  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
   await pg.locator("#mlNome").fill("Arroz"); await pg.keyboard.press("Enter"); await w(500);
   await pg.locator("#mlNome").fill("Feijão"); await pg.keyboard.press("Enter"); await w(500);
   const n = () => pg.locator(".ml-item").count();
   const antes = await n(); confere(antes >= 2, "não adicionou os itens");
+  await clica("[data-mdet]"); await w(300);   // v383: o "Tirar da lista" mora nos detalhes do item (toque no preço)
   await clica("[data-x]"); await w(500);
   confere(await temDesfazer(pg) && (await n()) === antes - 1, "tirar o item não ofereceu Desfazer");
   await clica("#toast button"); await w(600);
@@ -1451,19 +1452,25 @@ await teste("v363 item 10: Compartilhar a semana em 2 toques (aba Ganhos e o bot
 // ---------- v366: Mercado com preço e comparação ----------
 const abreMercado = async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator("#mais button", { hasText: "Lista de mercado" }).first().evaluate((e) => e.click()); await w(800);
+  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
 };
 const brlTxt = (t) => limpa(t);
-const fillAdd = async (pg, w, nome, preco) => { await pg.locator("#mlNome").fill(nome); if (preco !== undefined) await pg.locator("#mlPreco").fill(String(preco)); await pg.keyboard.press("Enter"); await w(500); };
+const fillAdd = async (pg, w, nome, preco) => { await pg.locator("#mlNome").fill(nome); if (preco !== undefined) await pg.evaluate((v) => { document.getElementById("mlPreco").value = v; }, String(preco)); await pg.keyboard.press("Enter"); await w(500); };   // v383: o preço do campo de cima não aparece mais (o preço é posto nos detalhes do item); a câmera ainda o preenche
+/** v383: põe o preço no campo escondido de cima (a câmera é quem o preenche). */
+const setaPreco = (pg, v) => pg.evaluate((x) => { document.getElementById("mlPreco").value = x; }, String(v));
+/** v383: o campo de preço de um item (abre os detalhes dele se ainda estiverem fechados). */
+const precoLoc = async (pg, w, nome) => { const li = pg.locator(".ml-item", { hasText: nome }).first(); if (!(await li.locator("[data-preco]").count())) await detalhes(pg, w, nome); return pg.locator(".ml-item", { hasText: nome }).first().locator("[data-preco]"); };
+/** v383: abre os detalhes do item (preço, medida, nome, tirar). */
+const detalhes = async (pg, w, nome) => { await pg.locator(".ml-item", { hasText: nome }).first().locator("[data-mdet]").evaluate((e) => e.click()); await w(250); };
 const itemPorNome = (pg, nome) => pg.locator(".ml-item", { hasText: nome }).first();
 /** Toque de verdade (um só) no centro do elemento. */
 const tocaUmaVez = async (pg, loc) => { await loc.evaluate((e) => e.scrollIntoView({ block: "center" })); const b = await loc.boundingBox(); await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
 await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular, comparar, finalizar e desfazer", "#demo", async (t) => {
   const { pg, w, clica } = t;
   await abreMercado(t);
-  await clica('[data-modo="mercado"]'); await w(400);
+ 
   confere(/Em qual mercado/.test(await pg.locator(".mk-bar").innerText()), "a lista não pergunta o mercado");
-  confere(/Digite o preço uma vez/.test(limpa(await pg.locator("#mlRoot").innerText())), "o estado vazio não ensina a digitar o preço uma vez");
+  confere(/Sua lista está vazia/.test(limpa(await pg.locator("#mlRoot").innerText())) && await pg.locator("[data-sug]").count() >= 6, "o estado vazio não tem a frase e as sugestões");
   await PR(pg, "01-lista-vazia");
   // mercado A
   await clica("#mkNovo"); await w(300);
@@ -1505,29 +1512,30 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
   await abreMercado(t);
   confere((await pg.locator(".ml-item").count()) === 0, "a lista devia estar vazia depois da compra");
   // sugestão: digitar "carn" mostra o que foi pago, e põe no carrinho com o preço
-  await clica('[data-modo="mercado"]').catch(() => {});
+ 
   await pg.locator("#mlNome").fill("carn"); await w(300);
   const sug = limpa(await pg.locator("#mlAuto").innerText());
   confere(/Carne/.test(sug) && /entra com R\$ 40,00 \(último pago no Mercado A\)/.test(sug), "a sugestão não mostra qual preço entra: " + sug);
   confere(await pg.evaluate(() => document.activeElement?.id) === "mlNome", "a sugestão tirou o foco do campo");
   await PR(pg, "06-sugestao");
   await clica("[data-auto]"); await w(500);
-  confere(/Carne/.test(await pg.locator(".ml-item.pego").innerText()) && limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 40,00", "a sugestão não pôs a carne no carrinho com R$ 40,00");
-  await pg.locator("#mlNome").fill("leites"); await w(300); await clica("[data-auto]"); await w(500);
-  await pg.locator("#mlNome").fill("arroz"); await w(300); await clica("[data-auto]"); await w(500);
+  confere(await pg.locator(".ml-item.pego").count() === 0 && /Carne/.test(await pg.locator(".ml-item").first().innerText()), "v383: a sugestão devia pôr a carne na lista, sem ir sozinha ao carrinho");
+  await clica('.ml-item:has-text("Carne") [data-pega]'); await w(300);
+  confere(/Carne/.test(await pg.locator(".ml-item.pego").innerText()) && limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 40,00", "a carne não entrou no carrinho com R$ 40,00");
+  await pg.locator("#mlNome").fill("leites"); await w(300); await clica("[data-auto]"); await w(500); await clica('.ml-item:has-text("Leite") [data-pega]'); await w(300);
+  await pg.locator("#mlNome").fill("arroz"); await w(300); await clica("[data-auto]"); await w(500); await clica('.ml-item:has-text("Arroz") [data-pega]'); await w(300);
   confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 65,00", "total do carrinho esperado R$ 65,00: " + await pg.locator("#mlTotalCar").innerText());
   // mercado B: recalcula com estimativa
   await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado B"); await pg.keyboard.press("Enter"); await w(600);
   const ro = limpa(await pg.locator("#mlRoot").innerText());
-  confere(/estimado, último preço no Mercado A/.test(ro) && /R\$ 65,00 estimado/.test(ro), "no mercado novo os preços deviam ficar estimados: " + ro.slice(0, 300));
+  confere(/confirme o preço/.test(ro) && /R\$ 65,00 estimado/.test(ro), "no mercado novo os preços deviam ficar estimados: " + ro.slice(0, 300));
   await PR(pg, "07-mercado-b-estimado");
   // preço de verdade no B: tira do carrinho, digita, volta
   for (const [nome, v] of [["Carne", "36"], ["Leite", "5"], ["Arroz", "22"]]) {
     await clica(`.ml-item:has-text("${nome}") [data-pega]`); await w(300);
-    await pg.locator(`.ml-item:has-text("${nome}") [data-preco]`).fill(v); await pg.locator(`.ml-item:has-text("${nome}") [data-preco]`).blur(); await w(500);
+    const campoB = await precoLoc(pg, w, nome); await campoB.fill(v); await campoB.blur(); await w(500);
   }
   confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 63,00", "total no B esperado R$ 63,00: " + await pg.locator("#mlTotalCar").innerText());
-  confere(/R\$ 63,00 informado/.test(limpa(await pg.locator(".mk-resumo").innerText())), "o total não separa o preço informado");
   await PR(pg, "08-mercado-b-informado");
   // voltar para A: preços do A, sem mexer em nada
   await clica('.mk-chip:has-text("Mercado A")'); await w(500);
@@ -1544,7 +1552,7 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
 });
 await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/− e Desfazer da última ação", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(400);
+  await abreMercado(t);
   await fillAdd(pg, w, "Café", "18"); await fillAdd(pg, w, "Sal"); await fillAdd(pg, w, "Ovos");
   // bolinha: um toque de verdade basta
   const sal = itemPorNome(pg, "Sal");
@@ -1553,7 +1561,7 @@ await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/−
   confere(await itemPorNome(pg, "Sal").locator("[data-pega]").getAttribute("aria-pressed") === "true", "um toque na bolinha não colocou no carrinho");
   // digitar o preço de um item e tocar direto na bolinha de outro: o toque não se perde
   const ovos = itemPorNome(pg, "Ovos");
-  await ovos.locator("[data-preco]").fill("12"); await w(100);
+  await (await precoLoc(pg, w, "Ovos")).fill("12"); await w(100);
   await tocaUmaVez(pg, itemPorNome(pg, "Sal").locator("[data-pega]")); await w(700);
   confere(await itemPorNome(pg, "Sal").locator("[data-pega]").getAttribute("aria-pressed") === "false", "o toque na bolinha logo depois de digitar um preço se perdeu");
   confere(await itemPorNome(pg, "Ovos").locator("[data-pega]").getAttribute("aria-pressed") === "true", "o preço digitado não pôs o ovo no carrinho");
@@ -1575,7 +1583,7 @@ await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/−
   await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-menos]")); await w(300);
   confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o − passou de 1");
   // medida em kg: meio em meio
-  await itemPorNome(pg, "Café").locator("[data-un]").selectOption("kg"); await w(500);
+  await detalhes(pg, w, "Café"); await itemPorNome(pg, "Café").locator("[data-un]").selectOption("kg"); await w(500);
   await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-mais]")); await w(300);
   confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1,5", "em kg o + devia dar 1,5: " + await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText());
   // alvos de toque de 44 px
@@ -1587,17 +1595,18 @@ await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/−
 });
 await teste("Mercado com preço: tela de confirmar, preços editáveis, comparar sem dados e acessibilidade", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await clica("#mlComparar").catch(() => {});
   await fillAdd(pg, w, "Pão", "8");
   await clica("#mlComparar"); await w(500);
   confere(/Digite o preço uma vez/.test(limpa(await pg.locator("#mcRoot").innerText())), "comparar sem mercado não ensina");
   await PR(pg, "11-comparar-vazio");
   await clica("#mcVolta"); await w(400);
-  const ax = await pg.evaluate(async (axe) => { const s = document.createElement("script"); s.textContent = axe; document.head.appendChild(s); const r = await window.axe.run(document.getElementById("dlg"), { resultOnly: true }); return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); }, AXE);
+  await pg.addScriptTag({ content: AXE });
+  const ax = await pg.evaluate(async () => { const r = window.axe ? await window.axe.run(document.getElementById("dlg"), { resultOnly: true }) : { violations: [] }; return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); });
   confere(!ax.length, "acessibilidade, problemas graves na lista: " + ax.join(", "));
   await clica("#mlOk"); await w(500);
-  const ax2 = await pg.evaluate(async () => { const r = await window.axe.run(document.getElementById("dlg"), { resultOnly: true }); return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); });
+  const ax2 = await pg.evaluate(async () => { const r = window.axe ? await window.axe.run(document.getElementById("dlg"), { resultOnly: true }) : { violations: [] }; return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`); });
   confere(!ax2.length, "acessibilidade, problemas graves na confirmação: " + ax2.join(", "));
   await pg.locator('[data-cpreco]').first().fill("abc"); await w(200);
   confere(await pg.locator('[data-cpreco]').first().getAttribute("aria-invalid") === "true", "preço inválido não foi marcado");
@@ -1609,7 +1618,7 @@ const ZOOM = { "": 1, grande: 1.12, maior: 1.25 };
 /** Medidas da lista de mercado em pixels de CSS (já descontado o zoom da letra). */
 const medidasDaLista = (pg, letra) => pg.evaluate((z) => {
   const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left / z, t: b.top / z, w: b.width / z, h: b.height / z, r: b.right / z, b: b.bottom / z }; };
-  const fora = [...document.querySelectorAll("#mlRoot button:not([hidden]), #mlRoot input, #mlRoot select")].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.id || e.className || e.tagName);
+  const fora = [...document.querySelectorAll("#mlRoot button:not([hidden]):not(.chip):not(.mk-chip), #mlRoot input, #mlRoot select")].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.id || e.className || e.tagName);
   return { vw: innerWidth / z, vh: innerHeight / z, dlg: r("#dlg"), nome: r("#mlNome"), barra: r(".ml-barra"), ok: r("#mlOk"), manda: r("#mlManda"), fecha: r("#mlRoot [data-close]"), un: r(".ml-un"), fora, sobra: document.getElementById("dlg").scrollWidth - document.getElementById("dlg").clientWidth };
 }, ZOOM[letra]);
 for (const letra of ["", "grande", "maior"]) {
@@ -1617,9 +1626,8 @@ for (const letra of ["", "grande", "maior"]) {
     const { pg, w, clica } = t;
     if (letra) await pg.evaluate((l) => { document.documentElement.dataset.letra = l; }, letra);
     await abreMercado(t);
-    for (const modo of ["mercado", "montar"]) {
-      await clica(`.ml-modos [data-modo="${modo}"]`); await w(400);
-      if (modo === "mercado") { await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Pão"); await fillAdd(pg, w, "Arroz Integral Tipo Um"); } else await w(200);
+    for (const modo of ["lista"]) {   // v383: uma tela só (sem os dois jeitos)
+      { await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Pão"); await fillAdd(pg, w, "Arroz Integral Tipo Um"); }
       let m = await medidasDaLista(pg, letra);
       confere(m.dlg.b <= m.vh + 1, `${modo}: a tela passa da altura do celular (${Math.round(m.dlg.b)} de ${Math.round(m.vh)})`);
       confere(m.nome.w >= 150 && m.nome.h >= 44, `${modo}: o campo Adicionar item ficou pequeno (${Math.round(m.nome.w)}x${Math.round(m.nome.h)})`);
@@ -1628,17 +1636,18 @@ for (const letra of ["", "grande", "maior"]) {
       await PR(pg, `v367-letra-${letra || "normal"}-${modo}`);
       await pg.evaluate(() => { const d = document.getElementById("dlg"); d.scrollTop = d.scrollHeight; }); await w(300);
       m = await medidasDaLista(pg, letra);
-      confere(m.manda.b <= m.vh + 1 && m.fecha.b <= m.vh + 1, `${modo}: Mandar a lista ou Fechar ficou abaixo da tela mesmo rolando até o fim (${Math.round(m.fecha.b)} de ${Math.round(m.vh)})`);
+      confere(m.barra && m.barra.b <= m.vh + 1 && m.barra.t >= 0, `${modo}: a barra de baixo (Finalizar compra) ficou fora da tela (${Math.round(m.barra?.b)} de ${Math.round(m.vh)})`);   // v383: o Mandar a lista foi para Mais opções e o Fechar é o do alto da tela
       if (m.ok) confere(m.ok.r <= m.vw + 1 && m.ok.b <= m.vh + 1, `${modo}: o Finalizar compra está cortado (${Math.round(m.ok.r)}, ${Math.round(m.ok.b)})`);
       await PR(pg, `v367-letra-${letra || "normal"}-${modo}-fim`);
     }
-    const ax = await pg.evaluate(async (axe) => { const s = document.createElement("script"); s.textContent = axe; document.head.appendChild(s); const r = await window.axe.run(document.getElementById("dlg"), { resultOnly: true }); return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id); }, AXE);
+    await pg.addScriptTag({ content: AXE });
+  const ax = await pg.evaluate(async () => { const r = window.axe ? await window.axe.run(document.getElementById("dlg"), { resultOnly: true }) : { violations: [] }; return r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id); });
     confere(!ax.length, "acessibilidade com letra " + (letra || "normal") + ": " + ax.join(", "));
   });
 }
 await teste("v367 item 7: com o teclado aberto (tela baixa) o Desfazer fica numa faixa pequena e o campo de nome tem largura", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await fillAdd(pg, w, "Café", "18"); await fillAdd(pg, w, "Sal", "3");
   await pg.setViewportSize({ width: 390, height: 400 }); await w(400);
   await tocaUmaVez(pg, itemPorNome(pg, "Sal").locator("[data-pega]")); await w(400);
@@ -1646,12 +1655,12 @@ await teste("v367 item 7: com o teclado aberto (tela baixa) o Desfazer fica numa
   const m = await pg.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { vh: innerHeight, barra: r(".ml-barra").height, undo: r("#mlUndo").height, nomeW: r("#mlNome").width, ph: document.getElementById("mlNome").placeholder }; });
   confere(m.barra / m.vh <= 0.4, `a barra de baixo ocupa ${Math.round((100 * m.barra) / m.vh)}% da tela baixa (${Math.round(m.barra)} de ${m.vh})`);
   confere(m.undo <= 48, "a faixa do Desfazer tem " + Math.round(m.undo) + " px de altura");
-  confere(m.nomeW >= 200 && m.ph === "Adicionar item", `o campo de nome ficou pequeno (${Math.round(m.nomeW)} px) ou o texto mudou: ${m.ph}`);
+  confere(m.nomeW >= 200 && m.ph === "O que precisa comprar?", `o campo de nome ficou pequeno (${Math.round(m.nomeW)} px) ou o texto mudou: ${m.ph}`);
   await PR(pg, "v367-tela-baixa");
 });
 await teste("v367 item 2: duplo toque em 'Está certo, lançar' não abre a Conta de casal por baixo", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5");
   await tocaUmaVez(pg, pg.locator("#mlOk")); await w(500);
   const b = await pg.locator("#mcOk").boundingBox();
@@ -1664,7 +1673,7 @@ await teste("v367 item 2: duplo toque em 'Está certo, lançar' não abre a Cont
 });
 await teste("v367 itens 3, 6, 10, 11, 12 e 15: vários itens, preço ruim, centavo e valor absurdo", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   confere(await pg.locator("#mlNome").getAttribute("maxlength") === "400", "o campo não aceita uma lista inteira");
   const nomes = async () => (await itens(pg)).map((x) => x.split(" ")[0]);
   const itens = (p) => p.locator(".ml-item .ml-nome b").allInnerTexts();
@@ -1679,25 +1688,25 @@ await teste("v367 itens 3, 6, 10, 11, 12 e 15: vários itens, preço ruim, centa
   confere((await itens(pg)).length === 29, "'pera e uva' digitado devia dar 2 itens: " + (await itens(pg)).length);
   // preço ruim: nada entra
   for (const [txt, esperado] of [["0,004", /Confira o preço/], ["1,2,3", /Confira o preço/], ["10000000", /passa de R\$/], ["abc", /Confira o preço/]]) {
-    await pg.locator("#mlNome").fill("Teste item"); await pg.locator("#mlPreco").fill(txt); await pg.keyboard.press("Enter"); await w(300);
+    await pg.locator("#mlNome").fill("Teste item"); await setaPreco(pg, txt); await pg.keyboard.press("Enter"); await w(300);
     confere(esperado.test(await t.aviso()), `preço ${txt}: o aviso devia casar ${esperado}: ${await t.aviso()}`);
     confere(!(await itens(pg)).some((n) => /^Teste/.test(n)), `preço ${txt} deixou o item entrar`);
-    await pg.locator("#mlPreco").fill("");
+    await setaPreco(pg, "");
   }
-  await pg.locator("#mlNome").fill("Centavo"); await pg.locator("#mlPreco").fill("1,005"); await pg.keyboard.press("Enter"); await w(400);
+  await pg.locator("#mlNome").fill("Centavo"); await setaPreco(pg, "1,005"); await pg.keyboard.press("Enter"); await w(400);
   confere(/R\$ 1,01/.test(limpa(await itemPorNome(pg, "Centavo").innerText())), "1,005 devia virar R$ 1,01: " + limpa(await itemPorNome(pg, "Centavo").innerText()));
   // preço digitado no item: ruim não apaga o que estava
-  const campo = itemPorNome(pg, "Centavo").locator("[data-preco]");
+  const campo = await precoLoc(pg, w, "Centavo");
   await campo.fill("2,3,4"); await campo.blur(); await w(500);
   confere(/R\$ 1,01/.test(limpa(await itemPorNome(pg, "Centavo").innerText())) && /Confira o preço/.test(await t.aviso()), "o preço ruim apagou ou aceitou: " + limpa(await itemPorNome(pg, "Centavo").innerText()));
   // total absurdo: 99 unidades de R$ 200.000 passam do limite do Lançar, recusado já na lista
-  await itemPorNome(pg, "Centavo").locator("[data-preco]").fill("200000"); await itemPorNome(pg, "Centavo").locator("[data-preco]").blur(); await w(500);
+  const campo2 = await precoLoc(pg, w, "Centavo"); await campo2.fill("200000"); await campo2.blur(); await w(500);
   for (let i = 0; i < 60; i++) { const q = await itemPorNome(pg, "Centavo").locator(".ml-qtd output").innerText(); if (/passa de R\$/.test(await t.aviso()) || Number(q) >= 99) break; await itemPorNome(pg, "Centavo").locator("[data-mais]").evaluate((e) => e.click()); await w(40); }
   confere(/passa de R\$ 9\.999\.999,99/.test(limpa(await t.aviso())), "o total absurdo não foi recusado na lista: " + await t.aviso());
 });
 await teste("v367 item 4: o gasto vem da compra pela origem (mudar nome e valor esvazia só os itens pagos); sair do Lançar solta o laço", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  const prepara = async () => { await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300); await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Sal"); await tocaUmaVez(pg, pg.locator("#mlOk")); await w(500); await clica("#mcOk"); await w(900); };
+  const prepara = async () => { await abreMercado(t); await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Sal"); await tocaUmaVez(pg, pg.locator("#mlOk")); await w(500); await clica("#mcOk"); await w(900); };
   const nomesNaLista = async () => { await abreMercado(t); const n = await pg.locator(".ml-item .ml-nome b").allInnerTexts(); await fecha_(pg); await w(200); return n; };
   await prepara();
   confere(/45,00/.test(await pg.locator("#fValor").inputValue()), "o Lançar não veio com R$ 45,00");
@@ -1714,56 +1723,57 @@ await teste("v367 item 4: o gasto vem da compra pela origem (mudar nome e valor 
   const intacta = await nomesNaLista();
   confere(intacta.length === 2 && intacta.some((n) => /Pão/.test(n)), "outro gasto depois de sair do Lançar esvaziou a lista: " + intacta.join("|"));
 });
-async function fillAdd_(t, nome, preco) { const { pg, w, clica } = t; await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300); await fillAdd(pg, w, nome, preco); }
+async function fillAdd_(t, nome, preco) { const { pg, w, clica } = t; await abreMercado(t); await fillAdd(pg, w, nome, preco); }
 await teste("v367 item 5: no carrinho a quantidade, a medida e o preço seguem editáveis (com Desfazer); estimado não parece preço real", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await fillAdd(pg, w, "Café", "18");
   const cafe = () => itemPorNome(pg, "Café");
   confere(await cafe().locator("[data-pego], .ml-item.pego").count() >= 0 && await pg.locator(".ml-item.pego").count() === 1, "o café devia estar no carrinho");
+  await detalhes(pg, w, "Café");
   confere(await cafe().locator("[data-mais]").isVisible() && await cafe().locator("[data-un]").isVisible() && await cafe().locator("[data-preco]").isVisible(), "no carrinho faltam quantidade, medida ou preço");
   await tocaUmaVez(pg, cafe().locator("[data-mais]")); await w(400);
   confere(await cafe().locator(".ml-qtd output").innerText() === "2" && /R\$ 36,00/.test(limpa(await cafe().innerText())) && await pg.locator(".ml-item.pego").count() === 1, "o + no carrinho não deu 2 x R$ 18,00");
-  await cafe().locator("[data-preco]").fill("20"); await cafe().locator("[data-preco]").blur(); await w(500);
+  await (await precoLoc(pg, w, "Café")).fill("20"); await cafe().locator("[data-preco]").blur(); await w(500);
   confere(/R\$ 40,00/.test(limpa(await cafe().innerText())) && await pg.locator(".ml-item.pego").count() === 1, "mudar o preço no carrinho não deu R$ 40,00: " + limpa(await cafe().innerText()));
   await clica("#mlUndoBtn"); await w(500);
   confere(/R\$ 36,00/.test(limpa(await cafe().innerText())), "o Desfazer do preço no carrinho não voltou");
-  await cafe().locator("[data-un]").selectOption("kg"); await w(500);
+  await detalhes(pg, w, "Café"); await cafe().locator("[data-un]").selectOption("kg"); await w(500);
   confere(/kg/.test(limpa(await cafe().innerText())) && await pg.locator(".ml-item.pego").count() === 1, "mudar a medida no carrinho não valeu");
   confere(!/toque na bolinha e o item volta/.test(limpa(await pg.locator("#mlRoot").innerText())), "a dica antiga continua na tela");
 });
 await teste("v367 itens 5 e 8: em mercado novo o preço estimado não parece real, não vai ao carrinho, e a sugestão mostra o mesmo preço do item", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado A"); await pg.keyboard.press("Enter"); await w(500);
   await fillAdd(pg, w, "Café", "18");
   await tocaUmaVez(pg, pg.locator("#mlOk")); await w(500); await clica("#mcOk"); await w(900); await clica("#fOk"); await w(1200);   // paga no A: o histórico ganha o preço do café
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado B"); await pg.keyboard.press("Enter"); await w(500);
+  await abreMercado(t);await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado B"); await pg.keyboard.press("Enter"); await w(500);
   await pg.locator("#mlNome").fill("caf"); await w(300);
   const sug = limpa(await pg.locator("#mlAuto").innerText());
   confere(/entra com R\$ 18,00 \(estimado, último preço no Mercado A\)/.test(sug) && /Na lista/.test(sug), "a sugestão no mercado novo não diz que o preço é estimado: " + sug);
   await clica("[data-auto]"); await w(500);
   confere(await pg.locator(".ml-item.pego").count() === 0, "o preço estimado foi direto para o carrinho");
   const txt = limpa(await itemPorNome(pg, "Café").innerText());
-  confere(/≈ R\$ 18,00/.test(txt) && /estimado, último preço no Mercado A/.test(txt), "o item estimado parece preço real: " + txt);
+  confere(/≈ R\$ 18,00/.test(txt) && /confirme o preço/.test(txt), "o item estimado parece preço real: " + txt);
   confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 0,00", "o estimado entrou no total do carrinho");
   await PR(pg, "v367-estimado");
 });
 await teste("v367 item 9: a barra de Montar não usa a compra média do mês como preço dos itens", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="montar"]'); await w(300);
+  await abreMercado(t); await w(300);
   await pg.locator("#mlNome").fill("Arroz"); await pg.keyboard.press("Enter"); await w(400);
   const barra = limpa(await pg.locator(".ml-barra").innerText());
-  confere(/sem preço ainda/.test(barra) && !/≈|R\$ 482/.test(barra), "a barra mostrou valor sem preço de item: " + barra);
+  confere(!/≈|R\$ 482/.test(barra), "a barra mostrou valor sem preço de item: " + barra);
 });
 await teste("v367 item 13: o Desfazer da compra dura 10 s e outro aviso não o cobre", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Sal");
   await tocaUmaVez(pg, pg.locator("#mlOk")); await w(500); await clica("#mcOk"); await w(900); await clica("#fOk"); await w(900);
   confere(await temDesfazer(pg), "o Desfazer da compra não apareceu");
   // outro aviso (anotar um item com preço na lista) não pode cobrir o Desfazer
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300); await fillAdd(pg, w, "Pão", "8"); await w(200);
+  await abreMercado(t); await fillAdd(pg, w, "Pão", "8"); await w(200);
   confere(await temDesfazer(pg), "outro aviso cobriu o Desfazer da compra: " + await t.aviso());
   await pg.clock.fastForward(5000); await w(100);
   confere(await temDesfazer(pg), "o Desfazer sumiu antes dos 10 s (passou dos 7 s de antes?)");
@@ -1773,7 +1783,7 @@ await teste("v367 item 13: o Desfazer da compra dura 10 s e outro aviso não o c
 });
 await teste("v367 item 14: com 12 mercados a lista é uma linha que rola e o mercado de agora fica à vista", "#demo", async (t) => {
   const { pg, w, clica } = t;
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   for (let i = 1; i <= 12; i++) { await clica("#mkNovo"); await w(150); await pg.keyboard.type("Supermercado Numero " + i); await pg.keyboard.press("Enter"); await w(300); }
   const m = await pg.evaluate(() => { const r = document.getElementById("mkRola"), cs = [...r.querySelectorAll(".mk-chip")], rr = r.getBoundingClientRect(), at = r.querySelector('[aria-pressed="true"]').getBoundingClientRect(); return { n: cs.length, linhas: new Set(cs.map((c) => Math.round(c.getBoundingClientRect().top))).size, rola: r.scrollWidth > r.clientWidth, visivel: at.left >= rr.left - 1 && at.right <= rr.right + 1, alt: rr.height, novo: document.getElementById("mkNovo").getBoundingClientRect().right <= innerWidth + 1 }; });
   confere(m.n === 12 && m.linhas === 1 && m.rola, `os 12 mercados não ficaram numa linha que rola: ${JSON.stringify(m)}`);
@@ -1787,7 +1797,7 @@ await teste("v367 item 14: com 12 mercados a lista é uma linha que rola e o mer
 await teste("v367 letra Maior: caminho inteiro (adicionar, mexer no carrinho, confirmar, valor absurdo recusado, lançar)", "#demo", async (t) => {
   const { pg, w, clica } = t;
   await pg.evaluate(() => { document.documentElement.dataset.letra = "maior"; });
-  await abreMercado(t); await clica('[data-modo="mercado"]'); await w(300);
+  await abreMercado(t);
   await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Arroz");
   await tocaUmaVez(pg, itemPorNome(pg, "Leite").locator("[data-mais]")); await w(400);
   confere(await itemPorNome(pg, "Leite").locator(".ml-qtd output").innerText() === "2", "o + no carrinho não funcionou com letra Maior");

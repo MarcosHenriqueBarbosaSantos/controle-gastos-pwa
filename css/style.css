@@ -3962,3 +3962,83 @@ html[data-letra="maior"] .contas-filtro em{padding:1px 5px;min-width:20px;font-s
   table.lanc th:nth-child(3),table.lanc th:nth-child(4),table.lanc td.hide-sm{display:none}
   table.lanc td.desc .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;font-weight:400}
 }
+
+/* v383: Lista de mercado fácil. Linha alta (64 px ou mais), carrinho vazio e cheio à esquerda, adicionar com campo grande, rodapé curto. Só variáveis de cor. */
+.mlx .ml-add{display:grid;gap:10px;margin:6px 0 8px}
+.mlx .ml-add #mlNome{width:100%;min-height:60px;padding:0 16px;border-radius:16px;font-size:19px;font-weight:600}
+.mlx .ml-add .ml-add-bt{display:flex;gap:10px;margin:0}
+.mlx .ml-adicionar{flex:1 1 auto;min-width:0;min-height:56px;border-radius:16px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.mlx .ml-adicionar .ic{width:22px;height:22px}
+.mlx .ml-add .ml-mais{flex:none;width:56px;height:56px;border-radius:16px}
+.mlx .ml-add .ml-mais .ic{width:26px;height:26px}
+.mlx .ml-sug{margin:2px 0 8px}
+.mlx .ml-sug>div{gap:10px;padding:2px 0 4px}
+.mlx .ml-sug .chip{min-height:52px;padding:0 18px;font-size:17px;font-weight:700;color:var(--ink);border:1.5px solid var(--border)}
+.mlx .ml-sug.vazia>div{flex-wrap:wrap;overflow:visible}
+.mlx .ml-vazio{margin:8px 0 10px;padding:14px;font-size:17px;color:var(--ink-2)}
+.mlx .ml-repete{min-height:52px;width:100%;font-size:16px;margin:2px 0 8px}
+.mlx .mk-bar{margin:8px 0;padding:8px 10px}
+.mlx .mk-rot{color:var(--ink-2)}
+.mlx .ml-h{font-size:18px;margin:14px 0 8px} .mlx .ml-h span{font-size:14px;color:var(--ink)}
+.mlx .ml-lista{gap:10px;margin-bottom:6px}
+.mlx .ml-item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 10px;align-items:center;min-height:64px;padding:6px 10px 6px 6px;border-radius:18px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mlx .ml-item:active{background:var(--series-soft)}
+.mlx .ml-item.pego{background:var(--sunk);border-color:var(--border)}
+.mlx .ml-check{width:56px;height:56px;border-radius:16px;border:2px solid var(--axis);background:var(--surface);color:var(--ink-2);display:grid;place-items:center;padding:0}
+.mlx .ml-check .ic{width:34px;height:34px;stroke-width:1.8}
+.mlx .ml-check[aria-pressed="true"]{background:var(--series);border-color:var(--series);color:var(--on-series)}
+.mlx .ml-check[aria-pressed="true"] .ic{fill:color-mix(in srgb,var(--on-series) 40%,transparent)}
+.mlx .ml-corpo{min-width:0;display:grid;gap:0}
+.mlx .ml-corpo .ml-nome{display:block;min-height:0;padding:0;border:0;cursor:pointer}
+.mlx .ml-corpo .ml-nome b{display:block;border:0;font-size:19px;line-height:1.25;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.mlx .ml-item.pego .ml-corpo .ml-nome b{text-decoration:line-through;text-decoration-thickness:2px;opacity:1;color:var(--muted)}
+.mlx .ml-pl{display:block;min-height:36px;padding:4px 0;border:0;background:none;font:inherit;font-size:14.5px;line-height:1.3;color:var(--ink-2);text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;overflow-wrap:anywhere}
+.mlx .ml-pl small{font-size:inherit}
+.mlx .ml-item.aberto .ml-pl{color:var(--series);font-weight:700}
+.mlx .ml-qtd{display:inline-flex;align-items:center;border:1.5px solid var(--border);border-radius:999px;background:var(--sunk)}
+.mlx .ml-qtd button{width:46px;height:48px;font-size:26px;font-weight:700;line-height:1;color:var(--ink);border:0;background:none;border-radius:999px;padding:0}
+.mlx .ml-qtd output{min-width:26px;text-align:center;font-size:18px;font-weight:700;color:var(--ink)}
+.mlx .ml-det{grid-column:1/-1;display:grid;gap:10px;padding:8px 4px 6px;border-top:1px solid var(--border);cursor:default}
+.mlx .ml-dl{display:grid;gap:4px;font-size:14px;color:var(--ink-2)} .mlx .ml-dl .in{min-height:52px;font-size:18px;border-radius:14px}
+.mlx .ml-dlinha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mlx .ml-det .ml-preco{flex:1 1 150px;max-width:none;height:54px;min-width:140px}
+.mlx .ml-det .ml-preco input{font-size:19px}
+.mlx .ml-det .ml-un{flex:1 1 120px;min-height:54px;font-size:16px}
+.mlx .ml-tira{min-height:52px;font-size:16px;font-weight:700;color:var(--bad);border-color:var(--bad)}
+.mlx .ml-opc summary{min-height:52px;font-size:16px}
+.mlx .ml-opc-bt{width:100%;min-height:52px;margin:8px 0 0;font-size:16px}
+.mlx .ml-barra{position:sticky;bottom:-14px;z-index:3;margin:12px -8px 4px;padding:10px 10px 10px 14px;gap:10px;border:1.5px solid var(--border);box-shadow:0 -6px 18px color-mix(in srgb,var(--ink) 14%,transparent)}
+.mlx .ml-rod{flex:1 1 130px;min-width:0;display:block}
+.mlx .ml-rod>small{display:block;font-size:14px;font-weight:600;color:var(--ink-2)}
+.mlx .ml-rod #mlTotalCar{display:block;font-size:26px;line-height:1.15;font-weight:800;color:var(--ink);white-space:nowrap}
+.mlx .ml-rod .mk-resumo{display:block;margin-top:2px;font-size:12.5px;color:var(--ink-2);font-weight:500}
+.mlx .ml-rod .mk-resumo .neg{color:var(--bad);font-weight:700}
+.mlx .ml-barra #mlOk{flex:1 1 150px;min-height:58px;padding:0 16px;border-radius:16px;font-size:18px;font-weight:800}
+.mlx .mk-undo{margin:-2px 0 4px}
+@container mlc (max-width:340px){
+  .mlx .ml-item{grid-template-columns:64px minmax(0,1fr)}
+  .mlx .ml-item .ml-qtd{grid-column:2;justify-self:start;margin:2px 0 4px}
+}
+html[data-letra="maior"] .mlx .ml-item,html[data-letra="grande"] .mlx .ml-item{grid-template-columns:64px minmax(0,1fr)}
+html[data-letra="maior"] .mlx .ml-item .ml-qtd,html[data-letra="grande"] .mlx .ml-item .ml-qtd{grid-column:2;justify-self:start;margin:2px 0 4px}
+@media (max-height:620px){.mlx .ml-barra{padding:6px 8px 6px 12px}.mlx .ml-rod #mlTotalCar{font-size:21px}.mlx .ml-barra #mlOk{min-height:50px}.mlx .ml-rod .mk-resumo{display:none}}
+.mlx .ml-det,.mlx .ml-dl,.mlx .ml-dl .in,.mlx .ml-det .in{min-width:0;max-width:100%;box-sizing:border-box}
+.mlx .ml-dl .in{width:100%}
+.mlx .mk-bar{padding:6px 8px}
+.mlx .mk-chip{min-height:48px;font-size:16px}
+.mlx .ml-rod{flex:0 1 auto}
+.mlx .ml-barra #mlOk{flex:1 1 120px;padding:0 10px}
+.mlx .ml-barra{margin:12px 0 4px}
+.mlx .ml-rod{flex:1 1 130px;min-width:0}
+.mlx .ml-barra #mlOk{flex:1 1 auto;white-space:nowrap}
+.mlx .ml-barra{flex-wrap:wrap}
+.mlx .ml-barra .mk-undo{flex:0 0 100%}
+html[data-letra="maior"] .mlx .ml-barra,html[data-letra="grande"] .mlx .ml-barra{flex-wrap:wrap}
+html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml-barra #mlOk{flex:1 1 100%}
+.mlx .mk-chips:empty{display:none} .mlx .mk-chips:empty+.mk-novo{flex:1 1 auto;justify-content:flex-start}
+.mlx .mk-undo{flex:1 1 100%;box-sizing:border-box;min-width:0}
+.mlx .ml-rod>small{font-size:13px}
+.mlx .ml-barra #mlOk{flex:0 0 auto}
+.mlx .ml-det,.mlx .ml-dl{grid-template-columns:minmax(0,1fr)}
+@media (max-height:620px){.mlx .ml-barra{position:static}}
+.mlx .ml-pl{min-height:40px;padding:6px 0}
