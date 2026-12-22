@@ -3361,7 +3361,25 @@ function renderModo() {
   });
   const p = $("modoPerfil"), f = fotoPerfil(), nome = nomeDaSaudacao();
   p.style.backgroundImage = f ? `url('${f}')` : ""; if (f) p.textContent = ""; else if (nome) p.textContent = nome.charAt(0).toUpperCase(); else p.innerHTML = ico("pessoa");
+  pintaSeloNivel();
 }
+/** O selo fixo no alto (como o nível do Duolingo): no Motorista, o nível com o anel até o próximo; nas Finanças, as medalhas ganhas. Um toque abre as Conquistas. */
+function pintaSeloNivel() {
+  const s = $("modoNivel"); if (!s) return;
+  try {
+    if (emMot() && usouMotorista()) {
+      const n = nivelMot();
+      s.innerHTML = `<span class="nivel-anel mini" style="--p:${Math.max(2, n.barra)}"><b>${n.n}</b></span>`;
+      s.setAttribute("aria-label", `Nível ${n.n}, ${n.nome}. Toque para ver as conquistas`);
+    } else {
+      const l = dadosDeConquistas(), g = l.filter((x) => x.feita).length;
+      s.innerHTML = `<span class="selo-med">${ico("medalha")}<b>${g}</b></span>`;
+      s.setAttribute("aria-label", `${g} de ${l.length} conquistas. Toque para ver`);
+    }
+    s.hidden = false;
+  } catch { s.hidden = true; }
+}
+document.addEventListener("click", (e) => { if (e.target.closest?.("#modoNivel")) conquistasTela(); });
 /** Troca de lado: cada um com o seu Início e a sua barra de baixo. Nada é apagado; dá para voltar quando quiser. */
 function trocaModo(para) {
   if (para === "mot" && !usouMotorista()) { motoristaTela(); return; }   // primeira vez: abre o começo do modo motorista

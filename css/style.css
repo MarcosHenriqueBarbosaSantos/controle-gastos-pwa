@@ -4052,3 +4052,13 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 /* v386: a pergunta "Ontem não tem jornada. Você rodou?" tinha fundo quase transparente e ficava ilegível sobre o claro: fundo sólido escuro, letra branca maior */
 .mot-pergunta{background:var(--navy);border:1px solid var(--navy-3);color:var(--branco);padding:14px 16px}
 .mot-pergunta b{font-size:17px;line-height:1.3;color:var(--branco)}
+/* v386: selo de nível/conquistas sempre à vista no alto (no lugar do espaço vazio à direita), um toque abre as Conquistas */
+.modo-barra::after{display:none}
+.modo-nivel{flex:none;width:44px;height:44px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--ink);position:relative}
+.modo-nivel[hidden]{display:none}
+.modo-nivel::after{content:"";position:absolute;inset:-6px}
+.modo-nivel .nivel-anel.mini{width:42px;height:42px}
+.modo-nivel .nivel-anel.mini b{width:32px;height:32px;font-size:16px}
+.modo-nivel .selo-med{display:grid;place-items:center;gap:0;width:42px;height:42px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border)}
+.modo-nivel .selo-med svg{width:18px;height:18px}
+.modo-nivel .selo-med b{font-size:12px;line-height:1;font-family:var(--mono)}

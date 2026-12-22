@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "387", itens: ["Selo de nível no alto, sempre à vista (como no Duolingo): no Motorista mostra o seu nível com o anel até o próximo; nas Finanças, as medalhas ganhas. Toque para abrir as Conquistas."] },
   { versao: "386", itens: ["A pergunta \"Ontem não tem jornada. Você rodou?\" agora tem fundo escuro e letra branca maior, fácil de ler em qualquer tema."] },
   { versao: "385", itens: ["Cartão da corrida com temas: Padrão, Neon, Vidro, Carbono e Radar. Escolha em Botão flutuante › Aparência do cartão e veja a prévia na hora.", "O painel \"Leitor de corridas\" agora se chama \"Botão flutuante\"."] },
   { versao: "384", itens: ["No leitor de corridas, o Salvar agora fecha a tela de uma vez. O painel ficou mais simples: o botão para ligar o botão flutuante está no alto.", "Atualizar o app Android por cima com a jornada aberta não derruba mais o app (a aba lateral volta ao abrir o app)."] },
