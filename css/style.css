@@ -4070,3 +4070,6 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .mot-abas.jornada .selo-jn .nivel-anel.mini{width:38px;height:38px}
 .mot-abas.jornada .selo-jn .nivel-anel.mini b{width:29px;height:29px;font-size:14px}
 .mot-abas.jornada .selo-jn .selo-med{width:38px;height:38px}
+/* v389: vários horários de trabalho */
+.ag-faixa{border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
+.ag-faixa .chip[disabled]{opacity:.35}

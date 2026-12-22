@@ -32,7 +32,7 @@ import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, 
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaResumoAnual } from "./anual.js";
-import { lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
+import { faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -8341,7 +8341,7 @@ function paneMot() {
     <span class="sg-barras" aria-hidden="true">${semana.map((b) => `<span class="sg-col${b.iso === hj ? " hoje" : ""}"><em class="ocultavel">${b.ganho > 0 ? brl0(b.ganho).replace("R$", "").trim() : ""}</em><i style="height:${b.ganho > 0 ? Math.max(6, Math.round((b.ganho / maxSem) * 100)) : 2}%"></i><small>${esc(String(b.rot).slice(0, 3))}</small></span>`).join("")}</span>
     <span class="sg-ver">Ver o detalhe ${ico("chev")}</span></button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? `Saiu ${brl0(-fech.sobra)} a mais do que entrou` : `Sobraram ${brl0(fech.sobra)}`}. Ver o fechamento</b></button>` : "";
-  const ag = S.prefs.agendaTrabalho, cartaoAgenda = ehAppAndroid() ? `<button type="button" class="mot-aba-linha" data-agenda-trab><span><b>Meus horários de trabalho</b><small>${ag?.hora && ag.dias?.length ? `${diasEmTexto(ag.dias)}, às ${ag.hora}. O app avisa na hora de rodar.` : "O app avisa (e pode pôr o despertador) na hora de começar a rodar"}</small></span>${ico("chev")}</button>` : "";
+  const ag = S.prefs.agendaTrabalho, cartaoAgenda = ehAppAndroid() ? `<button type="button" class="mot-aba-linha" data-agenda-trab><span><b>Meus horários de trabalho</b><small>${faixasDaAgenda(ag).length ? `${agendaEmTexto(faixasDaAgenda(ag))}. O app avisa na hora de rodar.` : "O app avisa (e pode pôr o despertador) na hora de começar a rodar"}</small></span>${ico("chev")}</button>` : "";
   // o botão flutuante liga sozinho com a jornada (e volta sozinho ao abrir o app); o ajuste fica só em Botão flutuante
   const tileC = (attr, ic, rot) => `<button type="button" class="mot-tile" ${attr}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
   if (comecar) {
@@ -12408,22 +12408,40 @@ function diasEmTexto(d) {
 }
 /** Os dias e a hora em que a pessoa começa a rodar. No app Android: aviso "Hora de rodar" com o botão Começar jornada e, se quiser, o despertador do celular. */
 function agendaTela() {
-  const ag = S.prefs.agendaTrabalho || { dias: [1, 2, 3, 4, 5], hora: "07:00", alarme: false }, sel = new Set(ag.dias || []);
-  openDlg(`<h3>Meus horários de trabalho</h3>
-    <p class="hint">Na hora marcada, o app avisa com o botão <b>Começar jornada</b>: um toque e o relógio já está contando.</p>
-    <div class="ag-dias" role="group" aria-label="Dias que você roda">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" class="chip" data-ag-dia="${d}" aria-pressed="${sel.has(d)}">${DIAS_CURTOS[d]}</button>`).join("")}</div>
-    <label class="fx-campo"><span>Começo a rodar às</span><input type="time" id="agHora" value="${esc(ag.hora || "07:00")}"></label>
-    <label class="ag-alarme"><input type="checkbox" id="agAlarme" ${ag.alarme ? "checked" : ""}> Pôr também o despertador do celular (15 minutos antes)</label>
-    <div class="actions"><button class="btn primary" type="button" id="agSalva">Salvar</button>${ag.hora && S.prefs.agendaTrabalho ? `<button class="btn" type="button" id="agTira">Não avisar mais</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
-  document.querySelectorAll("[data-ag-dia]").forEach((b) => (b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
-  const manda = (a) => { location.href = `intent://agenda?${new URLSearchParams(a ? { dias: a.dias.join(","), hora: a.hora, alarme: a.alarme ? "1" : "0" } : { hora: "" })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; };
-  $("agSalva").onclick = () => {
-    const dias = [...document.querySelectorAll("[data-ag-dia][aria-pressed=true]")].map((b) => Number(b.dataset.agDia)), hora = $("agHora").value;
-    if (!dias.length || !/^\d{2}:\d{2}$/.test(hora)) { toast("Escolha pelo menos um dia e a hora."); return; }
-    S.prefs.agendaTrabalho = { dias, hora, alarme: $("agAlarme").checked }; salvaPrefs(); $("dlg").close(); render();
-    manda(S.prefs.agendaTrabalho); toast(`Pronto: ${diasEmTexto(dias)}, às ${hora}.`);
+  let faixas = faixasDaAgenda(S.prefs.agendaTrabalho);
+  const tinha = faixas.length > 0;
+  if (!faixas.length) faixas = [{ dias: [1, 2, 3, 4, 5], hora: "07:00", alarme: false }];
+  const livres = (i) => { const usados = new Set(faixas.flatMap((f, k) => (k === i ? [] : f.dias))); return [1, 2, 3, 4, 5, 6, 7].filter((d) => !usados.has(d)); };
+  const desenha = () => {
+    openDlg(`<h3>Meus horários de trabalho</h3>
+      <p class="hint">Na hora marcada, o app avisa com o botão <b>Começar jornada</b>: um toque e o relógio já está contando. Cada horário tem os seus dias.</p>
+      ${faixas.map((f, i) => `<section class="ag-faixa" data-faixa="${i}">
+        <div class="ag-dias" role="group" aria-label="Dias do horário ${i + 1}">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" class="chip" data-ag-dia="${d}" aria-pressed="${f.dias.includes(d)}" ${livres(i).includes(d) ? "" : "disabled"}>${DIAS_CURTOS[d]}</button>`).join("")}</div>
+        <label class="fx-campo"><span>Começo a rodar às</span><input type="time" data-ag-hora value="${esc(f.hora)}"></label>
+        <label class="ag-alarme"><input type="checkbox" data-ag-alarme ${f.alarme ? "checked" : ""}> Despertador do celular (15 minutos antes)</label>
+        ${faixas.length > 1 ? `<button type="button" class="link" data-ag-tira="${i}">Tirar este horário</button>` : ""}</section>`).join("")}
+      ${faixas.length < 4 && [1, 2, 3, 4, 5, 6, 7].some((d) => !faixas.some((f) => f.dias.includes(d))) ? `<button type="button" class="btn" id="agMais">Outro horário para outros dias</button>` : ""}
+      <div class="actions"><button class="btn primary" type="button" id="agSalva">Salvar</button>${tinha ? `<button class="btn" type="button" id="agTira">Não avisar mais</button>` : ""}<button class="btn" type="button" data-close>Cancelar</button></div>`);
+    liga();
   };
-  if ($("agTira")) $("agTira").onclick = () => { delete S.prefs.agendaTrabalho; salvaPrefs(); $("dlg").close(); render(); manda(null); toast("O app não vai mais avisar."); };
+  const le = () => document.querySelectorAll("[data-faixa]").forEach((el, i) => {
+    faixas[i] = { dias: [...el.querySelectorAll("[data-ag-dia][aria-pressed=true]")].map((b) => Number(b.dataset.agDia)), hora: el.querySelector("[data-ag-hora]").value, alarme: el.querySelector("[data-ag-alarme]").checked };
+  });
+  const manda = (l) => { location.href = `intent://agenda?${new URLSearchParams(l ? { faixas: l } : { hora: "" })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; };
+  const liga = () => {
+    document.querySelectorAll("[data-ag-dia]").forEach((b) => (b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+    document.querySelectorAll("[data-ag-tira]").forEach((b) => (b.onclick = () => { le(); faixas.splice(Number(b.dataset.agTira), 1); desenha(); }));
+    if ($("agMais")) $("agMais").onclick = () => { le(); const ocupados = new Set(faixas.flatMap((f) => f.dias)); faixas.push({ dias: [1, 2, 3, 4, 5, 6, 7].filter((d) => !ocupados.has(d)).slice(0, 3), hora: "09:00", alarme: false }); desenha(); };
+    $("agSalva").onclick = () => {
+      le();
+      if (faixas.some((f) => !f.dias.length || !/^\d{2}:\d{2}$/.test(f.hora))) { toast("Cada horário precisa de pelo menos um dia e a hora."); return; }
+      const ok = faixasDaAgenda({ faixas });
+      S.prefs.agendaTrabalho = { faixas: ok }; salvaPrefs(); $("dlg").close(); render();
+      manda(faixasParaAndroid(ok)); toast(`Pronto: ${agendaEmTexto(ok)}.`);
+    };
+    if ($("agTira")) $("agTira").onclick = () => { delete S.prefs.agendaTrabalho; salvaPrefs(); $("dlg").close(); render(); manda(null); toast("O app não vai mais avisar."); };
+  };
+  desenha();
 }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-bolha]")) { try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ } const a = motDados().ativo; location.href = `intent://bolha?${new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() })}#Intent;scheme=meusgastos;package=br.com.meugastos.app;end`; } });
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */

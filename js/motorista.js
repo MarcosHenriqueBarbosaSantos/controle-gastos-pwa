@@ -1538,3 +1538,30 @@ export function naApp(app) {
   const nome = (APPS.find(([k]) => k === app) || [app, app])[1];
   return `${["indrive", "ifood", "particular"].includes(app) ? "no" : "na"} ${nome}`;
 }
+
+/* ---------- Horários de trabalho (v389): mais de um horário, cada um com os seus dias e o seu despertador ---------- */
+const DIAS_NOME = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+/** As faixas de uma agenda guardada. Aceita o formato antigo ({dias, hora, alarme}) e o novo ({faixas: [...]}). No máximo 4; sem dia repetido entre faixas. */
+export function faixasDaAgenda(ag) {
+  const bruto = Array.isArray(ag?.faixas) ? ag.faixas : ag && ag.hora ? [{ dias: ag.dias, hora: ag.hora, alarme: ag.alarme }] : [];
+  const vistos = new Set(), saida = [];
+  for (const f of bruto) {
+    if (!/^\d{2}:\d{2}$/.test(f?.hora || "")) continue;
+    const dias = [...new Set((f.dias || []).map(Number).filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b).filter((d) => !vistos.has(d));
+    if (!dias.length) continue;
+    dias.forEach((d) => vistos.add(d));
+    saida.push({ dias, hora: f.hora, alarme: Boolean(f.alarme) });
+    if (saida.length === 4) break;
+  }
+  return saida.sort((a, b) => a.dias[0] - b.dias[0]);
+}
+/** "1,2,3,4|07:00|1;5,6,7|09:00|0": o que vai para o Android (dias|hora|despertador, faixas separadas por ;). Vazio = desligar. */
+export function faixasParaAndroid(faixas) { return (faixas || []).map((f) => `${f.dias.join(",")}|${f.hora}|${f.alarme ? 1 : 0}`).join(";"); }
+function diasTxt(d) {
+  if (d.length === 7) return "todo dia";
+  const seguidos = d.length >= 3 && d.every((x, i) => i === 0 || x === d[i - 1] + 1);
+  if (seguidos) return `${DIAS_NOME[d[0]]} a ${DIAS_NOME[d[d.length - 1]]}`;
+  const n = d.map((x) => DIAS_NOME[x]); return n.length > 1 ? `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}` : n[0];
+}
+/** "seg a qui às 07:00 · sex a dom às 09:00" para o cartão resumo. */
+export function agendaEmTexto(faixas) { return (faixas || []).map((f) => `${diasTxt(f.dias)} às ${f.hora}`).join(" · "); }

@@ -27,17 +27,16 @@ public class Agenda extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String acao = i.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(acao) || "android.intent.action.MY_PACKAGE_REPLACED".equals(acao)) { marca(c); return; }
-        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        int hojeDia = diaSeg1(Calendar.getInstance());
-        if (p.getString("dias", "").contains(String.valueOf(hojeDia))) avisa(c);
-        marca(c);   // o próximo dia
+        avisa(c);   // o alarme só é marcado para um dia e hora de alguma faixa
+        marca(c);   // o próximo
     }
 
     /** Segunda = 1 ... domingo = 7. */
     static int diaSeg1(Calendar cal) { int d = cal.get(Calendar.DAY_OF_WEEK); return d == Calendar.SUNDAY ? 7 : d - 1; }
 
-    static void salva(Context c, String dias, String hora) {
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("dias", dias == null ? "" : dias).putString("hora", hora == null ? "" : hora).apply();
+    /** faixas = "1,2,3,4|07:00|1;5,6,7|09:00|0" (dias|hora|despertador). Vazio desliga. O formato antigo (dias e hora soltos) vira uma faixa. */
+    static void salva(Context c, String faixas) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("faixas", faixas == null ? "" : faixas).apply();
         marca(c);
     }
 
@@ -45,20 +44,32 @@ public class Agenda extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c, 3, new Intent(c, Agenda.class).setAction("br.com.meugastos.app.HORA_DE_RODAR"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    /** Marca o próximo aviso (amanhã ou hoje, se a hora ainda não passou). Sem hora: desmarca. */
+    /** Marca o próximo aviso entre todas as faixas, nos próximos 8 dias. Sem faixas: desmarca. */
     static void marca(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String hora = p.getString("hora", "");
+        String faixas = p.getString("faixas", "");
+        if (faixas.isEmpty() && !p.getString("hora", "").isEmpty() && !p.getString("dias", "").isEmpty()) faixas = p.getString("dias", "") + "|" + p.getString("hora", "") + "|0";   // guardado pela versão antiga
         am.cancel(alarme(c));
-        if (!hora.matches("\\d{2}:\\d{2}") || p.getString("dias", "").isEmpty()) return;
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, Integer.parseInt(hora.substring(0, 2)));
-        cal.set(Calendar.MINUTE, Integer.parseInt(hora.substring(3, 5)));
-        cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
-        if (cal.getTimeInMillis() <= System.currentTimeMillis() + 30000) cal.add(Calendar.DAY_OF_MONTH, 1);
+        long agora = System.currentTimeMillis(), melhor = Long.MAX_VALUE;
+        for (String f : faixas.split(";")) {
+            String[] x = f.split("\\|");
+            if (x.length < 2 || !x[1].matches("\\d{2}:\\d{2}")) continue;
+            for (int off = 0; off <= 8; off++) {
+                Calendar cal = Calendar.getInstance();
+                cal.add(Calendar.DAY_OF_MONTH, off);
+                cal.set(Calendar.HOUR_OF_DAY, Integer.parseInt(x[1].substring(0, 2)));
+                cal.set(Calendar.MINUTE, Integer.parseInt(x[1].substring(3, 5)));
+                cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
+                if (cal.getTimeInMillis() <= agora + 30000) continue;
+                if (!(("," + x[0] + ",").contains("," + diaSeg1(cal) + ","))) continue;
+                if (cal.getTimeInMillis() < melhor) melhor = cal.getTimeInMillis();
+                break;   // o primeiro dia desta faixa que serve
+            }
+        }
+        if (melhor == Long.MAX_VALUE) return;
         // sem precisar de permissão de alarme exato: o Android entrega dentro de uma janela curta
-        am.setWindow(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), 5 * 60 * 1000, alarme(c));
+        am.setWindow(AlarmManager.RTC_WAKEUP, melhor, 5 * 60 * 1000, alarme(c));
     }
 
     private static void avisa(Context c) {

@@ -37,20 +37,27 @@ public class BolhaActivity extends Activity {
             return;
         }
         if ("aba".equals(o)) { trataAba(u); return; }   // a aba lateral: garantir sozinho (acao=garante), ligar, desligar ou ver o estado (botões da tela Jornada)
-        if ("agenda".equals(o)) {   // horários de trabalho: guarda, marca o aviso e, se pedido, põe o despertador do celular
-            String hora = u.getQueryParameter("hora"), dias = u.getQueryParameter("dias");
-            Agenda.salva(this, dias, hora);
+        if ("agenda".equals(o)) {   // horários de trabalho: guarda a lista (faixas=dias|hora|despertador;...), marca o aviso e, se pedido, põe os despertadores do celular
+            String faixas = u.getQueryParameter("faixas");
+            if (faixas == null) { String h = u.getQueryParameter("hora"), d = u.getQueryParameter("dias"); faixas = (h != null && h.matches("\\d{2}:\\d{2}") && d != null && !d.isEmpty()) ? d + "|" + h + "|" + ("1".equals(u.getQueryParameter("alarme")) ? "1" : "0") : ""; }   // formato antigo (uma faixa)
+            Agenda.salva(this, faixas);
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-            if ("1".equals(u.getQueryParameter("alarme")) && hora != null && hora.matches("\\d{2}:\\d{2}") && dias != null && !dias.isEmpty()) {
-                int min = Integer.parseInt(hora.substring(0, 2)) * 60 + Integer.parseInt(hora.substring(3, 5)) - 15; if (min < 0) min += 24 * 60;
+            int alarmes = 0, total = 0;
+            for (String f : faixas.split(";")) {
+                String[] p = f.split("\\|"); if (p.length < 3 || !p[1].matches("\\d{2}:\\d{2}")) continue; total++;
+                if (!"1".equals(p[2])) continue;
+                int min = Integer.parseInt(p[1].substring(0, 2)) * 60 + Integer.parseInt(p[1].substring(3, 5)) - 15; if (min < 0) min += 24 * 60;
                 java.util.ArrayList<Integer> d = new java.util.ArrayList<>();
-                for (String x : dias.split(",")) { try { int n = Integer.parseInt(x.trim()); d.add(n == 7 ? java.util.Calendar.SUNDAY : n + 1); } catch (Exception ignorado) { } }
+                for (String x : p[0].split(",")) { try { int n = Integer.parseInt(x.trim()); d.add(n == 7 ? java.util.Calendar.SUNDAY : n + 1); } catch (Exception ignorado) { } }
+                if (d.isEmpty()) continue;
                 Intent al = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
                         .putExtra(android.provider.AlarmClock.EXTRA_HOUR, min / 60).putExtra(android.provider.AlarmClock.EXTRA_MINUTES, min % 60)
                         .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "Hora de rodar (Meus Gastos)").putExtra(android.provider.AlarmClock.EXTRA_DAYS, d)
-                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false);
-                try { startActivity(al); } catch (Exception e) { Toast.makeText(this, "Não achei o app de despertador. O aviso do Meus Gastos continua.", Toast.LENGTH_LONG).show(); }
-            } else Toast.makeText(this, hora == null || hora.isEmpty() ? "Aviso desligado" : "Aviso marcado", Toast.LENGTH_SHORT).show();
+                        .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true);   // vários despertadores: cria sem abrir o relógio a cada um
+                try { startActivity(al); alarmes++; } catch (Exception e) { Toast.makeText(this, "Não achei o app de despertador. O aviso do Meus Gastos continua.", Toast.LENGTH_LONG).show(); }
+            }
+            if (alarmes > 0) Toast.makeText(this, alarmes == 1 ? "Aviso e despertador marcados" : "Aviso e " + alarmes + " despertadores marcados", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, total == 0 ? "Aviso desligado" : "Aviso marcado", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
