@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "388", itens: ["Nível, conquistas e desafios no mesmo lugar: toque no selo (no alto do Início e ao lado de Hoje, Ganhos e Carro na Jornada) e veja o seu nível, as medalhas e o botão \"Desafios e ranking\"."] },
   { versao: "387", itens: ["Selo de nível no alto, sempre à vista (como no Duolingo): no Motorista mostra o seu nível com o anel até o próximo; nas Finanças, as medalhas ganhas. Toque para abrir as Conquistas."] },
   { versao: "386", itens: ["A pergunta \"Ontem não tem jornada. Você rodou?\" agora tem fundo escuro e letra branca maior, fácil de ler em qualquer tema."] },
   { versao: "385", itens: ["Cartão da corrida com temas: Padrão, Neon, Vidro, Carbono e Radar. Escolha em Botão flutuante › Aparência do cartão e veja a prévia na hora.", "O painel \"Leitor de corridas\" agora se chama \"Botão flutuante\"."] },

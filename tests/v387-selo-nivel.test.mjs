@@ -8,6 +8,12 @@ test("O selo existe na barra do alto, é pintado e abre as Conquistas", () => {
   const app = ler("js/app.js");
   assert.match(app, /function pintaSeloNivel\(\)/);
   assert.match(app, /pintaSeloNivel\(\);\n\}/);
-  assert.match(app, /#modoNivel"\)\) conquistasTela\(\)/);
+  assert.ok(app.includes("#modoNivel, #jnNivel")); assert.ok(app.includes('id="jnNivel"'));
   assert.match(ler("css/style.css"), /\.modo-nivel\{flex:none;width:44px;height:44px/);
+});
+test("As Conquistas levam aos Desafios (tudo no mesmo lugar)", () => {
+  const app = ler("js/app.js");
+  assert.match(app, /id="cqDesafios"/);
+  assert.match(app, /\$\("cqDesafios"\)\.onclick = \(\) => \{ \$\("dlg"\)\.close\(\); motoristaTela\(\); motEntra\("desafios"\); \}/);
+  assert.ok(app.includes("<h3>Nível e conquistas"));
 });

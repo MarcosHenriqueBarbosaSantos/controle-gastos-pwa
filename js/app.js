@@ -3365,21 +3365,23 @@ function renderModo() {
 }
 /** O selo fixo no alto (como o nível do Duolingo): no Motorista, o nível com o anel até o próximo; nas Finanças, as medalhas ganhas. Um toque abre as Conquistas. */
 function pintaSeloNivel() {
-  const s = $("modoNivel"); if (!s) return;
-  try {
-    if (emMot() && usouMotorista()) {
-      const n = nivelMot();
-      s.innerHTML = `<span class="nivel-anel mini" style="--p:${Math.max(2, n.barra)}"><b>${n.n}</b></span>`;
-      s.setAttribute("aria-label", `Nível ${n.n}, ${n.nome}. Toque para ver as conquistas`);
-    } else {
-      const l = dadosDeConquistas(), g = l.filter((x) => x.feita).length;
-      s.innerHTML = `<span class="selo-med">${ico("medalha")}<b>${g}</b></span>`;
-      s.setAttribute("aria-label", `${g} de ${l.length} conquistas. Toque para ver`);
-    }
-    s.hidden = false;
-  } catch { s.hidden = true; }
+  for (const s of [$("modoNivel"), $("jnNivel")]) {   // o do alto (Início) e o da barra de abas da Jornada, que fica por cima do alto
+    if (!s) continue;
+    try {
+      if (emMot() && usouMotorista()) {
+        const n = nivelMot();
+        s.innerHTML = `<span class="nivel-anel mini" style="--p:${Math.max(2, n.barra)}"><b>${n.n}</b></span>`;
+        s.setAttribute("aria-label", `Nível ${n.n}, ${n.nome}. Toque para ver as conquistas`);
+      } else {
+        const l = dadosDeConquistas(), g = l.filter((x) => x.feita).length;
+        s.innerHTML = `<span class="selo-med">${ico("medalha")}<b>${g}</b></span>`;
+        s.setAttribute("aria-label", `${g} de ${l.length} conquistas. Toque para ver`);
+      }
+      s.hidden = false;
+    } catch { s.hidden = true; }
+  }
 }
-document.addEventListener("click", (e) => { if (e.target.closest?.("#modoNivel")) conquistasTela(); });
+document.addEventListener("click", (e) => { if (e.target.closest?.("#modoNivel, #jnNivel")) conquistasTela(); });
 /** Troca de lado: cada um com o seu Início e a sua barra de baixo. Nada é apagado; dá para voltar quando quiser. */
 function trocaModo(para) {
   if (para === "mot" && !usouMotorista()) { motoristaTela(); return; }   // primeira vez: abre o começo do modo motorista
@@ -7919,7 +7921,7 @@ function iniciarJornada(odoIni = null) {
 /** As abas do modo motorista: Hoje (a jornada), Ganhos (resultado, mapa, relatórios e a meta) e Carro (km, peças, custos e reservas). As contas moram no Início e no Mais; o mapa abre em tela cheia a partir de Hoje e de Ganhos. */
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}</div>`;
+  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}<button type="button" class="modo-nivel selo-jn" id="jnNivel" aria-label="Nível e conquistas"></button></div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -8015,6 +8017,7 @@ function paneCarro(host) {
   host.querySelectorAll("[data-peca]").forEach((b) => (b.onclick = () => pecaTela(b.dataset.peca))); on("mabReserva", () => motEntra("reservas")); on("mabVeic", () => meuVeiculo());
 }
 function ligaAbasMot(host) {
+  pintaSeloNivel();
   host.querySelectorAll("[data-mot-aba]").forEach((b) => (b.onclick = () => { if (motAba === b.dataset.motAba) return; motAba = b.dataset.motAba; render(); scrollTo(0, 0); }));
 }
 /* ---------- Minhas metas (dia, semana, mês e ano), nível do motorista e ficha do carro ----------
@@ -8995,10 +8998,13 @@ function seloDeConquista(c) {
 }
 function conquistasTela() {
   const l = dadosDeConquistas(), ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
-  openDlg(`<h3>Conquistas <span class="conq-conta">${ganhas.length} de ${l.length}</span></h3>${htmlNivelNasConquistas()}
+  const comDesafios = emMot() || usouMotorista();
+  openDlg(`<h3>Nível e conquistas <span class="conq-conta">${ganhas.length} de ${l.length}</span></h3>${htmlNivelNasConquistas()}
+    ${comDesafios ? `<button type="button" class="lt-bt cq-desafios" id="cqDesafios"><span class="ic-box">${ico("alvo")}</span><span><b>Desafios e ranking</b><small>Rode contra amigos e veja a sua posição</small></span>${ico("chev")}</button>` : ""}
     ${ganhas.length ? `<ul class="selos">${ganhas.map(seloDeConquista).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
     ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="selos">${falta.map(seloDeConquista).join("")}</ul>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
+  if ($("cqDesafios")) $("cqDesafios").onclick = () => { $("dlg").close(); motoristaTela(); motEntra("desafios"); };
 }
 /* ---------- Assinaturas e cobranças que se repetem ---------- */
 function assinaturasTela() {
