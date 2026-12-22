@@ -12446,9 +12446,9 @@ function faixasTela() {
   $("fxSalva").onclick = () => {
     const v = le();
     for (const [k, nome] of [["km", "por km"], ["hora", "por hora"], ["min", "por minuto"]]) if (v[k].ruim > 0 && v[k].otima > 0 && v[k].otima <= v[k].ruim) { toast(`A boa ${nome} precisa ser maior que a ruim.`); return; }
-    S.prefs.faixasCorrida = v; salvaPrefs(); render(); leitorTela(); toast("Faixas salvas."); bolhaAvisa(false);
+    S.prefs.faixasCorrida = v; salvaPrefs(); render(); $("dlg").close(); toast("Faixas salvas."); bolhaAvisa(false);   // Salvar sai da tela (não volta ao painel do leitor)
   };
-  if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); render(); leitorTela(); toast("Voltou para a sugestão do app."); bolhaAvisa(false); };
+  if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); render(); $("dlg").close(); toast("Voltou para a sugestão do app."); bolhaAvisa(false); };
 }
 
 /* ---------- Leitor de corridas: o único lugar que define a corrida (faixas, cartão, bairros evitados e mensagens prontas) ---------- */
@@ -12480,11 +12480,9 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-leitor
 function leitorTela() {
   const regra = painelDoMotorista().regra, cv = cartaoDaOferta(), be = S.prefs.bairrosEvitados || [], mp = S.prefs.msgsProntas || MSGS_PADRAO;
   const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
-  openDlg(`<h3>Leitor de corridas</h3>
+  openDlg(`<h3>Botão flutuante e corridas</h3>
+    ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Se ele não aparecer, toque aqui. Ele liga sozinho quando você inicia a jornada.</p>` : ""}
     ${htmlQueCorridaAceito(regra)}
-    <p class="hint">Quando a corrida toca, a bolinha lê a oferta e mostra um cartão colorido, com a nota boa, média ou ruim.</p>
-    ${htmlPreviaCartao(cv)}
-    ${ehAppAndroid() ? `<button type="button" class="btn lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Ele já liga sozinho quando você inicia a jornada.</p>` : ""}
     <div class="lt-lista">${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
     ${b("ltBairros", "rumo", "Bairros evitados", be.length ? `${be.length} ${be.length === 1 ? "bairro" : "bairros"}` : "Nenhum ainda")}${b("ltMsgs", "balao", "Mensagens prontas", `${mp.length} ${mp.length === 1 ? "mensagem" : "mensagens"} para o passageiro`)}
     ${b("ltHist", "agenda", "Histórico de ofertas", "As corridas que tocaram, com o mapa")}</div>

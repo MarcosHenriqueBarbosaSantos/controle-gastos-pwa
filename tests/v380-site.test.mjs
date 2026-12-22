@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const ler = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 
-test("Versão 383 em todos os lugares", () => {
-  assert.match(ler("js/config.js"), /APP_VERSAO = "383"/);
-  assert.match(ler("sw.js"), /const VERSAO = "meus-gastos-v383"/);
-  assert.match(ler("index.html"), /var VERSAO = "383"/);
-  assert.match(ler("js/novidades.js"), /versao: "383"/);
+test("Versão igual em todos os lugares", () => {
+  const v = ler("js/config.js").match(/APP_VERSAO = "(\d+)"/)[1];
+  assert.match(ler("sw.js"), new RegExp(`const VERSAO = "meus-gastos-v${v}"`));
+  assert.match(ler("index.html"), new RegExp(`var VERSAO = "${v}"`));
+  assert.match(ler("js/novidades.js"), new RegExp(`versao: "${v}"`));
 });
 
 test("Site: cor de código só no :root (fora o QR code), nenhuma cor do tema antigo", () => {
