@@ -142,7 +142,7 @@ public class BolhaService extends Service {
         final boolean acabou = i != null && i.hasExtra("ini") && AbaGarante.acabou(prefs().getLong("jIni", 0), ini);
         h.removeCallbacks(saiSeSemJornada);
         if (acabou) h.postDelayed(saiSeSemJornada, AbaGarante.SOME_DEPOIS_DO_FIM_MS);
-        // guarda a jornada: depois de atualizar o app (ou o Android fechar), a bolinha volta sozinha (Religa.java)
+        // guarda a jornada: depois de atualizar o app (ou o Android fechar), a aba volta quando o app é aberto, pelo pedido "garante" do site (Religa.java não sobe mais serviço de fundo)
         prefs().edit().putLong("jIni", ini).putLong("jPausado", pausado).putLong("jPausaIni", pausaIni).apply();
         passo("avisoJornada.confere", this::confereEsquecida);   // acabou ou pausou: apaga o aviso que estiver no ar
         // pausou: a bolinha sai da tela (e o cartão e a leitura param); voltou: aparece de novo
