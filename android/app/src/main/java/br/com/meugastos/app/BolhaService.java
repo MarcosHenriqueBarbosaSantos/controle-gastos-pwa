@@ -1251,7 +1251,8 @@ public class BolhaService extends Service {
         String[] c = prefs().getString("cv", "").split("\\|", -1);
         String modelo = c.length > 0 && !c[0].isEmpty() ? c[0] : "fino", info = c.length > 1 && !c[1].isEmpty() ? c[1] : "km,hora,min";
         String tam = c.length > 2 && !c[2].isEmpty() ? c[2] : "100", alfa = c.length > 3 && !c[3].isEmpty() ? c[3] : "96";
-        return new String[]{modelo, "," + info + ",", tam, alfa};
+        String tema = c.length > 4 && !c[4].isEmpty() ? c[4] : "padrao";
+        return new String[]{modelo, "," + info + ",", tam, alfa, tema};
     }
     private static String semAcento(String t) { return java.text.Normalizer.normalize(t == null ? "" : t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT); }
     /** O bairro evitado que aparece no embarque ou no destino da oferta (ou vazio). */
@@ -1307,12 +1308,21 @@ public class BolhaService extends Service {
         final android.widget.LinearLayout c = new android.widget.LinearLayout(this);
         c.setOrientation(android.widget.LinearLayout.VERTICAL);
         android.graphics.drawable.GradientDrawable fundo = new android.graphics.drawable.GradientDrawable();
+        // tema do cartão (Aparência do cartão): só muda a moldura, o fundo e o halo; a nota e os números seguem as mesmas cores
+        String tema = "padrao"; try { tema = aparencia()[4]; } catch (Throwable ignorado) { }
         int base = pintado ? cor : Color.parseColor("#0a0a0b");
+        int corMoldura = cor, corHalo = Color.argb(77, 61, 213, 243), espMoldura = (int) ((fino ? 2 : 3) * d);
+        if (!pintado) {
+            if ("neon".equals(tema)) { base = Color.parseColor("#05070a"); corHalo = Color.argb(140, Color.red(cor), Color.green(cor), Color.blue(cor)); espMoldura = (int) (3 * d); }
+            else if ("vidro".equals(tema)) { base = Color.parseColor("#1a2a47"); corMoldura = Color.parseColor("#bcd7ff"); corHalo = Color.argb(70, 190, 215, 255); }
+            else if ("carbono".equals(tema)) { base = Color.parseColor("#0d0f12"); corMoldura = Color.parseColor("#4a515c"); corHalo = Color.argb(90, Color.red(cor), Color.green(cor), Color.blue(cor)); }
+            else if ("radar".equals(tema)) { base = Color.parseColor("#04121a"); corMoldura = Color.parseColor("#3dd5f3"); corHalo = Color.argb(110, 61, 213, 243); }
+        } else if (!"padrao".equals(tema)) { corHalo = Color.argb(110, Color.red(cor), Color.green(cor), Color.blue(cor)); }
         fundo.setColor(Color.rgb(Color.red(base), Color.green(base), Color.blue(base))); fundo.setCornerRadius(14 * d);   // fundo sólido, sem transparência
-        if (!pintado) fundo.setStroke((int) ((fino ? 2 : 3) * d), cor);
-        // halo ciano fino (30%) por fora: separa o cartão do app de baixo
+        if (!pintado) fundo.setStroke(espMoldura, corMoldura);
+        // halo por fora: separa o cartão do app de baixo (ciano fino no padrão)
         android.graphics.drawable.GradientDrawable halo = new android.graphics.drawable.GradientDrawable();
-        halo.setColor(Color.argb(77, 61, 213, 243)); halo.setCornerRadius(17 * d);
+        halo.setColor(corHalo); halo.setCornerRadius(17 * d);
         android.graphics.drawable.LayerDrawable camadas = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{halo, fundo});
         int hl = (int) (3 * d); camadas.setLayerInset(1, hl, hl, hl, hl);
         c.setBackground(camadas); c.setElevation(10 * d);

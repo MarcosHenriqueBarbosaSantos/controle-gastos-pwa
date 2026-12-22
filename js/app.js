@@ -3070,7 +3070,7 @@ function custoKmTela() {
     ${c && km > 0 ? `<ul class="ct-soma">${c.partes.filter((p) => p.valor / km >= 0.005).map((p) => linhaCt(esc(p.nome), brl(p.valor / km))).join("")}${linhaCt("Custo por km", brl(custoKm), "tot")}</ul><p class="hint">É o custo do mês dividido pelos ${virg(km)} km do <b>Meu carro ou moto</b>. Quanto mais você roda, menor fica a parte fixa.${regra.pessoal ? "" : ` O mínimo por km, ${brl(regra.minimo)}, é este custo mais ${brl(1)} que sobra para você.`}</p>` : `<p class="hint">Preencha o <b>Meu carro ou moto</b> para o app calcular o custo real de cada km. Por enquanto, o mínimo é ${brl(1)} por km.</p>`}
     <h4 class="ferr-h">Que corrida eu aceito</h4>
     <ul class="ct-soma">${linhaCt("Boa", faixasEmTexto(faixasDoMotorista(regra)).km.boa)}${linhaCt("Ruim", faixasEmTexto(faixasDoMotorista(regra)).km.ruim)}</ul>
-    <p class="hint">${regra.pessoal ? "São as faixas que você escolheu." : `Sugestão do app: ruim até o custo mais ${brl(1)} de lucro.`} Conte também o caminho até o passageiro. Para mudar, use o <button type="button" class="link" data-leitor="1">Leitor de corridas</button>.</p>
+    <p class="hint">${regra.pessoal ? "São as faixas que você escolheu." : `Sugestão do app: ruim até o custo mais ${brl(1)} de lucro.`} Conte também o caminho até o passageiro. Para mudar, use o <button type="button" class="link" data-leitor="1">Botão flutuante</button>.</p>
     <h4 class="ferr-h">Km sem passageiro</h4>
     ${vazio === null ? `<p class="hint">Estimativa: se ${VAZIO_PADRAO}% dos seus km forem sem passageiro, as corridas precisam pagar <b class="ocultavel">${brl(porKmComVazio(regra.minimo, VAZIO_PADRAO))}</b> por km com passageiro. Informe esse km em 3 jornadas para o app usar o seu número.</p>` : `<p class="hint">Nos últimos 30 dias, <b>${vazio}%</b> dos seus km foram sem passageiro. Para fechar o dia com ${brl(regra.minimo)} por km rodado, as corridas precisam pagar <b class="ocultavel">${brl(porKmComVazio(regra.minimo, vazio))}</b> por km com passageiro.</p>`}
     <div class="actions"><button class="btn" type="button" id="ctVeic">Meu carro ou moto</button><button class="btn" type="button" data-close>Fechar</button></div>`);
@@ -4829,7 +4829,7 @@ function novidadesTela() {
 /** Outras telas do app que a busca geral também sabe abrir. `mot`: só para quem usa o modo motorista. */
 const DESTINOS = [
   { id: "reservas", mot: true, t: "Reserva do carro", s: "Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia", k: "salario de autonomo reserva carro manutencao ipva seguro ferias decimo terceiro 13 guardar caixinha" },
-  { id: "leitor", mot: true, t: "Leitor de corridas", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens" },
+  { id: "leitor", mot: true, t: "Botão flutuante", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens" },
   { id: "lancardia", mot: true, t: "Lançar o dia", s: "Os ganhos de um dia rodado sem jornada no app", k: "lancar outro dia lancar uma jornada esqueci jornada ganhos do dia rodei prints" },
   { id: "l", t: "Lançamentos", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista" },
   { id: "f", t: "Contas fixas", s: "Aluguel, internet, salário e o que se repete", k: "assinaturas recorrente mensal boleto contas fixas entradas fixas salario renda receita" },
@@ -7057,7 +7057,7 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
   return `<section class="mot-dia cheia${comemora ? " comemora" : ""}${compacto ? " pn-dia" : ""}" aria-label="Seu dia como motorista">${compacto ? "" : `<div class="mot-dia-topo"><small>${dataPorExtenso(hj)}</small></div>`}${ativa ? "" : htmlPerguntaDia(m)}${compacto ? "" : `<h2 class="ocultavel">${f.titulo}</h2>`}   <!-- Jornada parada: a meta de hoje e as contas ficam só no Início -->
     ${compacto || (!acima && !doDia.ganho) ? "" : `<p class="ocultavel">${acima ? `Acima do seu ritmo normal, de ${brl(ritmo.ganhoMedioDia)} por dia. Faça o que der: o app mostra o caminho.` : f.sub}</p>`}
     ${compacto ? "" : !m.turnos.length ? `<p class="mot-dia-como"><b>Como funciona:</b> inicie a jornada, lance o que gastou e veja quanto sobrou.</p>` : ""}
-    ${regra && !compacto ? `<p class="mot-dia-regra">Corrida boa: <b>${faixasEmTexto(faixasDoMotorista(regra)).km.boa}</b>.</p><p class="mot-dia-minimo">Ruim: ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}. <button type="button" class="link" data-leitor="1">Leitor de corridas</button></p>` : ""}
+    ${regra && !compacto ? `<p class="mot-dia-regra">Corrida boa: <b>${faixasEmTexto(faixasDoMotorista(regra)).km.boa}</b>.</p><p class="mot-dia-minimo">Ruim: ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}. <button type="button" class="link" data-leitor="1">Botão flutuante</button></p>` : ""}
     ${compacto ? ""
     : `<button class="mot-dia-prog" type="button" id="motProg"><span class="t ocultavel"><b>Hoje: ${brl(doDia.ganho)}</b>${meta.coberto ? "" : `<span>de ${brl(meta.brutoDia)}</span>`}</span>${meta.coberto ? "" : `<span class="tbar"><i style="width:${pct}%"></i></span>`}</button>`}
     ${compacto ? "" : htmlSemanaMot(m, hj, meta)}
@@ -7689,7 +7689,7 @@ function corridaValeTela() {
     <div class="cv-teclado">${teclas.map((k) => `<button type="button" class="cv-tecla" data-cv-tecla="${k}" ${k === "apaga" ? 'aria-label="Apagar"' : ""}>${k === "apaga" ? "⌫" : k}</button>`).join("")}</div>
     <div class="cv-linha"><button type="button" class="btn" data-cv-tecla="limpa">Limpar</button>${Reconhecedor ? `<button class="btn" type="button" id="cvFalar">${ico("mic")}Falar</button>` : ""}<button type="button" class="btn" data-cv-tecla="prox">Próximo ▸</button></div>
     <div class="cv-acoes" id="cvAcoes" hidden><button class="btn primary" type="button" data-cv-acao="aceitei">Aceitei</button><button class="btn" type="button" data-cv-acao="recusei">Recusei</button></div>
-    <p class="hint cv-dica" id="cvVozTxt">Boa ${faixasEmTexto(faixasDoMotorista(regra)).km.boa}; ruim ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}${minimoHora ? `, e pelo menos <b>${brl(minimoHora)} por hora</b>` : ""}${regra.pessoal ? " (suas faixas)" : " (sugestão do app)"}. <button type="button" class="link" id="cvFaixas">Leitor de corridas</button> A conta é feita aqui no celular; o app não lê nem mexe no app da Uber ou da 99.</p>
+    <p class="hint cv-dica" id="cvVozTxt">Boa ${faixasEmTexto(faixasDoMotorista(regra)).km.boa}; ruim ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}${minimoHora ? `, e pelo menos <b>${brl(minimoHora)} por hora</b>` : ""}${regra.pessoal ? " (suas faixas)" : " (sugestão do app)"}. <button type="button" class="link" id="cvFaixas">Botão flutuante</button> A conta é feita aqui no celular; o app não lê nem mexe no app da Uber ou da 99.</p>
     <div id="cvHist"></div>
     <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
   $("cvFaixas").onclick = () => leitorTela();
@@ -8321,7 +8321,7 @@ function paneMot() {
     <span class="sg-ver">Ver o detalhe ${ico("chev")}</span></button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? `Saiu ${brl0(-fech.sobra)} a mais do que entrou` : `Sobraram ${brl0(fech.sobra)}`}. Ver o fechamento</b></button>` : "";
   const ag = S.prefs.agendaTrabalho, cartaoAgenda = ehAppAndroid() ? `<button type="button" class="mot-aba-linha" data-agenda-trab><span><b>Meus horários de trabalho</b><small>${ag?.hora && ag.dias?.length ? `${diasEmTexto(ag.dias)}, às ${ag.hora}. O app avisa na hora de rodar.` : "O app avisa (e pode pôr o despertador) na hora de começar a rodar"}</small></span>${ico("chev")}</button>` : "";
-  // o botão flutuante liga sozinho com a jornada (e volta sozinho ao abrir o app); o ajuste fica só em Leitor de corridas
+  // o botão flutuante liga sozinho com a jornada (e volta sozinho ao abrir o app); o ajuste fica só em Botão flutuante
   const tileC = (attr, ic, rot) => `<button type="button" class="mot-tile" ${attr}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
@@ -12405,7 +12405,7 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-b
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
 function faixasParaBolha() { const d = painelDoMotorista(), fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta();
   return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}`,
-    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), ...combParaBolha() }; }
+    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}|${cv.tema}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), ...combParaBolha() }; }
 /** Preço do litro e km por litro do combustível usado, para a aba da bolinha (vazio quando não preenchido). */
 function combParaBolha() { const c = combustivelUsado(S.prefs.veiculo || {}); return c ? { cb: `${c.nome}|${c.litro}|${c.kml}` } : { cb: "" }; }
 
@@ -12451,15 +12451,15 @@ function faixasTela() {
   if ($("fxVolta")) $("fxVolta").onclick = () => { delete S.prefs.faixasCorrida; salvaPrefs(); render(); $("dlg").close(); toast("Voltou para a sugestão do app."); bolhaAvisa(false); };
 }
 
-/* ---------- Leitor de corridas: o único lugar que define a corrida (faixas, cartão, bairros evitados e mensagens prontas) ---------- */
+/* ---------- Botão flutuante: o único lugar que define a corrida (faixas, cartão, bairros evitados e mensagens prontas) ---------- */
 /** As faixas que valem agora (as do motorista ou a sugestão do app). Toda tela que mostra uma faixa usa esta, para os números baterem. */
 function faixasDoMotorista(regra = painelDoMotorista().regra) { return faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}); }
-/** A linha que só mostra a faixa de hoje e leva ao Leitor de corridas (Hoje, Carro): fora do Leitor, nada de editar faixa. */
+/** A linha que só mostra a faixa de hoje e leva ao Botão flutuante (Hoje, Carro): fora do Leitor, nada de editar faixa. */
 function htmlLinhaLeitor(regra, cls = "") {
   const t = faixasEmTexto(faixasDoMotorista(regra)), tom = regra?.aviso?.nivel === "prejuizo" ? "passou" : regra?.aviso ? "perto" : "";
-  return `<button type="button" class="mot-aba-linha ${cls} ${tom}" data-leitor="1"><span><b>Leitor de corridas</b><small class="ocultavel">Boa ${t.km.boa.match(/R\$\s?[\d.,]+/)?.[0] || ""} · ruim ${t.km.ruim.match(/R\$\s?[\d.,]+/)?.[0] || ""} por km</small></span>${ico("chev")}</button>`;
+  return `<button type="button" class="mot-aba-linha ${cls} ${tom}" data-leitor="1"><span><b>Botão flutuante</b><small class="ocultavel">Boa ${t.km.boa.match(/R\$\s?[\d.,]+/)?.[0] || ""} · ruim ${t.km.ruim.match(/R\$\s?[\d.,]+/)?.[0] || ""} por km</small></span>${ico("chev")}</button>`;
 }
-/** "Que corrida eu aceito": as três medidas em palavras simples, no alto do Leitor de corridas. */
+/** "Que corrida eu aceito": as três medidas em palavras simples, no alto do Botão flutuante. */
 function htmlQueCorridaAceito(regra) {
   const t = faixasEmTexto(faixasDoMotorista(regra)), nomes = { km: "Por km", hora: "Por hora", min: "Por minuto" };
   return `<section class="lt-aceito" aria-label="Que corrida eu aceito"><h4>Que corrida eu aceito</h4>
@@ -12471,16 +12471,17 @@ function htmlQueCorridaAceito(regra) {
 /** O nome de cada nota da corrida, igual no Leitor, na prévia do cartão, no histórico e no cartão do app Android. */
 const NOME_DA_NOTA = { otima: "Boa", mediana: "Média", ruim: "Ruim" };
 const MODELOS_CARTAO = [{ k: "moldura", nome: "Moldura", tx: "Fundo escuro com a borda na cor da nota" }, { k: "pintado", nome: "Pintado", tx: "O cartão inteiro na cor da nota" }, { k: "fino", nome: "Fino", tx: "Uma linha só, ocupa pouco a tela" }];
+const TEMAS_CARTAO = [{ k: "padrao", nome: "Padrão" }, { k: "neon", nome: "Neon" }, { k: "vidro", nome: "Vidro" }, { k: "carbono", nome: "Carbono" }, { k: "radar", nome: "Radar" }];
 const INFOS_CARTAO = [["km", "R$/km"], ["hora", "R$/hora"], ["min", "R$/min"], ["lucro", "Lucro"]];
 const MSGS_PADRAO = ["Olá! Sua corrida foi aceita. Já estou a caminho para buscá-lo(a). Devido ao trânsito e aos semáforos, posso levar alguns minutos. Agradeço pela compreensão!"];
-function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "fino", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96 }; }
+function cartaoDaOferta() { const c = S.prefs.cartaoOferta || {}; return { modelo: MODELOS_CARTAO.some((m) => m.k === c.modelo) ? c.modelo : "fino", info: Array.isArray(c.info) && c.info.length ? c.info : ["km", "hora", "min"], tam: Number(c.tam) || 100, alfa: Number(c.alfa) || 96, tema: TEMAS_CARTAO.some((t) => t.k === c.tema) ? c.tema : "padrao" }; }
 function salvaLeitor(msg) { salvaPrefs(); bolhaAvisa(false); if (msg) toast(msg); }
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-leitor]")) leitorTela(); });
 /** O painel do leitor: cada ajuste é um botão grande que abre a sua tela. */
 function leitorTela() {
   const regra = painelDoMotorista().regra, cv = cartaoDaOferta(), be = S.prefs.bairrosEvitados || [], mp = S.prefs.msgsProntas || MSGS_PADRAO;
   const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
-  openDlg(`<h3>Botão flutuante e corridas</h3>
+  openDlg(`<h3>Botão flutuante</h3>
     ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Se ele não aparecer, toque aqui. Ele liga sozinho quando você inicia a jornada.</p>` : ""}
     ${htmlQueCorridaAceito(regra)}
     <div class="lt-lista">${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
@@ -12497,7 +12498,7 @@ function htmlPreviaCartao(cv, nota = null) {
   const n = { km: [brl(of.valor / of.km), "/km", cor("km")], hora: [brl((of.valor / of.min) * 60), "/hora", cor("hora")], min: [brl(of.valor / of.min), "/min", cor("min")], lucro: ck > 0 ? [brl(of.valor - ck * of.km), "lucro", null] : null };
   const nums = cv.info.filter((i) => n[i]).map((i) => `<span class="pc-n ${n[i][2] || ""}"><b>${n[i][0]}</b><small>${n[i][1]}</small></span>`).join("");
   const linhaFina = cv.modelo === "fino" ? `${cv.info.includes("km") ? ` · ${n.km[0]}/km` : ""}${cv.info.includes("hora") ? ` · ${n.hora[0]}/h` : ""}` : "";
-  return `<div class="pc-palco" aria-label="Prévia do cartão"><div class="pc ${cv.modelo} ${g}" style="--esc:${cv.tam / 100};--alfa:${cv.alfa / 100}">
+  return `<div class="pc-palco" aria-label="Prévia do cartão"><div class="pc ${cv.modelo} ${g} t-${cv.tema}" style="--esc:${cv.tam / 100};--alfa:${cv.alfa / 100}">
     <p class="pc-topo">${nome}&nbsp;&nbsp; R$ 18,00 · 8,6 km · 18 min${linhaFina}</p>
     ${cv.modelo === "fino" ? "" : `${nums ? `<div class="pc-nums">${nums}</div>` : ""}<div class="pc-bts"><span>Embarque e destino ficam na aba do lado</span><span>✕</span></div>`}</div></div>`;
 }
@@ -12510,6 +12511,7 @@ function cartaoTela() {
     $("ctModelo").innerHTML = `<b>${MODELOS_CARTAO[m].nome}</b><small>${MODELOS_CARTAO[m].tx}</small><span class="ct-pontos">${MODELOS_CARTAO.map((x, i) => `<i class="${i === m ? "on" : ""}"></i>`).join("")}</span>`;
     document.querySelectorAll("[data-ct-info]").forEach((b) => b.setAttribute("aria-pressed", cv.info.includes(b.dataset.ctInfo)));
     document.querySelectorAll("[data-ct-nota]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ctNota === nota));
+    document.querySelectorAll("[data-ct-tema]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ctTema === cv.tema));
     $("ctTamV").textContent = `${cv.tam}%`; $("ctAlfaV").textContent = `${cv.alfa}%`;
   };
   const passa = (d) => { const i = MODELOS_CARTAO.findIndex((x) => x.k === cv.modelo); cv = { ...cv, modelo: MODELOS_CARTAO[(i + d + MODELOS_CARTAO.length) % MODELOS_CARTAO.length].k }; desenha(); vibra(8); };
@@ -12517,6 +12519,7 @@ function cartaoTela() {
     <div id="ctPrevia"></div>
     <div class="ct-notas">${["ruim", "mediana", "otima"].map((g) => `<button type="button" class="chip-op" data-ct-nota="${g}">Ver ${NOME_DA_NOTA[g].toLowerCase()}</button>`).join("")}</div>
     <div class="ct-modelo"><button type="button" class="ct-seta" id="ctAnt" aria-label="Modelo anterior">${ico("esq")}</button><div id="ctModelo" class="ct-nome"></div><button type="button" class="ct-seta dir" id="ctProx" aria-label="Próximo modelo">${ico("chev")}</button></div>
+    <p class="ct-tit">Tema</p><div class="ct-infos" id="ctTemas">${TEMAS_CARTAO.map((t) => `<button type="button" class="chip-op" data-ct-tema="${t.k}">${t.nome}</button>`).join("")}</div>
     <p class="ct-tit">O que aparece no cartão</p><div class="ct-infos">${INFOS_CARTAO.map(([k, r]) => `<button type="button" class="chip-op" data-ct-info="${k}">${r}</button>`).join("")}</div>
     <label class="ct-reg"><span>Tamanho <b id="ctTamV"></b></span><input type="range" id="ctTam" min="70" max="140" step="5" value="${cv.tam}"></label>
     <label class="ct-reg"><span>Transparência do fundo <b id="ctAlfaV"></b></span><input type="range" id="ctAlfa" min="50" max="100" step="5" value="${cv.alfa}"></label>
@@ -12527,6 +12530,7 @@ function cartaoTela() {
   pal.addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) passa(dx < 0 ? 1 : -1); });
   document.querySelectorAll("[data-ct-info]").forEach((b) => (b.onclick = () => { const k = b.dataset.ctInfo; cv = { ...cv, info: cv.info.includes(k) ? cv.info.filter((x) => x !== k) : [...cv.info, k] }; desenha(); }));
   document.querySelectorAll("[data-ct-nota]").forEach((b) => (b.onclick = () => { nota = b.dataset.ctNota; desenha(); }));
+  document.querySelectorAll("[data-ct-tema]").forEach((b) => (b.onclick = () => { cv = { ...cv, tema: b.dataset.ctTema }; desenha(); vibra(8); }));
   $("ctTam").oninput = () => { cv = { ...cv, tam: Number($("ctTam").value) }; desenha(); };
   $("ctAlfa").oninput = () => { cv = { ...cv, alfa: Number($("ctAlfa").value) }; desenha(); };
   $("ctSalva").onclick = () => { S.prefs.cartaoOferta = cv; $("dlg").close(); salvaLeitor("Cartão salvo. A bolinha já mostra assim."); };
@@ -12687,7 +12691,7 @@ async function ofertaDoPrint(arquivo) {
   const num = (k, valor, rot) => `<p class="of-${r.cores[k] || "sem"}"><b>${valor === null ? "—" : brl(valor)}</b><small>${rot}</small></p>`;
   $("dlgBody").innerHTML = `<div class="of-res of-g-${r.geral}"><small>${esc(o.app || "Oferta")} · ${brl(o.valor)} · ${o.km} km · ${o.min} min</small><b>${nome}</b></div>
     <div class="of-nums">${num("km", r.porKm, "por km")}${num("hora", r.porHora, "por hora")}${num("min", r.porMin, "por minuto")}</div>
-    <p class="hint">${o.buscaKm > 0 ? `Busca ${o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} <button type="button" class="link" id="ofFaixas">Leitor de corridas</button></p>
+    <p class="hint">${o.buscaKm > 0 ? `Busca ${o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} <button type="button" class="link" id="ofFaixas">Botão flutuante</button></p>
     ${o.destino ? `<a class="of-destino" href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener"><span><b>Ver o destino no Maps</b><small>${esc(o.destino)}</small></span>${ico("chev")}</a>` : ""}
     <p class="hint">Confira os números com a oferta: a leitura do print pode errar.</p>
     <div class="actions"><button class="btn primary" type="button" data-of="aceitei">Aceitei</button><button class="btn" type="button" data-of="recusei">Recusei</button><button class="btn" type="button" data-close>Fechar</button></div>`;
@@ -12747,7 +12751,7 @@ function historicoDeOfertas(filtro = "todas") {
     <p class="hint">A nota usa as suas faixas de hoje. ${boasPerdidas ? `<b>${boasPerdidas} ${boasPerdidas > 1 ? "ofertas boas passaram" : "oferta boa passou"}</b> sem você pegar.` : ""}</p>
     <div class="ag-dias">${chip("todas", "Todas")}${chip("pegas", "Peguei")}${chip("passou", "Deixei passar")}${chip("boas", "Boas perdidas")}</div>
     ${lista.length ? `<ul class="ho-lista">${lista.slice(0, 80).map(item).join("")}</ul>` : `<p class="hint">Nada aqui ainda. Com o app Android, a bolinha guarda cada oferta que tocar durante a jornada.</p>`}
-    <div class="actions"><button class="btn" type="button" id="hoFaixas">Leitor de corridas</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
+    <div class="actions"><button class="btn" type="button" id="hoFaixas">Botão flutuante</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
   document.querySelectorAll("[data-ho]").forEach((b) => (b.onclick = () => historicoDeOfertas(b.dataset.ho)));
   $("hoFaixas").onclick = () => leitorTela();
 }

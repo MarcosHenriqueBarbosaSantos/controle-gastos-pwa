@@ -332,7 +332,7 @@ await teste("Motorista: Lançar por prints só abre pelo Lançar o dia (saiu do 
 await teste("Motorista: faixas de corrida só se ajustam no Leitor, com os mesmos números em todo lugar; busca por salário acha a Reserva do carro", "#motorista", async ({ pg, w, clica, fecha }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   confere(!(await pg.locator('[data-antes="leitor"]').count()), "a linha Corridas boas › Ajustar voltou na aba Hoje");
-  confere((await pg.locator("#pane-mot [data-leitor]").count()) === 1, "a aba Hoje tem mais de um caminho para o Leitor de corridas");
+  confere((await pg.locator("#pane-mot [data-leitor]").count()) === 1, "a aba Hoje tem mais de um caminho para o Botão flutuante");
   const hojeTx = limpa(await pg.locator("#pane-mot [data-leitor]").first().innerText());
   await clica("#pane-mot [data-leitor]"); await w(700);
   const lt = limpa(await pg.locator("#dlgBody").innerText());
@@ -343,7 +343,7 @@ await teste("Motorista: faixas de corrida só se ajustam no Leitor, com os mesmo
   confere(await pg.locator("#fx-km-r").count(), "o botão de ajustar não abriu as faixas");
   await fecha(); await clica('[data-mot-aba="carro"]'); await w(800);
   confere(!(await pg.locator("#mabFaixas").count()), "a aba Carro ainda edita as faixas");
-  confere(!(await pg.locator("#pane-mot [data-leitor]").count()), "a aba Carro repete o Leitor de corridas (ele mora só no Hoje)");
+  confere(!(await pg.locator("#pane-mot [data-leitor]").count()), "a aba Carro repete o Botão flutuante (ele mora só no Hoje)");
   await clica("#mabCusto"); await w(700);
   const custo = limpa(await pg.locator("#dlgBody").innerText());
   confere(custo.includes(boa) && custo.includes(ruim) && !(await pg.locator("#dlgBody input").count()), "Custo por km mostra outro número ou deixa editar a faixa");
@@ -710,7 +710,7 @@ await teste("Motorista: Início sem a grade repetida e com UM cartão Comunidade
   const j = limpa(await pg.locator("#pane-mot").first().innerText());
   confere(/Iniciar jornada/.test(j), "a Jornada parada perdeu o Iniciar jornada");
   confere(!/Meta de hoje|Minhas jornadas|Comunidade|Desafios|atrasada|Falta pagar/.test(j), "a Jornada parada ainda repete o que mora no Início: " + j.slice(0, 200));
-  confere(/Leitor de corridas/.test(j) && /Lançar o dia/.test(j), "a Jornada perdeu o leitor ou o Lançar o dia");
+  confere(/Botão flutuante/.test(j) && /Lançar o dia/.test(j), "a Jornada perdeu o leitor ou o Lançar o dia");
   await clica('#bnav [data-nav="inicio"]'); await w(800);
   await clica('[data-fn="comunidade"]'); await w(900);   // um toque no Início: Comunidade e Desafios juntos
   const abasIni = await pg.evaluate(() => [...document.querySelectorAll("#comAbas button")].map((b) => b.textContent.trim()));

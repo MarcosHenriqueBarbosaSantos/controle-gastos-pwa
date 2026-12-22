@@ -8,6 +8,7 @@
    (e o --on-destaque, a cor do texto que fica em cima dele). Se o azul parecer "esverdeado", suba o último número
    do tom (ex.: #4d8dff → #5a8cff) e rode `npm test`: o teste de contraste avisa se ficar ilegível. */
 :root{
+  --t-neon-fundo:#05070a;--t-carb-a:#14171c;--t-carb-b:#0d0f12;--t-carb-borda:#4a515c;--t-radar-fundo:#04121a;
   /* cores que nunca mudam de tema */
   --branco:#fff; --preto:#000;
   /* paleta fixa: cores que não mudam com o tema (faixas de nota boa/média/ruim, cartões escuros fixos, marcas externas, listras de gráfico) */
@@ -4042,3 +4043,9 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .mlx .ml-det,.mlx .ml-dl{grid-template-columns:minmax(0,1fr)}
 @media (max-height:620px){.mlx .ml-barra{position:static}}
 .mlx .ml-pl{min-height:40px;padding:6px 0}
+/* v385: temas do cartão da corrida (prévia; o Android desenha o mesmo tema no cartão de verdade). Verde e vermelho só na nota. */
+.pc.t-neon:not(.pintado){background:var(--t-neon-fundo);box-shadow:0 0 0 1px var(--c),0 0 14px var(--c),0 0 28px color-mix(in srgb,var(--c) 55%,transparent)}
+.pc.t-vidro:not(.pintado){background:linear-gradient(160deg,rgba(150,190,255,.28),rgba(40,70,120,.55));border-color:rgba(190,215,255,.75);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.pc.t-carbono:not(.pintado){background:repeating-linear-gradient(45deg,var(--t-carb-a) 0 3px,var(--t-carb-b) 3px 6px);border-color:var(--t-carb-borda);border-left:6px solid var(--c)}
+.pc.t-radar:not(.pintado){background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--brand) 28%,transparent),transparent 60%),var(--t-radar-fundo);border-color:var(--brand);box-shadow:0 0 12px color-mix(in srgb,var(--brand) 45%,transparent)}
+.pc.t-neon.pintado,.pc.t-vidro.pintado,.pc.t-carbono.pintado,.pc.t-radar.pintado{box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
