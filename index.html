@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "389", PRAZO = 6000;
+  var VERSAO = "390", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -303,6 +303,10 @@ window.cgSupabase = new Promise(function (ok) {
     <form id="formLanc" class="fields" autocomplete="off" novalidate>
       <label class="f">Valor (R$)<span class="efeito" id="fEfeito" hidden></span><span class="efeito lim-cat" id="fLimCat" role="status" aria-live="polite" hidden></span><input class="in money" id="fValor" inputmode="decimal" placeholder="0,00" aria-describedby="fValorErro" required></label>
       <p class="erro-campo" id="fValorErro" role="alert" hidden></p>
+      <div class="lc-teclado" id="fTecladoWrap" hidden>
+        <div class="cv-teclado" id="fTeclado" role="group" aria-label="Teclado do valor"></div>
+        <button type="button" class="link" id="fTecladoTroca">Usar o teclado do celular</button>
+      </div>
       <p class="hint horas-trab" id="fHoras" role="status" hidden></p>
       <p class="aviso-contas" id="fContas" role="status" aria-live="polite" hidden></p>
       <div class="soma-rap so-mobile" id="fSoma" role="group" aria-label="Somar ao valor"><button type="button" data-soma="5">+ 5</button><button type="button" data-soma="10">+ 10</button><button type="button" data-soma="50">+ 50</button><button type="button" data-soma="100">+ 100</button></div>

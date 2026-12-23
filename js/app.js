@@ -1336,6 +1336,15 @@ function htmlParabensSemana(c) {
 const revisoesFeitas = () => { const r = S.prefs.revisoes; return Array.isArray(r) ? Object.fromEntries(r.map((m) => [m, true])) : r && typeof r === "object" ? r : {}; };
 const revisaoAberta = (m) => Boolean(revisoesFeitas()[m]) || (Array.isArray(S.prefs.revisaoVista) && S.prefs.revisaoVista.includes(m));
 /** Início do celular: o que vence vira uma linha só (toque abre Contas do mês) e, embaixo, tudo o que o app faz em blocos grandes. */
+/** Início do motorista: quatro atalhos grandes em quadrados, para tocar sem procurar (Lançar gasto já é o botão do meio da barra). */
+function htmlQuadradosMot() {
+  return `<nav class="quad-mot" aria-label="Atalhos do motorista">
+    <button type="button" data-atalho="vale">${ico("raio")}<span>Essa corrida vale?</span></button>
+    <button type="button" data-atalho="motorista">${ico("carro")}<span>Jornada</span></button>
+    <button type="button" data-atalho="prints">${ico("camera")}<span>Ler prints</span></button>
+    <button type="button" data-atalho="recibo">${ico("lista")}<span>Recibo</span></button>
+  </nav>`;
+}
 function htmlFuncoesIni(dMot) {
   // v376: as contas viram "Para pagar" no Início das Finanças; no Motorista só aparecem as contas do carro. Aqui sobra o cartão Comunidade (motorista).
   return dMot ? `<button type="button" class="ci-contas ci-com ok" data-fn="comunidade"><span class="ava">${ico("balao")}</span><span class="tx"><b>Comunidade</b><span>${TEXTO_COMUNIDADE}</span></span>${ico("chev")}</button>` : "";
@@ -1650,6 +1659,7 @@ function renderKpis(c) {
   </div>`}
   ${atualM && !dMot ? htmlGanhoPendente() : ""}
   ${""/* Lançar mora só no botão do meio da barra de baixo; Recebi, Escanear e Falar estão dentro dele. Escanear e importar está em Mais. */}
+  ${atualM && dMot && noCelular() ? htmlQuadradosMot() : ""}
   ${atualM && !semEnt || atualM && dMot ? htmlFuncoesIni(dMot) : ""}
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = diaT(t), qd = d === hojeMot() ? "de hoje" : d === diaMAntes(1) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
   ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel, mm.ficha.combustivel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. O app soma os km das jornadas, mas vale conferir com o painel. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
@@ -1691,7 +1701,7 @@ function renderKpis(c) {
   ligaHoje(); ligaMotoristaIni(); ligaPrevisaoFuturo(); ligaParaPagarEExtrato($("resumo"));
   ligaMercadoIni();
   if ($("usaMetaIni")) $("usaMetaIni").onclick = () => usaMeta(Number($("usaMetaIni").dataset.valor), () => {});
-  inicioQ("[data-atalho]").forEach((b) => (b.onclick = () => ({ ext: () => abrirSub("l"), graficos: abrirAnalise, plan: () => abrirSub("m"), cart: () => abrirSub("c"), fixas: () => abrirSub("f"), merc: () => mercado(), cal: () => calendario(mKey(hoje())), motorista: motoristaTela, recibo: () => { motoristaTela(); motEntra("recibo"); }, anual: () => { motoristaTela(); motEntra("anual"); }, prints: () => { motoristaTela(); motEntra("prints"); }, ordem: () => equilibrioTela() })[b.dataset.atalho]()));
+  inicioQ("[data-atalho]").forEach((b) => (b.onclick = () => ({ ext: () => abrirSub("l"), graficos: abrirAnalise, plan: () => abrirSub("m"), cart: () => abrirSub("c"), fixas: () => abrirSub("f"), vale: () => corridaValeTela(), merc: () => mercado(), cal: () => calendario(mKey(hoje())), motorista: motoristaTela, recibo: () => { motoristaTela(); motEntra("recibo"); }, anual: () => { motoristaTela(); motEntra("anual"); }, prints: () => { motoristaTela(); motEntra("prints"); }, ordem: () => equilibrioTela() })[b.dataset.atalho]()));
   $("entenda").onclick = () => entendaAConta(c);
   if ($("verFech")) $("verFech").onclick = () => abrirFechamento(S.mes);
   if ($("verRev")) $("verRev").onclick = () => revisaoTela(S.mes);
@@ -4385,6 +4395,28 @@ $("fUltima").onclick = (e) => {
   const v = Number(e.currentTarget.dataset.v); if (!(v > 0)) return;
   $("fValor").value = v.toLocaleString("pt-BR", { minimumFractionDigits: 2 }); $("fValor").dispatchEvent(new Event("input", { bubbles: true })); $("fValor").focus();
 };
+/** Teclado grande do valor (celular): números grandes, vírgula e apagar. Quem prefere o teclado do celular troca num toque e o app lembra. */
+const tecladoGrandeLigado = () => { try { return localStorage.getItem("mg_teclado") !== "celular"; } catch { return true; } };
+function pintaTeclado() {
+  const w = $("fTecladoWrap"), campo = $("fValor"); if (!w || !campo) return;
+  const usa = noCelular() && tecladoGrandeLigado();
+  w.hidden = !noCelular();
+  campo.setAttribute("inputmode", usa ? "none" : "decimal");
+  $("fTecladoTroca").textContent = usa ? "Usar o teclado do celular" : "Usar o teclado grande";
+  $("fTeclado").hidden = !usa;
+  if (usa && !$("fTeclado").children.length) $("fTeclado").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apaga"].map((k) => `<button type="button" class="cv-tecla" data-ftecla="${k}" ${k === "apaga" ? 'aria-label="Apagar"' : ""}>${k === "apaga" ? "⌫" : k}</button>`).join("");
+}
+$("fTeclado").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ftecla]"); if (!b) return;
+  const c = $("fValor"), k = b.dataset.ftecla; let v = c.value;
+  if (k === "apaga") v = v.slice(0, -1);
+  else if (k === ",") { const ult = v.split(/[+\-×÷x*/]/).pop(); if (!ult.includes(",")) v += ult.trim() ? "," : "0,"; }
+  else { const ult = v.split(/[+\-×÷x*/]/).pop(), dec = ult.split(",")[1]; if (!(dec !== undefined && dec.length >= 2) && v.replace(/\D/g, "").length < 9) v += k; }
+  c.value = v; c.dispatchEvent(new Event("input", { bubbles: true }));
+});
+$("fTecladoTroca").onclick = () => { try { localStorage.setItem("mg_teclado", tecladoGrandeLigado() ? "celular" : "grande"); } catch {} pintaTeclado(); if (!tecladoGrandeLigado()) $("fValor").focus(); };
+addEventListener("resize", pintaTeclado);
+pintaTeclado();
 /** +5, +10, +50: soma ao que já está no campo (aceita conta, como 12+8). */
 $("fSoma").addEventListener("click", (e) => {
   const b = e.target.closest("[data-soma]"); if (!b) return;

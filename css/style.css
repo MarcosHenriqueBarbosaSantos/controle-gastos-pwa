@@ -4073,3 +4073,13 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 /* v389: vários horários de trabalho */
 .ag-faixa{border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}
 .ag-faixa .chip[disabled]{opacity:.35}
+
+/* v390: teclado grande no Lançar (celular) */
+.lc-teclado{grid-column:1/-1;display:grid;gap:6px} .lc-teclado[hidden],.lc-teclado .cv-teclado[hidden]{display:none}
+.lc-teclado .cv-teclado{margin:0} .lc-teclado .link{justify-self:center;font-size:13.5px}
+/* v390: atalhos em quadrados grandes no Início do motorista */
+.quad-mot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 12px 0;width:calc(100% - 24px)}
+.quad-mot button{aspect-ratio:1/0.66;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:16px;border-radius:22px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}
+.quad-mot button svg{width:34px;height:34px;color:var(--destaque)} .quad-mot button:active{background:var(--sunk)}
+
+.lc-teclado .cv-tecla{min-height:50px;font-size:24px}

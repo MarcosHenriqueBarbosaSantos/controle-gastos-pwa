@@ -385,7 +385,7 @@ body{font-size:15px;line-height:1.5}
 
 /* v262: Lançar no celular em 3 passos, sem rolar: valor, categoria, (forma e data), Lançar. O resto vem depois do botão. */
 @media (max-width:700px){
-  #formLanc>label:first-child,#formLanc #fValorErro{order:-6}
+  #formLanc>label:first-child,#formLanc #fValorErro,#formLanc .lc-teclado{order:-6}
   #formLanc label:has(#fCat){order:-5}
   #formLanc .f-resumo,.quick #formLanc .data-f,#formLanc #fFormaWrap{order:-4}
   #formLanc .cartao-linha{order:-3}
