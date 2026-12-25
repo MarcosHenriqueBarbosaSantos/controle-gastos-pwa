@@ -3745,14 +3745,14 @@ body:has(#faixaJornada) .wrap{padding-bottom:calc(190px + env(safe-area-inset-bo
 .oc-valor{font-size:24px;letter-spacing:-.01em}
 .oc-nota{padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--on-destaque)}
 .oc-nota.otima{background:var(--p-34c778)}.oc-nota.mediana{background:var(--p-f2b01e)}.oc-nota.ruim{background:var(--p-f05252)}
-.oc-med{font-size:14px;color:var(--ink)}.oc-med b{font-size:16px;color:var(--branco)}
-.oc-sub{color:var(--p-c9ccd2);font-size:13px}
+.oc-med{font-size:14px;color:var(--ink)}.oc-med b{font-size:16px;color:var(--ink)}
+.oc-sub{color:var(--ink-2);font-size:13px}
 .oc-rota{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:10px;background:var(--surface-2)}
 .oc-rota i{flex:none;font-style:normal;font-size:14px;line-height:1.35}
 .oc-rota.emb i{color:var(--p-34c778)}.oc-rota.dest i{color:var(--destaque)}
 .oc-rota span{display:grid;min-width:0;overflow-wrap:anywhere}.oc-rota small{color:var(--p-c9ccd2);font-size:11.5px}
 .oc-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px!important}
-.oc-popup .oc-rua{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--destaque);border-radius:10px;color:var(--destaque);font-weight:700;font-size:13.5px;text-decoration:none}
+.oc-popup .oc-rua,.oc-gl .oc-rua{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--destaque);border-radius:10px;color:var(--destaque);font-weight:700;font-size:13.5px;text-decoration:none}
 .oc-acoes:empty{display:none}
 
 .no-cartao{margin:6px 2px 8px;font-size:14px;color:var(--ink-2);font-weight:600}.hero .no-cartao{margin:4px 0 2px;color:inherit;opacity:.92}
@@ -4113,3 +4113,25 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .emo{font-style:normal;font-weight:400;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .ava .emo{font-size:22px} .dia .ava .emo{font-size:25px} td.desc .ava .emo{font-size:17px} .lim-cats .lc .ava .emo{font-size:19px} .cat-grade .emo{font-size:28px} .ic-op .emo{font-size:28px} .ml-nome .emo{font-size:20px;margin-right:7px} .chip .emo{font-size:20px}
 .cta-nome .emo{font-size:20px;margin-right:8px}
+/* v392: mapa escuro vetorial */
+.mapa-box.maplibregl-map{display:block;font:inherit;background:var(--p-0a0c10)}
+.oc-gl .maplibregl-popup-content{background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.35;box-shadow:0 6px 20px color-mix(in srgb,var(--preto) 60%,transparent)}
+.oc-gl .maplibregl-popup-tip{display:none} .oc-gl .maplibregl-popup-close-button{width:40px;height:40px;font-size:22px;color:var(--ink-2)} .gl-dica{margin:0;padding-right:28px;font-size:15px;font-weight:600}
+.mapa-box .maplibregl-ctrl-group button{width:40px;height:40px} .mapa-box .maplibregl-ctrl-attrib{font-size:11px}
+.mapa-replay-esp{position:absolute;inset:0;margin:0;display:grid;place-items:center;color:var(--branco);font-size:17px;font-weight:600}
+/* v392: conferir a compra antes de aprovar (embalagem, preço, quanto usa e quanto sobra) */
+.rc-divide{height:12px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--series) 22%,var(--surface))} .rc-divide i{display:block;height:100%;background:var(--series)}
+.rc-divide-leg{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink-2)} .rc-divide-leg span{display:grid} .rc-divide-leg span:last-child{text-align:right} .rc-divide-leg b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.rc-compra{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rc-item{display:flex;align-items:center;gap:10px;width:100%;min-height:72px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rc-item>.emo{flex:none;font-size:26px} .rc-item .rc-tx{flex:1;gap:3px} .rc-item .rc-tx b{font-size:16.5px;line-height:1.25;overflow-wrap:anywhere} .rc-item small{font-size:14px;color:var(--ink-2)}
+.rc-ck{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;border:2px solid var(--axis);color:transparent} .rc-ck .ic{width:18px;height:18px;stroke-width:3} .rc-item[aria-checked="true"] .rc-ck{background:var(--series);border-color:var(--series);color:var(--on-series)}
+.rc-uso{display:block;height:5px;margin-top:3px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--series) 18%,var(--surface))} .rc-uso i{display:block;height:100%;background:var(--series)}
+.rc-preco{flex:none;display:grid;justify-items:end} .rc-preco b{font-size:17px;font-variant-numeric:tabular-nums}
+.rc-item[aria-checked="false"]{background:var(--sunk)} .rc-item[aria-checked="false"] .rc-tx b,.rc-item[aria-checked="false"] .rc-preco b{color:var(--ink-2);text-decoration:line-through} .rc-item[aria-checked="false"]>.emo{opacity:.5}
+.rcx .rc-jafoi{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;color:var(--good)} .rc-jafoi .ic{width:18px;height:18px}
+/* v392: no tema claro, os botões e o cartão sobre o mapa têm letra escura; a legenda desce para baixo do mapa */
+.mapa-wrap .mapa-chips .chip:not([aria-pressed=true]),.mapa-replay-x,.oc-popup .leaflet-popup-content-wrapper,.mapa-box .leaflet-tooltip{color:var(--ink)}
+.mapa-caixa .mapa-leg-in{position:static;margin:8px 0 0;max-width:none;width:auto;padding:10px 12px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px} .mapa-caixa .mapa-leg-in ul{display:flex;flex-wrap:wrap;gap:4px 14px} .mapa-caixa .mapa-leg-in small{color:var(--ink-2)}
+.oc-gl p{margin:4px 0 0}
+.mapa-box .maplibregl-ctrl-bottom-left{max-width:calc(100% - 64px)}

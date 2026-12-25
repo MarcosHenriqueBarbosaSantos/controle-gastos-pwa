@@ -2,10 +2,12 @@
  * O replay do turno e o vídeo para guardar e postar.
  * Um desenho só serve para os dois: o trajeto do dia se desenhando sobre o mapa escuro (ruas cinza), com o relógio,
  * o km subindo, o bairro da vez com as ofertas boas dele e, no fim, os números do turno.
- * Tudo acontece no aparelho: os quadradinhos do mapa vêm do OpenStreetMap e o vídeo é gravado no próprio navegador
+ * O fundo é o mapa escuro em 3D (js/mapa3d.js), com a câmera seguindo o carro; se ele não abrir, vale o mapa parado de antes.
+ * Tudo acontece no aparelho: os pedaços do mapa vêm do OpenFreeMap ou do OpenStreetMap e o vídeo é gravado no próprio navegador
  * (canvas.captureStream + MediaRecorder). Nada do turno vai para servidor, e o vídeo não tem endereço de passageiro.
  * As contas (enquadramento, quadros, km, bairro, formato) ficam em js/mapa.js, com testes em tests/mapa-video.test.mjs.
  */
+import { criaFundo3D } from "./mapa3d.js";
 import { enquadraTrilha, tilesDoQuadro, quadrosDaTrilha, kmAcumulado, bairroDaVez, fraseDoBairro, faseDoFilme, formatoDoVideo, NEON, camadasNeon } from "./mapa.js";
 
 export const DURACAO_DO_VIDEO = 15;   // segundos
@@ -89,19 +91,21 @@ function caixa(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.
  */
 export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
   const { total = DURACAO_DO_VIDEO, semValores = false, dpr = 1, estatico = false } = opc;
-  const { w, h, xy, cena, u, topo } = prep;
+  const { w, h, cena, u, topo } = prep;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (fundo) ctx.drawImage(fundo.canvas, 0, 0, w, h); else { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h); }
-  const fase = estatico ? { desenho: 1, final: 0 } : faseDoFilme(seg, total);
+  const fase = estatico ? { desenho: 1, final: 0 } : faseDoFilme(seg, total), cam = fundo?.quadro ? fundo.quadro(fase.desenho, fase.final) : null;   // cam: o mapa 3D neste instante
+  if (cam || fundo) ctx.drawImage(cam ? cam.canvas : fundo.canvas, 0, 0, w, h); else { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h); }
+  const naTela = cam ? cam.proj : (la, ln) => prep.enq.proj(la, ln), xy = cam ? prep.pts.map((p) => naTela(p.lat, p.lng)) : prep.xy;
   const q = prep.quadros[Math.round(fase.desenho * (prep.quadros.length - 1))];
-  const ponta = prep.enq.proj(q.lat, q.lng);
+  const ponta = naTela(q.lat, q.lng);
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   // a trilha neon: três brilhos largos e translúcidos em ciano e o traço fino claro no centro
   camadasNeon(u * 1.4).forEach((c) => { ctx.globalAlpha = c.opacidade; ctx.strokeStyle = c.cor; ctx.lineWidth = Math.max(c.peso, c.opacidade === 1 ? 2 : 3); linha(ctx, xy, q.ate, ponta); ctx.stroke(); });
   ctx.globalAlpha = 1;
   // as ofertas, na hora em que chegaram (onde o motorista estava; não é endereço de passageiro)
-  if (cena.mostraOfertas !== false) prep.ofs.forEach((o) => {
-    if (o.t > q.t) return;
+  if (cena.mostraOfertas !== false) prep.ofs.forEach((o0) => {
+    if (o0.t > q.t) return;
+    const o = cam ? { ...o0, ...naTela(Number(o0.lat), Number(o0.lng)) } : o0;
     ctx.beginPath(); ctx.arc(o.x, o.y, Math.max(4, 7 * u), 0, Math.PI * 2);
     ctx.fillStyle = { otima: BOA, mediana: MEDIA, ruim: RUIM }[o.nota] || CINZA; ctx.fill();
     ctx.lineWidth = Math.max(1.5, 2.5 * u); ctx.strokeStyle = "#000"; ctx.stroke();
@@ -110,7 +114,7 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
   ctx.beginPath(); ctx.arc(xy[0].x, xy[0].y, Math.max(5, 9 * u), 0, Math.PI * 2); ctx.fillStyle = NEON.escuro; ctx.fill(); ctx.lineWidth = Math.max(2.5, 4 * u); ctx.strokeStyle = CIANO; ctx.stroke();
   if (!estatico) {
     const pulso = 1 + 0.35 * Math.abs(Math.sin(seg * 4));
-    ctx.beginPath(); ctx.arc(ponta.x, ponta.y, 18 * u * pulso, 0, Math.PI * 2); ctx.fillStyle = "rgba(61,213,243,0.28)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(ponta.x, ponta.y, 18 * u * pulso, 0, Math.PI * 2); ctx.fillStyle = "rgba(122,184,255,0.28)"; ctx.fill();
   }
   ctx.beginPath(); ctx.arc(ponta.x, ponta.y, Math.max(5, 9 * u), 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = Math.max(2, 4 * u); ctx.strokeStyle = CIANO; ctx.stroke();
   if (estatico) return;
@@ -154,6 +158,7 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
     });
     ctx.globalAlpha = 1;
   }
+  if (cam) { ctx.textAlign = "left"; ctx.font = `500 ${Math.max(8, 15 * u)}px ${FONTE}`; ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillText("© OpenFreeMap © OpenMapTiles © OpenStreetMap", m, h - 22 * u); }
   // a marca, pequena no canto
   ctx.textAlign = "right"; ctx.font = `800 ${22 * u}px ${FONTE}`; ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillText("Meus Gastos", w - m, h - 26 * u);
   const lw = ctx.measureText("Meus Gastos").width;
@@ -181,6 +186,12 @@ export async function desenhaEstatico(box, cena) {
   return true;
 }
 
+/** O fundo do filme: o mapa 3D ou, se ele não abrir, o parado de antes. */
+export async function fundoDoFilme(prep, dpr = 1, aoAndar = () => {}) {
+  const u = prep.u, f = await criaFundo3D({ quadros: prep.quadros, pts: prep.pts, w: prep.w, h: prep.h, dpr, aoAndar, margens: { top: prep.topo + 215 * u, bottom: (prep.cena.ganho > 0 ? 470 : 380) * u, left: 60 * u, right: 60 * u } });
+  return f || carregaFundo(prep, dpr);
+}
+
 /**
  * O replay na tela: cobre o mapa com o filme (o mesmo do vídeo) e para no resumo do turno até a pessoa fechar.
  * Devolve uma função que fecha.
@@ -195,16 +206,17 @@ export function tocaNoMapa(box, cena, { aoFechar = () => {} } = {}) {
   const sai = document.createElement("button"); sai.type = "button"; sai.className = "mapa-replay-x"; sai.textContent = "Fechar"; capa.appendChild(sai);
   const ctx = c.getContext("2d");
   let fundo = null, ini = null, vivo = true;
-  carregaFundo(prep, dpr).then((f) => { fundo = f; });
+  // o filme só começa com o mapa pronto: antes disso, um aviso curto (e o Fechar já funciona)
+  const espera = document.createElement("p"); espera.className = "mapa-replay-esp"; espera.setAttribute("role", "status"); espera.textContent = "Preparando o mapa…"; capa.appendChild(espera);
+  fundoDoFilme(prep, Math.min(2, dpr)).catch(() => null).then((f) => { if (!vivo) return void f?.fecha?.(); fundo = f; espera.remove(); requestAnimationFrame(passo); });
   const passo = (agora) => {
-    if (!vivo || !capa.isConnected) return;
+    if (!vivo || !capa.isConnected) { fundo?.fecha?.(); fundo = null; return; }
     ini ??= agora;
     const s = (agora - ini) / 1000;
     desenhaQuadro(ctx, prep, fundo, s, { dpr });
-    if (s < DURACAO_DO_VIDEO + 0.5 || !fundo) requestAnimationFrame(passo);
+    if (s < DURACAO_DO_VIDEO + 0.5) requestAnimationFrame(passo); else { fundo?.fecha?.(); fundo = null; }   // o último quadro fica no canvas
   };
-  requestAnimationFrame(passo);
-  const fecha = () => { vivo = false; capa.remove(); aoFechar(); };
+  const fecha = () => { vivo = false; fundo?.fecha?.(); fundo = null; capa.remove(); aoFechar(); };
   sai.onclick = fecha;
   return fecha;
 }
@@ -228,7 +240,7 @@ export async function gravaVideo(canvas, cena, { semValores = false, aoAndar = (
   const ctx = canvas.getContext("2d");
   desenhaQuadro(ctx, prep, null, 0, { semValores });
   aoAndar(0, "Carregando o mapa…");
-  const fundo = await carregaFundo(prep, 1);
+  const fundo = await fundoDoFilme(prep, 1, (p) => aoAndar(0, `Carregando o mapa… ${Math.round(p * 100)}%`));
   desenhaQuadro(ctx, prep, fundo, 0, { semValores });
   const stream = canvas.captureStream(30), pedacos = [];
   const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 6_000_000 });
@@ -245,7 +257,7 @@ export async function gravaVideo(canvas, cena, { semValores = false, aoAndar = (
     };
     requestAnimationFrame(passo);
   });
-  rec.stop(); await parou;
+  rec.stop(); await parou; fundo.fecha?.();
   stream.getTracks().forEach((t) => t.stop());
   const mime = fmt.mime.split(";")[0];
   return { blob: new Blob(pedacos, { type: mime }), ext: fmt.ext, mime, comMapa: fundo.comMapa };

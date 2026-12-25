@@ -16,7 +16,7 @@ import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
 import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon, CORES_MAPA, estiloDoQuadrado, legendaDoMapa, periodoDosDados, textoDosDados, centroDaRegiao, dadosDoCartaoNoMapa, htmlCartaoOferta } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
-import { tocaNoMapa, desenhaEstatico, preparaCena, carregaFundo, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
+import { tocaNoMapa, desenhaEstatico, preparaCena, fundoDoFilme, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
 import { ehExtratoDeContaPdf, leExtratoDeContaPdf, ehExtratoNubankPdf, leExtratoNubankPdf, documentoDeVariasLinhas, leFaturaPdf } from "./extratopdf.js";
 import { saldosDoCasal } from "./casalvisao.js";
 import { paraOndeFoi, nomeDoMes, metaSugerida, limiteViavel } from "./paraondefoi.js";
@@ -32,6 +32,7 @@ import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, 
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { criaCardapio } from "./cardapio.js";
+import { mapaNaTela } from "./mapa3d.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
 import { faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
@@ -6205,16 +6206,19 @@ const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), vo
     S.prefs.mercadoPrecos = t.dados; gravaLista({ ...l, itens: t.itens });
   },
   noMes: () => new Map(catMap(calcMes(S.data, mKey(hoje()), hoje()))).get("Mercado") || 0,
-  poeNaLista: (novos, limite) => {
+  naLista: () => listaDe().itens.filter((x) => x.card).length,
+  /** Devolve true se a compra entrou. `aoDesfazer`: o que mais volta junto com a lista no Desfazer. */
+  poeNaLista: (novos, limite, aoDesfazer = null) => {
     const antes = listaDe(), t = Date.now(), r = MC.juntaCompra(antes.itens, novos, t, () => crypto.randomUUID());
-    if (r.itens.length > MC.MAX_ITENS_NA_LISTA) return void toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais.");
+    if (r.itens.length > MC.MAX_ITENS_NA_LISTA) { toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais."); return false; }
     gravaLista({ ...antes, itens: r.itens, apagados: [...antes.apagados, ...r.tirados.map((id) => ({ id, t }))], limite: limite || antes.limite, tl: limite ? t : antes.tl });
     mercado();
     toastDesfazer(`${novos.length} ${novos.length === 1 ? "item" : "itens"} na lista.`, () => {
       const l = listaDe(), t2 = Date.now(), novosIds = l.itens.filter((x) => !antes.itens.some((y) => y.id === x.id)).map((x) => x.id);
       gravaLista({ ...l, itens: antes.itens.map((x) => (r.tirados.includes(x.id) ? { ...x, id: crypto.randomUUID(), t: t2 } : { ...x, t: t2 })), apagados: [...l.apagados, ...novosIds.map((id) => ({ id, t: t2 }))], limite: antes.limite, tl: t2 });
-      if ($("mlRoot")) mercado();
+      aoDesfazer?.(); if ($("mlRoot")) mercado();
     });
+    return true;
   } });
 function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
@@ -6771,14 +6775,14 @@ function desenhaResultadoMot(titulo, r, semValores) {
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
   const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(61,213,243,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(122,184,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Modo motorista", 90, 130); g.globalAlpha = 1;
   g.font = fonte(700, 66); g.fillText(titulo, 90, 240);
   const pct = r.ganho > 0 ? Math.round((r.lucro / r.ganho) * 100) : 0;
   // O destaque é o que a pessoa FEZ (ganho bruto, "fiz R$ 1.051"); o lucro, que usa o custo estimado do carro, vem menor, na lista.
   g.font = fonte(600, 50); g.globalAlpha = 0.9; g.fillText(semValores ? "Do que entrou, sobrou" : "Fiz", 90, 370); g.globalAlpha = 1;
-  g.fillStyle = "#3dd5f3"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.ganho), 84, 530); g.fillStyle = "#fff";
+  g.fillStyle = "#7ab8ff"; g.font = fonte(800, 170); g.fillText(semValores ? `${pct}%` : brl0(r.ganho), 84, 530); g.fillStyle = "#fff";
   const linhas = semValores
     ? [["Horas rodadas", horasCurtas(r.ms)], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]]
     : [["Lucro (depois do carro)", brl0(r.lucro)], ["Horas rodadas", horasCurtas(r.ms)], ["Lucro por hora", r.lucroPorHora !== null ? brl(r.lucroPorHora) : "—"], ["Km rodados", `${virg(r.km)} km`], ["Viagens", String(r.viagens)]];
@@ -6811,7 +6815,7 @@ function desenhaPlacar(nome, criterio, linhas) {
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
   const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
-  g.fillStyle = "rgba(61,213,243,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(122,184,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
   g.font = fonte(600, 40); g.globalAlpha = 0.9; g.fillText("Meus Gastos · Desafio", 90, 130); g.globalAlpha = 1;
   let tam = 74; g.font = fonte(700, tam); while (g.measureText(nome).width > W - 180 && tam > 40) { tam -= 4; g.font = fonte(700, tam); }
@@ -6819,7 +6823,7 @@ function desenhaPlacar(nome, criterio, linhas) {
   g.font = fonte(600, 44); g.globalAlpha = 0.85; g.fillText(`Quem vence: ${criterio}`, 90, 325); g.globalAlpha = 1;
   const medalha = ["#ffd24a", "#d6dde6", "#e0975a"]; let y = 460;
   linhas.slice(0, 6).forEach((l) => {
-    if (l.eu) { g.fillStyle = "rgba(61,213,243,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
+    if (l.eu) { g.fillStyle = "rgba(122,184,255,.18)"; g.beginPath(); g.roundRect(60, y - 86, W - 120, 124, 28); g.fill(); }
     g.fillStyle = medalha[l.pos - 1] || "rgba(255,255,255,.7)"; g.font = fonte(800, 72); g.textAlign = "left"; g.fillText(String(l.pos), 96, y);
     g.fillStyle = "#fff"; g.font = fonte(700, 52); g.fillText(l.apelido.length > 16 ? l.apelido.slice(0, 15) + "…" : l.apelido, 196, y - 6);
     g.font = fonte(500, 32); g.globalAlpha = 0.75; g.fillText(l.sub || "", 196, y + 30); g.globalAlpha = 1;
@@ -12919,8 +12923,8 @@ function trilhaDeExemplo(ini, fim = 0) {
   return { ini, tr: codificaTrilha(pts, ini), bz, ofertas, exemplo: true };
 }
 /** A cor do trajeto no mapa e no timelapse (a cor do app; muda junto no redesenho). */
-const COR_TRAJETO = "#3dd5f3";
-let mapaSel = null, mapaFiltro = "tudo", mapaFiltrosMais = false, mapaLeaflet = null, mapaMaisAberto = false;
+const COR_TRAJETO = "#7ab8ff";
+let mapaSel = null, mapaFiltro = "tudo", mapaFiltrosMais = false, mapaLeaflet = null, mapaGl = null, mapaMaisAberto = false;
 function paneMapa(host) {
   const m = motDados(), todas = trilhas(), agora = Date.now();
   let lista = Object.keys(todas).map(Number).filter(Boolean).sort((a, b) => b - a), exemplo = null;
@@ -13022,7 +13026,21 @@ function paneMapa(host) {
     box.querySelector(".mapa-replay-x")?.focus();
   };
   if ($("mapaVideo")) $("mapaVideo").onclick = () => dialogoDoVideo(cenaDoTurno(), `meu-turno-${isoLocal(sel)}`);
-  carregaMapa().then((L) => {
+  // v392: o mapa escuro de verdade (js/mapa3d.js). Se ele não abrir neste celular, vale o Leaflet logo abaixo, como antes.
+  const caixaMapa = $("mapaBox"), nomeEm = (lat, lng) => bz[celula(lat, lng)] || "", soEv = mapaFiltro === "eventos", hh = (t) => `${pad(new Date(t).getHours())}:${pad(new Date(t).getMinutes())}`;
+  const corDaNota = { otima: CORES_MAPA.boa, mediana: CORES_MAPA.media, ruim: CORES_MAPA.ruim }, maxC = Math.max(1, ...calor.map((q) => q.n)), iniP = segs[0]?.[0], fimP = segs.at(-1)?.at(-1), fraseMapa = (t) => `<p class="gl-dica">${esc(t)}</p>`;
+  const dadosGl = {
+    sempre: () => caixaMapa?.isConnected && $("mapaBox") === caixaMapa, segs: segs.filter((p) => p.length > 1),
+    quadrados: soEv ? [] : calor.map((q) => { const e = estiloDoQuadrado(q, maxC); return { lat: q.lat, lng: q.lng, cor: e.cor, fundo: e.fillOpacity, borda: e.opacity, html: fraseMapa(e.faixa === "poucos" ? `Poucos dados: ${q.n} oferta${q.n > 1 ? "s" : ""} aqui` : `${q.n} oferta${q.n > 1 ? "s" : ""} aqui: ${q.boas} boa${q.boas === 1 ? "" : "s"}`) }; }),
+    paradas: paradas.map((pa) => ({ lat: pa.lat, lng: pa.lng, raio: Math.min(22, 7 + pa.min / 4), html: fraseMapa(`${pa.min} min parado${nomeEm(pa.lat, pa.lng) ? ` · ${nomeEm(pa.lat, pa.lng)}` : ""}`) })),
+    ofertas: mapaFiltro === "sem" || soEv ? [] : ofertas.filter((o) => o.lat && o.lng).map((o) => ({ o, a: avaliaOferta(o, fx) })).filter(({ a }) => a && !(mapaFiltro === "boas" && a.geral !== "otima") && !(mapaFiltro === "ruins" && a.geral !== "ruim"))
+      .map(({ o, a }) => ({ lat: Number(o.lat), lng: Number(o.lng), cor: corDaNota[a.geral], html: htmlCartaoOferta(dadosDoCartaoNoMapa(o, a), { esc, brl, nomes: NOME_DA_NOTA, linkDestino: linkDoDestino }) })),
+    eventos: !soEv ? [] : evs.map((e) => ({ lat: e.lat, lng: e.lng, rotulo: e.ini || "Hoje", html: `<b>${esc(e.nome)}</b><br>${e.ini ? `${esc(e.ini)}${e.fim ? ` às ${esc(e.fim)}` : ""}` : "Hoje"}${e.local ? ` · ${esc(e.local)}` : ""}${e.km !== null ? `<br>A ${String(e.km).replace(".", ",")} km ${deOnde}` : ""}` })),
+    inicio: iniP && { lat: iniP.lat, lng: iniP.lng, html: fraseMapa(`Início ${hh(iniP.t)}`) }, fim: fimP && { lat: fimP.lat, lng: fimP.lng, html: fraseMapa(`Fim ${hh(fimP.t)}`) }, foco: mapaFiltro === "fim" && fimP ? fimP : null,
+  };
+  if (mapaGl) { try { mapaGl.remove(); } catch { /* já saiu */ } mapaGl = null; }
+  mapaNaTela(caixaMapa, dadosGl).then((r) => { if (!r) return; mapaGl = r.map; irParaRegiao = () => { if (centroMelhor) r.irPara(centroMelhor); }; }).catch((e) => { console.warn("Mapa novo não abriu, segue o antigo:", e?.message); if (dadosGl.sempre()) mapaAntigo(); });
+  const mapaAntigo = () => carregaMapa().then((L) => {
     const box = $("mapaBox"); if (!box) return;
     box.innerHTML = "";
     if (mapaLeaflet) { try { mapaLeaflet.remove(); } catch { /* já saiu */ } mapaLeaflet = null; }
@@ -13087,8 +13105,8 @@ function dialogoDoVideo(cena, nomeArq) {
   const prep = preparaCena(cena, 720, 1280); if (prep) desenhaQuadro(cv.getContext("2d"), prep, null, DURACAO_DO_VIDEO, {});
   if ($("vidImg")) $("vidImg").onclick = async () => {
     $("vidEstado").textContent = "Preparando a imagem…";
-    const p = preparaCena({ ...cena }, 720, 1280), f = await carregaFundo(p, 1);
-    desenhaQuadro(cv.getContext("2d"), p, f, DURACAO_DO_VIDEO, { semValores: $("vidSem").checked });
+    const p = preparaCena({ ...cena }, 720, 1280), f = await fundoDoFilme(p, 1);
+    desenhaQuadro(cv.getContext("2d"), p, f, DURACAO_DO_VIDEO, { semValores: $("vidSem").checked }); f.fecha?.();
     cv.toBlob((b) => { baixa(b, arquivoNome("png")); $("vidEstado").textContent = "Imagem baixada."; }, "image/png");
   };
   if (!$("vidGerar")) return;

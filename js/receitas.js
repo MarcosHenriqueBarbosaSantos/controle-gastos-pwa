@@ -35,6 +35,7 @@ export const INGREDIENTES = {
   tapioca: I("Goma de tapioca 500 g", "", 500, "g", 6.5, "e", "", "Goma de tapioca"),
   mandiocaf: I("Farinha de mandioca 500 g", "", 500, "g", 5, "e", "", "Farinha de mandioca"),
   aveia: I("Aveia 200 g", "", 200, "g", 4.5, "e", "gluten", "Aveia"),
+  fermento: I("Fermento em pó 100 g", "", 100, "g", 4.5, "e", "", "Fermento em pó"),
   acucar: I("Açúcar 1 kg", "", 1000, "g", 3.7, "p", "", "Açúcar"),
   cafe: I("Café em pó 500 g", "", 500, "g", 24, "p", "", "Café"),
   molho: I("Molho de tomate 340 g", "", 340, "g", 4.5, "e", "", "Molho de tomate"),
@@ -71,8 +72,8 @@ export const RECEITAS = [
   R("panqueca-banana", "Panqueca de banana", "c", 12, "", "banana:1 ovo:1 aveia:20 oleo:3", ["Amasse a banana e misture com o ovo e a aveia.", "Faça discos pequenos na frigideira untada.", "Vire quando soltar do fundo."]),
   R("vitamina", "Vitamina de banana e torrada", "c", 8, "", "banana:1 leite:200 acucar:5 forma:2 margarina:8", ["Bata a banana, o leite e o açúcar.", "Toste o pão na frigideira com a margarina."]),
   R("pao-manteiga", "Pão na chapa e café com leite", "c", 8, "", "pao:1 margarina:10 leite:150 cafe:6 acucar:8", ["Abra o pão, passe a margarina e doure na frigideira.", "Sirva com o café com leite."]),
-  R("bolo-fuba", "Bolo de fubá", "c", 50, "forno", "fuba:30 trigo:25 ovo:0.5 leite:50 acucar:30 oleo:12", ["Bata os ovos, o leite, o óleo e o açúcar.", "Junte o fubá, a farinha e uma colher de fermento, se tiver.", "Asse em forno médio por 35 minutos."]),
-  R("bolinho-chuva", "Bolinho de chuva", "c", 25, "", "trigo:50 ovo:0.5 leite:50 acucar:20 oleo:30", ["Misture tudo, menos o óleo, até a massa cair pesada da colher.", "Frite às colheradas em óleo quente.", "Escorra em papel."]),
+  R("bolo-fuba", "Bolo de fubá", "c", 50, "forno", "fuba:30 trigo:25 ovo:0.5 leite:50 acucar:30 oleo:12 fermento:2.5", ["Bata os ovos, o leite, o óleo e o açúcar.", "Junte o fubá e a farinha e, por último, o fermento.", "Asse em forno médio por 35 minutos."]),
+  R("bolinho-chuva", "Bolinho de chuva", "c", 25, "", "trigo:50 ovo:0.5 leite:50 acucar:20 oleo:30 fermento:2", ["Misture tudo, menos o óleo, até a massa cair pesada da colher.", "Frite às colheradas em óleo quente.", "Escorra em papel."]),
   R("banana-aveia", "Banana amassada com aveia", "c", 5, "", "banana:1.5 aveia:25 leite:50", ["Amasse a banana.", "Misture a aveia e o leite."]),
   R("mandioca-manteiga", "Mandioca cozida com ovo", "c", 30, "", "mandioca:200 margarina:8 ovo:1 cafe:8 acucar:8", ["Cozinhe a mandioca com sal até ficar macia.", "Tire o fio do meio, passe a margarina e sirva com o ovo."]),
   /* pratos com arroz e feijão */
@@ -121,7 +122,7 @@ export const RECEITAS = [
   R("cuscuz-calabresa", "Cuscuz com calabresa e ovo", "j", 20, "", "flocao:80 calabresa:50 ovo:1 cebola:25 oleo:4", ["Molhe o flocão com água e sal e cozinhe no vapor.", "Frite a calabresa com cebola e mexa o ovo junto.", "Misture ao cuscuz."]),
   R("sanduiche-frango", "Sanduíche de frango desfiado", "j", 25, "", "pao:2 peito:80 requeijao:25 cenoura:30 alface:0.5", ["Cozinhe e desfie o frango.", "Misture o requeijão e a cenoura ralada.", "Recheie os pães com a alface."]),
   R("batata-forno", "Batata de forno com calabresa e queijo", "j", 50, "forno", "batata:280 calabresa:50 mucarela:30 cebola:25 oleo:8", ["Cozinhe a batata em rodelas por 8 minutos.", "Monte na assadeira com calabresa, cebola e óleo.", "Cubra com o queijo e asse por 25 minutos."]),
-  R("torta-sardinha", "Torta de sardinha de liquidificador", "j", 55, "forno", "trigo:55 leite:90 ovo:0.75 oleo:25 sardinha:0.4 molho:20 cebola:25 milho:20", ["Bata o leite, os ovos, o óleo, a farinha e uma colher de fermento, se tiver.", "Refogue a sardinha com cebola, molho e milho.", "Ponha metade da massa, o recheio e o resto. Asse 35 minutos."]),
+  R("torta-sardinha", "Torta de sardinha de liquidificador", "j", 55, "forno", "trigo:55 leite:90 ovo:0.75 oleo:25 sardinha:0.4 molho:20 cebola:25 milho:20 fermento:2.5", ["Bata o leite, os ovos, o óleo e a farinha e misture o fermento no fim.", "Refogue a sardinha com cebola, molho e milho.", "Ponha metade da massa, o recheio e o resto. Asse 35 minutos."]),
   R("tapioca-frango", "Tapioca recheada com frango", "j", 25, "", "tapioca:100 peito:80 requeijao:20 cebola:15 alho:2 oleo:3", ["Cozinhe, desfie e refogue o frango com cebola e alho.", "Faça a tapioca na frigideira.", "Recheie com o frango e o requeijão."]),
   R("arroz-ovo-legumes", "Arroz mexido com ovo e legumes", "j", 20, "", "arroz:80 ovo:1.5 cenoura:50 milho:30 oleo:8 alho:3 cebola:20", ["Refogue cebola, alho e cenoura ralada.", "Junte os ovos e mexa.", "Misture o arroz pronto e o milho."]),
   /* bem simples: com o que quase sempre tem em casa */
@@ -237,8 +238,8 @@ export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [
 }
 
 /* ---------- "o que dá para fazer com o que eu tenho" ---------- */
-/** Óleo, alho, cebola, açúcar e margarina não travam a receita: contam como faltando só para avisar. */
-const APOIO = new Set(["oleo", "alho", "cebola", "acucar", "margarina"]);
+/** Óleo, alho, cebola, açúcar, margarina e fermento não travam a receita: contam como faltando só para avisar. */
+const APOIO = new Set(["oleo", "alho", "cebola", "acucar", "margarina", "fermento"]);
 export const ehApoio = (k) => APOIO.has(k);
 /** Receitas com o que a pessoa tem: `prontas` (não falta nada de principal) e `quase` (falta um ingrediente só), contadas por refeição. */
 export function receitasComOQueTenho(tenho, { evitar = [], panelas } = {}) {
@@ -262,4 +263,34 @@ export function textoDaMedida(k, qtd) {
 export const nomeCurto = (k) => INGREDIENTES[k].curto;
 /** Busca de mais receitas na internet com esses ingredientes (abre fora do app; o texto dos sites fica nos sites). */
 export const linkMaisReceitas = (nomes, ref = "") => `https://www.google.com/search?q=${encodeURIComponent(["receita", REFEICOES[ref]?.toLowerCase(), nomes.length ? `com ${nomes.join(" ")}` : "barata"].filter(Boolean).join(" "))}`;
+/* ---------- conferir a compra antes de aprovar ---------- */
+/** Arredonda para a pessoa ler (e para "usa" mais "sobra" fechar com o que vem na embalagem). */
+function redonda(k, qtd) {
+  const m = INGREDIENTES[k].med;
+  if (m === "g" || m === "ml") return qtd >= 1000 ? Math.round(qtd / 100) * 100 : qtd > 100 ? Math.round(qtd / 10) * 10 : qtd > 30 ? Math.round(qtd / 5) * 5 : Math.max(1, Math.round(qtd));
+  return m === "lata" ? Math.ceil(qtd * 2 - 1e-6) / 2 : Math.ceil(qtd - 1e-6);
+}
+/**
+ * A compra item por item, para a pessoa ver antes de aprovar: o que vem na embalagem, o preço, quanto dela é usado, em quantos pratos, e quanto sobra em casa.
+ * Quem está em `casa` vem com `tem` e fica fora do total. O total é o mesmo que vai para a lista de mercado.
+ * @returns {{ itens: object[], compra: object[], total: number, usado: number, sobra: number }}
+ */
+export function compraDetalhada(ids, { pessoas = 1, casa = [], precos = PRECOS_REF } = {}) {
+  const emCasa = new Set(casa);
+  const itens = Object.entries(precisaDe(ids, pessoas)).map(([k, q]) => {
+    const g = INGREDIENTES[k], qtd = quantoComprar(k, q), vem = qtd * g.vem, usa = Math.min(vem, redonda(k, q)), c = centavosDaLinha(precos[k], qtd, g.un), parte = Math.min(1, q / vem);
+    return { ing: k, nome: g.nome, un: g.un, qtd, ref: g.preco, preco: precos[k], centavos: c, vem, usa, sobra: vem - usa, parte, usado: Math.round(c * parte), pratos: ids.filter((id) => POR_ID.get(id)?.ing[k]).length, tem: emCasa.has(k) };
+  }).sort((a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome, "pt-BR"));
+  const compra = itens.filter((x) => !x.tem), soma = (f) => compra.reduce((t, x) => t + x[f], 0), total = soma("centavos"), usado = soma("usado");
+  return { itens, compra, total: reais(total), usado: reais(usado), sobra: reais(total - usado) };
+}
+/** "Usa 250 g em 2 pratos · sobra 750 g" */
+export function fraseDoUso(x) {
+  const onde = `em ${x.pratos} ${x.pratos === 1 ? "prato" : "pratos"}`;
+  return x.sobra < x.vem * 0.03 ? `Usa tudo, ${onde}` : `Usa ${textoDaMedida(x.ing, x.usa)} ${onde} · sobra ${textoDaMedida(x.ing, x.sobra)}`;
+}
+/** O que muda quando a compra muda: serve para saber se a que está na lista ainda é esta. */
+export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sort().join(" ");
+/** Os ingredientes que já têm um preço da própria pessoa neste mercado (o resto usa a média). */
+export const precosDaPessoa = (mercadoId = "", base = null) => new Set(Object.entries(INGREDIENTES).filter(([, g]) => { const p = precoEfetivo({ nome: g.nome, un: g.un, ref: g.preco }, mercadoId, base); return p.valor > 0 && !p.referencia; }).map(([k]) => k));
 export const chaveDoIngrediente = (nome) => { const n = normalizaNome(nome); return Object.keys(INGREDIENTES).find((k) => normalizaNome(INGREDIENTES[k].nome) === n) || ""; };

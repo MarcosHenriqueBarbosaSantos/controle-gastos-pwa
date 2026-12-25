@@ -20,7 +20,7 @@ test("neon: a escala muda só a largura; escala ruim volta para 1", () => {
   assert.deepEqual(camadasNeon(2).map((x) => x.opacidade), camadasNeon(1).map((x) => x.opacidade));
 });
 test("neon: o ciano é o da marca e a parada não é verde nem vermelha", () => {
-  assert.equal(NEON.ciano, "#3dd5f3");
+  assert.equal(NEON.ciano, "#7ab8ff");   // o azul-céu do logo
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(NEON.parada.slice(i, i + 2), 16));
   assert.ok(b > g && r > g, "magenta: azul e vermelho acima do verde");
 });

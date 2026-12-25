@@ -433,10 +433,10 @@ export function formatoDoVideo(suporta = () => false) {
   return null;
 }
 
-/* ---------- O visual neon do mapa de rota (tela, vídeo e imagem): fundo preto, trajeto ciano brilhante ---------- */
+/* ---------- O visual neon do mapa de rota (tela, vídeo e imagem): fundo preto, trajeto azul-céu brilhante ---------- */
 /** Cores do mapa de rota. Ele é escuro em qualquer tema do app. Verde e vermelho ficam só para oferta boa e ruim; a parada é magenta. */
 export const NEON = {
-  fundo: "#000000", ciano: "#3dd5f3", nucleo: "#e6fbff", escuro: "#031820",
+  fundo: "#000000", ciano: "#7ab8ff", nucleo: "#f0f7ff", escuro: "#071528",   // v392: o azul-céu do logo; o nome "ciano" ficou só no código
   parada: "#ff4fd8", paradaBorda: "#ffd3f4",
   // o mesmo filtro escuro do mapa na tela (CSS) e no vídeo (pixel a pixel): tons de cinza, invertido, mais claro
   brilho: 1.45, contraste: 1.05,

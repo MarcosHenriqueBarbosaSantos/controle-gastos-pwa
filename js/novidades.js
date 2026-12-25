@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "392", itens: ["Mapa do turno novo: escuro de verdade, com ruas nítidas e prédios em 3D. Em Ver meu turno, a câmera segue o seu trajeto; no Salvar vídeo também.", "Receitas: antes de aprovar, veja cada item que vai comprar, o preço da embalagem, quanto usa na semana e quanto sobra em casa. Toque no que você já tem e o total muda na hora."] },
   { versao: "391", itens: ["Mercado: nova aba Receitas. Diga quanto quer gastar, para quantos e em que dias, e o app sugere café, almoço e jantar da semana. Um toque põe tudo na lista.", "Marque o que tem em casa e veja quantas receitas dá para fazer.", "Cada gasto agora tem um desenho colorido: gasolina, oficina, mercado, farmácia e muito mais."] },
   { versao: "390", itens: ["Lançar: teclado grande para digitar o valor (dá para voltar ao teclado do celular). Início do motorista: quatro atalhos grandes (Essa corrida vale?, Jornada, Ler prints e Recibo)."] },
   { versao: "389", itens: ["Meus horários de trabalho: agora dá para ter mais de um horário, cada um com os seus dias e o seu despertador (por exemplo, seg a qui às 07:00 e sex a dom às 09:00). Precisa do APK novo."] },
