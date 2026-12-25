@@ -31,6 +31,8 @@ import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
+import { criaCardapio } from "./cardapio.js";
+import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
 import { faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
@@ -145,13 +147,13 @@ function corCat(nome) {
   return PALETA[i % PALETA.length];
 }
 const suave = (hex, a = 0.18) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-/** Marca redonda ao lado de cada linha: a inicial da categoria, ou um ícone para entrada, guardado e cartão. */
-function ava(nome, tipo = "Despesa") {
+/** Marca ao lado de cada linha: o desenho do gasto (pelo que foi escrito ou pela categoria), ou um ícone para entrada, guardado e cartão. */
+function ava(nome, tipo = "Despesa", desc = "") {
   if (tipo === "Receita") return `<span class="ava in">${ico("entra")}</span>`;
   if (tipo === "Reserva") return `<span class="ava res">${ico("cofre")}</span>`;
   if (tipo === "Cartao") return `<span class="ava card">${ico("cartao")}</span>`;
   const c = corCat(nome);
-  return `<span class="ava" style="--c:${c};--cs:${suave(c)}" aria-hidden="true">${ico(iconeDaCategoria(nome, S.prefs.iconesCat))}</span>`;
+  return `<span class="ava" style="--c:${c};--cs:${suave(c)}" aria-hidden="true"><i class="emo">${desenhoDoGasto(nome, desc, S.prefs.iconesCat)}</i></span>`;
 }
 
 const S = {
@@ -1200,7 +1202,7 @@ function desenhaChips(sel, destino, valores, rotuloNova) {
   if (destino.dataset.k === k) return; destino.dataset.k = k;
   // Categoria: blocos com o desenho grande (acha mais rápido pelo desenho do que pela palavra). Forma de pagamento: só o nome.
   const comIco = destino.id === "fCatChips"; destino.classList.toggle("cat-grade", comIco);
-  destino.innerHTML = ordem.map((v) => `<button type="button" class="chip-op" data-v="${esc(v)}" aria-pressed="${v === atual}">${comIco ? ico(iconeDaCategoria(v, S.prefs.iconesCat)) : ""}<span>${esc(v)}</span></button>`).join("")
+  destino.innerHTML = ordem.map((v) => `<button type="button" class="chip-op" data-v="${esc(v)}" aria-pressed="${v === atual}">${comIco ? `<i class="emo" aria-hidden="true">${desenhoDoGasto(v, "", S.prefs.iconesCat)}</i>` : ""}<span>${esc(v)}</span></button>`).join("")
     + (rotuloNova ? `<button type="button" class="chip-op mais" data-nova="1">${comIco ? ico("mais") : ""}<span>${esc(rotuloNova.replace(/^\+ /, comIco ? "" : "+ "))}</span></button>` : "");
 }
 function chipsDoForm() {
@@ -2567,7 +2569,7 @@ function atrasadasTela(soMes = "", rolagem = 0) {   // v376: sem argumento mostr
 const eDoCarroApp = (x) => contaEhDoCarro({ id: x.id, descricao: x.titulo, categoria: x.tipo === "fixo" ? S.data.fixos.find((f) => f.id === x.id)?.categoria : "" }, S.prefs.carroFixo || {});
 function htmlLinhaConta(x, i) {
   const dia = x.data.slice(8, 10), td = x.diario ? "todo dia · " : "", q = x.estado === "atrasada" ? `${td}${ddmm(x.data)} · ${quandoVence(x.dias)}` : x.estado === "paga" ? `vencia dia ${dia} · paga` : `${td}${x.diario ? "" : `dia ${dia} · `}${quandoVence(x.dias)}`;
-  return `<li class="cta ${x.estado}"><button type="button" class="cta-nome" data-cd="${i}"><b>${esc(x.titulo)}</b><small>${q}</small></button><b class="cta-valor ocultavel">${brl(x.valor)}</b>${x.estado === "paga" ? `<span class="cta-ok">✓ paga</span>` : `<button type="button" class="btn primary cta-pagar" data-cp="${i}">Já paguei</button>`}</li>`;
+  return `<li class="cta ${x.estado}"><button type="button" class="cta-nome" data-cd="${i}"><b><i class="emo" aria-hidden="true">${x.tipo === "fatura" ? "💳" : desenhoDoGasto(x.categoria || S.data.fixos.find((f) => f.id === x.id)?.categoria || "", x.titulo, S.prefs.iconesCat)}</i>${esc(x.titulo)}</b><small>${q}</small></button><b class="cta-valor ocultavel">${brl(x.valor)}</b>${x.estado === "paga" ? `<span class="cta-ok">✓ paga</span>` : `<button type="button" class="btn primary cta-pagar" data-cp="${i}">Já paguei</button>`}</li>`;
 }
 function ligaLinhasDeContas(host, itens) {
   host.querySelectorAll("[data-cp]").forEach((b) => (b.onclick = () => { b.disabled = true; pagarConta(itens[Number(b.dataset.cp)]); }));
@@ -2671,7 +2673,7 @@ function renderVenc() {
       <span class="oque"><b>${esc(x.destino)}</b><span>${x.diario ? "guardar hoje" : x.chegou ? "guardar quando der" : "guardar até o dia " + x.data.slice(8, 10)}</span></span>
       <span class="valor">${brl(x.valor)}</span>
       <span class="dupla"><button class="btn sm" type="button" data-cg="${i}">Guardei</button><button class="btn sm leve" type="button" data-cp2="${i}">Pular</button><button class="btn sm leve" type="button" data-ca="${i}">Ajustar</button></span></li>`).join("");
-  const linhasExtra = extras.map((x, j) => `<li class="cta vence"><button type="button" class="cta-nome" data-cx="${j}"><b>${esc(x.titulo)}</b><small>${x.semValor ? "falta o valor" : "parece se repetir todo mês"}</small></button><b class="cta-valor ocultavel">${x.semValor ? "?" : "~ " + brl(x.valor)}</b>${x.semValor ? `<button class="btn primary cta-pagar" type="button" data-iv="${j}">Informar valor</button>` : `<button class="btn cta-pagar" type="button" data-vf="${j}">Virar conta fixa</button>`}</li>`).join("");
+  const linhasExtra = extras.map((x, j) => `<li class="cta vence"><button type="button" class="cta-nome" data-cx="${j}"><b><i class="emo" aria-hidden="true">${x.tipo === "fatura" ? "💳" : desenhoDoGasto(x.categoria || S.data.fixos.find((f) => f.id === x.id)?.categoria || "", x.titulo, S.prefs.iconesCat)}</i>${esc(x.titulo)}</b><small>${x.semValor ? "falta o valor" : "parece se repetir todo mês"}</small></button><b class="cta-valor ocultavel">${x.semValor ? "?" : "~ " + brl(x.valor)}</b>${x.semValor ? `<button class="btn primary cta-pagar" type="button" data-iv="${j}">Informar valor</button>` : `<button class="btn cta-pagar" type="button" data-vf="${j}">Virar conta fixa</button>`}</li>`).join("");
   const aPagar = itens.filter((x) => x.estado === "vence"), pagas = itens.filter((x) => x.estado === "paga");
   const idx = (x) => itens.indexOf(x);
   const ct = $("contasTopo")?.querySelector("h2"); if (ct) ct.textContent = mot ? "Contas do carro" : "Contas do mês";
@@ -3580,7 +3582,7 @@ function linhaPaga(x, toque) {
   const opcoes = (x.aPagar || x.fora) && x.id;   // conta que ainda pode mudar: o toque abre as opções daquele mês
   const mexe = Boolean(x.id && x.chave);          // conta fixa de um mês: paga, a pagar ou fora, o toque abre as opções daquele mês (inclusive "Não paguei")
   const toqueLinha = opcoes || mexe ? toque.replace(' role="button"', "") : toque;   // a linha com o botão Já paguei dentro não pode ser um botão (controle dentro de controle)
-  return `<tr class="${x.aPagar || x.fora ? "previsto" : ""}"${x.id ? ` data-fixa="${esc(x.id)}"${mexe ? ` data-chave="${esc(x.chave)}" data-venc="${esc(x.data)}"` : ""}${toqueLinha}` : ehFatura ? ` data-fatura="${nFat}"${toque.replace(' role="button"', "")}` : ""}><td class="d">${ddmm(x.data)}</td><td class="desc">${ava(x.categoria, "Despesa")}<span class="tx">${esc(x.descricao)} <span class="tag">${x.fora ? "fora do mês" : atrasada ? "atrasada" : x.aPagar ? "a pagar" : casalAtivo() && x.pagoPor ? `paga por ${x.pagoPor === S.casal.outro_id ? esc(primeiroNomeDoOutro()) : "você"}` : "paga"}</span><span class="sub show-sm">${x.aPagar ? `Vence ${ddmm(x.data)} · ` : ""}${esc(x.categoria)}</span>${opcoes && x.aPagar ? `<button class="paguei-rapido" type="button" data-paguei>Já paguei</button>` : ""}${casalAtivo() && x.id && !x.aPagar && !x.fora ? `<button class="paguei-rapido quem-pagou" type="button" data-quem-pagou="${esc(x.chave)}">Quem pagou?</button>` : ""}</span></td>
+  return `<tr class="${x.aPagar || x.fora ? "previsto" : ""}"${x.id ? ` data-fixa="${esc(x.id)}"${mexe ? ` data-chave="${esc(x.chave)}" data-venc="${esc(x.data)}"` : ""}${toqueLinha}` : ehFatura ? ` data-fatura="${nFat}"${toque.replace(' role="button"', "")}` : ""}><td class="d">${ddmm(x.data)}</td><td class="desc">${ava(x.categoria, "Despesa", x.descricao)}<span class="tx">${esc(x.descricao)} <span class="tag">${x.fora ? "fora do mês" : atrasada ? "atrasada" : x.aPagar ? "a pagar" : casalAtivo() && x.pagoPor ? `paga por ${x.pagoPor === S.casal.outro_id ? esc(primeiroNomeDoOutro()) : "você"}` : "paga"}</span><span class="sub show-sm">${x.aPagar ? `Vence ${ddmm(x.data)} · ` : ""}${esc(x.categoria)}</span>${opcoes && x.aPagar ? `<button class="paguei-rapido" type="button" data-paguei>Já paguei</button>` : ""}${casalAtivo() && x.id && !x.aPagar && !x.fora ? `<button class="paguei-rapido quem-pagou" type="button" data-quem-pagou="${esc(x.chave)}">Quem pagou?</button>` : ""}</span></td>
       <td class="hide-sm" style="color:var(--ink-2);font-size:13px">${esc(x.categoria)}</td><td class="hide-sm" style="color:var(--ink-2);font-size:13px">Conta do mês</td><td class="num">− ${brl(x.valor)}</td><td class="acts">${opcoes ? `<button class="act" type="button" data-conta>Opções</button>` : mexe ? `<button class="act" type="button" data-npaguei>Não paguei</button>` : ehFatura ? `<button class="act" type="button" data-fat-st="${x.aPagar ? 1 : 0}">${x.aPagar ? "Já paguei" : "Não paguei"}</button>` : ""}</td></tr>`;
 }
 /* ---------- Escolher vários lançamentos no Extrato: trocar a categoria ou apagar de uma vez ---------- */
@@ -3686,7 +3688,7 @@ function fraseDiaDoApp(x) {
   return f.length ? `<span class="dia-app">${esc(f.map((y) => y.texto).join(" · "))}</span>` : "";
 }
 function linhaLanc(x, toque, comAno = false) {
-  return `<tr data-id="${esc(x.id)}"${S.sel?.has(x.id) ? ` class="sel" aria-selected="true"` : ""}${toque}><td class="d">${comAno ? ddmm(x.data) + "/" + x.data.slice(2, 4) : ddmm(x.data)}</td><td class="desc">${ava(x.categoria, x.tipo)}<span class="tx">${esc(x.descricao || x.categoria)}${x.pendente ? ` <span class="tag espera">aguardando internet</span>` : ""}${ehSaque(x) ? ` <span class="tag">Saque (já contado)</span>` : ""}${x.id && x.id === maiorDoMesId ? ` <span class="tag maior">maior do mês</span>` : ""}${quemTag(x)}${marcaComprovante(x)}<span class="sub"><span class="tp">${tipoDoLanc(x)}</span>${esc(x.categoria)}${x.tipo === "Despesa" && x.forma ? " · " + esc(pagoCom(x)) : x.tipo === "Reserva" ? (x.forma === RETIRADA ? " · retirou" : " · guardou") : ""}</span>${fraseDiaDoApp(x)}</span></td><td class="hide-sm"><span class="tag">${esc(x.categoria)}</span></td>
+  return `<tr data-id="${esc(x.id)}"${S.sel?.has(x.id) ? ` class="sel" aria-selected="true"` : ""}${toque}><td class="d">${comAno ? ddmm(x.data) + "/" + x.data.slice(2, 4) : ddmm(x.data)}</td><td class="desc">${ava(x.categoria, x.tipo, x.descricao)}<span class="tx">${esc(x.descricao || x.categoria)}${x.pendente ? ` <span class="tag espera">aguardando internet</span>` : ""}${ehSaque(x) ? ` <span class="tag">Saque (já contado)</span>` : ""}${x.id && x.id === maiorDoMesId ? ` <span class="tag maior">maior do mês</span>` : ""}${quemTag(x)}${marcaComprovante(x)}<span class="sub"><span class="tp">${tipoDoLanc(x)}</span>${esc(x.categoria)}${x.tipo === "Despesa" && x.forma ? " · " + esc(pagoCom(x)) : x.tipo === "Reserva" ? (x.forma === RETIRADA ? " · retirou" : " · guardou") : ""}</span>${fraseDiaDoApp(x)}</span></td><td class="hide-sm"><span class="tag">${esc(x.categoria)}</span></td>
       <td class="hide-sm" style="color:var(--ink-2);font-size:13px">${x.tipo === "Despesa" ? esc(pagoCom(x)) : ehSaque(x) ? "Saque (já contado)" : x.tipo === "Receita" ? "Entrada" : x.forma === RETIRADA ? "Retirou" : x.forma === JA_TINHA ? "Já tinha" : "Guardou"}</td>
       <td class="num ${ehSaque(x) ? "res" : x.tipo === "Receita" ? "pos" : x.tipo === "Reserva" ? "res" : ""}">${ehSaque(x) ? "↔ " : x.tipo === "Receita" ? "+ " : x.tipo === "Reserva" ? (x.forma === RETIRADA ? "← " : "→ ") : "− "}${brl(x.valor)}</td>
       <td class="acts"><button class="act" type="button" data-ed="${esc(x.id)}" aria-label="Editar"><span class="hide-sm">Editar</span><span class="show-sm">${ico("editar")}</span></button><button class="del" type="button" data-del="${esc(x.id)}" aria-label="Excluir"><span class="hide-sm">Excluir</span><span class="show-sm">${ico("lixo")}</span></button></td></tr>`;
@@ -3940,7 +3942,7 @@ function htmlListaFixas(c, tipo) {
     // Conta com prazo: mostra até quando vai; na última vez, avisa.
     const ultima = f.ate && mKey(f.ate) === S.mes && !fx.some((o) => o.id === f.id && o.data > f.data);
     const prazo = f.ate ? ` <span class="tag ${ultima ? "fim" : "prazo"}">${ultima ? "última vez" : ateCurto(f.ate)}</span>` : "";
-    return `<tr class="toca-linha${oculta ? " rep-extra" : ""}" data-frow="${esc(f.id)}"${oculta ? " hidden" : ""}><td class="d">${quando}</td><td class="desc">${avaFoto("fixo", f.descricao) || ava(f.categoria, ent ? "Receita" : "Despesa")}<span class="tx">${esc(f.descricao)}${sem ? ` <span class="tag">semanal</span>` : ""}${prazo}<span class="sub">${quando} · ${esc(f.categoria)}${!ent && f.forma ? " · " + esc(pagoCom({ ...f, parcelas: 1 })) : ""}</span>${maisN ? `<button type="button" class="link rep-mais" data-rep="${esc(f.id)}">+ ${maisN} ${maisN === 1 ? "data" : "datas"} neste mês</button>` : ""}</span></td><td class="hide-sm"><span class="tag">${esc(f.categoria)}</span></td><td class="num ${ent ? "pos" : ""}">${ent ? "+ " : ""}${brl(f.valor)}</td>
+    return `<tr class="toca-linha${oculta ? " rep-extra" : ""}" data-frow="${esc(f.id)}"${oculta ? " hidden" : ""}><td class="d">${quando}</td><td class="desc">${avaFoto("fixo", f.descricao) || ava(f.categoria, ent ? "Receita" : "Despesa", f.descricao)}<span class="tx">${esc(f.descricao)}${sem ? ` <span class="tag">semanal</span>` : ""}${prazo}<span class="sub">${quando} · ${esc(f.categoria)}${!ent && f.forma ? " · " + esc(pagoCom({ ...f, parcelas: 1 })) : ""}</span>${maisN ? `<button type="button" class="link rep-mais" data-rep="${esc(f.id)}">+ ${maisN} ${maisN === 1 ? "data" : "datas"} neste mês</button>` : ""}</span></td><td class="hide-sm"><span class="tag">${esc(f.categoria)}</span></td><td class="num ${ent ? "pos" : ""}">${ent ? "+ " : ""}${brl(f.valor)}</td>
       <td class="st">${status}</td>
       <td class="acts"><button class="act" type="button" data-fed="${esc(f.id)}" aria-label="Editar"><span class="hide-sm">Editar</span><span class="show-sm">${ico("editar")}</span></button><button class="act" type="button" data-meses="${esc(f.id)}">Meses</button><button class="del" type="button" data-end="${esc(f.id)}" title="Para de contar a partir deste mês">Encerrar</button></td></tr>`;
   }).join("");
@@ -4624,6 +4626,8 @@ addEventListener("popstate", (e) => {
     if (S.empurraQuadro) { S.empurraQuadro = false; if ($("dlg").open) try { history.pushState({ ...(history.state || {}), dlg: true }, ""); S.dlgNoHist = true; } catch { /* nada */ } }
     return;
   }
+  // Tela com passos (Receitas): o Voltar do celular volta um passo, e a entrada no histórico é posta de novo.
+  if ($("dlg").open && S.voltaPasso) { S.voltaPasso(); try { history.pushState({ ...(history.state || {}), dlg: true }, ""); S.dlgNoHist = true; } catch { /* nada */ } return; }
   if ($("dlg").open) { S.dlgPeloVoltar = true; S.dlgNoHist = false; return $("dlg").close(); }
   if (document.body.classList.contains("lancando")) return fecharLancar(true);
   if (!S.paraInicio && S.view === "listas" && S.tab === "mot" && (motSub || motFechando)) { motSub = String(motSub).startsWith("edit-") ? "ganhos" : null; motFechando = false; render(); scrollTo(0, 0); return; }   // Voltar do celular dentro de uma subtela da jornada
@@ -4760,7 +4764,7 @@ const GRUPOS_FERR = [
     { id: "recibo", k: "recibo nota comprovante cliente particular corrida empresa whatsapp", ico: "clipe", t: "Recibo de corrida", s: "Para a corrida particular: o recibo com a conta, pronto para o WhatsApp" },
     { id: "prints", k: "print captura tela ganhos uber 99 indrive varios dias lancar semana tablet", ico: "imagem", t: "Lançar por prints", s: "Os prints da tela de ganhos de cada app viram os ganhos de cada dia" },
     { id: "anual", k: "imposto de renda ir mei contador declaracao resumo ano anual relatorio carne leao", ico: "baixar", t: "Resumo do ano (IR e MEI)", s: "Ganhos por app e gastos do carro no ano, em PDF para o contador" },
-    { id: "mercado", k: "supermercado compras feira carrinho comprar", ico: "carrinho", t: "Lista de mercado", s: "Anote o que comprar, estime o gasto e lance ao finalizar" },
+    { id: "mercado", k: "supermercado compras feira carrinho comprar receita receitas cardapio almoco jantar comida cozinhar", ico: "carrinho", t: "Lista de mercado e receitas", s: "Diga quanto quer gastar e veja o que cozinhar na semana" },
     { id: "veiculo", k: "gasolina combustivel ipva seguro oficina moto", ico: "carro", t: "Custo do carro ou moto", s: "Quanto custa por mês, por dia e por km" },
     { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Quanto vale minha hora", s: "Veja quantas horas de trabalho cada compra custa" },
     { id: "casa", k: "aluguel condominio luz agua iptu moradia", ico: "casa", t: "Custo da casa", s: "Quanto a casa custa por mês e quanto pesa na renda" },
@@ -4920,7 +4924,7 @@ function buscaGeral() {
     else {
       const fs = buscaDeFuncoes(q, todas), ls = q.length >= 2 && S.loaded ? buscaLancamentos(S.data.lancamentos, q, 5) : { itens: [], total: 0 };
       res.innerHTML = (fs.length ? `<h4 class="ferr-h">Telas e ferramentas</h4><div class="caixa-mais">${fs.map(linha).join("")}</div>` : "")
-        + (ls.total ? `<h4 class="ferr-h">Lançamentos</h4><div class="caixa-mais">${ls.itens.map((x) => `<button class="mais-item" type="button" data-lanc="${esc(x.id)}"><span class="ic-box">${ava(x.categoria, x.tipo)}</span><span class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${ddmm(x.data)}/${x.data.slice(2, 4)} · ${esc(x.categoria)}</span></span><span class="bg-val">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</span></button>`).join("")}</div>
+        + (ls.total ? `<h4 class="ferr-h">Lançamentos</h4><div class="caixa-mais">${ls.itens.map((x) => `<button class="mais-item" type="button" data-lanc="${esc(x.id)}"><span class="ic-box">${ava(x.categoria, x.tipo, x.descricao)}</span><span class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${ddmm(x.data)}/${x.data.slice(2, 4)} · ${esc(x.categoria)}</span></span><span class="bg-val">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</span></button>`).join("")}</div>
           <button class="btn bg-todos" type="button" id="bgTodos">${ls.total > ls.itens.length ? `Ver os ${ls.total} lançamentos` : "Ver nos lançamentos"}</button>` : "")
         + (!fs.length && !ls.total ? `<p class="hint" style="margin:12px 2px">Nada encontrado para "${esc(q)}". Tente uma palavra mais curta, como "cartão", "meta" ou o nome de um gasto.</p>` : "");
     }
@@ -6192,6 +6196,26 @@ function qtdDoNome(texto) {
   const unico = resto.split(" ").length === 1 && resto.length > 3 && /[aeo]s$/i.test(resto) ? resto.slice(0, -1) : resto;
   return { nome: unico, qtd: q };
 }
+/** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
+const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
+  mercados: () => { const d = dadosMerc(); return { lista: d.mercados, atual: d.atual, base: baseMerc() }; },
+  escolheMercado: (nome) => {
+    const r = MC.adicionaMercado(dadosMerc(), nome); if (r.erro) return void toast("Você já usa 12 mercados. Escolha um da lista.");
+    const l = listaDe(), t = MC.trocaMercado(l.itens, r.dados, r.dados.atual, r.id, hoje());
+    S.prefs.mercadoPrecos = t.dados; gravaLista({ ...l, itens: t.itens });
+  },
+  noMes: () => new Map(catMap(calcMes(S.data, mKey(hoje()), hoje()))).get("Mercado") || 0,
+  poeNaLista: (novos, limite) => {
+    const antes = listaDe(), t = Date.now(), r = MC.juntaCompra(antes.itens, novos, t, () => crypto.randomUUID());
+    if (r.itens.length > MC.MAX_ITENS_NA_LISTA) return void toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais.");
+    gravaLista({ ...antes, itens: r.itens, apagados: [...antes.apagados, ...r.tirados.map((id) => ({ id, t }))], limite: limite || antes.limite, tl: limite ? t : antes.tl });
+    mercado();
+    toastDesfazer(`${novos.length} ${novos.length === 1 ? "item" : "itens"} na lista.`, () => {
+      const l = listaDe(), t2 = Date.now(), novosIds = l.itens.filter((x) => !antes.itens.some((y) => y.id === x.id)).map((x) => x.id);
+      gravaLista({ ...l, itens: antes.itens.map((x) => (r.tirados.includes(x.id) ? { ...x, id: crypto.randomUUID(), t: t2 } : { ...x, t: t2 })), apagados: [...l.apagados, ...novosIds.map((id) => ({ id, t: t2 }))], limite: antes.limite, tl: t2 });
+      if ($("mlRoot")) mercado();
+    });
+  } });
 function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
   const catsD = cats("Despesa"), padrao = catsD.includes("Mercado") ? "Mercado" : catsD[0];
@@ -6342,7 +6366,7 @@ function mercado() {
       const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "", nm = esc(x.nome || "item"), abre = aberto === x.id;
       return `<li class="ml-item${x.pego ? " pego" : ""}${abre ? " aberto" : ""}">
         <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${nm}">${ico(x.pego ? "carrinhoCheio" : "carrinho")}</button>
-        <span class="ml-corpo"><span class="ml-nome"><b>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button></span>
+        <span class="ml-corpo"><span class="ml-nome"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button></span>
         <span class="ml-qtd" role="group" aria-label="Quantidade de ${nm}"><button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button><output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
         ${abre ? `<div class="ml-det">
           <label class="ml-dl">Nome<input class="in" data-nome="${id}" maxlength="40" value="${esc(x.nome || "")}" enterkeyhint="done"></label>
@@ -6358,6 +6382,7 @@ function mercado() {
     const cnt = contagemDaLista(l.itens), vazia = !l.itens.length;
     const pedacos = [semPrecoNoCarrinho ? `<span class="neg">${semPrecoNoCarrinho} ${semPrecoNoCarrinho === 1 ? "item sem preço" : "itens sem preço"}, fora do total</span>` : "", t.carrinho.naoInformado > 0 ? quebra(t.carrinho) : "", cabe === null ? "" : `<span class="${cabe < 0 ? "neg" : ""}">${cabe >= 0 ? `cabem mais ${brl(cabe)}` : `passou ${brl(-cabe)} do limite`}</span>`].filter(Boolean);
     openDlg(`<div id="mlRoot" class="mlx"><h3>Lista de mercado</h3>
+      <div class="mot-abas rc-abas" role="group" aria-label="Mercado"><button type="button" aria-pressed="true">Lista</button><button type="button" id="mlReceitas" aria-pressed="false">Receitas</button></div>
       ${outro ? `<p class="ml-par">${ico("casal")}<span>Dividida com <b>${esc(outro)}</b>.</span></p>` : ""}
       <form id="mlForm" class="ml-add" autocomplete="off">
         <input class="in" id="mlNome" maxlength="400" autocapitalize="sentences" placeholder="O que precisa comprar?" aria-label="Escrever o que comprar, ou procurar na lista" enterkeyhint="done" value="${esc(busca)}">
@@ -6371,7 +6396,7 @@ function mercado() {
       <p class="hint ml-busca-info" id="mlBuscaInfo" role="status" aria-live="polite" hidden></p>
       ${repetir.length ? `<button class="btn sm ml-repete" type="button" id="mlRepete">Repetir a última compra · ${repetir.length} ${repetir.length === 1 ? "item" : "itens"}</button>` : ""}
       ${vazia ? `<p class="ml-vazio">Sua lista está vazia. Toque em um item ou escreva acima.</p>` : ""}
-      ${sug.length ? `<div class="ml-sug${vazia ? " vazia" : ""}" role="group" aria-label="${vazia ? "Itens comuns" : "Itens para adicionar"}"><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div></div>` : ""}
+      ${sug.length ? `<div class="ml-sug${vazia ? " vazia" : ""}" role="group" aria-label="${vazia ? "Itens comuns" : "Itens para adicionar"}"><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}"><i class="emo" aria-hidden="true">${desenhoDaCompra(n)}</i> ${esc(n)}</button>`).join("")}</div></div>` : ""}
       <div class="mk-bar" role="group" aria-label="Mercado onde você está">
         <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "Em qual mercado? +"}</button></div>
         ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
@@ -6600,6 +6625,7 @@ function mercado() {
       if (r.erro === "limite") return void toast("Você já usa 12 mercados. Escolha um da lista.");
       trocaDeMercado(r.id, r.dados);
     });
+    $("mlReceitas").onclick = () => { clearInterval(timer); cardapio.abrir(); };
     if ($("mlComparar")) $("mlComparar").onclick = telaComparar;
     if ($("mlUndoBtn")) $("mlUndoBtn").onclick = () => { const u = ultima; ultima = null; if (u) { u.desfaz(); toast("Desfeito."); } desenha(); };
   };
@@ -9069,7 +9095,7 @@ function assinaturasTela() {
 /* ---------- Para revisar: gastos e entradas que ficaram em "Outros" ---------- */
 function paraRevisarTela() {
   const r = paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }), lista = r.itens.slice(0, 40);
-  const linha = (x) => `<li class="assin-linha rev-linha">${ava(x.categoria, x.tipo === "Receita" ? "Receita" : "Despesa")}
+  const linha = (x) => `<li class="assin-linha rev-linha">${ava(x.categoria, x.tipo === "Receita" ? "Receita" : "Despesa", x.descricao)}
     <button type="button" class="rev-tx" data-ed="${esc(x.id)}" aria-label="${esc(x.descricao || "Sem descrição")}: escolher a categoria"><b>${esc(x.descricao || "Sem descrição")}</b><span class="t">${ddmm(x.data)} · ${esc(x.forma || (x.tipo === "Receita" ? "Entrada" : "Gasto"))} · toque para escolher a categoria</span></button>
     <span class="assin-val"><b>${x.tipo === "Receita" ? "+ " : ""}${brl(Number(x.valor))}</b><button class="link" type="button" data-ok="${esc(x.id)}">Está certo</button></span></li>`;
   openDlg(`<h3>Para revisar</h3>
@@ -10471,12 +10497,12 @@ function carregaXLSX() {
 }
 $("btnExport").onclick = baixarRelatorio;   // o quadro pergunta o formato: Excel, PDF ou CSV
 /** Fecha o quadro pelos botões de sair, a não ser que ele peça para segurar (edição com mudanças ainda não salvas). */
-function fechaDlg() { if (!S.seguraFechar?.()) $("dlg").close(); }
+function fechaDlg() { if (S.voltaPasso) return S.voltaPasso(); if (!S.seguraFechar?.()) $("dlg").close(); }
 function openDlg(html) {
   delete $("dlg").dataset.pergunta;   // só a pergunta sobre a jornada esquecida volta a marcar isto, depois de abrir
   $("dlgBody").innerHTML = html;
   const tit = $("dlgBody").querySelector("h3"); if (tit) { tit.id = "dlgTitulo"; $("dlg").setAttribute("aria-labelledby", "dlgTitulo"); } else $("dlg").removeAttribute("aria-labelledby");
-  S.seguraFechar = null;
+  S.seguraFechar = null; S.voltaPasso = null;
   $("dlgBody").querySelectorAll("[data-close]").forEach((b) => (b.onclick = fechaDlg));
   // Um "Fechar" sozinho embaixo repete o "Fechar" do canto de cima: some, para a tela ter uma saída só.
   $("dlgBody").querySelectorAll(".actions").forEach((a) => { const f = a.children; if (f.length === 1 && f[0].matches("[data-close]") && f[0].textContent.trim() === "Fechar") a.classList.add("so-fecha"); });
@@ -11154,7 +11180,7 @@ function escolheDesenho(cat, voltar = null) {
   const atual = iconeDaCategoria(cat, S.prefs.iconesCat), c = corCat(cat), padrao = iconeDaCategoria(cat, {});
   openDlg(`<h3>Desenho de ${esc(cat)}</h3>
     <p class="hint" style="margin:0 0 10px">Aparece ao lado de cada gasto dessa categoria, no Extrato e nas listas.</p>
-    <div class="ic-grid" role="group" aria-label="Desenhos">${ICONES_CATEGORIA.map((i) => `<button type="button" class="ic-op${i === atual ? " sel" : ""}" data-i="${i}" style="--c:${c}" aria-pressed="${i === atual}" aria-label="${i}">${ico(i)}</button>`).join("")}</div>
+    <div class="ic-grid" role="group" aria-label="Desenhos">${ICONES_CATEGORIA.map((i) => `<button type="button" class="ic-op${i === atual ? " sel" : ""}" data-i="${i}" style="--c:${c}" aria-pressed="${i === atual}" aria-label="${i}"><i class="emo" aria-hidden="true">${DESENHO_DO_ICONE[i]}</i></button>`).join("")}</div>
     <div class="actions"><button class="btn" type="button" id="icPadrao"${S.prefs.iconesCat?.[cat] ? "" : " disabled"}>Voltar ao padrão</button><button class="btn" type="button" id="icVolta">Cancelar</button></div>`);
   const grava = async (i) => {
     const m = { ...(S.prefs.iconesCat || {}) };
@@ -11185,7 +11211,7 @@ function ajustes() {
   const desde = S.prefs.saldoDesde && meses.includes(S.prefs.saldoDesde) ? S.prefs.saldoDesde : first;
   const ini = Number(S.prefs.saldoInicial) || 0;
   const bloco = (tipo, titulo) => `<div class="aj-sec"><h4>${titulo}</h4><div class="chips">${
-    cats(tipo).map((c) => `<span class="chip">${tipo === "Despesa" ? `<button type="button" class="chip-ic" data-ic="${esc(c)}" style="--c:${corCat(c)}" aria-label="Trocar o desenho de ${esc(c)}">${ico(iconeDaCategoria(c, S.prefs.iconesCat))}</button>` : ""}<button type="button" class="chip-nome" data-rn="${esc(c)}" data-tipo="${tipo}" aria-label="Mudar o nome de ${esc(c)}">${esc(c)}</button><button type="button" data-rm="${esc(c)}" data-tipo="${tipo}" aria-label="Remover ${esc(c)}">${ico("x")}</button></span>`).join("")}</div>
+    cats(tipo).map((c) => `<span class="chip">${tipo === "Despesa" ? `<button type="button" class="chip-ic" data-ic="${esc(c)}" style="--c:${corCat(c)}" aria-label="Trocar o desenho de ${esc(c)}"><i class="emo" aria-hidden="true">${desenhoDoGasto(c, "", S.prefs.iconesCat)}</i></button>` : ""}<button type="button" class="chip-nome" data-rn="${esc(c)}" data-tipo="${tipo}" aria-label="Mudar o nome de ${esc(c)}">${esc(c)}</button><button type="button" data-rm="${esc(c)}" data-tipo="${tipo}" aria-label="Remover ${esc(c)}">${ico("x")}</button></span>`).join("")}</div>
     <form class="aj-add" data-add="${tipo}" autocomplete="off"><input class="in" maxlength="30" placeholder="${tipo === "Reserva" ? "Novo destino" : "Nova categoria"}" aria-label="Adicionar em ${titulo.toLowerCase()}">${tipo === "Despesa" ? `<select class="in" data-pai aria-label="Dentro de qual categoria (opcional)"><option value="">Categoria própria</option>${cats(tipo).filter((c) => !c.includes(SEP)).map((c) => `<option>${esc(c)}</option>`).join("")}</select>` : ""}<button class="btn" type="submit">Adicionar</button></form></div>`;
   // Tablet (sem a barra de baixo nem o menu lateral): o que saiu da barra de cima fica aqui, a um toque.
   const atalhosTablet = !noCelular() && !comMenuLateral() ? `<div class="caixa-mais aj-atalhos" aria-label="Atalhos">${[["btnFerramentas", "ferramenta", "Ferramentas"], ["btnLimites", "alvo", "Planejar"], ["btnAjuda", "ajuda", "Ajuda"], ["btnSugerir", "ideia", "Sugerir melhoria ou correção"], ["btnSair", "sair", $("btnSair").textContent]]

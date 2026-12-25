@@ -4083,3 +4083,33 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .quad-mot button svg{width:34px;height:34px;color:var(--destaque)} .quad-mot button:active{background:var(--sunk)}
 
 .lc-teclado .cv-tecla{min-height:50px;font-size:24px}
+
+/* v391: receitas dentro do Mercado */
+.rcx{display:grid;gap:12px;padding-bottom:8px} .rcx h3{margin:0;font-size:24px} .rcx h4{margin:8px 0 0;font-size:17px} .rcx .hint{margin:0;font-size:14px}
+.rc-abas{margin:4px 0 8px} .rc-abas button{min-height:46px;font-size:16px}
+.rc-heroi{display:grid;gap:8px;padding:18px;border-radius:20px;background:var(--series-soft)} .rc-heroi b{font-size:22px} .rc-heroi p{margin:0;font-size:16px;color:var(--ink-2)} .rc-heroi p.neg{color:var(--bad)} .rc-heroi small{font-size:14px;color:var(--ink-2)}
+.rcx .rc-num{font-size:40px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.rcx .btn{min-height:54px;font-size:17px;border-radius:16px;width:100%}
+.rc-dois{display:grid;grid-template-columns:1fr 1fr;gap:10px} .rc-dois button{display:grid;gap:10px;justify-items:start;padding:16px;border-radius:18px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer} .rc-dois svg{width:28px;height:28px;color:var(--series)}
+.rc-dia{color:var(--ink-2)} .rc-dia.hoje{color:var(--series)}
+.rc-pratos{list-style:none;margin:0;padding:0;display:grid;gap:8px} .rc-prato{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden} .rc-prato.feito{background:var(--sunk)}
+.rc-abre{flex:1;min-width:0;min-height:72px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer} .rc-abre b{font-size:17px;overflow-wrap:anywhere} .rc-abre small{font-size:14px;color:var(--ink-2)}
+.rc-troca{flex:none;min-width:76px;border:0;border-left:1px solid var(--border);background:none;color:var(--series);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.rc-chips{display:flex;flex-wrap:wrap;gap:8px} .rc-chip{min-height:48px;min-width:48px;padding:0 16px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer} .rc-chip[aria-pressed="true"]{background:var(--series);border-color:var(--series);color:var(--on-series)}
+.rc-chips.grande{display:grid} .rc-chips.grande .rc-chip{min-height:60px;border-radius:16px;font-size:18px;text-align:left}
+.rcx input[type=range]{width:100%;height:44px;accent-color:var(--series)}
+.rc-prog{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-right:84px} .rc-prog i{height:6px;border-radius:3px;background:var(--border)} .rc-prog i.on{background:var(--series)}
+.rc-pe{position:sticky;bottom:8px;margin-top:8px}
+.rc-info,.rc-nota{margin:0;font-size:16px;color:var(--ink-2)}
+.rc-ing{list-style:none;margin:0;padding:0} .rc-ing li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:17px} .rc-modo{margin:0;padding-left:24px;display:grid;gap:10px;font-size:17px;line-height:1.45}
+.rc-web{display:grid;place-items:center;min-height:48px;color:var(--series);font-size:16px;font-weight:600}
+.rc-conta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .rc-conta div{display:grid;gap:2px;padding:12px;border-radius:16px;background:var(--series-soft)} .rc-conta b{font-size:32px;line-height:1.1} .rc-conta small{font-size:13px;color:var(--ink-2)}
+.rc-abre .emo{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:var(--series-soft);font-size:30px} .rc-tx{display:grid;gap:2px;min-width:0}
+.rc-chip .emo{font-size:20px;margin-right:8px} .rc-ing .emo{font-size:22px;margin-right:10px} .rc-capa{display:grid;place-items:center;height:130px;border-radius:20px;background:var(--series-soft)} .rc-capa .emo{font-size:76px}
+.rc-quens{display:grid;grid-template-columns:1fr 1fr;gap:10px} .rc-quem{display:grid;justify-items:center;gap:4px;padding:16px 8px;border-radius:20px;background:var(--series-soft);font-size:17px} .rc-quem .emo{font-size:48px} .rc-quem small{font-size:14px;color:var(--ink-2)}
+.rc-quem div{display:flex;align-items:center;gap:8px;margin-top:6px} .rc-quem output{min-width:32px;text-align:center;font-size:26px;font-weight:800} .rc-quem button{width:48px;height:48px;border-radius:50%;border:0;background:var(--series);color:var(--on-series);font-size:26px;line-height:1;cursor:pointer} .rc-quem button[disabled]{opacity:.35}
+.rcx .centro{text-align:center;display:block;margin-top:14px;font-size:52px} .rc-diz{margin:0;padding:14px;border-radius:16px;text-align:center;font-size:17px;font-weight:600;background:var(--sunk)} .rc-diz[data-nivel="bom"]{background:var(--good-soft);color:var(--good)} .rc-diz[data-nivel="falta"]{background:var(--bad-soft);color:var(--bad)}
+/* v391: desenho colorido em cada gasto, categoria e item de mercado */
+.emo{font-style:normal;font-weight:400;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.ava .emo{font-size:22px} .dia .ava .emo{font-size:25px} td.desc .ava .emo{font-size:17px} .lim-cats .lc .ava .emo{font-size:19px} .cat-grade .emo{font-size:28px} .ic-op .emo{font-size:28px} .ml-nome .emo{font-size:20px;margin-right:7px} .chip .emo{font-size:20px}
+.cta-nome .emo{font-size:20px;margin-right:8px}

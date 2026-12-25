@@ -302,7 +302,7 @@ export function precoEfetivo(item, mercadoId, base) {
   const M = mercadoId || "", un = unidadeValida(item?.un || ""), digitado = Number(item?.preco);
   if (digitado > 0 && (item.mp === undefined || item.mp === null || (item.mp || "") === M)) return { valor: arredonda(digitado), fonte: "informado", mercadoId: M, data: "" };
   const rs = registrosDe(base, item?.nome, un), ult = ultimoPorMercado(rs);
-  if (!rs.length) return { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };
+  if (!rs.length) return Number(item?.ref) > 0 ? { valor: arredonda(item.ref), fonte: "estimado", referencia: true, mercadoId: "", data: "" } : { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };   // v391: item vindo do cardápio traz um preço de referência
   const maisNovo = (lista) => lista.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i))[0];
   if (!M) { const r = maisNovo([...ult.values()]); return { valor: r.p, fonte: "ultimo", mercadoId: r.m, data: r.d }; }
   const aqui = ult.get(M);
@@ -423,6 +423,7 @@ export function rotuloDoPreco(pe, { ddmm = (d) => d, comMercado = false } = {}) 
   if (!pe || !(pe.valor > 0)) return "sem preço";
   if (pe.fonte === "informado") return "preço informado";
   if (pe.fonte === "ultimo") return `${comMercado ? "último preço pago" : "último preço aqui"}${pe.data ? ` em ${ddmm(pe.data)}` : ""}`;
+  if (pe.referencia) return "estimado, preço de referência";
   return pe.origemNome ? `estimado, último preço no ${pe.origemNome}` : "estimado, preço de outro mercado";
 }
 /** Em poucas palavras, de onde vem o preço que entra: "último pago no Mercado A" ou "estimado, último preço no Mercado B". */
@@ -492,4 +493,18 @@ export function variacaoNoMercado(base, nome, unidade, mercadoId, precoAtual) {
   if (rs.length < 2 || !(atual > 0) || !(rs[0].p > 0)) return null;
   const pct = Math.round(((atual - rs[0].p) / rs[0].p) * 100);
   return Math.abs(pct) >= 3 ? { pct, desde: rs[0].d, antes: rs[0].p } : null;
+}
+
+/**
+ * v391: junta a compra do cardápio à lista. O que veio de um cardápio anterior e ainda não foi pego sai (não dobra a compra).
+ * Item que a pessoa já tinha anotado fica, com a quantidade maior das duas. O que já está no carrinho não muda e não entra de novo.
+ */
+export function juntaCompra(itens, novos, agora, novoId) {
+  const tirados = (itens || []).filter((x) => x.card && !x.pego).map((x) => x.id), fica = (itens || []).filter((x) => !tirados.includes(x.id)).map((x) => ({ ...x }));
+  for (const n of novos || []) {
+    const k = normalizaNome(n.nome), ja = fica.find((x) => normalizaNome(x.nome) === k);
+    if (ja) { if (!ja.pego && unidadeValida(ja.un || "") === n.un && qtdValida(ja.qtd, n.un) < n.qtd) { ja.qtd = n.qtd; ja.t = agora; } if (!(Number(ja.ref) > 0)) { ja.ref = n.ref; ja.t = agora; } continue; }
+    fica.push({ id: novoId(), nome: n.nome.slice(0, MAX_LETRAS_DO_ITEM), qtd: n.qtd, un: n.un, preco: 0, ref: n.ref, card: true, pego: false, t: agora });
+  }
+  return { itens: fica, tirados };
 }

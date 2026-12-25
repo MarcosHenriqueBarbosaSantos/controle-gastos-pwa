@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "391", itens: ["Mercado: nova aba Receitas. Diga quanto quer gastar, para quantos e em que dias, e o app sugere café, almoço e jantar da semana. Um toque põe tudo na lista.", "Marque o que tem em casa e veja quantas receitas dá para fazer.", "Cada gasto agora tem um desenho colorido: gasolina, oficina, mercado, farmácia e muito mais."] },
   { versao: "390", itens: ["Lançar: teclado grande para digitar o valor (dá para voltar ao teclado do celular). Início do motorista: quatro atalhos grandes (Essa corrida vale?, Jornada, Ler prints e Recibo)."] },
   { versao: "389", itens: ["Meus horários de trabalho: agora dá para ter mais de um horário, cada um com os seus dias e o seu despertador (por exemplo, seg a qui às 07:00 e sex a dom às 09:00). Precisa do APK novo."] },
   { versao: "388", itens: ["Nível, conquistas e desafios no mesmo lugar: toque no selo (no alto do Início e ao lado de Hoje, Ganhos e Carro na Jornada) e veja o seu nível, as medalhas e o botão \"Desafios e ranking\"."] },
