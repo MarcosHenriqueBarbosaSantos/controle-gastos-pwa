@@ -245,8 +245,9 @@ export async function gravaVideo(canvas, cena, { semValores = false, aoAndar = (
   desenhaQuadro(ctx, prep, null, 0, { semValores });
   aoAndar(0, "Carregando o mapa…");
   const fundo = await fundoDoFilme(prep, 1, (p) => aoAndar(0, `Carregando o mapa… ${Math.round(p * 100)}%`), 25000);
-  const pedacos = []; let stream = null;
+  const pedacos = [], fechou = () => !canvas.isConnected || canvas.closest("dialog")?.open === false; let stream = null;   // a pessoa fechou o quadro no meio: para de gravar e solta o mapa
   try {
+    if (fechou()) throw new Error("fechou");
     desenhaQuadro(ctx, prep, fundo, 0, { semValores });
     stream = canvas.captureStream(30);
     const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 6_000_000 });
@@ -256,7 +257,7 @@ export async function gravaVideo(canvas, cena, { semValores = false, aoAndar = (
     await new Promise((ok, erro) => {
       const t0 = performance.now();
       const passo = () => {
-        if (!canvas.isConnected) return erro(new Error("fechou"));   // a pessoa fechou o quadro no meio: para de gravar
+        if (fechou()) return erro(new Error("fechou"));
         const s = (performance.now() - t0) / 1000;
         desenhaQuadro(ctx, prep, fundo, s, { semValores });
         aoAndar(Math.min(1, s / DURACAO_DO_VIDEO));

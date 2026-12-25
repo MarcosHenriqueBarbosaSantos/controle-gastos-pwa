@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "393", PRAZO = 6000;
+  var VERSAO = "394", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };

@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "394", itens: ["Salvar vídeo da jornada: se você fechar no meio, a gravação para na hora e não gasta bateria à toa."] },
   { versao: "393", itens: ["Varredura geral. Receitas: pôr um prato a mais na lista não apaga mais a compra da semana, a régua acerta o menor valor que dá, e o preparo ficou mais claro e seguro.", "Teclado grande e atalhos grandes agora também no tablet. O Extrato do Início ganhou os desenhos."] },
   { versao: "392", itens: ["Mapa da jornada novo: escuro de verdade, com ruas nítidas e prédios em 3D. Em Ver minha jornada, a câmera segue o seu trajeto; no Salvar vídeo também.", "Receitas: antes de aprovar, veja cada item que vai comprar, o preço da embalagem, quanto usa na semana e quanto sobra em casa. Toque no que você já tem e o total muda na hora."] },
   { versao: "391", itens: ["Mercado: nova aba Receitas. Diga quanto quer gastar, para quantos e em que dias, e o app sugere café, almoço e jantar da semana. Um toque põe tudo na lista.", "Marque o que tem em casa e veja quantas receitas dá para fazer.", "Cada gasto agora tem um desenho colorido: gasolina, oficina, mercado, farmácia e muito mais."] },

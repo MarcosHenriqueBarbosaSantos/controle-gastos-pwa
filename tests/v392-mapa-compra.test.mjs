@@ -20,6 +20,7 @@ test("motor do mapa vem do nosso site, com a licença, e o mapa antigo continua 
   for (const f of ["vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/LICENSE-maplibre.txt"]) assert.ok(existsSync(f), f);
   assert.match(readFileSync("js/app.js", "utf8"), /if \(dadosGl\.sempre\(\)\) mapaAntigo\(\)/); const vt = readFileSync("js/video-turno.js", "utf8");
   assert.match(vt, /if \(f && f !== "demorou"\) return f;[\s\S]{0,140}return carregaFundo\(prep, dpr\);/);   // não abriu ou demorou: o mapa parado de antes
+  assert.match(vt, /canvas\.closest\("dialog"\)\?\.open === false/);   // fechou o quadro no meio: para de gravar
   assert.match(vt, /finally \{ fundo\.fecha\?\.\(\)/);   // gravação que falha não deixa o mapa 3D aberto
   assert.match(readFileSync("sw.js", "utf8"), /k !== MOTOR/);   // o motor (1 MB) não baixa de novo a cada versão
 });
