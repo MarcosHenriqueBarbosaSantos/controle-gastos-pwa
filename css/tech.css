@@ -782,7 +782,7 @@ table.lanc tr.dia + tr:not(.dia):has(+ tr.dia),table.lanc tr.dia + tr:not(.dia):
 
 /* Seletores de aba (Hoje/Ganhos/Carro, Finanças/Motorista, Comunidade/Desafios): todos iguais, o escolhido em ciano suave */
 :root:not([data-tema="claro"]) .mot-abas,:root:not([data-tema="claro"]) .modo-troca{background:var(--surface);border:1px solid var(--fio)}
-:root:not([data-tema="claro"]) .mot-abas button[aria-pressed="true"],:root:not([data-tema="claro"]) .modo-troca button[aria-pressed="true"]{background:var(--series-soft);color:var(--series);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--destaque) 28%,transparent)}
+:root:not([data-tema="claro"]) .mot-abas button[aria-pressed="true"],:root:not([data-tema="claro"]) .modo-troca button[aria-pressed="true"]{background:var(--series-soft);color:color-mix(in srgb,var(--series) 84%,var(--branco));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--destaque) 28%,transparent)}
 :root:not([data-tema="claro"]) .mot-abas button,:root:not([data-tema="claro"]) .modo-troca button{color:var(--muted);font-weight:600}
 .modo-troca{border-radius:var(--rx-campo)} .modo-troca button{border-radius:9px}
 .modo-troca.discreto{opacity:1}

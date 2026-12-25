@@ -3,7 +3,7 @@
 // Ao mudar arquivos, aumente a VERSAO: é ela que faz os celulares baixarem a versão nova.
 // Desde a v373 os arquivos do app (lista ARQUIVOS) vêm SEMPRE da cópia desta versão, inteira e gravada de uma vez na instalação:
 // nunca um index.html novo com um .js velho (ou o contrário). A versão nova espera, e só assume quando a pessoa toca em "Nova versão".
-const VERSAO = "meus-gastos-v392";
+const VERSAO = "meus-gastos-v393";
 const ARQUIVOS = [
   "./", "index.html", "css/style.css", "css/tech.css", "manifest.webmanifest",
   "js/app.js", "js/calc.js", "js/store.js", "js/excel.js", "js/leitor.js", "js/etiqueta.js", "js/notamercado.js", "js/qr.js", "js/extrato.js", "js/config.js", "js/voz.js", "js/aviso-banco.js", "js/extras.js", "js/conta.js", "js/escuta.js", "js/extratopdf.js", "js/motorista.js", "js/erros.js", "js/uso.js", "js/semana.js", "js/chat.js", "js/salas.js", "js/recibo.js", "js/receitas.js", "js/cardapio.js", "js/desenhos.js", "js/anual.js", "js/prints.js", "js/oferta.js", "js/fotos-ofertas.js", "js/mapa.js", "js/mapa3d.js", "js/video-turno.js", "js/eventos.js", "js/ganhogasto.js", "js/novidades.js", "js/arrumar.js", "js/paraondefoi.js", "js/casalvisao.js", "js/atualiza.js", "js/previa-mais.js", "js/dia.js", "js/mercado.js", "js/jornada-nuvem.js", "js/aba.js", "js/tema-cedo.js",
@@ -33,12 +33,14 @@ async function precisaTrocarNaHora() {
 // A tela pediu a troca (toque em "Nova versão"): a versão que espera assume.
 self.addEventListener("message", (e) => { if (e.data?.tipo === "pular") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO && k !== COMPARTILHADO).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO && k !== COMPARTILHADO && k !== MOTOR).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // Compartilhar para o app (Android, com o app instalado): o comprovante escolhido em outro aplicativo chega aqui.
 // Ele fica guardado só neste aparelho, por um instante, até o app abrir e ler; nada é enviado para fora.
 const COMPARTILHADO = "meus-gastos-compartilhado";
+/** O motor do mapa (1 MB, em vendor/) fica numa cópia própria: não baixa de novo a cada versão. Trocou o arquivo em vendor/, suba o número. */
+const MOTOR = "meus-gastos-motor-1";
 async function recebeCompartilhado(req) {
   try {
     const f = await req.formData(), c = await caches.open(COMPARTILHADO);
@@ -60,6 +62,7 @@ self.addEventListener("fetch", (e) => {
   if (url.hostname.endsWith("supabase.co")) return; // dados: sempre da rede
   if (url.origin === location.origin && url.pathname.endsWith("/sw.js")) return; // quem confere "tem versão nova" precisa do sw.js de verdade, não da cópia guardada
   if (url.origin !== location.origin && !HOSTS.includes(url.hostname)) return;
+  if (url.origin === location.origin && url.pathname.includes("/vendor/")) return void e.respondWith(caches.open(MOTOR).then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })));
   if (url.origin === location.origin && ESTATICOS.has(url.pathname)) return void e.respondWith(daCopiaDestaVersao(e.request));
   e.respondWith(daCopiaEAtualiza(e));
 });

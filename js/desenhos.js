@@ -9,6 +9,9 @@ export const DESENHO_DO_ICONE = { carrinho: "🛒", talher: "🍽️", casa: "�
   aviao: "✈️", livro: "📚", presente: "🎁", sacola: "🛍️", ferramenta: "🔧", bola: "⚽", cofre: "🐷", pontos: "📦" };
 /* Vale a primeira regra que bater: as mais específicas vêm antes. Palavra inteira no começo (\b), para "gas" não pegar "gasto". */
 const DO_GASTO = [
+  // nomes que enganam: vêm antes das regras gerais
+  ["🏥", /\b(posto de saude|ubs|upa|hospital|pronto socorro|santa casa)\b/], ["🧴", /\balcool (em )?gel\b/], ["🛒", /\bpao de acucar\b/], ["💳", /\b(mercado ?pago|mercadopago)\b/], ["📦", /\b(mercado ?livre|mercadolivre|shopee|amazon|shein|ali ?express|magalu|magazine luiza|americanas)\b/],
+  ["🛵", /\buber ?eats\b/], ["🥤", /\b(coca|coca cola|refrigerante|guarana|pepsi|sucos?)\b/], ["💧", /\bagua (de coco|mineral|com gas)\b/], ["🎂", /\bsalao de festas?\b/], ["🚗", /\b(mensalidade|parcela|prestacao|financiamento|consorcio) (do|da|de) (carro|moto|veiculo)\b/],
   ["🛞", /\b(pneus?|calibragem|alinhamento|balanceamento|borrach)/], ["🛢️", /\b(troca de oleo|oleo do (carro|motor)|oleo motor)\b/], ["🧽", /\b(lavagem|lava rapido|lava jato|lavar o carro)\b/], ["🔋", /\bbateria\b/],
   ["⛽", /\b(gasolina|combustivel|etanol|alcool|abastec\w*|posto|gnv|diesel|shell|ipiranga)\b/], ["🅿️", /\b(estacionamento|zona azul)\b/], ["🛣️", /\b(pedagio|sem parar)\b/], ["📄", /\b(ipva|licenciamento|multa|detran)\b/], ["🛡️", /\b(seguros?|protecao veicular)\b/],
   ["🔧", /\b(oficina|mecanico|manutencao|conserto|revisao|freios?|pastilhas?|suspensao|embreagem|guincho)\b/], ["🏍️", /\b(moto|motocicleta)\b/], ["🚌", /\b(onibus|metro|bilhete unico|trem|cptm)\b/], ["🚕", /\b(uber|taxi|99 ?pop|corrida)\b/],
@@ -17,7 +20,7 @@ const DO_GASTO = [
   ["💡", /\b(luz|energia|enel|cpfl|cemig|light)\b/], ["🚿", /\b(agua|sabesp|saneamento)\b/], ["🔥", /\b(gas|botijao|comgas)\b/], ["🌐", /\b(internet|wifi|banda larga|fibra)\b/], ["📱", /\b(celular|telefone|recarga|vivo|claro|tim)\b/], ["🔑", /\baluguel\b/], ["🏢", /\b(condominio|iptu)\b/], ["🏠", /\b(financiamento da casa|reforma|moradia)\b/],
   ["💊", /\b(farmacia|remedios?|drogaria|drogasil)\b/], ["🦷", /\b(dentista|dente|odonto\w*)\b/], ["🩺", /\b(medico|consulta|exames?|terapia|psicolog\w*|plano de saude|convenio)\b/], ["🏋️", /\b(academia|smart fit|smartfit|crossfit)\b/], ["💈", /\b(barbeiro|barbearia|barba)\b/], ["💇", /\b(cabelo|cabeleireir\w*|salao)\b/], ["💅", /\b(unhas?|manicure)\b/],
   ["🎬", /\b(cinema|netflix|prime video|disney|hbo|streaming)\b/], ["🎵", /\b(spotify|deezer|show|musica)\b/], ["🎮", /\b(jogos?|games?|playstation|xbox|steam)\b/], ["👟", /\b(tenis|sapatos?|calcados?)\b/], ["👕", /\b(roupas?|camisas?|calca)\b/], ["🐶", /\b(pet|cachorro|racao|veterinari\w*|gato)\b/], ["👶", /\b(fraldas?|bebe|creche)\b/],
-  ["🎓", /\b(faculdade|escola|curso|mensalidade)\b/], ["📚", /\blivros?\b/], ["🎂", /\b(aniversario|festa)\b/], ["🎁", /\bpresentes?\b/], ["✈️", /\b(viagem|hotel|passagem|airbnb)\b/], ["⛪", /\b(dizimo|igreja|oferta da igreja)\b/], ["💻", /\b(computador|notebook)\b/], ["🏦", /\b(emprestimo|tarifa|juros|banco)\b/],
+  ["🎓", /\b(faculdade|escola|colegio|cursos?|mensalidade (da|do) (escola|faculdade|colegio|curso))\b/], ["📚", /\blivros?\b/], ["🎂", /\b(aniversario|festa)\b/], ["🎁", /\bpresentes?\b/], ["✈️", /\b(viagem|hotel|passagem|airbnb)\b/], ["⛪", /\b(dizimo|igreja|oferta da igreja)\b/], ["💻", /\b(computador|notebook)\b/], ["🏦", /\b(emprestimo|tarifa|juros|banco)\b/],
 ];
 /** O desenho de um gasto. A escolha da pessoa para a categoria vale mais que tudo. */
 export function desenhoDoGasto(categoria, descricao = "", escolhidos = {}) {

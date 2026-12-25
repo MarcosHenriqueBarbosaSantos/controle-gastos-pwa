@@ -124,7 +124,7 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, topo + 260 * u);
   const m = 40 * u, y0 = topo;
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  ctx.fillStyle = CIANO; ctx.font = `800 ${26 * u}px ${FONTE}`; ctx.fillText(`MEU TURNO · ${cena.titulo || ""}`.toUpperCase(), m, y0 + m + 26 * u);
+  ctx.fillStyle = CIANO; ctx.font = `800 ${26 * u}px ${FONTE}`; ctx.fillText(`MINHA JORNADA · ${cena.titulo || ""}`.toUpperCase(), m, y0 + m + 26 * u);
   ctx.fillStyle = "#fff"; ctx.font = `900 ${118 * u}px ${FONTE}`; ctx.fillText(hhmm(q.t), m - 4 * u, y0 + m + 140 * u);
   const kmAgora = (prep.kmA[q.ate - 1] || 0) * prep.fatorKm;
   ctx.textAlign = "right"; ctx.font = `900 ${54 * u}px ${FONTE}`; ctx.fillText(`${virg(kmAgora)}`, w - m, y0 + m + 140 * u - 46 * u);
@@ -150,7 +150,7 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
     const lh = 92 * u, ch = 90 * u + Math.ceil(itens.length / 2) * lh, cy = h - ch - 70 * u + (1 - a) * 40 * u;
     ctx.globalAlpha = a;
     caixa(ctx, m, cy, cw, ch, 28 * u); ctx.fillStyle = "rgba(18,19,21,0.94)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#26272b"; ctx.stroke();
-    ctx.textAlign = "left"; ctx.fillStyle = CIANO; ctx.font = `800 ${26 * u}px ${FONTE}`; ctx.fillText("RESUMO DO TURNO", m + 28 * u, cy + 52 * u);
+    ctx.textAlign = "left"; ctx.fillStyle = CIANO; ctx.font = `800 ${26 * u}px ${FONTE}`; ctx.fillText("RESUMO DA JORNADA", m + 28 * u, cy + 52 * u);
     itens.forEach(([rot, val], i) => {
       const col = i % 2, lin = Math.floor(i / 2), x = m + 28 * u + col * (cw / 2), y = cy + 90 * u + lin * lh;
       ctx.fillStyle = "#c9ccd2"; ctx.font = `700 ${22 * u}px ${FONTE}`; ctx.fillText(rot, x, y + 18 * u);
@@ -177,7 +177,7 @@ export async function desenhaEstatico(box, cena) {
   box.innerHTML = "";
   const { c, dpr, w, h } = canvasNo(box), prep = preparaCena(cena, w, h, { textos: false, topo: 48 });   // em cima ficam os botões do que mostrar
   if (!prep) return false;
-  c.className = "mapa-canvas"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "O trajeto do turno no mapa");
+  c.className = "mapa-canvas"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "O trajeto da jornada no mapa");
   box.appendChild(c);
   const ctx = c.getContext("2d");
   desenhaQuadro(ctx, prep, null, 0, { dpr, estatico: true });
@@ -186,10 +186,14 @@ export async function desenhaEstatico(box, cena) {
   return true;
 }
 
-/** O fundo do filme: o mapa 3D ou, se ele não abrir, o parado de antes. */
-export async function fundoDoFilme(prep, dpr = 1, aoAndar = () => {}) {
-  const u = prep.u, f = await criaFundo3D({ quadros: prep.quadros, pts: prep.pts, w: prep.w, h: prep.h, dpr, aoAndar, margens: { top: prep.topo + 215 * u, bottom: (prep.cena.ganho > 0 ? 470 : 380) * u, left: 60 * u, right: 60 * u } });
-  return f || carregaFundo(prep, dpr);
+/** O fundo do filme: o mapa 3D ou, se ele não abrir em `prazo` ms, o parado de antes (o 3D que chegar atrasado é fechado). */
+export async function fundoDoFilme(prep, dpr = 1, aoAndar = () => {}, prazo = 12000) {
+  const u = prep.u; let tarde = false;
+  const f3d = criaFundo3D({ quadros: prep.quadros, pts: prep.pts, w: prep.w, h: prep.h, dpr, aoAndar: (p) => { if (!tarde) aoAndar(p); }, margens: { top: prep.topo + 215 * u, bottom: (prep.cena.ganho > 0 ? 470 : 380) * u, left: 60 * u, right: 60 * u } });
+  const f = await Promise.race([f3d, new Promise((ok) => setTimeout(() => ok("demorou"), prazo))]);
+  if (f && f !== "demorou") return f;
+  if (f === "demorou") { tarde = true; f3d.then((x) => x?.fecha()); }
+  return carregaFundo(prep, dpr);
 }
 
 /**
@@ -201,7 +205,7 @@ export function tocaNoMapa(box, cena, { aoFechar = () => {} } = {}) {
   box.appendChild(capa);
   const { c, dpr, w, h } = canvasNo(capa), prep = preparaCena(cena, w, h, { topo: 52 });
   if (!prep) { capa.remove(); return () => {}; }
-  c.setAttribute("role", "img"); c.setAttribute("aria-label", "O seu turno sendo desenhado no mapa, com o relógio e os bairros");
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", "A sua jornada sendo desenhada no mapa, com o relógio e os bairros");
   capa.appendChild(c);
   const sai = document.createElement("button"); sai.type = "button"; sai.className = "mapa-replay-x"; sai.textContent = "Fechar"; capa.appendChild(sai);
   const ctx = c.getContext("2d");
@@ -240,25 +244,28 @@ export async function gravaVideo(canvas, cena, { semValores = false, aoAndar = (
   const ctx = canvas.getContext("2d");
   desenhaQuadro(ctx, prep, null, 0, { semValores });
   aoAndar(0, "Carregando o mapa…");
-  const fundo = await fundoDoFilme(prep, 1, (p) => aoAndar(0, `Carregando o mapa… ${Math.round(p * 100)}%`));
-  desenhaQuadro(ctx, prep, fundo, 0, { semValores });
-  const stream = canvas.captureStream(30), pedacos = [];
-  const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 6_000_000 });
-  rec.ondataavailable = (e) => { if (e.data?.size) pedacos.push(e.data); };
-  const parou = new Promise((ok) => { rec.onstop = ok; });
-  rec.start(500);
-  await new Promise((ok) => {
-    const t0 = performance.now();
-    const passo = () => {
-      const s = (performance.now() - t0) / 1000;
-      desenhaQuadro(ctx, prep, fundo, s, { semValores });
-      aoAndar(Math.min(1, s / DURACAO_DO_VIDEO));
-      if (s < DURACAO_DO_VIDEO + 0.4) requestAnimationFrame(passo); else ok();
-    };
-    requestAnimationFrame(passo);
-  });
-  rec.stop(); await parou; fundo.fecha?.();
-  stream.getTracks().forEach((t) => t.stop());
+  const fundo = await fundoDoFilme(prep, 1, (p) => aoAndar(0, `Carregando o mapa… ${Math.round(p * 100)}%`), 25000);
+  const pedacos = []; let stream = null;
+  try {
+    desenhaQuadro(ctx, prep, fundo, 0, { semValores });
+    stream = canvas.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 6_000_000 });
+    rec.ondataavailable = (e) => { if (e.data?.size) pedacos.push(e.data); };
+    const parou = new Promise((ok) => { rec.onstop = ok; });
+    rec.start(500);
+    await new Promise((ok, erro) => {
+      const t0 = performance.now();
+      const passo = () => {
+        if (!canvas.isConnected) return erro(new Error("fechou"));   // a pessoa fechou o quadro no meio: para de gravar
+        const s = (performance.now() - t0) / 1000;
+        desenhaQuadro(ctx, prep, fundo, s, { semValores });
+        aoAndar(Math.min(1, s / DURACAO_DO_VIDEO));
+        if (s < DURACAO_DO_VIDEO + 0.4) requestAnimationFrame(passo); else ok();
+      };
+      requestAnimationFrame(passo);
+    }).finally(() => { if (rec.state !== "inactive") rec.stop(); });
+    await parou;
+  } finally { fundo.fecha?.(); stream?.getTracks().forEach((t) => t.stop()); }
   const mime = fmt.mime.split(";")[0];
   return { blob: new Blob(pedacos, { type: mime }), ext: fmt.ext, mime, comMapa: fundo.comMapa };
 }

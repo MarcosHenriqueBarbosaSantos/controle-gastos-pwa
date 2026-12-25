@@ -496,7 +496,7 @@ await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa n
   confere(await pg.locator('[data-mot-aba="agora"][aria-pressed="true"]').count(), "o Voltar do mapa não trouxe de volta o Hoje");
   await clica('[data-mot-aba="resumo"]'); await w(600); await clica('[data-mot-sub="mapa"]'); await w(1500);   // Ganhos > Mapa do turno
   const ordem = await pg.evaluate(() => [...document.querySelectorAll("#motRoot .mapa-sec h3")].map((h) => h.textContent.trim().replace(/:.*/, "")));
-  const quer = ["Seu turno no mapa", "Resumo do turno", "Mais oferta boa", "Suas paradas", "Ofertas curtas ou longas", "Todas as regiões"];
+  const quer = ["Sua jornada no mapa", "Resumo da jornada", "Mais oferta boa", "Suas paradas", "Ofertas curtas ou longas", "Todas as regiões"];
   confere(quer.every((t, i) => ordem.indexOf(t) >= 0 && (i === 0 || ordem.indexOf(t) > ordem.indexOf(quer[i - 1]))), "blocos fora da ordem: " + ordem.join(" | "));
   const box = await pg.locator("#mapaWrap").boundingBox(), bt = await pg.locator("#mapaTimelapse").boundingBox();
   confere(box && box.height >= 300 && bt && bt.y > box.y + box.height - 2, "o mapa não está grande no topo com o botão logo abaixo");
@@ -510,7 +510,7 @@ await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa n
   confere(!(await pg.locator(".mapa-replay").count()), "o Fechar não fechou o replay");
   await clica("#mapaVideo"); await w(600);
   const dlg = limpa(await pg.locator("#dlgBody").innerText());
-  confere(/Vídeo do turno/.test(dlg) && (await pg.locator("#vidGerar, #vidImg").count()), "o Salvar vídeo não abriu: " + dlg.slice(0, 120));
+  confere(/Vídeo da jornada/.test(dlg) && (await pg.locator("#vidGerar, #vidImg").count()), "o Salvar vídeo não abriu: " + dlg.slice(0, 120));
 });
 await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucro, e Pausar e Encerrar lado a lado", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);

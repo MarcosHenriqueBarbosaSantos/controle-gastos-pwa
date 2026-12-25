@@ -61,7 +61,7 @@ export const REFEICOES = { c: "Café da manhã", a: "Almoço", j: "Jantar" };
 /* id, nome, refeições (c, a, j), minutos, panela ("" fogão, "forno", "pressao"), ingredientes por pessoa, modo de preparo */
 const R = (id, nome, ref, min, usa, ing, passos) => ({ id, nome, ref, min, usa, ing: Object.fromEntries(ing.split(" ").map((x) => { const [k, q] = x.split(":"); return [k, Number(q)]; })), passos });
 const AF = "arroz:75 feijao:45 oleo:12 alho:3 cebola:25";   // arroz e feijão, a base do prato
-const FAZ_AF = "Cozinhe o feijão na pressão por 25 minutos e tempere com alho e cebola refogados. Faça o arroz à parte.";
+const FAZ_AF = "Cubra o feijão com água, sem passar da metade da panela de pressão, e cozinhe por 25 a 30 minutos depois que pegar pressão. Espere a pressão sair para abrir. Tempere com alho e cebola refogados e faça o arroz.";
 export const RECEITAS = [
   /* café da manhã */
   R("pao-ovo", "Pão com ovo mexido e café", "c", 10, "", "pao:1 ovo:1 margarina:5 cafe:8 acucar:8", ["Passe o café.", "Derreta a margarina, junte o ovo batido com sal e mexa em fogo baixo.", "Recheie o pão."]),
@@ -75,27 +75,27 @@ export const RECEITAS = [
   R("bolo-fuba", "Bolo de fubá", "c", 50, "forno", "fuba:30 trigo:25 ovo:0.5 leite:50 acucar:30 oleo:12 fermento:2.5", ["Bata os ovos, o leite, o óleo e o açúcar.", "Junte o fubá e a farinha e, por último, o fermento.", "Asse em forno médio por 35 minutos."]),
   R("bolinho-chuva", "Bolinho de chuva", "c", 25, "", "trigo:50 ovo:0.5 leite:50 acucar:20 oleo:30 fermento:2", ["Misture tudo, menos o óleo, até a massa cair pesada da colher.", "Frite às colheradas em óleo quente.", "Escorra em papel."]),
   R("banana-aveia", "Banana amassada com aveia", "c", 5, "", "banana:1.5 aveia:25 leite:50", ["Amasse a banana.", "Misture a aveia e o leite."]),
-  R("mandioca-manteiga", "Mandioca cozida com ovo", "c", 30, "", "mandioca:200 margarina:8 ovo:1 cafe:8 acucar:8", ["Cozinhe a mandioca com sal até ficar macia.", "Tire o fio do meio, passe a margarina e sirva com o ovo."]),
+  R("mandioca-manteiga", "Mandioca cozida com ovo e café", "c", 30, "", "mandioca:200 margarina:8 ovo:1 cafe:8 acucar:8", ["Cozinhe a mandioca com sal até ficar macia. Tire o fio do meio e passe a margarina.", "Frite ou cozinhe o ovo.", "Passe o café e sirva junto."]),
   /* pratos com arroz e feijão */
   R("frango-panela", "Frango de panela com arroz e feijão", "aj", 50, "pressao", `${AF} frango:250 molho:30`, [FAZ_AF, "Doure o frango temperado com alho e sal.", "Junte cebola, molho e um copo de água e cozinhe tampado por 30 minutos."]),
-  R("frango-batata", "Frango assado com batata e arroz", "aj", 70, "forno", "frango:250 batata:200 arroz:75 oleo:12 alho:4 cebola:25", ["Tempere o frango com alho, sal e vinagre.", "Ponha na assadeira com a batata em pedaços e o óleo.", "Asse por 50 minutos em forno alto, virando uma vez. Faça o arroz."]),
+  R("frango-batata", "Frango assado com batata e arroz", "aj", 70, "forno", "frango:250 batata:200 arroz:75 oleo:12 alho:4 cebola:25", ["Tempere o frango com alho, sal e vinagre.", "Ponha na assadeira com a batata e a cebola em pedaços e o óleo.", "Asse por 50 minutos em forno alto, virando uma vez, até não ficar rosado perto do osso. Faça o arroz."]),
   R("bife-moido", "Carne moída com batata, arroz e feijão", "aj", 40, "pressao", `${AF} moida:110 batata:100`, [FAZ_AF, "Refogue a cebola e o alho, junte a carne e deixe secar.", "Ponha a batata em cubos e um copo de água. Cozinhe por 15 minutos."]),
   R("ovo-frito", "Arroz, feijão, ovo e couve", "aj", 35, "pressao", `${AF} ovo:2 couve:40`, [FAZ_AF, "Refogue a couve fatiada bem fina com alho.", "Frite os ovos e sirva na hora."]),
   R("bisteca", "Bisteca com arroz, feijão e couve", "aj", 40, "pressao", `${AF} bisteca:180 couve:40 limao:0.5`, [FAZ_AF, "Tempere a bisteca com alho, limão e sal.", "Frite 4 minutos de cada lado, até não ficar rosada por dentro. Refogue a couve."]),
-  R("carne-panela", "Carne de panela com mandioca e arroz", "a", 60, "pressao", "acem:140 mandioca:180 arroz:75 oleo:10 alho:4 cebola:30 molho:20", ["Doure a carne em cubos com alho e cebola.", "Cubra com água e cozinhe na pressão por 30 minutos.", "Junte a mandioca e o molho e cozinhe mais 10 minutos. Faça o arroz."]),
+  R("carne-panela", "Carne de panela com mandioca e arroz", "a", 60, "pressao", "acem:140 mandioca:180 arroz:75 oleo:10 alho:4 cebola:30 molho:20", ["Doure a carne em cubos com alho e cebola.", "Cubra com água e cozinhe na pressão por 30 minutos.", "Espere a pressão sair e abra. Junte a mandioca e o molho e cozinhe com a panela aberta até a mandioca ficar macia. Faça o arroz."]),
   R("feijao-tropeiro", "Feijão-tropeiro com arroz", "a", 50, "pressao", "feijao:55 calabresa:50 ovo:1 mandiocaf:35 couve:30 arroz:75 oleo:10 alho:3 cebola:25", ["Cozinhe o feijão sem desmanchar e escorra.", "Frite a calabresa, junte cebola, alho e os ovos mexidos.", "Misture o feijão, a couve e a farinha. Sirva com arroz."]),
   R("feijoada-simples", "Feijão gordo com calabresa e arroz", "a", 60, "pressao", "feijao:70 calabresa:80 arroz:75 couve:40 oleo:8 alho:4 cebola:25", ["Cozinhe o feijão na pressão por 25 minutos.", "Frite a calabresa com cebola e alho e junte ao feijão.", "Deixe engrossar por 15 minutos. Sirva com arroz e couve."]),
   R("strogonoff", "Estrogonofe de frango com arroz", "aj", 30, "", "peito:130 creme:50 molho:40 arroz:75 oleo:10 alho:3 cebola:25", ["Doure o frango em cubos com cebola e alho.", "Junte o molho e cozinhe 5 minutos.", "Desligue o fogo e misture o creme de leite. Sirva com arroz."]),
   R("frango-abobrinha", "Frango com abobrinha e arroz", "aj", 30, "", "peito:120 abobrinha:150 arroz:75 oleo:10 alho:3 cebola:25", ["Doure o frango em tiras.", "Junte cebola, alho e a abobrinha em meia-lua.", "Refogue 6 minutos em fogo alto. Sirva com arroz."]),
-  R("picadinho", "Picadinho de carne com cenoura e arroz", "aj", 55, "pressao", "acem:130 cenoura:80 batata:80 arroz:75 oleo:10 alho:3 cebola:25 molho:20", ["Doure a carne picada com cebola e alho.", "Junte o molho e água até cobrir. Pressão por 25 minutos.", "Ponha os legumes e cozinhe mais 10 minutos sem pressão. Faça o arroz."]),
+  R("picadinho", "Picadinho de carne com cenoura e arroz", "aj", 55, "pressao", "acem:130 cenoura:80 batata:80 arroz:75 oleo:10 alho:3 cebola:25 molho:20", ["Doure a carne picada com cebola e alho.", "Junte o molho e água até cobrir. Pressão por 25 minutos.", "Espere a pressão sair e abra. Ponha os legumes e cozinhe mais 10 minutos com a panela aberta. Faça o arroz."]),
   R("almondega", "Almôndega ao molho com arroz", "aj", 45, "", "moida:110 trigo:15 ovo:0.25 molho:85 arroz:75 oleo:10 alho:3 cebola:25", ["Misture a carne com cebola, alho, ovo, farinha e sal e faça bolinhas.", "Doure na panela.", "Junte o molho com meio copo de água e cozinhe 15 minutos. Sirva com arroz."]),
   R("bife-acebolado", "Carne acebolada com arroz e feijão", "a", 40, "pressao", `${AF} acem:130 cebola:60`, [FAZ_AF, "Corte a carne em tiras bem finas e tempere com sal e alho.", "Frite em fogo alto e junte a cebola em rodelas no final."]),
   R("lentilha-calabresa", "Lentilha com calabresa e arroz", "aj", 40, "", "lentilha:60 calabresa:50 cenoura:50 arroz:75 oleo:8 alho:3 cebola:25", ["Frite a calabresa com cebola e alho.", "Junte a lentilha, a cenoura e água. Cozinhe 25 minutos.", "Sirva com arroz."]),
   R("lentilha-legumes", "Lentilha com legumes e arroz", "aj", 40, "", "lentilha:70 cenoura:60 batata:80 arroz:75 oleo:10 alho:3 cebola:25", ["Refogue cebola e alho.", "Junte a lentilha, os legumes picados e água. Cozinhe 25 minutos.", "Sirva com arroz."]),
   R("baiao", "Baião de dois", "aj", 50, "pressao", "arroz:75 feijao:45 calabresa:50 mucarela:20 oleo:8 alho:3 cebola:25", ["Cozinhe o feijão sem desmanchar e guarde o caldo.", "Frite a calabresa com cebola e alho, junte o arroz e o caldo.", "Quando secar, misture o feijão e o queijo em cubos."]),
   R("galinhada", "Galinhada", "aj", 45, "", "frango:220 arroz:85 cenoura:50 milho:30 oleo:10 alho:4 cebola:30", ["Doure bem o frango em pedaços.", "Junte cebola, alho, cenoura e o arroz e refogue.", "Cubra com água quente e cozinhe até secar. Misture o milho."]),
-  R("arroz-carreteiro", "Arroz de carreteiro com calabresa", "aj", 30, "", "arroz:85 calabresa:80 oleo:6 alho:3 cebola:30 ovo:1", ["Frite a calabresa picada com cebola e alho.", "Junte o arroz, refogue e cubra com água quente.", "Quando secar, misture o ovo cozido picado."]),
-  R("arroz-forno", "Arroz de forno com frango", "aj", 45, "forno", "arroz:75 peito:80 mucarela:30 molho:40 milho:30 creme:30 oleo:8 alho:2 cebola:20", ["Cozinhe o arroz e refogue o frango desfiado com molho e milho.", "Misture tudo com o creme de leite.", "Cubra com o queijo e leve ao forno até dourar."]),
+  R("arroz-carreteiro", "Arroz de carreteiro com calabresa", "aj", 30, "", "arroz:85 calabresa:80 oleo:6 alho:3 cebola:30 ovo:1", ["Frite a calabresa picada com cebola e alho.", "Junte o arroz, refogue e cubra com água quente.", "Quando secar, misture o ovo, cozido antes por 10 minutos e picado."]),
+  R("arroz-forno", "Arroz de forno com frango", "aj", 45, "forno", "arroz:75 peito:80 mucarela:30 molho:40 milho:30 creme:30 oleo:8 alho:2 cebola:20", ["Faça o arroz. Cozinhe o frango em água até não ficar rosado, desfie e refogue com o molho e o milho.", "Misture tudo com o creme de leite.", "Cubra com o queijo e leve ao forno até dourar."]),
   R("sardinha-arroz", "Arroz com sardinha e salada de repolho", "aj", 25, "", "arroz:80 sardinha:0.5 repolho:80 cebola:25 alho:2 oleo:8 limao:0.5", ["Faça o arroz.", "Refogue cebola e alho e junte a sardinha em pedaços.", "Misture ao arroz. Sirva com o repolho fino temperado com limão."]),
   R("frango-xadrez", "Frango com legumes e arroz", "aj", 30, "", "peito:120 cenoura:60 repolho:60 arroz:75 oleo:10 alho:4 cebola:35", ["Doure o frango em cubos em fogo alto.", "Junte cebola, cenoura e repolho em tiras.", "Mexa por 5 minutos, para os legumes ficarem firmes. Sirva com arroz."]),
   R("virado", "Virado de feijão com ovo e couve", "a", 45, "pressao", "feijao:60 mandiocaf:30 ovo:1 couve:40 arroz:75 bisteca:120 oleo:12 alho:4 cebola:25", ["Cozinhe o feijão, tempere e junte a farinha aos poucos até engrossar.", "Frite a bisteca até não ficar rosada por dentro. Frite o ovo e refogue a couve.", "Sirva com arroz."]),
@@ -160,7 +160,7 @@ export function precisaDe(ids, pessoas = 1, casa = []) {
   return t;
 }
 /** Os itens da compra, prontos para a lista de mercado: `ref` é o preço de referência, usado só quando a pessoa ainda não tem o dela. */
-export const itensDaCompra = (ids, pessoas = 1, casa = []) => Object.entries(precisaDe(ids, pessoas, casa)).map(([k, q]) => { const g = INGREDIENTES[k]; return { ing: k, nome: g.nome, un: g.un, qtd: quantoComprar(k, q), ref: g.preco }; });
+export const itensDaCompra = (ids, pessoas = 1, casa = []) => Object.entries(precisaDe(ids, pessoas, casa)).map(([k, q]) => { const g = INGREDIENTES[k]; return { ing: k, nome: g.nome, curto: g.curto, un: g.un, qtd: quantoComprar(k, q), ref: g.preco }; });
 /** O preço (em reais) de cada ingrediente neste mercado: o da pessoa, se houver, ou a referência. */
 export const precosDosIngredientes = (mercadoId = "", base = null) => Object.fromEntries(Object.entries(INGREDIENTES).map(([k, g]) => [k, precoEfetivo({ nome: g.nome, un: g.un, ref: g.preco }, mercadoId, base).valor]));
 const PRECOS_REF = Object.fromEntries(Object.entries(INGREDIENTES).map(([k, g]) => [k, g.preco]));
@@ -172,6 +172,38 @@ export const custoPorPessoa = (r, precos = PRECOS_REF) => reais(Math.round(Objec
 
 /* ---------- montar a semana ---------- */
 const sorteio = (semente) => { let a = (Number(semente) || 1) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+/** Contas rápidas da compra: `t` é o total de cada ingrediente; `muda` diz quanto o caixa muda ao trocar um prato, olhando só os ingredientes dos dois. Em centavos. */
+function contador(receitas, pessoas, casa, precos) {
+  const fora = new Set(casa), p = Math.max(0.5, Number(pessoas) || 1), ings = Object.keys(INGREDIENTES), pos = new Map(ings.map((k, i) => [k, i]));
+  const vet = new Map(receitas.map((r) => [r.id, Object.entries(r.ing).filter(([k]) => !fora.has(k)).map(([k, q]) => [pos.get(k), q * p])]));
+  const paga = (i, q) => (q > 1e-9 ? centavosDaLinha(precos[ings[i]], quantoComprar(ings[i], q), INGREDIENTES[ings[i]].un) : 0);
+  return {
+    soma: (ids) => { const t = new Float64Array(ings.length); for (const id of ids) for (const [i, q] of vet.get(id)) t[i] += q; return t; },
+    total: (t) => { let c = 0; for (let i = 0; i < t.length; i++) c += paga(i, t[i]); return c; },
+    muda: (t, a, b) => { const d = new Map(); for (const [i, q] of vet.get(a)) d.set(i, -q); for (const [i, q] of vet.get(b)) d.set(i, (d.get(i) || 0) + q); let c = 0; for (const [i, q] of d) c += paga(i, t[i] + q) - paga(i, t[i]); return c; },
+    troca: (t, a, b) => { for (const [i, q] of vet.get(a)) t[i] -= q; for (const [i, q] of vet.get(b)) t[i] += q; },
+  };
+}
+/**
+ * A semana mais barata que dá para achar, em centavos. Parte de um prato só por refeição (as 12 combinações mais baratas) e troca prato a prato
+ * enquanto a compra diminuir: misturar receitas aproveita o que sobra da embalagem. Não depende de sorteio, então a régua e a montagem dizem o mesmo.
+ */
+function maisBarata(vagas, opcoes, k) {
+  const refs = [...new Set(vagas.map((v) => v.ref))];
+  let combos = [{}]; for (const r of refs) combos = combos.flatMap((b) => opcoes[r].map((o) => ({ ...b, [r]: o.id }))).map((b) => ({ b, c: k.total(k.soma(vagas.filter((v) => b[v.ref]).map((v) => b[v.ref]))) })).sort((x, y) => x.c - y.c).slice(0, 40).map((x) => x.b);
+  let melhor = null;
+  for (const b of combos.slice(0, 12)) {
+    const ids = vagas.map((v) => b[v.ref]), t = k.soma(ids); let c = k.total(t);
+    for (let volta = 0; volta < 60; volta++) {
+      let ganho = 0, troca = null;
+      for (let i = 0; i < ids.length; i++) for (const o of opcoes[vagas[i].ref]) { if (o.id === ids[i]) continue; const d = -k.muda(t, ids[i], o.id); if (d > ganho) { ganho = d; troca = [i, o.id]; } }
+      if (!troca) break;
+      k.troca(t, ids[troca[0]], troca[1]); ids[troca[0]] = troca[1]; c -= ganho;
+    }
+    if (!melhor || c < melhor.total) melhor = { ids, total: c };
+  }
+  return melhor;
+}
 /**
  * Escolhe as receitas de cada dia e refeição sem passar do valor. Começa variado e troca o prato que mais economiza até caber.
  * Se não couber, parte da semana mais barata e varia enquanto der. Nem assim: devolve uma barata, com cabe = false.
@@ -181,8 +213,8 @@ export function montaSemana({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = 
   const rnd = sorteio(semente), refs = ["c", "a", "j"].filter((x) => refeicoes.includes(x)), limite = centavos(orcamento);
   const opcoes = Object.fromEntries(refs.map((r) => [r, receitasQueServem({ ref: r, evitar, panelas, tempo })])), falta = refs.filter((r) => !opcoes[r].length);
   const vagas = []; for (let d = 0; d < dias; d++) for (const r of refs) if (opcoes[r].length) vagas.push({ dia: d, ref: r });
-  if (!vagas.length) return { slots: [], total: 0, cabe: false, falta };
-  const conta = (ids) => centavosDaCompra(ids, pessoas, casa, precos);
+  if (!vagas.length) return { slots: [], total: 0, cabe: false, falta, minimo: 0 };
+  const k = contador([...new Set(refs.flatMap((r) => opcoes[r]))], pessoas, casa, precos);
   const fecha = (ids, total, cabe) => ({ slots: vagas.map((v, i) => ({ ...v, id: ids[i] })), total: reais(total), cabe, falta });
   const vizinha = (ids, id, i) => vagas.some((v, j) => j !== i && ids[j] === id && Math.abs(v.dia - vagas[i].dia) <= 1);
   // 1) variado e trocando o que mais economiza
@@ -192,37 +224,37 @@ export function montaSemana({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = 
       const l = opcoes[v.ref], novas = l.filter((r) => !usos.get(r.id)), boas = novas.length ? novas : l.filter((r) => pode(r.id, i)), de = boas.length ? boas : l;
       const id = de[Math.floor(rnd() * de.length)].id; ids[i] = id; usos.set(id, (usos.get(id) || 0) + 1);
     });
-    let total = conta(ids);
+    const t = k.soma(ids); let total = k.total(t);
     for (let volta = 0; volta < 40 && total > limite; volta++) {
       let ganho = 0, troca = null;
       for (let i = 0; i < ids.length; i++) for (const r of opcoes[vagas[i].ref]) {
         if (r.id === ids[i] || !pode(r.id, i)) continue;
-        const era = ids[i]; ids[i] = r.id; const c = conta(ids); ids[i] = era;
-        if (total - c > ganho) { ganho = total - c; troca = [i, r.id]; }
+        const d = -k.muda(t, ids[i], r.id); if (d > ganho) { ganho = d; troca = [i, r.id]; }
       }
       if (!troca) break;
-      usos.set(ids[troca[0]], usos.get(ids[troca[0]]) - 1); ids[troca[0]] = troca[1]; usos.set(troca[1], (usos.get(troca[1]) || 0) + 1); total -= ganho;
+      k.troca(t, ids[troca[0]], troca[1]); usos.set(ids[troca[0]], usos.get(ids[troca[0]]) - 1); ids[troca[0]] = troca[1]; usos.set(troca[1], (usos.get(troca[1]) || 0) + 1); total -= ganho;
     }
     if (total <= limite) return fecha(ids, total, true);
   }
-  // 2) dinheiro curto: parte da semana mais barata (repetida) e vai variando enquanto couber
-  const base = {}; for (const r of refs) if (opcoes[r].length) base[r] = opcoes[r][0].id;
-  const semanaDe = (b) => vagas.map((v) => b[v.ref]);
-  for (let volta = 0; volta < 3; volta++) for (const r of Object.keys(base)) { let m = conta(semanaDe(base)); for (const o of opcoes[r]) { const c = conta(semanaDe({ ...base, [r]: o.id })); if (c < m) { m = c; base[r] = o.id; } } }
-  const ids = semanaDe(base), minimo = conta(ids), cabe = minimo <= limite, teto = cabe ? limite : Math.round(minimo * 1.15);   // não coube: um pouco de variedade, e a tela diz que passou
-  let total = minimo;
+  // 2) dinheiro curto: parte da semana mais barata e vai variando enquanto couber
+  const { ids, total: minimo } = maisBarata(vagas, opcoes, k), cabe = minimo <= limite, teto = Math.max(limite, minimo);   // não coube: fica a mais barata, só variando o que não encarece
+  const t = k.soma(ids); let total = minimo;
   for (let i = 0; i < ids.length; i++) {
     const usos = (id) => ids.filter((x) => x === id).length; if (usos(ids[i]) < 2) continue;
     let melhor = null;
-    for (const r of opcoes[vagas[i].ref]) { if (r.id === ids[i]) continue; const era = ids[i], u = usos(r.id), viz = vizinha(ids, r.id, i) ? 1 : 0; ids[i] = r.id; const c = conta(ids); ids[i] = era; if (c > teto || u + 1 >= usos(era)) continue; const nota = u * 1e6 + viz * 1e5 + c; if (!melhor || nota < melhor.nota) melhor = { nota, id: r.id, c }; }
-    if (melhor) { ids[i] = melhor.id; total = melhor.c; }
+    for (const r of opcoes[vagas[i].ref]) { if (r.id === ids[i]) continue; const u = usos(r.id), viz = vizinha(ids, r.id, i) ? 1 : 0; if (u + 1 >= usos(ids[i])) continue; const c = total + k.muda(t, ids[i], r.id); if (c > teto) continue; const nota = u * 1e6 + viz * 1e5 + c; if (!melhor || nota < melhor.nota) melhor = { nota, id: r.id, c }; }
+    if (melhor) { k.troca(t, ids[i], melhor.id); ids[i] = melhor.id; total = melhor.c; }
   }
-  return fecha(ids, total, cabe);
+  return { ...fecha(ids, total, cabe), minimo: reais(minimo) };
 }
-/** Para a régua do valor: a semana mais barata possível (repetindo bastante) e uma semana bem variada. Em reais. */
-export function faixaDaSemana(o) { const m = montaSemana({ ...o, orcamento: 0 }), v = [1, 2, 3].map((semente) => montaSemana({ ...o, orcamento: 1e6, semente }).total).sort((a, b) => a - b)[1]; return { minimo: m.slots.length ? Math.round(m.total) : 0, variado: Math.max(Math.round(m.total), v) }; }
-export function fraseDoValor(valor, { minimo, variado }) {
-  if (!(minimo > 0)) return { nivel: "nada", texto: "Com essas escolhas não há receita." };
+/** Para a régua do valor: a semana mais barata possível (repetindo bastante) e uma semana bem variada. Em reais, o mínimo arredondado para cima. */
+export function faixaDaSemana(o) {
+  const m = montaSemana({ ...o, orcamento: 0 }), v = [1, 2, 3].map((semente) => montaSemana({ ...o, orcamento: 1e6, semente }).total).sort((a, b) => a - b)[1], minimo = Math.ceil(m.minimo || 0);
+  return { ha: m.slots.length > 0, minimo, variado: Math.max(minimo, v) };
+}
+export function fraseDoValor(valor, { ha, minimo, variado }) {
+  if (ha === false) return { nivel: "nada", texto: "Com essas escolhas não há receita." };
+  if (!(variado > 0)) return { nivel: "bom", texto: "Você já tem tudo em casa." };
   if (valor < minimo) return { nivel: "falta", texto: "Não fecha a semana com esse valor." };
   if (valor < variado) return { nivel: "justo", texto: "Dá, mas alguns pratos vão repetir." };
   return { nivel: "bom", texto: "Dá para comer bem e variar." };
@@ -294,3 +326,11 @@ export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sor
 /** Os ingredientes que já têm um preço da própria pessoa neste mercado (o resto usa a média). */
 export const precosDaPessoa = (mercadoId = "", base = null) => new Set(Object.entries(INGREDIENTES).filter(([, g]) => { const p = precoEfetivo({ nome: g.nome, un: g.un, ref: g.preco }, mercadoId, base); return p.valor > 0 && !p.referencia; }).map(([k]) => k));
 export const chaveDoIngrediente = (nome) => { const n = normalizaNome(nome); return Object.keys(INGREDIENTES).find((k) => normalizaNome(INGREDIENTES[k].nome) === n) || ""; };
+/** Os preços que a pessoa digitou na própria lista (mesmo item e mesma medida): a conferência usa o mesmo número que a lista mostra. */
+export function precosDigitados(itens) {
+  const o = {}; for (const x of itens || []) { const k = Number(x.preco) > 0 ? chaveDoIngrediente(x.nome) : ""; if (k && (x.un || "") === INGREDIENTES[k].un) o[k] = Number(x.preco); } return o;
+}
+/** Um prato a mais quando a compra da semana já está na lista: soma o que os dois pedem e devolve só os ingredientes do prato (o que sobra da semana é aproveitado). */
+export function compraDoPratoAMais(idsDaSemana, ids, pessoas = 1, casa = []) {
+  const dele = new Set(Object.keys(precisaDe(ids, pessoas, casa))); return itensDaCompra([...idsDaSemana, ...ids], pessoas, casa).filter((x) => dele.has(x.ing));
+}

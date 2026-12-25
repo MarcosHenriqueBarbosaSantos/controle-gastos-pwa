@@ -148,6 +148,8 @@ function corCat(nome) {
   return PALETA[i % PALETA.length];
 }
 const suave = (hex, a = 0.18) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+/** Os gastos da jornada também têm desenho: abastecer, pedágio e comida. */
+const DES_JORNADA = { bomba: "⛽", cancela: "🛣️", talher: "🍽️" };
 /** Marca ao lado de cada linha: o desenho do gasto (pelo que foi escrito ou pela categoria), ou um ícone para entrada, guardado e cartão. */
 function ava(nome, tipo = "Despesa", desc = "") {
   if (tipo === "Receita") return `<span class="ava in">${ico("entra")}</span>`;
@@ -496,7 +498,7 @@ $("authSeg").addEventListener("click", (e) => { const b = e.target.closest("butt
 // Botão de mostrar a senha, em qualquer campo de senha.
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ver]"); if (!b) return;
-  const campo = $(b.dataset.ver), ver = campo.type === "password";
+  const campo = $(b.dataset.ver); if (!campo) return; const ver = campo.type === "password";
   campo.type = ver ? "text" : "password"; b.setAttribute("aria-pressed", ver); b.setAttribute("aria-label", ver ? "Esconder a senha" : "Mostrar a senha");
 });
 document.querySelectorAll("#auth [data-voltar]").forEach((b) => (b.onclick = () => { clearInterval(AUTH.relogio); authModo("entrar"); }));
@@ -914,7 +916,7 @@ function render(modo) {
   { // motorista: as contas saíram da Jornada; a bolinha vermelha de "tem conta atrasada" vai para o Mais da barra de baixo (onde moram as Contas)
     const nAtraso = motUsa && S.loaded ? contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length : 0, maisBar = $("bnav").querySelector('[data-nav="menu"]');
     maisBar.dataset.alerta = nAtraso ? "1" : "0"; maisBar.setAttribute("aria-label", nAtraso ? `Mais: ${nAtraso} conta${nAtraso > 1 ? "s" : ""} atrasada${nAtraso > 1 ? "s" : ""}` : "Mais"); }
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa do turno" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
   $("listaTitulo").hidden = false;
   $("listaVoltar").hidden = !sub;
   if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
@@ -1036,7 +1038,7 @@ async function aoChegar() {
     return;   // sem jornada rodando: não mostra nada
   }
   if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
-  if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa do turno pronto."); return; } }
+  if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa da jornada pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
   if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
@@ -1662,7 +1664,7 @@ function renderKpis(c) {
   </div>`}
   ${atualM && !dMot ? htmlGanhoPendente() : ""}
   ${""/* Lançar mora só no botão do meio da barra de baixo; Recebi, Escanear e Falar estão dentro dele. Escanear e importar está em Mais. */}
-  ${atualM && dMot && noCelular() ? htmlQuadradosMot() : ""}
+  ${atualM && dMot ? htmlQuadradosMot() : ""}
   ${atualM && !semEnt || atualM && dMot ? htmlFuncoesIni(dMot) : ""}
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = diaT(t), qd = d === hojeMot() ? "de hoje" : d === diaMAntes(1) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
   ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel, mm.ficha.combustivel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. O app soma os km das jornadas, mas vale conferir com o painel. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
@@ -2508,7 +2510,7 @@ function htmlLinhaAtraso(l, i) {
   const dias = (n) => `${n} ${n === 1 ? "dia" : "dias"} de atraso`, ad = S.prefs.adiados || {}, hj = hoje(), fixo = l.tipo === "fixo";
   const adiada = fixo && l.itens.every((x) => ad[`${x.id}|${x.chave}`] > hj), ult = l.itens[l.itens.length - 1].data;
   const sub = l.todoDia ? (l.n > 1 ? `todo dia · ${l.n} dias · ${ddmm(l.data)} a ${ddmm(ult)}` : `todo dia · venceu ${ddmm(l.data)} · ${dias(l.atraso)}`) : `venceu ${ddmm(l.data)} · ${dias(l.atraso)}`;
-  return `<li><span><b>${esc(l.titulo)}</b><small>${sub}${adiada ? " · volta amanhã" : ""}</small></span><b class="ocultavel">${brl(l.valor)}</b>
+  return `<li><span><b><i class="emo" aria-hidden="true">${l.tipo === "fatura" ? "💳" : desenhoDoGasto(S.data.fixos.find((f) => f.id === l.itens?.[0]?.id)?.categoria || "", l.titulo, S.prefs.iconesCat)}</i>${esc(l.titulo)}</b><small>${sub}${adiada ? " · volta amanhã" : ""}</small></span><b class="ocultavel">${brl(l.valor)}</b>
     <span class="atras-acoes"><button class="btn primary sm" type="button" data-pg="${i}">Já paguei</button>
     <details class="atr-menu"><summary aria-label="Mais opções de ${esc(l.titulo)}">Mais</summary><div class="atr-menu-lista">${fixo ? `<button class="btn sm leve" type="button" data-ad="${i}">Adiar</button>` : ""}<button class="btn sm leve" type="button" data-esq="${i}">Não é mais devida</button><button class="btn sm leve" type="button" data-ed="${i}">Editar</button></div></details></span></li>`;
 }
@@ -2601,7 +2603,7 @@ function htmlExtratoIni(c) {
   let dia = "", h = "";
   vis.forEach((x, i) => {
     if (x.data !== dia) { dia = x.data; h += `${i ? "</ul>" : ""}<h3 class="ex-dia">${x.data === hj ? "Hoje" : x.data === ontem ? "Ontem" : `${DIAS3[diaDaSemana(x.data)]} ${ddmm(x.data)}`}</h3><ul class="ex-lista">`; }
-    h += `<li><button type="button" class="ex-lin" data-ex="${i}"><span class="ex-t"><b>${esc(x.descricao || x.categoria)}</b><small>${esc(x.categoria)}${x.forma === CARTAO ? " · cartão" : ""}</small></span><b class="ex-v ocultavel${x.tipo === "Receita" ? " pos" : ""}">${x.tipo === "Receita" ? "+ " : "− "}${brl(x.valor)}</b></button></li>`;
+    h += `<li><button type="button" class="ex-lin" data-ex="${i}"><i class="emo" aria-hidden="true">${desenhoDoGasto(x.categoria, x.descricao, S.prefs.iconesCat)}</i><span class="ex-t"><b>${esc(x.descricao || x.categoria)}</b><small>${esc(x.categoria)}${x.forma === CARTAO ? " · cartão" : ""}</small></span><b class="ex-v ocultavel${x.tipo === "Receita" ? " pos" : ""}">${x.tipo === "Receita" ? "+ " : "− "}${brl(x.valor)}</b></button></li>`;
   });
   return `<section class="ex-ini" id="extratoIni" aria-label="Extrato"><div class="pp-cab"><h2>Extrato</h2>${l.length > vis.length ? `<button type="button" class="link" data-ex-tudo>Ver tudo</button>` : ""}</div>${h}</ul></section>`;
 }
@@ -4402,20 +4404,22 @@ $("fUltima").onclick = (e) => {
 const tecladoGrandeLigado = () => { try { return localStorage.getItem("mg_teclado") !== "celular"; } catch { return true; } };
 function pintaTeclado() {
   const w = $("fTecladoWrap"), campo = $("fValor"); if (!w || !campo) return;
-  const usa = noCelular() && tecladoGrandeLigado();
-  w.hidden = !noCelular();
+  const toque = noCelular() || matchMedia("(pointer:coarse)").matches, usa = toque && tecladoGrandeLigado();   // celular e tablet
+  w.hidden = !toque;
   campo.setAttribute("inputmode", usa ? "none" : "decimal");
   $("fTecladoTroca").textContent = usa ? "Usar o teclado do celular" : "Usar o teclado grande";
   $("fTeclado").hidden = !usa;
   if (usa && !$("fTeclado").children.length) $("fTeclado").innerHTML = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apaga"].map((k) => `<button type="button" class="cv-tecla" data-ftecla="${k}" ${k === "apaga" ? 'aria-label="Apagar"' : ""}>${k === "apaga" ? "⌫" : k}</button>`).join("");
 }
+let digitadoNoTeclado = "";   // o que o teclado grande deixou no campo; valor que veio de um atalho (+10, último valor) é trocado pelo primeiro número
 $("fTeclado").addEventListener("click", (e) => {
   const b = e.target.closest("[data-ftecla]"); if (!b) return;
   const c = $("fValor"), k = b.dataset.ftecla; let v = c.value;
+  if (v !== digitadoNoTeclado && k !== "apaga" && /,\d{2}$/.test(v)) v = "";
   if (k === "apaga") v = v.slice(0, -1);
   else if (k === ",") { const ult = v.split(/[+\-×÷x*/]/).pop(); if (!ult.includes(",")) v += ult.trim() ? "," : "0,"; }
   else { const ult = v.split(/[+\-×÷x*/]/).pop(), dec = ult.split(",")[1]; if (!(dec !== undefined && dec.length >= 2) && v.replace(/\D/g, "").length < 9) v += k; }
-  c.value = v; c.dispatchEvent(new Event("input", { bubbles: true }));
+  c.value = digitadoNoTeclado = v; c.dispatchEvent(new Event("input", { bubbles: true }));
 });
 $("fTecladoTroca").onclick = () => { try { localStorage.setItem("mg_teclado", tecladoGrandeLigado() ? "celular" : "grande"); } catch {} pintaTeclado(); if (!tecladoGrandeLigado()) $("fValor").focus(); };
 addEventListener("resize", pintaTeclado);
@@ -6206,16 +6210,19 @@ const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), vo
     S.prefs.mercadoPrecos = t.dados; gravaLista({ ...l, itens: t.itens });
   },
   noMes: () => new Map(catMap(calcMes(S.data, mKey(hoje()), hoje()))).get("Mercado") || 0,
-  naLista: () => listaDe().itens.filter((x) => x.card).length,
+  naLista: () => listaDe().itens.filter((x) => x.card).length, daLista: () => listaDe().itens,
   /** Devolve true se a compra entrou. `aoDesfazer`: o que mais volta junto com a lista no Desfazer. */
-  poeNaLista: (novos, limite, aoDesfazer = null) => {
-    const antes = listaDe(), t = Date.now(), r = MC.juntaCompra(antes.itens, novos, t, () => crypto.randomUUID());
+  poeNaLista: (novos, limite, aoDesfazer = null, somar = false) => {
+    const antes = listaDe(), t = Date.now(), r = MC.juntaCompra(antes.itens, novos, t, () => crypto.randomUUID(), { somar });
     if (r.itens.length > MC.MAX_ITENS_NA_LISTA) { toast("A lista chegou a 300 itens. Finalize ou limpe antes de adicionar mais."); return false; }
     gravaLista({ ...antes, itens: r.itens, apagados: [...antes.apagados, ...r.tirados.map((id) => ({ id, t }))], limite: limite || antes.limite, tl: limite ? t : antes.tl });
+    // para o Desfazer: só o que esta compra criou, mudou ou tirou. O que entrou depois (aqui ou no outro celular) fica.
+    const era = new Map(antes.itens.map((x) => [x.id, x])), criados = new Set(r.itens.filter((x) => !era.has(x.id)).map((x) => x.id)), mudados = r.itens.filter((x) => era.has(x.id) && ["nome", "un", "qtd", "ref"].some((c) => era.get(x.id)[c] !== x[c])).map((x) => era.get(x.id)), voltam = antes.itens.filter((x) => r.tirados.includes(x.id));
     mercado();
     toastDesfazer(`${novos.length} ${novos.length === 1 ? "item" : "itens"} na lista.`, () => {
-      const l = listaDe(), t2 = Date.now(), novosIds = l.itens.filter((x) => !antes.itens.some((y) => y.id === x.id)).map((x) => x.id);
-      gravaLista({ ...l, itens: antes.itens.map((x) => (r.tirados.includes(x.id) ? { ...x, id: crypto.randomUUID(), t: t2 } : { ...x, t: t2 })), apagados: [...l.apagados, ...novosIds.map((id) => ({ id, t: t2 }))], limite: antes.limite, tl: t2 });
+      const l = listaDe(), t2 = Date.now(), some = l.itens.filter((x) => criados.has(x.id) && !x.pego).map((x) => x.id), volta = new Map(mudados.map((x) => [x.id, x]));
+      const ficam = l.itens.filter((x) => !some.includes(x.id)).map((x) => (volta.has(x.id) ? { ...x, nome: volta.get(x.id).nome, un: volta.get(x.id).un, qtd: volta.get(x.id).qtd, ref: volta.get(x.id).ref, t: t2 } : x));
+      gravaLista({ ...l, itens: [...ficam, ...voltam.map((x) => ({ ...x, id: crypto.randomUUID(), t: t2 }))], apagados: [...l.apagados, ...some.map((id) => ({ id, t: t2 }))], limite: antes.limite, tl: t2 });
       aoDesfazer?.(); if ($("mlRoot")) mercado();
     });
     return true;
@@ -6235,8 +6242,9 @@ function mercado() {
   document.addEventListener("pointerdown", aperta, true); document.addEventListener("pointerup", solta, true); document.addEventListener("pointercancel", solta, true);
   $("dlg").addEventListener("close", () => { document.removeEventListener("pointerdown", aperta, true); document.removeEventListener("pointerup", solta, true); document.removeEventListener("pointercancel", solta, true); }, { once: true });
   const agora = () => Date.now(), tarde = (f) => {
-    if (!apertando) return void setTimeout(f, 0);
-    let feito = false; const roda = () => { if (feito) return; feito = true; setTimeout(f, 0); };
+    const vai = () => setTimeout(() => { if ($("mlRoot")) f(); }, 0);   // a pessoa já pode ter ido para Receitas: a lista não volta por cima
+    if (!apertando) return void vai();
+    let feito = false; const roda = () => { if (feito) return; feito = true; vai(); };
     document.addEventListener("pointerup", roda, { once: true }); document.addEventListener("pointercancel", roda, { once: true });
   };
   // Desfazer de quem toca muito (bolinha, + e −, preço, medida, nome, mercado): uma faixa dentro da barra de baixo, e não um aviso solto
@@ -6292,7 +6300,7 @@ function mercado() {
     let linhas = MC.linhasDaCompra(l.itens, dm.atual, base);
     if (!linhas.length) return void toast("Ponha ao menos um item no carrinho.");
     const orig = new Map(linhas.map((x) => [x.id, x.preco])), inicial = (v) => (v > 0 ? v.toFixed(2).replace(".", ",") : "");
-    const rotulo = (x) => (x.editado ? "preço informado" : MC.rotuloDoPreco({ valor: x.preco, fonte: x.fonte }));
+    const rotulo = (x) => (x.editado ? "preço informado" : MC.rotuloDoPreco({ valor: x.preco, fonte: x.fonte, referencia: x.referencia }));
     const qtxt = (x) => `${MC.textoDaQtd(x.qtd)}${x.un === "kg" || x.un === "L" ? " " + x.un : ""}`;
     openDlg(`<form id="mcRoot" autocomplete="off"><h3>Confirmar a compra</h3>
       <p class="hint" style="margin:0 0 8px">${nomeM ? `No ${esc(nomeM)}. ` : ""}Confira o preço de cada item. Se estiver certo, é só tocar no botão de baixo: ele lança${(() => { const f = formaMaisUsada(S.data?.lancamentos, hoje()); return f && f !== CARTAO ? ` no ${esc(f)}` : ""; })()}.</p>
@@ -6773,7 +6781,7 @@ function motoristaTela() { motSub = null; abrirSub("mot"); if (!noCelular()) $("
 function desenhaResultadoMot(titulo, r, semValores) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
-  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
+  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#143463"); fundo.addColorStop(1, "#05070a");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
   g.fillStyle = "rgba(122,184,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
@@ -6813,7 +6821,7 @@ function compartilharResultadoMot(titulo, r) {
 function desenhaPlacar(nome, criterio, linhas) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
-  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#0f2a1f"); fundo.addColorStop(1, "#000000");
+  const fundo = g.createLinearGradient(0, 0, W, H); fundo.addColorStop(0, "#143463"); fundo.addColorStop(1, "#05070a");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
   g.fillStyle = "rgba(122,184,255,.10)"; g.beginPath(); g.arc(W - 100, 150, 330, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
@@ -7920,7 +7928,7 @@ function passoGanhoDeAntes_(odoIni, depois, pre = null) {
   const m = motDados(), hj = hojeMot();
   let lido = {}; try { const l = JSON.parse(localStorage.getItem(CH_LIDO_HOJE) || "null"); if (l?.dia === hj) lido = l.apps || {}; } catch { /* nada */ }
   const p = passoGanhoDeAntes({ turnos: m.turnos, hoje: hj, agora: Date.now(), lido }), lista = appsDaJornada({ parcialApps: p.campos });
-  const dica = p.origem === "contado" ? `Hoje o app já contou <b>${brl(p.totalContado)}</b>. Se faltar algum valor, corrija.` : p.origem === "bolinha" ? "A bolinha leu estes valores hoje. Confira." : "Digite o que cada app mostra hoje.";
+  const dica = p.origem === "contado" ? `Hoje o app já contou <b>${brl(p.totalContado)}</b>. Se faltar algum valor, corrija.` : p.origem === "bolinha" ? "O botão flutuante leu estes valores hoje. Confira." : "Digite o que cada app mostra hoje.";
   const preHtml = !pre ? "" : `${pre.precisaCat ? `<p class="ic-rot wide">Em qual categoria o seu carro roda?</p><div class="ds-chips wide" role="group" aria-label="Categoria">${pre.cats_.map((k) => `<button type="button" data-ic-cat="${esc(k)}" aria-pressed="${k === pre.atual}">${esc(k)}</button>`).join("")}</div>` : ""}
       ${pre.pn ? "" : `<label class="f wide">Km no painel do carro agora (opcional)<input class="in" id="icOdo" inputmode="numeric" maxlength="9" placeholder="ex.: 84.120"></label>`}`;
   openDlg(`<h3>${pre ? "Antes de começar" : "Você já ganhou algo hoje?"}</h3>${pre ? `<p class="hint">Só na primeira vez. Depois o app lembra.</p>` : ""}<p class="hint" style="font-size:16px">${pre ? "Você já ganhou algo hoje? " : ""}${dica}</p>
@@ -8316,8 +8324,8 @@ function paneMot() {
     const rotSemKm = tSemKm ? (diaT(tSemKm) === hojeMot() ? "hoje, de antes" : diaT(tSemKm) === diaMAntes(1) ? "ontem" : ddmm(diaT(tSemKm))) : "";
     const faltam = diasSemGanho(m.turnos, hojeMot()), esq = jornadaEsquecida(a);
     const quando = diaDeTrabalho(a.ini) === hojeMot() ? `hoje às ${hhmm(a.ini)}` : diaDeTrabalho(a.ini) === diaMAntes(1) ? `ontem às ${hhmm(a.ini)}` : `em ${ddmm(diaDeTrabalho(a.ini))} às ${hhmm(a.ini)}`;
-    const caixa = (id, ic, rot, sub = "") => `<button type="button" class="mot-caixa" ${id}><span class="ic-c">${ico(ic)}</span><b>${rot}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
-    const tile = (id, ic, rot, extra = "") => `<button type="button" class="mot-tile" ${id}${extra}><span class="ic-box">${ico(ic)}</span><span>${rot}</span></button>`;
+    const caixa = (id, ic, rot, sub = "") => `<button type="button" class="mot-caixa" ${id}><span class="ic-c">${DES_JORNADA[ic] ? `<i class="emo" aria-hidden="true">${DES_JORNADA[ic]}</i>` : ico(ic)}</span><b>${rot}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    const tile = (id, ic, rot, extra = "") => `<button type="button" class="mot-tile" ${id}${extra}><span class="ic-box">${DES_JORNADA[ic] ? `<i class="emo" aria-hidden="true">${DES_JORNADA[ic]}</i>` : ico(ic)}</span><span>${rot}</span></button>`;
     const vivoIni = vivo();   // antes do desenho: o anel do botão usa o % da meta que ele calcula
     host.innerHTML = `<div id="motRoot" class="mot-jornada${pausada ? " em-pausa" : ""}${motEntrou ? " entra" : ""}">
       <div class="mot-topo"><span class="mot-estado">${pausada ? "" : `<i class="mot-pulso" aria-hidden="true"></i>`}${pausada ? "Jornada pausada" : "Jornada ativa"}</span></div>
@@ -8396,7 +8404,7 @@ function paneMot() {
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}<details class="jn-mais jn-periodo"><summary>Hoje, semana e mês</summary>${htmlPainelTopo(painelDoMotorista())}</details>`;
   const nOf = (S.prefs.ofertas || []).length;
-  const extrasGanhos = htmlGrupoMot("Detalhes", [linhaMot('data-mot-sub="mapa"', "Mapa do turno"), linhaMot('data-mot-sub="jornadas"', "Minhas jornadas"), linhaMot("data-hist-ofertas", "Histórico de corridas"), linhaMot('data-mot-sub="anual"', "Resumo do ano (IR)"), linhaMot('data-mot-sub="metaconta"', "Como a meta é feita"), htmlNivelMot()]);
+  const extrasGanhos = htmlGrupoMot("Detalhes", [linhaMot('data-mot-sub="mapa"', "Mapa da jornada"), linhaMot('data-mot-sub="jornadas"', "Minhas jornadas"), linhaMot("data-hist-ofertas", "Histórico de corridas"), linhaMot('data-mot-sub="anual"', "Resumo do ano (IR)"), linhaMot('data-mot-sub="metaconta"', "Como a meta é feita"), htmlNivelMot()]);
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const lucroSem = resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD).lucro;
   const cartaoGanhos = `<button class="sem-grande" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
@@ -8491,7 +8499,7 @@ function encerraJornada(fimPedido, { auto = false } = {}) {
 /** Ganho lido numa jornada encerrada: Salvar como está, Corrigir no formulário ou Não salvar. */
 function blocoGanhoLido(t) {
   const tot = somaValores(t.parcialApps), por = Object.entries(t.parcialApps).map(([k, v]) => `${esc(nomeDoApp(k))} ${brl(v)}`).join(" · ");
-  return `<div class="mapa-ganho gl"><p><small>${t.bolha ? "A bolinha leu nesta jornada" : "Você anotou nesta jornada"}</small><b class="ocultavel">${brl(tot)}</b><span>${por}</span></p>
+  return `<div class="mapa-ganho gl"><p><small>${t.bolha ? "O botão flutuante leu nesta jornada" : "Você anotou nesta jornada"}</small><b class="ocultavel">${brl(tot)}</b><span>${por}</span></p>
     <p class="hint">${t.bolha ? "Confira com o que o Uber e o 99 mostram. Só salve se bater." : "Confira antes de salvar."}</p>
     <div class="actions"><button class="btn primary" type="button" data-gl="salva">Salvar ${brl(tot)}</button><button class="btn" type="button" data-gl="corrige">Corrigir</button><button class="btn" type="button" data-gl="nao">Não salvar</button></div></div>`;
 }
@@ -8716,7 +8724,7 @@ function paneMotSub(host) {
     host.innerHTML = topo(modoTotal ? "Lançar os ganhos" : "Editar o turno", `Turno de ${ddmm(diaT(t))}. ${modoTotal ? "Digite o total do dia que cada app mostra e os km rodados. O ganho também muda no extrato." : "Corrija o que faltou ou errou; o ganho também muda no extrato."} Os gastos lançados nesse turno ficam como estão (mude-os no Extrato).${jaSalvo > 0 ? ` Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.` : ""}`) +
       `<form id="meForm" class="dlg-form" autocomplete="off">
       ${campoCategoria("meCat", categoriaDoTurno(t, motDados().perfil))}
-      ${(() => { const sugere = t.semGanho && !(somaValores(t.apps || {}) > 0) && Object.keys(t.parcialApps || {}).length; return sugere ? `<p class="mot-sugere wide">Já preenchido com o que ${t.bolha ? "a bolinha leu na tela dos apps" : "você anotou durante a jornada"}: <b>${brl(somaValores(t.parcialApps))}</b>${jaSalvo > 0 ? ` (com o que já estava salvo hoje, o total do dia fica ${brl(somaValores(totalDoDiaPorApp(t.parcialApps, contado)))})` : ""}. Confira e salve.</p>${camposApps({ ...t, apps: totalDoDiaPorApp(t.parcialApps, contado) }, Object.keys(t.parcialApps))}` : camposApps(t, Object.keys(t.apps || {})); })()}
+      ${(() => { const sugere = t.semGanho && !(somaValores(t.apps || {}) > 0) && Object.keys(t.parcialApps || {}).length; return sugere ? `<p class="mot-sugere wide">Já preenchido com o que ${t.bolha ? "o botão flutuante leu na tela dos apps" : "você anotou durante a jornada"}: <b>${brl(somaValores(t.parcialApps))}</b>${jaSalvo > 0 ? ` (com o que já estava salvo hoje, o total do dia fica ${brl(somaValores(totalDoDiaPorApp(t.parcialApps, contado)))})` : ""}. Confira e salve.</p>${camposApps({ ...t, apps: totalDoDiaPorApp(t.parcialApps, contado) }, Object.keys(t.parcialApps))}` : camposApps(t, Object.keys(t.apps || {})); })()}
       <p class="hint wide mt-tot" id="meTot" aria-live="polite"></p>
       ${camposKm(t)}
       <label class="f wide">Dia<input class="in" type="date" id="meDia" max="${hoje()}" value="${isoLocal(t.ini)}"></label>
@@ -9049,8 +9057,8 @@ function renderConqIni(c) {
   const l = dadosDeConquistas(), ganhas = l.filter((x) => x.feita).length, prox = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de)[0];
   host.hidden = false;
   host.innerHTML = `<div class="teto conq-card"><span class="topo"><span class="l">${ico("medalha")}Conquistas</span><span class="pill ${ganhas ? "good" : ""}">${ganhas} de ${l.length}</span></span>
-    ${prox ? `<span class="n">Próxima: <b>${esc(prox.titulo)}</b> (${nConq(prox, prox.n)} de ${nConq(prox, prox.de)})</span><span class="conq-barra"><i style="width:${Math.max(3, Math.round((prox.n / prox.de) * 100))}%"></i></span>` : `<span class="n">Você ganhou todas as medalhas. Parabéns!</span>`}
-    <button class="link" type="button" id="conqVer">Ver as medalhas</button></div>`;
+    ${prox ? `<span class="n">Próxima: <b>${esc(prox.titulo)}</b> (${nConq(prox, prox.n)} de ${nConq(prox, prox.de)})</span><span class="conq-barra"><i style="width:${Math.max(3, Math.round((prox.n / prox.de) * 100))}%"></i></span>` : `<span class="n">Você ganhou todas as conquistas. Parabéns!</span>`}
+    <button class="link" type="button" id="conqVer">Ver as conquistas</button></div>`;
   $("conqVer").onclick = conquistasTela;
 }
 /** Um selo: o ícone num círculo (cheio quando ganhou, com um anel de progresso quando falta), o nome embaixo. A explicação fica para o leitor de tela e para o toque longo. */
@@ -9853,7 +9861,7 @@ function desenhaFechamento(m, semValores) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
   const fundo = g.createLinearGradient(0, 0, W, H);
-  if (sobra >= 0) { fundo.addColorStop(0, "#0d7a4f"); fundo.addColorStop(1, "#0b5a6b"); } else { fundo.addColorStop(0, "#b3261e"); fundo.addColorStop(1, "#7a1d6a"); }
+  fundo.addColorStop(0, "#143463"); fundo.addColorStop(1, "#05070a");
   g.fillStyle = fundo; g.fillRect(0, 0, W, H);
   g.fillStyle = "rgba(255,255,255,.08)"; g.beginPath(); g.arc(W - 120, 140, 320, 0, Math.PI * 2); g.fill();
   const pct = (v) => (c.rec > 0 ? `${Math.round((v / c.rec) * 100)}%` : "—"), val = (v) => (semValores ? pct(v) : brl0(v));
@@ -9862,7 +9870,7 @@ function desenhaFechamento(m, semValores) {
   g.font = fonte(700, 64); g.fillText(`${nomeMes(m)[0].toUpperCase() + nomeMes(m).slice(1)} de ${m.slice(0, 4)}${c.fase === "atual" ? " (até hoje)" : ""}`, 90, 240);
   g.font = fonte(600, 52); g.globalAlpha = 0.92; g.fillText(sobra >= 0 ? "Sobrou" : "Faltou", 90, 360); g.globalAlpha = 1;
   g.font = fonte(800, semValores ? 170 : 150);
-  g.fillText(semValores ? pct(Math.abs(sobra)) : brl0(Math.abs(sobra)), 84, 510);
+  g.fillStyle = sobra >= 0 ? "#6ee7a8" : "#ff9d94"; g.fillText(semValores ? pct(Math.abs(sobra)) : brl0(Math.abs(sobra)), 84, 510); g.fillStyle = "#fff";
   if (semValores) { g.font = fonte(500, 40); g.globalAlpha = 0.9; g.fillText("do que entrou no mês", 90, 575); g.globalAlpha = 1; }
   // Entrou, custo e guardado
   const linhas = [["Entrou", semValores ? "100%" : brl0(c.rec)], ["Gasto do mês", val(c.custo)], ...(c.res > 0 ? [["Guardado", val(c.res)]] : [])];
@@ -10531,7 +10539,7 @@ $("dlgBody").addEventListener("click", (e) => {
   setTimeout(() => { if (noCelular() || comMenuLateral()) abrirLancar(); else { $("fValor").scrollIntoView({ block: "center" }); $("fValor").focus(); } }, 200);   // depois de o Voltar do quadro terminar
 });
 // Todo quadro tem o mesmo "Fechar" no canto de cima, além do botão de baixo.
-$("dlgX").onclick = fechaDlg;
+$("dlgX").onclick = () => { if (comMenuLateral()) S.voltaPasso = null; fechaDlg(); };   // no celular é "Voltar" (um passo); na tela larga é um X, e X fecha
 $("dlg").addEventListener("close", () => {
   // Fechado e aberto de novo no mesmo instante (um quadro que leva a outro): a entrada do histórico fica para o novo.
   if ($("dlg").open) { S.dlgPeloVoltar = false; return; }
@@ -12476,7 +12484,7 @@ function agendaTela() {
   const livres = (i) => { const usados = new Set(faixas.flatMap((f, k) => (k === i ? [] : f.dias))); return [1, 2, 3, 4, 5, 6, 7].filter((d) => !usados.has(d)); };
   const desenha = () => {
     openDlg(`<h3>Meus horários de trabalho</h3>
-      <p class="hint">Na hora marcada, o app avisa com o botão <b>Começar jornada</b>: um toque e o relógio já está contando. Cada horário tem os seus dias.</p>
+      <p class="hint">Na hora marcada, o app avisa. Toque em <b>Começar jornada</b>.</p>
       ${faixas.map((f, i) => `<section class="ag-faixa" data-faixa="${i}">
         <div class="ag-dias" role="group" aria-label="Dias do horário ${i + 1}">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" class="chip" data-ag-dia="${d}" aria-pressed="${f.dias.includes(d)}" ${livres(i).includes(d) ? "" : "disabled"}>${DIAS_CURTOS[d]}</button>`).join("")}</div>
         <label class="fx-campo"><span>Começo a rodar às</span><input type="time" data-ag-hora value="${esc(f.hora)}"></label>
@@ -12586,7 +12594,7 @@ function leitorTela() {
   const regra = painelDoMotorista().regra, cv = cartaoDaOferta(), be = S.prefs.bairrosEvitados || [], mp = S.prefs.msgsProntas || MSGS_PADRAO;
   const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
   openDlg(`<h3>Botão flutuante</h3>
-    ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Se ele não aparecer, toque aqui. Ele liga sozinho quando você inicia a jornada.</p>` : ""}
+    ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Ele liga sozinho com a jornada. Se não aparecer, use o botão acima.</p>` : ""}
     ${htmlQueCorridaAceito(regra)}
     <div class="lt-lista">${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
     ${b("ltBairros", "rumo", "Bairros evitados", be.length ? `${be.length} ${be.length === 1 ? "bairro" : "bairros"}` : "Nenhum ainda")}${b("ltMsgs", "balao", "Mensagens prontas", `${mp.length} ${mp.length === 1 ? "mensagem" : "mensagens"} para o passageiro`)}
@@ -12637,7 +12645,7 @@ function cartaoTela() {
   document.querySelectorAll("[data-ct-tema]").forEach((b) => (b.onclick = () => { cv = { ...cv, tema: b.dataset.ctTema }; desenha(); vibra(8); }));
   $("ctTam").oninput = () => { cv = { ...cv, tam: Number($("ctTam").value) }; desenha(); };
   $("ctAlfa").oninput = () => { cv = { ...cv, alfa: Number($("ctAlfa").value) }; desenha(); };
-  $("ctSalva").onclick = () => { S.prefs.cartaoOferta = cv; $("dlg").close(); salvaLeitor("Cartão salvo. A bolinha já mostra assim."); };
+  $("ctSalva").onclick = () => { S.prefs.cartaoOferta = cv; $("dlg").close(); salvaLeitor("Cartão salvo. O botão flutuante já mostra assim."); };
   desenha();
 }
 /** Bairros evitados: quando o embarque ou o destino cair num deles, o cartão ganha uma faixa vermelha. */
@@ -12656,11 +12664,11 @@ function bairrosTela() {
 /** Mensagens prontas para o passageiro: copiar com um toque; a primeira também fica no menu da bolinha. */
 function msgsTela() {
   const lista = () => S.prefs.msgsProntas || MSGS_PADRAO;
-  const desenha = () => { $("mpLista").innerHTML = lista().map((m, i) => `<li><p>${esc(m)}</p><div class="mp-bts"><button type="button" class="btn primary" data-mp-copia="${i}">Copiar</button>${i ? `<button type="button" class="btn" data-mp-sobe="${i}">Usar na bolinha</button>` : `<span class="mp-tag">Fica na bolinha</span>`}<button type="button" class="btn perigo-leve" data-mp-tira="${i}">Apagar</button></div></li>`).join("");
+  const desenha = () => { $("mpLista").innerHTML = lista().map((m, i) => `<li><p>${esc(m)}</p><div class="mp-bts"><button type="button" class="btn primary" data-mp-copia="${i}">Copiar</button>${i ? `<button type="button" class="btn" data-mp-sobe="${i}">Usar no botão</button>` : `<span class="mp-tag">Fica no botão</span>`}<button type="button" class="btn perigo-leve" data-mp-tira="${i}">Apagar</button></div></li>`).join("");
     document.querySelectorAll("[data-mp-copia]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(lista()[b.dataset.mpCopia]); toast("Copiada. Cole no chat do app de corrida."); } catch { toast("Não deu para copiar. Segure no texto e copie."); } }));
-    document.querySelectorAll("[data-mp-sobe]").forEach((b) => (b.onclick = () => { const l = [...lista()], [m] = l.splice(Number(b.dataset.mpSobe), 1); S.prefs.msgsProntas = [m, ...l]; salvaLeitor("Essa é a mensagem da bolinha agora."); desenha(); }));
+    document.querySelectorAll("[data-mp-sobe]").forEach((b) => (b.onclick = () => { const l = [...lista()], [m] = l.splice(Number(b.dataset.mpSobe), 1); S.prefs.msgsProntas = [m, ...l]; salvaLeitor("Essa é a mensagem do botão flutuante agora."); desenha(); }));
     document.querySelectorAll("[data-mp-tira]").forEach((b) => armDelete(b, () => { const antes = lista(); S.prefs.msgsProntas = antes.filter((_, i) => i !== Number(b.dataset.mpTira)); salvaLeitor(); desenha(); toastDesfazer("Mensagem pronta apagada.", () => { S.prefs.msgsProntas = antes; salvaLeitor(); desenha(); }); }, "Toque de novo")); };
-  openDlg(`<h3>Mensagens prontas</h3><p class="hint">Textos para mandar ao passageiro sem digitar. A primeira da lista fica no menu da bolinha: Copiar mensagem pronta.</p>
+  openDlg(`<h3>Mensagens prontas</h3><p class="hint">Textos para mandar ao passageiro sem digitar. A primeira da lista fica no botão flutuante: Copiar mensagem pronta.</p>
     <ul class="mp-lista" id="mpLista"></ul>
     <form id="mpForm" class="mp-form" autocomplete="off"><textarea class="in" id="mpTexto" rows="3" maxlength="300" placeholder="Escreva uma mensagem nova"></textarea><button class="btn" type="submit">Adicionar mensagem</button></form>
     <div class="actions"><button class="btn" type="button" data-close>Pronto</button></div>`);
@@ -12825,7 +12833,7 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
   if (liq && !texto) {   // "Zerar ganhos lidos" no Android: some o que a bolinha tinha lido
     if (!a.parcialBolha) return;
     mm.ativo.parcialApps = {}; mm.ativo.parcial = 0; mm.ativo.parcialBolha = false; mm.ativo.parcialEm = Date.now();
-    gravaMot(mm); render(); return toast("Ganhos lidos pela bolinha zerados nesta jornada.");
+    gravaMot(mm); render(); return toast("Ganhos lidos pelo botão flutuante zerados nesta jornada.");
   }
   const r = ganhosDaBolha(texto, liq ? {} : contadoNoDia(mm.turnos, Date.now())); if (!r) return;   // a mesma conta do "Você já ganhou algo hoje?": cada app pelo seu corte
   if (liq && daBolha) mm.ativo.parcialApps = { ...r.apps };   // a bolinha manda o total desta jornada: substitui, inclusive para menos (corrige leitura errada)
@@ -12834,7 +12842,7 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
     mm.ativo.parcialApps = { ...(a.parcialApps || {}), ...r.apps };
   }
   mm.ativo.parcial = round2(Object.values(mm.ativo.parcialApps).reduce((t, v) => t + Number(v), 0)); mm.ativo.parcialEm = Date.now(); mm.ativo.parcialBolha = true;
-  gravaMot(mm); render(); toast(`A bolinha leu ${brl(mm.ativo.parcial)} nesta jornada. Ao encerrar, você escolhe se salva.`);
+  gravaMot(mm); render(); toast(`O botão flutuante leu ${brl(mm.ativo.parcial)} nesta jornada. Ao encerrar, você escolhe se salva.`);
 }
 
 /* ---------- Histórico de ofertas: as que tocaram, pegas ou não, com a nota, os números e o embarque e destino no Maps ---------- */
@@ -12854,13 +12862,13 @@ function historicoDeOfertas(filtro = "todas") {
   openDlg(`<h3>Histórico de ofertas</h3>
     <p class="hint">A nota usa as suas faixas de hoje. ${boasPerdidas ? `<b>${boasPerdidas} ${boasPerdidas > 1 ? "ofertas boas passaram" : "oferta boa passou"}</b> sem você pegar.` : ""}</p>
     <div class="ag-dias">${chip("todas", "Todas")}${chip("pegas", "Peguei")}${chip("passou", "Deixei passar")}${chip("boas", "Boas perdidas")}</div>
-    ${lista.length ? `<ul class="ho-lista">${lista.slice(0, 80).map(item).join("")}</ul>` : `<p class="hint">Nada aqui ainda. Com o app Android, a bolinha guarda cada oferta que tocar durante a jornada.</p>`}
+    ${lista.length ? `<ul class="ho-lista">${lista.slice(0, 80).map(item).join("")}</ul>` : `<p class="hint">Nada aqui ainda. No Android, o botão flutuante guarda cada oferta que tocar durante a jornada.</p>`}
     <div class="actions"><button class="btn" type="button" id="hoFaixas">Botão flutuante</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
   document.querySelectorAll("[data-ho]").forEach((b) => (b.onclick = () => historicoDeOfertas(b.dataset.ho)));
   $("hoFaixas").onclick = () => leitorTela();
 }
 
-/* ---------- Mapa do turno: o trajeto (app Android), onde as ofertas tocaram, paradas por bairro e os melhores horários ---------- */
+/* ---------- Mapa da jornada: o trajeto (app Android), onde as ofertas tocaram, paradas por bairro e os melhores horários ---------- */
 // Trajetos e endereços das ofertas ficam só neste aparelho (não vão para a nuvem): são a localização do motorista e endereços de passageiros.
 const lerLocal = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? padrao; } catch { return padrao; } };
 const gravaLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -12979,24 +12987,24 @@ function paneMapa(host) {
   const barrasMais = barras(phMostra.horas, (x) => `<span class="mb-col"><i class="mb-tot" style="height:${Math.round((x.n / maxMostra) * 100)}%"><i class="mb-boa" style="height:${x.n ? Math.round((x.boas / x.n) * 100) : 0}%"></i></i></span>`, (x) => `${faixaHora(x.h)}: ${x.n} ofertas, ${x.boas} boas${x.porKm ? `, ${brl(x.porKm)} por km` : ""}`, "of");
   const lancar = turno && turno.semGanho && !(somaValores(turno.apps || {}) > 0) ? (Object.keys(turno.parcialApps || {}).length ? blocoGanhoLido(turno) : `<button class="btn primary mapa-lanca" type="button" id="mapaLanca">Lançar os ganhos desta jornada</button>`) : "";
   host.innerHTML = `<div id="motRoot" class="mapa-tela">
-    <h2 class="so-leitor">Mapa do turno</h2>
+    <h2 class="so-leitor">Mapa da jornada</h2>
     ${!semNada && fraseMelhorRegiao(destaques, brl) ? `<button type="button" class="mapa-topo-resumo" id="mapaResumoTopo" aria-label="${esc(fraseMelhorRegiao(destaques, brl))} Toque para ver no mapa."><span class="mtr-ic" aria-hidden="true">${ico("mapa")}</span><span class="mtr-tx"><b>${esc(fraseMelhorRegiao(destaques, brl))}</b><small>Toque para ver no mapa</small></span><span class="mtr-seta" aria-hidden="true">${ico("chev")}</span></button>` : ""}
-    ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e a bolinha ligada.</p>` : `
+    ${semNada ? `<p class="mapa-aviso">O trajeto aparece quando você roda com o <b>app Android</b> e o botão flutuante ligado.</p>` : `
     <label class="mapa-sel"><span class="so-leitor">Jornada</span><select class="in" id="mapaSelJ">${lista.map((ini) => `<option value="${ini}"${sel === ini ? " selected" : ""}>${esc(rotulo(ini))}</option>`).join("")}<option value="tudo"${sel === "tudo" ? " selected" : ""}>Últimos 30 dias, todas juntas</option></select></label>
     <div class="mapa-wrap" id="mapaWrap">
       <div class="mapa-chips" role="group" aria-label="O que mostrar no mapa">${chip("tudo", "Tudo")}${chip("boas", "Onde foi bom")}${chip("ruins", "Onde foi ruim")}<button type="button" class="chip" id="mapaMaisF" aria-expanded="${maisFiltros}" aria-label="Mais filtros">${maisFiltros ? "Menos" : "Mais"}</button>${maisFiltros ? `${chip("fim", "Onde terminei")}${evs.length ? chip("eventos", "Eventos") : ""}${chip("sem", "Ocultar ofertas")}` : ""}</div>
       <div class="mapa-caixa"><div class="mapa-box" id="mapaBox"><p class="hint">Carregando o mapa...</p></div>${legendaDentro}</div>
     </div>
-    ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver o turno sendo desenhado no mapa">▶ Ver meu turno</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
-    <section class="mapa-sec mapa-destaque"><h3 class="so-leitor">${umTurno ? "Seu turno no mapa" : "Seus 30 dias no mapa"}</h3>
+    ${podeFilme ? `<div class="mapa-acoes"><button class="btn primary mapa-tl" type="button" id="mapaTimelapse" aria-label="Ver a jornada sendo desenhada no mapa">▶ Ver minha jornada</button><button class="btn mapa-vid" type="button" id="mapaVideo">Salvar vídeo</button></div>` : ""}
+    <section class="mapa-sec mapa-destaque"><h3 class="so-leitor">${umTurno ? "Sua jornada no mapa" : "Seus 30 dias no mapa"}</h3>
       <div class="mapa-res"><p><b>${horasCurtas(msTela)}</b><small>${umTurno ? "de jornada" : "rodando"}</small></p><p><b>${String(kmTela).replace(".", ",")} km</b><small>rodados</small></p><p><b>${ofertas.length}</b><small>ofertas, ${boas} boa${boas !== 1 ? "s" : ""}</small></p></div>
     </section>
     ${lancar}`}
     <details class="mapa-det mapa-mais"${mapaMaisAberto ? " open" : ""}><summary>Ver mais</summary>
     ${!semNada && (linhaTurno || tempo.parado) ? `<section class="mapa-sec">${linhaTurno ? htmlLinhaDoTurno(linhaTurno) : `<p class="mapa-dest"><small>Parado: ${horasCurtas(tempo.parado)}${tempo.ms ? ` (${Math.round((tempo.parado / tempo.ms) * 100)}% do tempo)` : ""}.</small></p>`}</section>` : ""}
-    ${!semNada && destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "do turno" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}
+    ${!semNada && destaques.length ? `<section class="mapa-sec"><h3>Resumo ${umTurno ? "da jornada" : "dos 30 dias"}</h3><ul class="mapa-dq">${destaques.map((x) => `<li class="dq-${x.k}"><small>${{ mais: "Onde mais chegou oferta", boas: "Onde chegaram mais ofertas boas", rapida: "Onde a oferta boa chegou mais rápido", melhor: "Onde a oferta pagou melhor", pior: "Onde a oferta pagou pior" }[x.k]}</small><b>${esc(x.nome)}</b><span>${x.porKm ? `${brl(x.porKm)} por km` : esc(x.texto)}</span></li>`).join("")}</ul></section>` : ""}
     <section class="mapa-sec"><h3>${phMostra.melhor ? `Mais oferta boa: ${faixaHora(phMostra.melhor.h)}` : "Mais oferta boa"}</h3>
-      ${phMostra.total >= 3 ? `${barrasMais}<p class="mapa-leg"><i class="lg-boa"></i> boas <i class="lg-tot"></i> todas · ${phMostra === phTurno ? "nesta jornada" : "últimos 30 dias, de dia e de noite"}</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pela bolinha ou conferidas no Essa corrida vale?).</p>`}</section>
+      ${phMostra.total >= 3 ? `${barrasMais}<p class="mapa-leg"><i class="lg-boa"></i> boas <i class="lg-tot"></i> todas · ${phMostra === phTurno ? "nesta jornada" : "últimos 30 dias, de dia e de noite"}</p>` : `<p class="hint">Aparece com 3 ofertas ou mais (lidas pelo botão flutuante ou conferidas no Essa corrida vale?).</p>`}</section>
     ${longas.length && umTurno ? `<section class="mapa-sec"><h3>Suas paradas</h3><p class="hint">Onde você ficou parado mais tempo. Cada risquinho é uma oferta que chegou enquanto estava parado: verde boa, amarela média, vermelha ruim.</p><ul class="mapa-pl">${longas.map((pa) => `<li><div><b>${esc(bz[celula(pa.lat, pa.lng)] || "Parada")}</b><span class="pl-min">${pa.min} min</span></div><small>${hhmm(pa.de)} às ${hhmm(pa.ate)} · ${pa.ofertas.length} oferta${pa.ofertas.length !== 1 ? "s" : ""}, ${pa.boas} boa${pa.boas !== 1 ? "s" : ""}${pa.primeiraBoa !== null ? ` · a primeira boa chegou depois de ${pa.primeiraBoa} min` : ""}</small><div class="pl-faixa" aria-hidden="true">${pa.ofertas.map((o) => `<i class="${o.nota || "sem"}" style="left:${Math.min(98, Math.round(((o.t - pa.de) / Math.max(60000, pa.ate - pa.de)) * 100))}%"></i>`).join("")}</div></li>`).join("")}</ul></section>` : ""}
     ${cl.lista.some((x) => x.n) ? `<section class="mapa-sec"><h3>Ofertas curtas ou longas</h3>${cl.melhor ? `<p class="mapa-dest">${umTurno ? "Nesta jornada" : "Nos últimos 30 dias"}, as <b>${cl.melhor.nome.toLowerCase()}</b> pagaram mais por km.</p>` : ""}<div class="mapa-cl">${cl.lista.map((x) => `<p class="${cl.melhor?.nome === x.nome ? "melhor" : ""}"><b>${x.porKm ? brl(x.porKm) : "—"}</b><small>por km</small><span>${x.nome} (${x.faixa})</span><span>${x.n} oferta${x.n !== 1 ? "s" : ""}</span></p>`).join("")}</div></section>` : ""}
     ${regioes.length ? `<section class="mapa-sec"><h3>Todas as regiões${umTurno ? "" : " (30 dias)"}</h3>${regioesTodas.length > regioes.length ? `<p class="hint">As ${regioes.length} com mais ofertas boas.</p>` : ""}<ol class="mapa-reg">${regioes.map((r) => `<li><div><b>${esc(r.nome)}</b>${umTurno && r.de ? `<small>${hhmm(r.de)} às ${hhmm(r.ate)}</small>` : ""}</div>
@@ -13025,7 +13033,7 @@ function paneMapa(host) {
     tocaNoMapa(box, cenaDoTurno(), { aoFechar: () => { if ($("mapaTimelapse")) { $("mapaTimelapse").disabled = false; $("mapaTimelapse").focus(); } } });
     box.querySelector(".mapa-replay-x")?.focus();
   };
-  if ($("mapaVideo")) $("mapaVideo").onclick = () => dialogoDoVideo(cenaDoTurno(), `meu-turno-${isoLocal(sel)}`);
+  if ($("mapaVideo")) $("mapaVideo").onclick = () => dialogoDoVideo(cenaDoTurno(), `minha-jornada-${isoLocal(sel)}`);
   // v392: o mapa escuro de verdade (js/mapa3d.js). Se ele não abrir neste celular, vale o Leaflet logo abaixo, como antes.
   const caixaMapa = $("mapaBox"), nomeEm = (lat, lng) => bz[celula(lat, lng)] || "", soEv = mapaFiltro === "eventos", hh = (t) => `${pad(new Date(t).getHours())}:${pad(new Date(t).getMinutes())}`;
   const corDaNota = { otima: CORES_MAPA.boa, mediana: CORES_MAPA.media, ruim: CORES_MAPA.ruim }, maxC = Math.max(1, ...calor.map((q) => q.n)), iniP = segs[0]?.[0], fimP = segs.at(-1)?.at(-1), fraseMapa = (t) => `<p class="gl-dica">${esc(t)}</p>`;
@@ -13093,8 +13101,8 @@ function paneMapa(host) {
 /** Salvar vídeo: grava no aparelho o filme do turno em pé (9:16, 15 s) e oferece Compartilhar e Baixar. */
 function dialogoDoVideo(cena, nomeArq) {
   const fmt = formatoDoAparelho();
-  openDlg(`<h3>Vídeo do turno</h3>
-    <p class="hint">Um vídeo em pé, de 15 segundos, com o seu trajeto se desenhando no mapa. É feito aqui no celular: nada do seu turno vai para a internet, e não aparece endereço de passageiro.</p>
+  openDlg(`<h3>Vídeo da jornada</h3>
+    <p class="hint">Um vídeo em pé, de 15 segundos, com o seu trajeto se desenhando no mapa. É feito aqui no celular: nada da sua jornada vai para a internet, e não aparece endereço de passageiro.</p>
     <div class="vid-prev"><canvas id="vidCanvas" width="720" height="1280" role="img" aria-label="Prévia do vídeo"></canvas><video id="vidPronto" hidden playsinline muted loop controls></video></div>
     <label class="check"><input type="checkbox" id="vidSem"> Esconder os valores em R$ (mostra só horas, km e ofertas)</label>
     <p class="vid-estado" id="vidEstado" aria-live="polite">${fmt ? "" : "Este aparelho não grava vídeo pelo navegador. Dá para baixar a imagem do trajeto."}</p>
@@ -13122,7 +13130,7 @@ function dialogoDoVideo(cena, nomeArq) {
       $("vidAcoes").querySelector("[data-close]").onclick = fechaDlg;
       $("vidBaixar").onclick = () => baixa(r.blob, arq.name);
       $("vidShare").onclick = async () => {
-        if (navigator.canShare?.({ files: [arq] })) { try { await navigator.share({ files: [arq], text: "Meu turno de hoje, no Meus Gastos" }); } catch { /* a pessoa desistiu */ } }
+        if (navigator.canShare?.({ files: [arq] })) { try { await navigator.share({ files: [arq], text: "Minha jornada de hoje, no Meus Gastos" }); } catch { /* a pessoa desistiu */ } }
         else { baixa(r.blob, arq.name); toast("Este aparelho não compartilha vídeo direto daqui. O vídeo foi baixado: é só enviar pelo app que quiser."); }
       };
     } catch (e) {

@@ -441,7 +441,7 @@ export function linhasDaCompra(itens, mercadoId, base) {
   for (const it of itens || []) {
     if (!it || it.apagado || !it.pego) continue;
     const un = unidadeValida(it.un || ""), pe = precoEfetivo(it, mercadoId, base);
-    out.push({ id: it.id, nome: it.nome, qtd: qtdValida(it.qtd, un), un, preco: pe.valor, fonte: pe.fonte, editado: false });
+    out.push({ id: it.id, nome: it.nome, qtd: qtdValida(it.qtd, un), un, preco: pe.valor, fonte: pe.fonte, ...(pe.referencia ? { referencia: true } : {}), editado: false });
   }
   return out;
 }
@@ -497,14 +497,28 @@ export function variacaoNoMercado(base, nome, unidade, mercadoId, precoAtual) {
 
 /**
  * v391: junta a compra do cardápio à lista. O que veio de um cardápio anterior e ainda não foi pego sai (não dobra a compra).
- * Item que a pessoa já tinha anotado fica, com a quantidade maior das duas. O que já está no carrinho não muda e não entra de novo.
+ * `somar`: a compra é de um prato avulso; nada do que já está na lista sai.
+ * Item que a pessoa já tinha anotado ("Batata", "Arroz") é o mesmo da receita ("Batata em kg", "Arroz 1 kg", pelo nome ou pelo `curto`): fica um só, com a medida
+ * da receita e a quantidade maior das duas. Se ela anotou o nome curto com preço dela, a embalagem é outra: vale a dela, sem mexer.
+ * O que já está no carrinho não muda; se a receita pede mais, entra uma linha só com o que falta.
  */
-export function juntaCompra(itens, novos, agora, novoId) {
-  const tirados = (itens || []).filter((x) => x.card && !x.pego).map((x) => x.id), fica = (itens || []).filter((x) => !tirados.includes(x.id)).map((x) => ({ ...x }));
+export function juntaCompra(itens, novos, agora, novoId, { somar = false } = {}) {
+  const tirados = somar ? [] : (itens || []).filter((x) => x.card && !x.pego).map((x) => x.id), fica = (itens || []).filter((x) => !tirados.includes(x.id)).map((x) => ({ ...x }));
   for (const n of novos || []) {
-    const k = normalizaNome(n.nome), ja = fica.find((x) => normalizaNome(x.nome) === k);
-    if (ja) { if (!ja.pego && unidadeValida(ja.un || "") === n.un && qtdValida(ja.qtd, n.un) < n.qtd) { ja.qtd = n.qtd; ja.t = agora; } if (!(Number(ja.ref) > 0)) { ja.ref = n.ref; ja.t = agora; } continue; }
-    fica.push({ id: novoId(), nome: n.nome.slice(0, MAX_LETRAS_DO_ITEM), qtd: n.qtd, un: n.un, preco: 0, ref: n.ref, card: true, pego: false, t: agora });
+    const k = normalizaNome(n.nome), c = normalizaNome(n.curto || ""), cheio = (x) => normalizaNome(x.nome) === k, curto = (x) => Boolean(c) && normalizaNome(x.nome) === c;
+    const ja = fica.find((x) => !x.pego && cheio(x)) || fica.find((x) => !x.pego && curto(x)); let falta = n.qtd;
+    if (!ja) {   // o que já foi para o carrinho desconta; sem a mesma medida não dá para comparar, e o item já está comprado
+      const pegos = fica.filter((x) => x.pego && (cheio(x) || curto(x)));
+      if (pegos.some((x) => unidadeValida(x.un || "") !== n.un)) continue;
+      falta = Math.round((n.qtd - pegos.reduce((t, x) => t + qtdValida(x.qtd, n.un), 0)) * 2) / 2; if (!(falta > 0)) continue;
+    }
+    if (ja) {
+      if (!cheio(ja) && Number(ja.preco) > 0) continue;
+      const mesma = unidadeValida(ja.un || "") === n.un, qtd = mesma ? Math.max(qtdValida(ja.qtd, n.un), n.qtd) : n.qtd, ref = Number(ja.ref) > 0 && cheio(ja) ? ja.ref : n.ref;
+      if (!mesma || !cheio(ja) || qtd !== ja.qtd || ref !== ja.ref) Object.assign(ja, { nome: cheio(ja) ? ja.nome : n.nome.slice(0, MAX_LETRAS_DO_ITEM), un: n.un, qtd, ref, t: agora });
+      continue;
+    }
+    fica.push({ id: novoId(), nome: n.nome.slice(0, MAX_LETRAS_DO_ITEM), qtd: falta, un: n.un, preco: 0, ref: n.ref, card: true, pego: false, t: agora });
   }
   return { itens: fica, tirados };
 }
