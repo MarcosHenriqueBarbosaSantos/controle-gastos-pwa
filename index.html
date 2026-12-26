@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "394", PRAZO = 6000;
+  var VERSAO = "395", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -112,11 +112,11 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/tech.css">
-<script>/* Biblioteca do login (Supabase): carregada por aqui, sem travar o app. Se a primeira fonte não responder em 5 s, tenta a segunda.
+<script>/* Biblioteca do login (Supabase): versão fixa, servida pelo próprio app, sem travar a abertura. Se falhar em 5 s, tenta a mesma versão de fora, com a assinatura conferida.
    O app espera esta promessa (window.cgSupabase), mas com tempo limite: sem a biblioteca, abre com os dados guardados no aparelho. */
 window.cgSupabase = new Promise(function (ok) {
   if (window.supabase) return ok(true);
-  var fontes = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"];
+  var fontes = ["vendor/supabase-2.121.0.js", "https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"];
   (function tenta(i) {
     if (window.supabase) return ok(true);
     if (i >= fontes.length) return ok(false);
@@ -124,7 +124,7 @@ window.cgSupabase = new Promise(function (ok) {
     var passa = function () { if (feito) return; feito = true; clearTimeout(t); s.remove(); tenta(i + 1); };
     var t = setTimeout(passa, i === 0 ? 5000 : 4000);
     s.onload = function () { if (feito) return; feito = true; clearTimeout(t); ok(Boolean(window.supabase)); };
-    s.onerror = passa; s.async = true; s.src = fontes[i]; document.head.appendChild(s);
+    s.onerror = passa; s.async = true; if (i) { s.crossOrigin = "anonymous"; s.integrity = "sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"; } s.src = fontes[i]; document.head.appendChild(s);
   })(0);
 });
 </script>
@@ -297,25 +297,25 @@ window.cgSupabase = new Promise(function (ok) {
       </div>
     </div>
     <div class="dica-lancar" id="fDica" hidden></div>
+    <div class="espera" id="fEspera" hidden></div>
     <div class="voz-painel" id="vozPainel" role="status" aria-live="polite" hidden><span class="voz-onda" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="voz-tx"><b id="vozTitulo">Ouvindo…</b><span id="vozTexto">Fale o gasto, por exemplo: “gastei 32 no mercado no débito”.</span></span>
       <button class="btn sm" type="button" id="vozParar">Parar</button></div>
     <form id="formLanc" class="fields" autocomplete="off" novalidate>
-      <label class="f">Valor (R$)<span class="efeito" id="fEfeito" hidden></span><span class="efeito lim-cat" id="fLimCat" role="status" aria-live="polite" hidden></span><input class="in money" id="fValor" inputmode="decimal" placeholder="0,00" aria-describedby="fValorErro" required></label>
+      <label class="f">Valor (R$)<input class="in money" id="fValor" inputmode="decimal" placeholder="0,00" aria-describedby="fValorErro" required><span class="efeito" id="fEfeito" hidden></span><span class="efeito lim-cat" id="fLimCat" role="status" aria-live="polite" hidden></span></label>
       <p class="erro-campo" id="fValorErro" role="alert" hidden></p>
       <div class="lc-teclado" id="fTecladoWrap" hidden>
         <div class="cv-teclado" id="fTeclado" role="group" aria-label="Teclado do valor"></div>
-        <button type="button" class="link" id="fTecladoTroca">Usar o teclado do celular</button>
       </div>
       <p class="hint horas-trab" id="fHoras" role="status" hidden></p>
       <p class="aviso-contas" id="fContas" role="status" aria-live="polite" hidden></p>
       <div class="soma-rap so-mobile" id="fSoma" role="group" aria-label="Somar ao valor"><button type="button" data-soma="5">+ 5</button><button type="button" data-soma="10">+ 10</button><button type="button" data-soma="50">+ 50</button><button type="button" data-soma="100">+ 100</button></div>
       <button class="ultima-vez" id="fUltima" type="button" hidden></button>
-      <div class="rapidos" id="fRapidos" aria-label="Gastos que você mais repete" hidden></div>
+      <div class="rapidos" id="fRapidos" role="group" aria-label="Atalhos: os gastos que você mais repete" hidden></div>
       <div class="copiado" id="fCopiado" hidden></div>
       <button class="btn primary l-dia" id="fJornada" type="button" hidden>Lançar o ganho do dia</button>
       <p class="hint l-ou" id="fOuGasto" hidden>Ou lance um gasto:</p>
-      <details class="moeda-fora mais-op"><summary>Outra moeda, dividir, fazer conta</summary><p><button class="link" id="fMoedaBtn" type="button">Gastei em outra moeda (viagem)</button><button class="link" id="fDividirBtn" type="button">Dividir em categorias</button><button class="link" id="fContaBtn" type="button">Fazer uma conta</button></p></details>
+      <details class="moeda-fora mais-op"><summary>Outra moeda, dividir, fazer conta</summary><p><button class="link" id="fMoedaBtn" type="button">Gastei em outra moeda (viagem)</button><button class="link" id="fDividirBtn" type="button">Dividir em categorias</button><button class="link" id="fContaBtn" type="button">Fazer uma conta</button><button type="button" class="link" id="fTecladoTroca">Usar o teclado do celular</button></p></details>
       <div class="conta-wrap" id="fContaWrap" hidden><div class="conta-ops" role="group" aria-label="Operações"><button type="button" data-op="+" aria-label="Mais">+</button><button type="button" data-op="-" aria-label="Menos">−</button><button type="button" data-op="×" aria-label="Vezes">×</button><button type="button" data-op="÷" aria-label="Dividido por">÷</button><button type="button" data-op="=" aria-label="Calcular" class="igual">=</button></div></div>
       <p class="conta-res" id="fContaRes" aria-live="polite" hidden></p>
       <label class="f desc">Descrição<input class="in" id="fDesc" placeholder="Ex.: mercado, uber, farmácia" maxlength="80" enterkeyhint="done" aria-describedby="fComoAntes" aria-controls="fSugere"><span class="sugere" id="fSugere" role="group" aria-label="Descrições que você já usou" hidden></span><span class="como-antes" id="fComoAntes" aria-live="polite" hidden></span></label>

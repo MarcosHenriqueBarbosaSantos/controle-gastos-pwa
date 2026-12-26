@@ -45,7 +45,7 @@ test("Como a meta é feita: o custo por dia de trabalho e a conta da meta vivem 
 test("Contas e Comunidade: fora da Jornada, mas à mão (Início, Mais, bolinha de atraso no Mais)", () => {
   assert.match(app, /maisBar\.dataset\.alerta = nAtraso \? "1" : "0"/);
   assert.ok(css.includes('.bnav [data-nav="menu"][data-alerta="1"]::after'), "faltou o estilo da bolinha no Mais");
-  assert.match(app, /linha\("f", "fixo", "Contas fixas"/, "o Mais perdeu Contas");
-  assert.match(app, /linha\("cal", "agenda", "Calendário de vencimentos"/);
+  assert.match(app, /f: \["fixo", "Contas fixas"/, "o Mais perdeu Contas");
+  assert.match(app, /cal: \["agenda", "Calendário de vencimentos"/);
   assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1, "o Início do motorista precisa de um cartão Comunidade");
 });

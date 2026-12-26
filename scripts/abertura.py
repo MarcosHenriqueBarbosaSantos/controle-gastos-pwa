@@ -66,6 +66,10 @@ def novo_contexto(b, rotas=None, sw="block", offline=False):
 
     def rota(r):
         u = r.request.url
+        if "/vendor/supabase" in u:  # a biblioteca do login mora no app: também pode ficar lenta no teste
+            for padrao, acao in rotas or []:
+                if re.search(padrao, u):
+                    return acao(r)
         if u.startswith(f"http://localhost:{PORTA}") or u.startswith("data:"):
             return r.continue_()
         if "/rest/v1/erros_app" in u:
@@ -150,7 +154,7 @@ with sync_playwright() as p:
 
     @teste("3. rede muito lenta (fontes, biblioteca do login e servidor penduram): o app abre sozinho com os dados do aparelho em até 12 s, sem esperar o evento load")
     def _():
-        ctx = novo_contexto(b, rotas=[(r"fonts\.googleapis|jsdelivr|unpkg|supabase\.co", nada)])
+        ctx = novo_contexto(b, rotas=[(r"fonts\.googleapis|jsdelivr|unpkg|vendor/supabase|supabase\.co", nada)])
         semear(ctx, COPIA)
         pg = ctx.new_page(); pg.goto(URL, wait_until="commit")
         t0 = time.time()
@@ -164,7 +168,7 @@ with sync_playwright() as p:
 
     @teste("4. 'Abrir mesmo assim': com a tela de recuperação aberta, o toque abre o app com a cópia do aparelho na hora")
     def _():
-        ctx = novo_contexto(b, rotas=[(r"jsdelivr|unpkg|supabase\.co", nada)])
+        ctx = novo_contexto(b, rotas=[(r"jsdelivr|unpkg|vendor/supabase|supabase\.co", nada)])
         semear(ctx, COPIA)
         pg = ctx.new_page(); pg.goto(URL, wait_until="commit")
         espera(lambda: pg.locator("#vigia button", has_text="Abrir mesmo assim").count() > 0, 8, "sem o botão Abrir mesmo assim")
@@ -175,7 +179,7 @@ with sync_playwright() as p:
 
     @teste("5. login pendurado (biblioteca carrega mas o login nunca responde): depois de 4 s abre com a cópia, sem ficar em branco")
     def _():
-        ctx = novo_contexto(b, rotas=[(r"jsdelivr", lambda r: r.fulfill(status=200, content_type="text/javascript", body=FAKE_SUPABASE))])
+        ctx = novo_contexto(b, rotas=[(r"vendor/supabase|jsdelivr", lambda r: r.fulfill(status=200, content_type="text/javascript", body=FAKE_SUPABASE))])
         semear(ctx, COPIA)
         pg = ctx.new_page(); pg.goto(URL)
         t0 = time.time()
@@ -219,7 +223,7 @@ with sync_playwright() as p:
         espera(lambda: f'APP_VERSAO = "{nova}"' in pg.evaluate("fetch('js/config.js').then(r => r.text())") and visivel(pg, "#app"), 12, "depois do toque não ficou na versão nova")
         assert "NOVO" in pg.evaluate("fetch('index.html').then(r => r.text())")
         chaves = pg.evaluate("caches.keys()")
-        assert sorted(chaves) == sorted([f"meus-gastos-v{nova}"] + [c for c in chaves if c == "meus-gastos-compartilhado"]), chaves
+        assert sorted(chaves) == sorted([f"meus-gastos-v{nova}"] + [c for c in chaves if c in ("meus-gastos-compartilhado", "meus-gastos-motor-1")]), chaves
         ctx.close()
 
     @teste("8. versão nova logo ao abrir, sem a pessoa mexer em nada: troca sozinha uma vez")

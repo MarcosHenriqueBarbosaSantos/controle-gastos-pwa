@@ -58,8 +58,8 @@ test("Km do painel: o campo mora só em Carro (o Hoje não repete o atalho)", ()
 });
 
 test("Calendário: o motorista e quem não é motorista têm no Mais (as contas saíram da Jornada)", () => {
-  assert.match(app, /linha\("cal", "agenda", "Calendário de vencimentos"/);
-  assert.ok(!/emMot\(\) \? "" : linha\("cal"/.test(app), "o motorista ficou sem o Calendário no Mais");
+  assert.match(app, /cal: \["agenda", "Calendário de vencimentos"/);
+  assert.ok(!/emMot\(\) \? \{\} : \{ cal:/.test(app), "o motorista ficou sem o Calendário no Mais");
   assert.ok(!app.includes('id="mabCal"'), "sobrou o ícone de calendário da antiga aba Finanças");
   assert.match(app, /k === "cal"\) calendario/, "a busca perdeu o caminho do calendário");
 });

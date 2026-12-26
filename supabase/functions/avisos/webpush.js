@@ -44,9 +44,16 @@ export async function cabecalhoVapid(endpoint, chaves, contato, agoraMs = Date.n
   return `vapid t=${h}.${p}.${b64u(sig)}, k=${chaves.publica}`;
 }
 
+/** Só os serviços de notificação dos navegadores: o servidor nunca chama outro endereço, mesmo que alguém grave um no lugar. */
+const SERVICOS = ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
+export function enderecoDePush(endpoint) {
+  try { const u = new URL(endpoint); return u.protocol === "https:" && !u.port && !u.username && SERVICOS.some((h) => u.hostname === h || u.hostname.endsWith("." + h)); } catch { return false; }
+}
+
 /** Envia uma notificação. Devolve o status: 201 = entregue ao serviço; 404 ou 410 = a inscrição não existe mais. */
 export async function enviaPush(sub, dados, chaves, contato, fetchFn = fetch) {
-  const r = await fetchFn(sub.endpoint, { method: "POST", body: await cifra(JSON.stringify(dados), sub.p256dh, sub.auth),
+  if (!enderecoDePush(sub.endpoint)) return 410;   // endereço que não é de notificação: tratado como inscrição que não existe
+  const r = await fetchFn(sub.endpoint, { method: "POST", redirect: "error", signal: AbortSignal.timeout(8000), body: await cifra(JSON.stringify(dados), sub.p256dh, sub.auth),
     headers: { Authorization: await cabecalhoVapid(sub.endpoint, chaves, contato), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "normal" } });
   return r.status;
 }

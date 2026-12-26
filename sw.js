@@ -3,16 +3,14 @@
 // Ao mudar arquivos, aumente a VERSAO: é ela que faz os celulares baixarem a versão nova.
 // Desde a v373 os arquivos do app (lista ARQUIVOS) vêm SEMPRE da cópia desta versão, inteira e gravada de uma vez na instalação:
 // nunca um index.html novo com um .js velho (ou o contrário). A versão nova espera, e só assume quando a pessoa toca em "Nova versão".
-const VERSAO = "meus-gastos-v394";
+const VERSAO = "meus-gastos-v395";
 const ARQUIVOS = [
-  "./", "index.html", "css/style.css", "css/tech.css", "manifest.webmanifest",
-  "js/app.js", "js/calc.js", "js/store.js", "js/excel.js", "js/leitor.js", "js/etiqueta.js", "js/notamercado.js", "js/qr.js", "js/extrato.js", "js/config.js", "js/voz.js", "js/aviso-banco.js", "js/extras.js", "js/conta.js", "js/escuta.js", "js/extratopdf.js", "js/motorista.js", "js/erros.js", "js/uso.js", "js/semana.js", "js/chat.js", "js/salas.js", "js/recibo.js", "js/receitas.js", "js/cardapio.js", "js/desenhos.js", "js/anual.js", "js/prints.js", "js/oferta.js", "js/fotos-ofertas.js", "js/mapa.js", "js/mapa3d.js", "js/video-turno.js", "js/eventos.js", "js/ganhogasto.js", "js/novidades.js", "js/arrumar.js", "js/paraondefoi.js", "js/casalvisao.js", "js/atualiza.js", "js/previa-mais.js", "js/dia.js", "js/mercado.js", "js/jornada-nuvem.js", "js/aba.js", "js/tema-cedo.js",
+  "./", "index.html", "css/style.css", "css/tech.css", "css/digitos.woff2", "manifest.webmanifest",
+  "js/app.js", "js/calc.js", "js/store.js", "js/excel.js", "js/leitor.js", "js/etiqueta.js", "js/notamercado.js", "js/qr.js", "js/extrato.js", "js/config.js", "js/voz.js", "js/rascunho.js", "js/aviso-banco.js", "js/extras.js", "js/conta.js", "js/escuta.js", "js/extratopdf.js", "js/motorista.js", "js/erros.js", "js/uso.js", "js/semana.js", "js/chat.js", "js/salas.js", "js/recibo.js", "js/receitas.js", "js/cardapio.js", "js/vida.js", "js/saude.js", "js/treino.js", "js/vitorias.js", "js/desenhos.js", "js/anual.js", "js/prints.js", "js/oferta.js", "js/fotos-ofertas.js", "js/mapa.js", "js/mapa3d.js", "js/video-turno.js", "js/eventos.js", "js/ganhogasto.js", "js/novidades.js", "js/arrumar.js", "js/paraondefoi.js", "js/casalvisao.js", "js/atualiza.js", "js/previa-mais.js", "js/dia.js", "js/mercado.js", "js/jornada-nuvem.js", "js/aba.js", "js/tema-cedo.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
 ];
-// Bibliotecas de fora que a tela usa logo ao abrir. Se a rede falhar na instalação, elas entram no primeiro uso.
-const DE_FORA = [
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
-];
+// Biblioteca do login (versão fixa, em vendor/). Se a rede falhar na instalação, ela entra no primeiro uso.
+const BIBLIOTECAS = ["vendor/supabase-2.121.0.js"];
 // Endereços de fora que podem ser guardados: bibliotecas e as fontes.
 const HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "cdn.sheetjs.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 // Primeira versão com a atualização "espera a pessoa tocar". Quem vem de uma versão anterior (que não sabe pedir) troca na hora, uma vez só.
@@ -22,7 +20,7 @@ const ESTATICOS = new Set(ARQUIVOS.map((a) => new URL(a, self.registration.scope
 self.addEventListener("install", (e) => {
   // cache: "reload" pula o cache do navegador, para a versão nova não nascer com arquivo velho.
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: "reload" })))
-    .then(() => Promise.all(DE_FORA.map((u) => c.add(u).catch(() => {})))))
+    .then(() => caches.open(MOTOR).then((m) => Promise.all(BIBLIOTECAS.map(async (u) => (await m.match(u)) || m.add(u)))).catch(() => {})))
     .then(precisaTrocarNaHora).then((troca) => troca && self.skipWaiting()));
 });
 /** Só a primeira troca para a v373 é imediata (as versões velhas do app não sabem pedir "pular"). Depois, a versão nova espera. */

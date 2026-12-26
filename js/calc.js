@@ -1401,6 +1401,24 @@ export function maisUsados(lancs, hoje, n = 4) {
   }).sort((a, b) => b.vezes - a.vezes || b.ultima.localeCompare(a.ultima)).slice(0, n).map(({ ultima, ...r }) => r);
 }
 
+/** O que todo mundo gasta na rua e esquece de anotar. */
+const MIUDEZAS = [["Água", "Alimentação"], ["Café", "Alimentação"], ["Lanche", "Alimentação"]];
+/**
+ * Atalhos embaixo do valor, em Lançar: os gastos que a pessoa repete toda semana (até três) e, no fim, água, café e lanche.
+ * O preço da água (ou do café) vem do último que ela lançou nos últimos 120 dias; sem histórico, valor 0 = o app pergunta.
+ */
+export function atalhosDoLancar(lancs, hoje, n = 6) {
+  const atras = (d) => toISO(new Date(new Date(hoje + "T12:00:00").getTime() - d * 86400000)), desde = atras(120), recente = atras(45);
+  const vezes = (d) => lancs.filter((x) => x.tipo === "Despesa" && x.data >= recente && x.data <= hoje && semAcento(x.descricao || "") === semAcento(d)).length;
+  const costume = maisUsados(lancs, hoje, 12).filter((x) => vezes(x.descricao) >= 3).slice(0, 3);   // 3 vezes em 45 dias: assinatura e conta do mês ficam de fora
+  const tem = new Set(costume.map((x) => semAcento(x.descricao)));
+  const miudos = MIUDEZAS.filter(([d]) => !tem.has(semAcento(d))).map(([descricao, categoria]) => {
+    const u = lancs.filter((x) => x.tipo === "Despesa" && semAcento(x.descricao || "") === semAcento(descricao) && x.data >= desde && x.data <= hoje).sort((a, b) => a.data.localeCompare(b.data)).at(-1);
+    return { descricao, categoria: u?.categoria || categoria, forma: u?.forma || "", valor: u ? round2(Number(u.valor)) : 0, vezes: 0 };
+  });
+  return [...costume, ...miudos].slice(0, n);
+}
+
 /**
  * A categoria que a pessoa costuma dar a essa descrição. Vale a escolha mais recente: se ela corrigiu, o app aprende.
  * Primeiro procura a descrição igual; depois, uma que comece com as mesmas duas palavras ("Uber viagem" ~ "Uber centro" não; "Mercado Zaffari" ~ "Mercado Zaffari Centro" sim).
@@ -1692,10 +1710,14 @@ const autor = (x) => x.user_id || "";
  * - e descrição parecida, ou a mesma categoria, ou um valor de R$ 100 para cima (valor redondo igual quase nunca é coincidência).
  * Assim o café de todo dia não vira aviso, mas a conta que cada um lançou, sim.
  */
+/** Lançados com mais de 10 minutos entre um e outro (o que ainda não foi gravado é de agora): não é o toque repetido. */
+const longeUmDoOutro = (a, b) => { if (!a.created_at && !b.created_at) return false; const t = (x) => (x.created_at ? Date.parse(x.created_at) : Date.now()); return Math.abs(t(a) - t(b)) > 600000; };
+const MIUDEZA_REPETE = /^\s*([áa]gua|caf[ée]|cafezinho|lanche)\s*$/i;
 export function mesmoLancamento(a, b) {
   if (a.tipo !== b.tipo || round2(Number(a.valor)) !== round2(Number(b.valor))) return false;
   const dif = Math.abs(diasEntre(a.data, b.data)), outro = autor(a) && autor(b) && autor(a) !== autor(b);
   if (dif > (outro ? 2 : 0)) return false;
+  if (!outro && Number(a.valor) <= 20 && longeUmDoOutro(a, b) && MIUDEZA_REPETE.test(a.descricao || "") && MIUDEZA_REPETE.test(b.descricao || "")) return false;   // a segunda água do dia é normal
   return descricaoParecida(a.descricao, b.descricao) || a.categoria === b.categoria || Number(a.valor) >= 100;
 }
 /**

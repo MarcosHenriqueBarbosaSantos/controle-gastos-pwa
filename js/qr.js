@@ -152,7 +152,7 @@ export function leituraDaNota(nota, base, hoje) {
 
 /* ===================== ler o código da câmera ou de uma imagem (só no navegador) ===================== */
 
-const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+const JSQR = "vendor/jsqr-1.4.0.js";
 let baixando = null;
 /** O leitor de QR code em JavaScript, para os aparelhos que não têm um próprio. É baixado na primeira vez que é usado. */
 function carregaJsQr() {

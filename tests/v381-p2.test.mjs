@@ -10,7 +10,7 @@ const app = ler("js/app.js"), css = ler("css/style.css"), tech = ler("css/tech.c
 const H = 3600000;
 
 test("4) letra Maior: o número do Início não quebra e Contas não passa da largura da tela", () => {
-  assert.match(tech, /html\[data-letra="maior"\] \.hero\.banco \.hero-valor \.v\{font-size:clamp\(28px,9\.2vw,36px\);white-space:nowrap\}/);
+  assert.match(tech, /html\[data-letra="maior"\] \.hero\.banco \.hero-valor \.v\{font-size:clamp\(24px,9\.2vw,32px\);white-space:nowrap\}/);
   assert.match(css, /\.wrap\[data-view="contas"\] #venc\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /\.contas-filtro\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
@@ -96,7 +96,7 @@ test("17) Planejar: a aba de baixo acesa é Planejar; com categoria acima do lim
 });
 
 test("18) as duas 'Contas' têm nomes diferentes e a do Motorista diz que é só do carro", () => {
-  assert.match(app, /linha\("f", "fixo", "Contas fixas"/);
+  assert.match(app, /f: \["fixo", "Contas fixas"/);
   assert.match(html, /data-tab="f">Contas fixas<\/button>/);
   assert.match(app, /Só as contas do carro\. As da casa ficam em Finanças\./);
 });

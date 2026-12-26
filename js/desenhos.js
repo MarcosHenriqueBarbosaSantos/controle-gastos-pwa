@@ -22,22 +22,25 @@ const DO_GASTO = [
   ["🎬", /\b(cinema|netflix|prime video|disney|hbo|streaming)\b/], ["🎵", /\b(spotify|deezer|show|musica)\b/], ["🎮", /\b(jogos?|games?|playstation|xbox|steam)\b/], ["👟", /\b(tenis|sapatos?|calcados?)\b/], ["👕", /\b(roupas?|camisas?|calca)\b/], ["🐶", /\b(pet|cachorro|racao|veterinari\w*|gato)\b/], ["👶", /\b(fraldas?|bebe|creche)\b/],
   ["🎓", /\b(faculdade|escola|colegio|cursos?|mensalidade (da|do) (escola|faculdade|colegio|curso))\b/], ["📚", /\blivros?\b/], ["🎂", /\b(aniversario|festa)\b/], ["🎁", /\bpresentes?\b/], ["✈️", /\b(viagem|hotel|passagem|airbnb)\b/], ["⛪", /\b(dizimo|igreja|oferta da igreja)\b/], ["💻", /\b(computador|notebook)\b/], ["🏦", /\b(emprestimo|tarifa|juros|banco)\b/],
 ];
+const DE_ENTRADA = { salario: "💼", adiantamento: "💵", "renda extra": "💰" };
 /** O desenho de um gasto. A escolha da pessoa para a categoria vale mais que tudo. */
 export function desenhoDoGasto(categoria, descricao = "", escolhidos = {}) {
   const cat = String(categoria ?? "").trim(), pai = cat.split("›")[0].trim();
   for (const k of [cat, pai]) if (DESENHO_DO_ICONE[escolhidos?.[k]]) return DESENHO_DO_ICONE[escolhidos[k]];
+  if (/\b(aguas?|aguinhas?)\b/.test(limpa(descricao)) && !/casa|morad/.test(limpa(cat)) && !/\bconta\b/.test(limpa(descricao))) return "💧";   // água de beber não é a conta de água
+  if (DE_ENTRADA[limpa(cat)]) return DE_ENTRADA[limpa(cat)];
   for (const t of [limpa(descricao), limpa(cat)]) { const r = t && DO_GASTO.find(([, re]) => re.test(t)); if (r) return r[0]; }
   return DESENHO_DO_ICONE[iconeDaCategoria(cat, {})] || "📦";
 }
 
 /* Comida: serve para a lista de mercado e para as receitas. */
 const DA_COMIDA = [
-  ["🍞", /\bpao de forma\b/], ["🧀", /\bpao de queijo\b/], ["🥛", /\b(creme de leite|leite condensado)\b/], ["🍌", /\bbanana/], ["🥚", /\b(ovos?|omelete)\b/], ["🧂", /\bsal\b/], ["🌽", /\b(milho|fuba|flocao|cuscuz|polenta)\b/], ["🍚", /\barroz\b/], ["🫘", /\b(feijao|feijoada|lentilha|grao de bico|tropeiro)\b/],
+  ["🍞", /\bpao de forma\b/], ["🥥", /\b(leite de coco|coco)\b/], ["🥜", /\bamendoim\b/], ["🍠", /\bbatata doce\b/], ["🌱", /\b(soja|tofu)\b/], ["🍫", /\b(chocolate|cacau)\b/], ["🌽", /\bamido\b/], ["🧀", /\bpao de queijo\b/], ["🥛", /\b(creme de leite|leite condensado)\b/], ["🍌", /\bbanana/], ["🥚", /\b(ovos?|omelete)\b/], ["🧂", /\bsal\b/], ["🌽", /\b(milho|fuba|flocao|cuscuz|polenta)\b/], ["🍚", /\barroz\b/], ["🫘", /\b(feijao|feijoada|lentilha|grao de bico|tropeiro)\b/],
   ["🍝", /\b(macarrao|espaguete|lasanha|massa)\b/], ["🌭", /\b(linguica|calabresa|salsicha)\b/], ["🍗", /\b(frango|coxa|sobrecoxa|galinhada|canja|peito)\b/], ["🐟", /\b(peixe|sardinha|atum|tilapia|salmao)\b/], ["🥓", /\b(bacon|presunto|mortadela|bisteca|porco)\b/], ["🥩", /\b(carnes?|moida|acem|patinho|bifes?|costela|almondega|picadinho|estrogonofe)\b/],
   ["🧀", /\b(queijo|mucarela|mussarela|requeijao)\b/], ["🧈", /\b(manteiga|margarina)\b/], ["🥛", /\b(leite|iogurte)\b/], ["🥖", /\b(pao|paes)\b/], ["🥔", /\b(batatas?|mandioca|tapioca)\b/], ["🧅", /\bcebolas?\b/], ["🧄", /\balho\b/], ["🥫", /\b(molho|extrato|lata)\b/], ["🍅", /\btomates?\b/], ["🥕", /\bcenouras?\b/], ["🥒", /\b(abobrinhas?|pepinos?)\b/], ["🥬", /\b(alface|couve|repolho|verduras?)\b/],
   ["🥦", /\bbrocolis\b/], ["🍋", /\blimao|limoes\b/], ["🍎", /\bmacas?\b/], ["🍊", /\blaranjas?\b/], ["🍇", /\buvas?\b/], ["🥭", /\bmangas?\b/], ["🍉", /\bmelancia\b/], ["🫒", /\bazeite\b/], ["🛢️", /\boleo\b/], ["🧁", /\bfermento\b/], ["🌾", /\b(farinha|aveia|trigo)\b/], ["🍬", /\b(acucar|doce)\b/], ["☕", /\bcafe\b/], ["🍪", /\b(biscoitos?|bolachas?)\b/],
   ["🎂", /\bbolo\b/], ["🥤", /\b(refrigerante|suco|refri)\b/], ["🍺", /\bcerveja\b/], ["💧", /\bagua\b(?! sanitaria)/], ["🧻", /\b(papel higienico|papel toalha)\b/], ["🧼", /\b(sabao|sabonete|detergente|amaciante)\b/], ["🧴", /\b(shampoo|condicionador|desodorante|agua sanitaria|desinfetante)\b/], ["🪥", /\b(creme dental|pasta de dente|escova)\b/], ["👶", /\bfraldas?\b/], ["🐶", /\bracao\b/],
 ];
 export function desenhoDaCompra(nome) { const t = limpa(nome); return DA_COMIDA.find(([, re]) => re.test(t))?.[0] || "🛒"; }
-const DA_RECEITA = [["🥞", /panqueca|bolinho/], ["🥣", /mingau/], ["🥤", /vitamina/], ["🎂", /\bbolo\b/], ["🥪", /misto|sanduiche/], ["🥖", /^pao/], ["🍲", /sopa|caldo|canja|lentilha|feijao gordo/], ["🥧", /torta|escondidinho/], ["🍝", /^macarrao/], ["🍛", /estrogonofe|arroz de forno/], ["🍳", /arroz feijao ovo|com ovo|ovos? mexid|omelete|ovo frito|farofa|mexidao/], ["🫓", /tapioca/], ["🍗", /frango|galinhada/], ["🥩", /carne|almondega|picadinho|bisteca/], ["🍛", /baiao|tropeiro|carreteiro|estrogonofe|virado/]];
+const DA_RECEITA = [["🍫", /brigadeiro/], ["🍮", /pudim|mousse|creme de coco/], ["🍨", /sorvete/], ["🍰", /pave/], ["🍱", /marmita/], ["🥗", /salada de/], ["🥣", /iogurte com/], ["🥞", /panqueca|bolinho/], ["🥣", /mingau/], ["🥤", /vitamina/], ["🎂", /\bbolo\b/], ["🥪", /misto|sanduiche/], ["🥖", /^pao/], ["🍲", /sopa|caldo|canja|lentilha|feijao gordo/], ["🥧", /torta|escondidinho/], ["🍝", /^macarrao/], ["🍛", /estrogonofe|arroz de forno/], ["🍳", /arroz feijao ovo|com ovo|ovos? mexid|omelete|ovo frito|farofa|mexidao/], ["🫓", /tapioca/], ["🍗", /frango|galinhada/], ["🥩", /carne|almondega|picadinho|bisteca/], ["🍛", /baiao|tropeiro|carreteiro|estrogonofe|virado/]];
 export function desenhoDaReceita(nome) { const t = limpa(nome); return DA_RECEITA.find(([, re]) => re.test(t))?.[0] || desenhoDaCompra(nome).replace("🛒", "🍽️"); }

@@ -17,7 +17,7 @@ test("Barra de baixo: Início, Contas, Lançar, Jornada/Planejar e Mais; Mercado
 
 test("Contas da barra abre as contas do mês; Extrato e Mercado moram no Mais", () => {
   assert.match(app, /if \(n === "contas"\) return abrirContas\(\)/);
-  assert.match(app, /linha\("l", "lista", "Extrato"\)/);
+  assert.match(app, /l: \["lista", "Extrato"\]/);
   assert.match(app, /id: "mercado"|"mercado"/);
 });
 
@@ -52,7 +52,7 @@ test("Planejar: número grande com o mesmo valor do texto para leitor de tela; E
   const f = app.slice(app.indexOf("function fraseDoExtrato(c)"), app.indexOf('/** "Falta pagar" do mês de hoje'));
   assert.match(f, /data-falta-pagar/);
   assert.match(f, /<svg class="ic"/);
-  assert.match(tech, /\.ext-num\.saiu b\{font-size:24px/);
+  assert.match(tech, /\.ext-num\.saiu b\{font-size:var\(--f5\)/);
 });
 
 test("Cores novas só ciano, verde e vermelho (sem âmbar nos blocos da v357)", () => {

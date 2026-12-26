@@ -126,7 +126,7 @@ await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e 
   await clica('#bnav [data-nav="mot"]'); await w(600);
   confere((await pg.locator(".mot-abas button:visible").count()) === 3, "as abas da Jornada devem ser só 3 (Hoje, Ganhos, Carro), sem o botão dos três pontinhos");
   await pg.locator('#bnav [data-nav="menu"]:visible').click({ timeout: 5000 }); await w(700);
-  confere(/Lista de mercado/.test(await pg.locator("#mais").innerText()), "o Mercado sumiu do Mais do motorista");
+  confere(/Mercado/.test(await pg.locator("#mais").innerText()), "o Mercado sumiu do Mais do motorista");
   confere(await pg.locator('#bnav [data-nav="menu"][aria-current="page"]').count() >= 1, "o Mais da barra não ficou marcado");
 });
 await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cartão; Mercado só na barra; o resto está no Mais", "#demo", async ({ pg, w, clica }) => {
@@ -134,11 +134,12 @@ await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cart�
   const vis = await pg.evaluate(() => [...document.querySelectorAll("#app button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => (b.innerText || "").replace(/\s+/g, " ").trim()));
   confere(!(await pg.evaluate(() => [...document.querySelectorAll("#resumo button")].filter((b) => b.getBoundingClientRect().height > 0 && !b.closest("#extratoIni") && /^Mercado/.test((b.innerText || "").trim())).length)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
   confere(!vis.some((t) => /^Lançar gasto/.test(t)) && vis.some((t) => /^Já paguei/.test(t)), "sobrou o botão Lançar gasto ou faltou a lista Para pagar");
-  confere(/Ainda cabem hoje|Cabem hoje|Passou hoje/i.test(limpa(await pg.locator("#app").innerText())), "faltou o quanto cabe por dia");
+  confere(/Hoje dá para gastar|Hoje já passou|sem folga no mês/i.test(limpa(await pg.locator("#app").innerText())), "faltou o quanto cabe por dia");
   await clica('#bnav [data-nav="menu"]'); await w(700);
   const mais = limpa(await pg.locator("#mais").innerText());
-  confere(/Gastos por assunto/.test(mais) && /Calendário/.test(mais) && /Calendários?|Lista de mercado/.test(mais), "o Mais perdeu o Gastos por assunto, o Calendário ou o Mercado");
+  confere(/Gastos por assunto/.test(await pg.locator("#mais").textContent()) && /Calendário/.test(mais) && /Calendários?|Lista de mercado/.test(mais), "o Mais perdeu o Gastos por assunto, o Calendário ou o Mercado");
   confere(!/R\$ ?[\d.]+,\d{2}/.test(limpa(await pg.locator('#mais [data-mais="f"]').innerText())), "o Mais ainda mostra o total das contas (ele mora no Extrato)");
+  await pg.locator("#maisTudo > summary").click(); await w(200);
   await pg.locator("#mais details.mais-grupo summary", { hasText: "Gastos por assunto" }).click(); await w(300);
   await clica('#mais [data-assunto="carro"]'); await w(900);
   confere(/Meu carro/.test(await pg.locator("#dlg").innerText()), "a tela do assunto não abriu pelo Mais");
@@ -164,7 +165,7 @@ await teste("Menu de baixo igual nos dois modos: Início, Contas, Lançar, Plane
   await clica('#bnav [data-nav="contas"]'); await w(800);
   confere(await pg.evaluate(() => document.getElementById("app").dataset.view) === "contas", "o Contas da barra não abriu as contas do mês");
   await clica('#bnav [data-nav="menu"]'); await w(700);
-  confere(/Extrato/.test(await pg.locator("#mais").innerText()) && /Lista de mercado/.test(await pg.locator("#mais").innerText()), "o Mais não tem Extrato e Lista de mercado");
+  confere(/Extrato/.test(await pg.locator("#mais").innerText()) && /Mercado/.test(await pg.locator("#mais").innerText()), "o Mais não tem Extrato e Lista de mercado");
   await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
   confere(await pg.locator("#mlRoot").isVisible(), "o Mercado não abriu a lista");
 });
@@ -489,7 +490,7 @@ await teste("Motorista: abas Hoje, Ganhos e Carro; painel Hoje/Semana/Mês bate 
   confere(await pg.locator('[data-pn-per="semana"][aria-pressed="true"]').count(), "o painel esqueceu o período escolhido ao voltar para Ganhos");
 });
 await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa no topo, o turno se desenhando e o vídeo do turno", "#motorista", async ({ pg, w, clica }) => {
-  await pg.route(/tile\.openstreetmap|cdn\.jsdelivr/, (r) => r.abort());   // sem internet: o app desenha o trajeto sozinho
+  await pg.route(/tile\.openstreetmap|cdn\.jsdelivr|vendor\/leaflet/, (r) => r.abort());   // sem internet: o app desenha o trajeto sozinho
   await clica('#bnav [data-nav="mot"]'); await w(800); await clica('.mot-tiles-comecar [data-mot-sub="mapa"]'); await w(1200);   // 2 toques: Jornada > Mapa
   confere(await pg.locator("#mapaWrap").count(), "o ícone Mapa do Hoje não abriu o mapa");
   await pg.evaluate(() => document.getElementById("listaVoltar")?.click()); await w(600);
@@ -1580,8 +1581,12 @@ await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/−
   confere(/36,00/.test(limpa(await itemPorNome(pg, "Café").innerText())), "2 cafés a R$ 18,00 deviam dar R$ 36,00");
   await clica("#mlUndoBtn"); await w(400);
   confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o Desfazer não voltou a quantidade");
-  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-menos]")); await w(300);
-  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o − passou de 1");
+  // na última unidade o − vira a lixeira: tira da lista, com Desfazer
+  confere(await itemPorNome(pg, "Café").locator("[data-menos]").count() === 0, "com 1 na lista, o − devia virar lixeira");
+  await tocaUmaVez(pg, itemPorNome(pg, "Café").locator(".ml-lixo")); await w(400);
+  confere(await itemPorNome(pg, "Café").count() === 0 && await temDesfazer(pg), "a lixeira não tirou o café ou não deu para desfazer");
+  await tocaUmaVez(pg, pg.locator("#toast button")); await w(500);
+  confere(await itemPorNome(pg, "Café").locator(".ml-qtd output").innerText() === "1", "o Desfazer não devolveu o café à lista");
   // medida em kg: meio em meio
   await detalhes(pg, w, "Café"); await itemPorNome(pg, "Café").locator("[data-un]").selectOption("kg"); await w(500);
   await tocaUmaVez(pg, itemPorNome(pg, "Café").locator("[data-mais]")); await w(300);
@@ -1826,7 +1831,7 @@ const FALAM = (e) => /ResizeObserver|Failed to load resource/i.test(e);
 async function abreAparelho(servidor, nome, viewport, skew, android = false) {
   const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true });
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
-  await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
+  await ctx.route(/vendor\/supabase-|npm\/@supabase\/supabase-js|unpkg\.com\/@supabase/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
   await ctx.exposeFunction("__srv", servidor.para(nome));
   if (android) await ctx.addInitScript(() => {   // faz de conta que é o app Android: os pedidos à aba lateral (intent://...) ficam anotados em vez de sair da página
     try { localStorage.setItem("cg-app-android", "1"); } catch { /* nada */ }

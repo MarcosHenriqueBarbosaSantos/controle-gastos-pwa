@@ -1,0 +1,148 @@
+/* ---------- Treino em casa e na academia (contas puras; testes em tests/v395-treino.test.mjs) ----------
+   Monta a semana pelo tempo, pelos dias, pelo que a pessoa tem e pelo que dói. A carga começa leve e sobe quando ela completa as repetições. */
+import { precisaDeProfissional } from "./saude.js";
+
+/* id, nome, grupo, onde (c casa, a academia), o que precisa, tipo de contagem (r repetições, s segundos, m minutos), dói em, carga inicial como parte do peso [homem, mulher], desenho, passos */
+const E = (id, nome, g, onde, eq, conta, dor, carga, des, como) => ({ id, nome, g, onde, eq, conta, dor: dor ? dor.split(" ") : [], carga, des, como });
+export const EXERCICIOS = [
+  /* pernas, empurrando o chão */
+  E("agacha-cadeira", "Sentar e levantar da cadeira", "agacha", "c", "", "r", "", null, "agacha", ["Sente na ponta de uma cadeira firme, pés na largura do quadril.", "Levante sem usar as mãos e sente devagar, em 3 segundos.", "O joelho aponta para a ponta do pé."]),
+  E("agachamento", "Agachamento livre", "agacha", "c", "", "r", "joelho", null, "agacha", ["Pés na largura do ombro.", "Leve o quadril para trás e desça até onde der sem arredondar as costas.", "Suba empurrando o chão com o pé inteiro."]),
+  E("agacha-halter", "Agachamento segurando um halter", "agacha", "ca", "halter", "r", "joelho", [0.16, 0.12], "agacha", ["Segure o halter em pé, colado no peito.", "Desça com o peito aberto.", "Suba sem travar o joelho."]),
+  E("leg-press", "Leg press", "agacha", "a", "", "r", "", [0.8, 0.6], "leg", ["Costas e quadril colados no banco.", "Desça até o joelho dobrar uns 90 graus.", "Empurre sem travar o joelho no fim."]),
+  E("agacha-barra", "Agachamento com barra", "agacha", "a", "", "r", "joelho coluna", [0.4, 0.3], "agacha", ["Barra apoiada nas costas, não no pescoço. Use as travas do suporte.", "Desça com o peito aberto e as costas retas.", "Suba empurrando o chão."]),
+  E("afundo", "Passada parada", "perna1", "ca", "", "r", "joelho", null, "afundo", ["Um pé à frente e um atrás, tronco reto.", "Desça o joelho de trás em direção ao chão.", "Faça um lado e depois o outro."]),
+  E("degrau", "Subir no degrau", "perna1", "c", "", "r", "", null, "afundo", ["Pise com o pé inteiro num degrau firme e baixo.", "Suba sem dar impulso com a perna de baixo.", "Desça devagar. Troque o lado."]),
+  E("extensora", "Cadeira extensora", "perna1", "a", "", "r", "joelho", [0.3, 0.2], "leg", ["Joelho alinhado com o eixo do aparelho.", "Estique sem dar tranco.", "Volte em 3 segundos."]),
+  /* pernas, atrás */
+  E("ponte", "Elevação de quadril no chão", "posterior", "c", "", "r", "", null, "ponte", ["Deite de costas, joelhos dobrados, pés no chão.", "Suba o quadril apertando o glúteo e segure 1 segundo.", "Desça sem largar o peso."]),
+  E("ponte1", "Elevação de quadril com uma perna", "posterior", "c", "", "r", "coluna", null, "ponte", ["Igual à elevação de quadril, com uma perna esticada.", "O quadril sobe reto, sem girar.", "Faça um lado e depois o outro."]),
+  E("stiff-halter", "Stiff com halteres", "posterior", "ca", "halter", "r", "coluna", [0.1, 0.08], "dobra", ["Joelhos um pouco dobrados, halteres perto da perna.", "Leve o quadril para trás com as costas retas.", "Suba apertando o glúteo."]),
+  E("flexora", "Mesa flexora", "posterior", "a", "", "r", "", [0.25, 0.18], "ponte", ["Joelho fora do banco, quadril encostado.", "Puxe o calcanhar em direção ao glúteo.", "Volte em 3 segundos."]),
+  E("hip-thrust", "Elevação de quadril com barra", "posterior", "a", "", "r", "coluna", [0.5, 0.45], "ponte", ["Costas apoiadas no banco, barra com proteção sobre o quadril.", "Suba até o tronco ficar reto.", "Queixo para baixo, sem arquear as costas."]),
+  /* empurrar */
+  E("flexao-parede", "Flexão na parede", "empurra", "c", "", "r", "", null, "flexaoP", ["Mãos na parede, na altura do peito, um passo atrás.", "Leve o peito até a parede com o corpo reto.", "Empurre de volta."]),
+  E("flexao-joelho", "Flexão com os joelhos no chão", "empurra", "c", "", "r", "punho", null, "flexao", ["Mãos um pouco mais abertas que o ombro, joelhos no chão.", "Desça o peito com o corpo reto do joelho ao ombro.", "Empurre o chão."]),
+  E("flexao", "Flexão de braço", "empurra", "c", "", "r", "punho ombro", null, "flexao", ["Corpo reto da cabeça ao pé.", "Desça até o peito quase tocar o chão.", "Cotovelo a 45 graus do corpo."]),
+  E("supino-halter", "Supino com halteres", "empurra", "ca", "halter banco", "r", "ombro", [0.12, 0.07], "supino", ["Deitado, pés no chão e ombros para trás.", "Desça os halteres na linha do peito.", "Suba sem bater um no outro."]),
+  E("supino-maquina", "Supino na máquina", "empurra", "a", "", "r", "", [0.35, 0.2], "supino", ["Ajuste o banco: a pega fica na linha do peito.", "Empurre sem tirar as costas do banco.", "Volte devagar."]),
+  E("supino-barra", "Supino com barra", "empurra", "a", "", "r", "ombro", [0.35, 0.2], "supino", ["Peça para alguém acompanhar ou use as travas.", "Desça a barra até o meio do peito.", "Suba com os pés firmes no chão."]),
+  E("desenvolve", "Desenvolvimento com halteres", "ombro", "ca", "halter", "r", "ombro", [0.08, 0.05], "ombro", ["Halteres na altura da orelha.", "Suba sem arquear as costas.", "Desça até a orelha de novo."]),
+  E("lateral", "Elevação lateral", "ombro", "ca", "halter", "r", "ombro", [0.05, 0.03], "lateral", ["Braços ao lado do corpo, cotovelo um pouco dobrado.", "Suba até a altura do ombro.", "Desça devagar, sem balançar."]),
+  E("lateral-elastico", "Elevação lateral com elástico", "ombro", "c", "elastico", "r", "ombro", null, "lateral", ["Pise no elástico e segure as pontas.", "Suba os braços até a altura do ombro.", "Desça segurando a tensão."]),
+  E("pike", "Flexão com o quadril alto", "ombro", "c", "", "r", "ombro punho", null, "flexao", ["Mãos e pés no chão, quadril para cima.", "Leve a cabeça em direção ao chão.", "Empurre de volta."]),
+  /* puxar */
+  E("remada-mochila", "Remada com mochila", "puxa", "c", "", "r", "coluna", null, "rema", ["Encha uma mochila com livros ou garrafas.", "Incline o tronco com as costas retas.", "Puxe a mochila até a barriga e desça devagar."]),
+  E("super", "Costas no chão, braços em Y", "puxa", "c", "", "r", "", null, "super", ["Deite de barriga para baixo, braços à frente.", "Suba o peito e os braços um pouco, olhando para o chão.", "Segure 2 segundos."]),
+  E("remada-elastico", "Remada com elástico", "puxa", "c", "elastico", "r", "", null, "rema", ["Sente com o elástico preso nos pés.", "Puxe até a barriga fechando as costas.", "Volte devagar."]),
+  E("remada-halter", "Remada com halter", "puxa", "ca", "halter", "r", "", [0.14, 0.09], "rema", ["Uma mão apoiada no banco ou na cadeira.", "Puxe o halter até a cintura.", "Troque o lado."]),
+  E("puxada", "Puxada na frente", "puxa", "a", "", "r", "ombro", [0.4, 0.28], "puxada", ["Coxas presas, peito aberto.", "Puxe a barra até perto do queixo, na frente.", "Volte sem deixar o peso bater."]),
+  E("remada-baixa", "Remada sentada no cabo", "puxa", "a", "", "r", "", [0.38, 0.26], "rema", ["Costas retas, joelhos um pouco dobrados.", "Puxe até a barriga.", "Volte esticando o braço, sem curvar as costas."]),
+  E("barra-fixa", "Barra fixa", "puxa", "ca", "barra", "r", "ombro", null, "puxada", ["Segure um pouco mais aberto que o ombro.", "Suba até o queixo passar da barra. Use elástico ou apoio se precisar.", "Desça até quase esticar o braço."]),
+  /* braços e panturrilha */
+  E("rosca", "Rosca direta", "braco", "ca", "halter", "r", "punho", [0.08, 0.05], "rosca", ["Cotovelo colado no corpo.", "Suba sem balançar.", "Desça em 3 segundos."]),
+  E("triceps-corda", "Tríceps na polia", "braco", "a", "", "r", "", [0.18, 0.1], "rosca", ["Cotovelo colado no corpo.", "Empurre para baixo até esticar.", "Volte sem subir o cotovelo."]),
+  E("triceps-banco", "Tríceps apoiado na cadeira", "braco", "c", "", "r", "ombro punho", null, "flexaoP", ["Mãos na ponta de uma cadeira firme, encostada na parede.", "Desça o quadril dobrando o cotovelo.", "Suba empurrando a cadeira."]),
+  E("rosca-mochila", "Rosca com mochila", "braco", "c", "", "r", "punho", null, "rosca", ["Segure a alça da mochila com as duas mãos.", "Dobre o cotovelo sem balançar o corpo.", "Desça devagar."]),
+  E("panturrilha", "Subir na ponta dos pés", "panturrilha", "ca", "", "r", "", null, "ponta", ["Apoie a mão na parede.", "Suba na ponta dos pés e segure 1 segundo.", "Desça devagar."]),
+  /* barriga e fôlego */
+  E("prancha", "Prancha", "abdomen", "ca", "", "s", "ombro", null, "prancha", ["Antebraços no chão, corpo reto.", "Barriga firme, sem deixar o quadril cair.", "Respire normal."]),
+  E("inseto", "Braço e perna opostos, de costas", "abdomen", "ca", "", "r", "", null, "inseto", ["Deite de costas, braços para cima e joelhos dobrados no ar.", "Estique o braço direito e a perna esquerda, com as costas coladas no chão.", "Volte e troque."]),
+  E("prancha-joelho", "Prancha com os joelhos no chão", "abdomen", "c", "", "s", "", null, "prancha", ["Antebraços e joelhos no chão.", "Corpo reto do joelho ao ombro.", "Respire normal."]),
+  E("marcha", "Marcha no lugar, joelho alto", "folego", "c", "", "m", "", null, "marcha", ["Suba os joelhos até a altura do quadril.", "Mexa os braços junto.", "Você deve conseguir falar, mas não cantar."]),
+  E("esteira", "Esteira ou bicicleta", "folego", "a", "", "m", "", null, "marcha", ["Ritmo em que dá para falar, mas não cantar.", "Aumente aos poucos.", "Diminua no último minuto."]),
+];
+const POR = new Map(EXERCICIOS.map((e) => [e.id, e]));
+export const exercicio = (id) => POR.get(id) || null;
+export const NOME_GRUPO = { agacha: "Pernas", perna1: "Pernas", posterior: "Glúteo e atrás da coxa", empurra: "Peito", ombro: "Ombro", puxa: "Costas", braco: "Braços", panturrilha: "Panturrilha", abdomen: "Barriga", folego: "Fôlego" };
+/** Os que servem para esta pessoa neste grupo, do mais indicado para o menos. */
+export function opcoesDe(g, p) {
+  const l = EXERCICIOS.filter((e) => e.g === g && e.onde.includes(p.local === "academia" ? "a" : "c") && !e.dor.some((d) => p.dores.includes(d)) && (p.local === "academia" || e.eq.split(" ").filter(Boolean).every((x) => p.equipos.includes(x))));
+  const leve = p.nivel === "novo" || precisaDeProfissional(p), dificil = new Set(["agacha-barra", "supino-barra", "flexao", "pike", "ponte1", "barra-fixa", "hip-thrust", "prancha"]), facil = new Set(["agacha-cadeira", "flexao-parede", "flexao-joelho", "prancha-joelho", "degrau"]);
+  const nota = (e) => (dificil.has(e.id) ? (leve ? 3 : -1) : facil.has(e.id) ? (leve ? -1 : 3) : 0) - (p.local === "academia" ? (e.onde === "a" ? 1 : 0) : e.eq ? 2 : 0);
+  return l.filter((e) => !(leve && e.id === "pike")).map((e, i) => [nota(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
+const CORPO = [["agacha", "empurra", "puxa", "posterior", "abdomen", "ombro", "panturrilha"], ["posterior", "puxa", "empurra", "perna1", "abdomen", "braco", "panturrilha"], ["agacha", "puxa", "ombro", "posterior", "empurra", "abdomen", "braco"]];
+const CIMA = [["empurra", "puxa", "ombro", "puxa", "braco", "abdomen", "empurra"], ["puxa", "empurra", "puxa", "ombro", "braco", "abdomen", "braco"]], BAIXO = [["agacha", "posterior", "perna1", "panturrilha", "abdomen", "posterior", "agacha"], ["posterior", "agacha", "perna1", "posterior", "abdomen", "panturrilha", "agacha"]];
+const DIAS_BONS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
+/** Séries e repetições pelo objetivo e pelo nível. `descanso` em segundos. */
+export function volume(p) {
+  const leve = p.nivel === "novo" || Boolean(precisaDeProfissional(p)) || p.idade >= 60;
+  return { series: leve ? 2 : p.tempo === 20 ? 2 : p.tempo === 60 ? 4 : 3, min: p.objetivo === "ganhar" && !leve ? 8 : 10, max: p.objetivo === "ganhar" && !leve ? 12 : 15, descanso: p.objetivo === "ganhar" ? 90 : 60 };
+}
+/** O plano da semana: { dias: [{ dia, nome, ex: [{ id, series, min, max }] }], descanso }. Sem sorteio: a mesma resposta dá sempre o mesmo plano, e a pessoa troca o que quiser. */
+export function montaTreino(p) {
+  const v = volume(p), n = precisaDeProfissional(p) ? Math.min(3, p.dias) : p.dias, q = p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7, folego = p.objetivo !== "ganhar";
+  const letras = "ABCDEF", tipos = n <= 3 ? Array.from({ length: n }, (_, i) => ["Corpo todo", CORPO[i % 3]]) : Array.from({ length: n }, (_, i) => (p.foco === "pernas" ? i % 2 === 0 : i % 2 === 1) ? ["Pernas e glúteos", BAIXO[(i >> 1) % 2]] : ["Peito, costas e braços", CIMA[(i >> 1) % 2]]);
+  const dias = tipos.map(([nome, grupos], i) => {
+    let gs = [...grupos];
+    if (n <= 3 && p.foco === "pernas") gs = ["posterior", "agacha", ...gs.filter((g, j) => !(["agacha", "posterior"].includes(g) && j < 4)), "perna1"];
+    if (n <= 3 && p.foco === "cima") gs = ["empurra", "puxa", "ombro", ...gs.filter((g) => !["empurra", "puxa", "ombro"].includes(g))];
+    const usados = new Set(), ex = [];
+    for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q - (folego ? 1 : 0)) break; const e = opcoesDe(g, p).filter((x) => !usados.has(x.id))[0]; if (e) { usados.add(e.id); ex.push(e); } }
+    if (folego) { const f = opcoesDe("folego", p)[0]; if (f) ex.push(f); }
+    return { dia: DIAS_BONS[n][i], nome: `Treino ${letras[i]}`, foco: nome, ex: ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: p.tempo === 20 ? 5 : 8, max: p.tempo === 60 ? 15 : 10 } : { series: v.series, min: v.min, max: v.max }) })) };
+  });
+  return { dias, descanso: v.descanso };
+}
+/** Quanto tempo leva, em minutos: 40 s por série, mais o descanso e 5 minutos de aquecimento. */
+export const minutosDo = (dia, descanso) => 5 + Math.round(dia.ex.reduce((t, x) => t + (exercicio(x.id)?.conta === "m" ? x.max * 60 : x.series * (40 + descanso)), 0) / 60);
+const passoDaCarga = (e) => (e.eq.includes("halter") ? 1 : e.g === "agacha" ? 5 : 2.5);
+const arred = (v, passo) => Math.max(passo, Math.round(v / passo) * passo);
+/** Primeira carga: leve de propósito, para aprender o movimento. Halter: o peso de cada um. */
+export function cargaInicial(id, p) {
+  const e = exercicio(id); if (!e?.carga || !p.peso) return 0;
+  const base = Math.min(p.peso, p.altura ? 27 * (p.altura / 100) ** 2 : 90), nivel = p.nivel === "forte" ? 1.5 : p.nivel === "medio" ? 1.15 : 0.75, idade = p.idade < 18 ? 0.6 : p.idade >= 60 ? 0.65 : p.idade >= 45 ? 0.85 : 1;
+  return arred(base * e.carga[p.sexo === "m" ? 0 : 1] * nivel * idade * (precisaDeProfissional(p) ? 0.7 : 1), passoDaCarga(e));
+}
+/** A última vez que fez este exercício: [[carga, repetições], ...] ou null. */
+export function ultimaVez(feitos, id) { for (let i = feitos.length - 1; i >= 0; i--) { const x = feitos[i].ex.find((y) => y.id === id); if (x?.s?.length) return x.s; } return null; }
+/** O que tentar hoje: completou todas no máximo, sobe um passo; não chegou ao mínimo na maioria, baixa; senão repete. */
+export function proxima(feitos, x, p) {
+  const e = exercicio(x.id), s = ultimaVez(feitos, x.id);
+  if (!s) return { carga: cargaInicial(x.id, p), alvo: x.min, nota: e?.carga ? "Comece leve: devem sobrar 3 repetições." : "" };
+  const c = Math.max(...s.map((y) => y[0])), fez = s.filter((y) => y[1] >= x.max).length, fraco = s.filter((y) => y[1] < x.min).length;
+  if (fez === s.length && s.length >= x.series) return c > 0 ? { carga: c + passoDaCarga(e), alvo: x.min, nota: "Você completou tudo da última vez. Hora de subir." } : { carga: 0, alvo: x.max + (e?.conta === "s" ? 5 : 2), nota: "Você completou tudo da última vez. Faça um pouco mais." };
+  if (c > 0 && fraco > s.length / 2) return { carga: Math.max(passoDaCarga(e), arred(c * 0.9, passoDaCarga(e))), alvo: x.min, nota: "Baixe um pouco e capriche no movimento." };
+  return { carga: c, alvo: Math.min(x.max, Math.max(x.min, Math.min(...s.map((y) => y[1])) + 1)), nota: "Mesma carga, uma repetição a mais." };
+}
+const passaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** A segunda-feira da semana. */
+export const inicioDaSemana = (iso) => passaDias(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
+export const naSemana = (lista, iso) => { const i = inicioDaSemana(iso), f = passaDias(i, 7); return lista.filter((x) => x.data >= i && x.data < f); };
+/** Qual treino vem agora: o seguinte ao último feito. Pular um dia não faz perder o treino. */
+export function treinoDaVez(plano, feitos) { if (!plano?.dias?.length) return -1; const u = [...feitos].reverse().find((f) => Number.isInteger(f.i) && f.i < plano.dias.length); return u ? (u.i + 1) % plano.dias.length : 0; }
+
+/** Deixa o que está guardado sempre usável. */
+export function limpaTreinos(o) {
+  const n = (v, max) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x * 100) / 100 : 0; };
+  const series = (l) => (Array.isArray(l) ? l : []).filter(Array.isArray).slice(0, 12).map((s) => [n(s[0], 999), n(s[1], 999)]);
+  const dias = (Array.isArray(o?.plano?.dias) ? o.plano.dias : []).slice(0, 7).map((d) => ({ dia: Number.isInteger(d.dia) && d.dia >= 0 && d.dia <= 6 ? d.dia : 1, nome: String(d.nome || "Treino").slice(0, 30), foco: String(d.foco || "").slice(0, 40), ex: (Array.isArray(d.ex) ? d.ex : []).filter((x) => POR.has(x?.id)).slice(0, 14).map((x) => ({ id: x.id, series: Math.max(1, Math.min(8, Math.round(x.series) || 2)), min: Math.max(1, n(x.min, 200) || 8), max: Math.max(1, n(x.max, 200) || 12) })) }));
+  const feitos = (Array.isArray(o?.feitos) ? o.feitos : []).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f?.data || "") && Array.isArray(f.ex)).slice(-300).map((f) => ({ id: String(f.id || f.data), data: f.data, i: Number.isInteger(f.i) ? f.i : -1, nome: String(f.nome || "Treino").slice(0, 30), min: Math.round(n(f.min, 600)), ex: f.ex.filter((x) => POR.has(x?.id)).map((x) => ({ id: x.id, s: series(x.s) })) }));
+  const a = o?.andando, andando = a && Number.isInteger(a.i) && dias[a.i] && Number(a.ini) > 0 ? { i: a.i, ini: Number(a.ini), s: Object.fromEntries(Object.entries(a.s || {}).filter(([k]) => POR.has(k)).map(([k, l]) => [k, series(l)])) } : null;
+  return { plano: dias.length ? { dias, descanso: [30, 60, 90, 120, 180].includes(o.plano.descanso) ? o.plano.descanso : 60 } : null, feitos, andando };
+}
+
+/* ---------- o desenho do movimento: duas posições do mesmo boneco, de lado ----------
+   Cada posição: cabeça, pescoço, quadril, joelho, pé, cotovelo, mão (x,y em 100 por 70). `obj` = banco, parede ou barra. */
+const P = (t) => t.split(" ").map((x) => x.split(",").map(Number));
+export const POSES = {
+  agacha: [P("50,10 50,19 50,38 51,51 50,64 57,27 64,24"), P("55,24 52,32 38,46 54,50 50,64 60,36 68,34")],
+  leg: [P("22,26 26,33 34,52 52,36 46,22 32,44 38,50"), P("22,26 26,33 34,52 54,36 70,20 32,44 38,50"), "M18 20L36 60M66 10L78 26"],
+  afundo: [P("46,10 46,19 46,38 56,51 57,64 46,29 47,38"), P("46,19 46,28 46,47 60,49 58,64 46,38 47,47")],
+  ponte: [P("16,58 24,60 46,61 58,44 64,62 34,63 42,64"), P("16,58 24,60 46,45 60,43 64,62 34,63 42,64")],
+  dobra: [P("50,10 50,19 50,38 51,51 50,64 51,29 53,39"), P("70,25 63,29 42,34 49,50 50,64 63,40 60,50")],
+  flexao: [P("22,30 29,34 54,46 66,53 80,61 27,48 27,62"), P("22,46 29,50 54,55 66,58 80,61 20,56 27,62")],
+  flexaoP: [P("44,12 43,21 38,41 35,52 32,64 54,24 66,24"), P("54,14 52,23 42,42 37,53 32,64 58,33 66,24"), "M68 6V64"],
+  supino: [P("22,42 30,45 52,46 62,46 62,63 30,32 30,20"), P("22,42 30,45 52,46 62,46 62,63 38,38 32,36"), "M18 50H56M24 50V63M50 50V63"],
+  ombro: [P("50,14 50,23 50,42 51,53 50,65 58,30 57,18"), P("50,14 50,23 50,42 51,53 50,65 55,13 53,3")],
+  lateral: [P("50,14 50,23 50,42 50,53 50,65 54,32 56,42"), P("50,14 50,23 50,42 50,53 50,65 64,24 77,23")],
+  rema: [P("68,22 61,27 40,36 47,50 46,64 62,40 61,52"), P("68,22 61,27 40,36 47,50 46,64 48,22 50,36")],
+  super: [P("30,58 38,60 60,61 72,61 84,61 26,62 15,62"), P("29,48 37,53 60,61 72,60 84,56 25,46 14,41")],
+  puxada: [P("50,24 50,32 50,50 62,51 62,65 55,18 54,5"), P("50,18 50,27 50,50 62,51 62,65 61,30 55,18"), "M30 4H76"],
+  rosca: [P("50,12 50,21 50,40 51,52 50,64 51,31 56,41"), P("50,12 50,21 50,40 51,52 50,64 51,31 58,21")],
+  ponta: [P("50,14 50,23 50,42 50,53 50,65 58,30 67,27"), P("50,9 50,18 50,37 50,48 50,60 58,26 67,24"), "M69 6V66"],
+  prancha: [P("20,40 27,44 54,50 67,55 80,61 27,60 16,61"), P("20,39 27,43 54,48 67,54 80,61 27,60 16,61")],
+  inseto: [P("18,58 26,61 48,61 50,44 63,44 26,48 26,36"), P("18,58 26,61 48,61 62,56 77,54 18,50 8,46")],
+  marcha: [P("50,10 50,19 50,38 51,51 50,64 57,27 62,20"), P("50,9 50,18 50,37 62,36 61,50 43,27 40,36")],
+};

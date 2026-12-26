@@ -75,24 +75,27 @@ GUESS.push(
   ["atacarejo", "Despesa", "Mercado"], ["hipermercado", "Despesa", "Mercado"], ["wms supermercados", "Despesa", "Mercado"], ["companhia brasileira de distribuicao", "Despesa", "Mercado"],
   ["google", "Despesa", "Lazer"], ["apple", "Despesa", "Lazer"], ["editora e distribuidora educacional", "Despesa", "Educação"],
 );
-// Mais nomes do dia a dia: carro (oficina, pneu, vidro, lava-rápido, tag de pedágio), contas da casa, saúde, comida e assinaturas.
-GUESS.push(
-  ["auto vidros", "Despesa", "Transporte"], ["autovidros", "Despesa", "Transporte"], ["oficina", "Despesa", "Transporte"], ["mecanic", "Despesa", "Transporte"], ["pneu", "Despesa", "Transporte"],
-  ["borracharia", "Despesa", "Transporte"], ["funilaria", "Despesa", "Transporte"], ["lava rapido", "Despesa", "Transporte"], ["lava jato", "Despesa", "Transporte"], ["estapar", "Despesa", "Transporte"],
-  ["conectcar", "Despesa", "Transporte"], ["veloe", "Despesa", "Transporte"], ["petrobras", "Despesa", "Transporte"], ["br mania", "Despesa", "Transporte"], ["etanol", "Despesa", "Transporte"],
-  [" alcool ", "Despesa", "Transporte"], ["diesel", "Despesa", "Transporte"], [" gnv ", "Despesa", "Transporte"], ["cabify", "Despesa", "Transporte"], ["indrive", "Despesa", "Transporte"], ["in drive", "Despesa", "Transporte"],
-  ["99pay", "Despesa", "Transporte"], ["99 tecnologia", "Despesa", "Transporte"], ["rosa de saron comercio de combustiveis", "Despesa", "Transporte"],
-  ["lavanderia", "Despesa", "Contas da casa"], ["lavenderia", "Despesa", "Contas da casa"], ["sabesp", "Despesa", "Contas da casa"], ["comgas", "Despesa", "Contas da casa"], ["enel", "Despesa", "Contas da casa"],
-  ["cpfl", "Despesa", "Contas da casa"], ["cemig", "Despesa", "Contas da casa"], ["copel", "Despesa", "Contas da casa"], [" net ", "Despesa", "Contas da casa"],
-  ["material de construcao", "Despesa", "Moradia"], ["constru", "Despesa", "Moradia"],
-  ["psicolog", "Despesa", "Saúde"], ["terapia", "Despesa", "Saúde"], ["dentist", "Despesa", "Saúde"], ["unimed", "Despesa", "Saúde"], ["amil", "Despesa", "Saúde"], ["hapvida", "Despesa", "Saúde"], ["consulta", "Despesa", "Saúde"],
-  ["padoca", "Despesa", "Alimentação"], ["confeitaria", "Despesa", "Alimentação"], ["acai", "Despesa", "Alimentação"], ["pastelaria", "Despesa", "Alimentação"], ["marmit", "Despesa", "Alimentação"], ["paes e doces", "Despesa", "Alimentação"],
-  ["atacarejo", "Despesa", "Mercado"], ["hipermercado", "Despesa", "Mercado"], ["wms supermercados", "Despesa", "Mercado"], ["companhia brasileira de distribuicao", "Despesa", "Mercado"],
-  ["google", "Despesa", "Lazer"], ["apple", "Despesa", "Lazer"], ["editora e distribuidora educacional", "Despesa", "Educação"],
-);
-export function guessCat(desc, tipo) {
+// O que a pessoa fala ou digita no dia a dia, sem nome de loja: comida, remédio, ônibus, roupa. Ficam por último: o nome da loja vale mais.
+const DIA_A_DIA = {
+  "Alimentação": ["almoc", " janta", "cafe da manha", " cafe ", " cafes ", "cafezinho", "coxinha", "salgad", "pastel", "pasteis", "refrigerante", " refri ", " suco", " cerveja", " pao ", " paes ", "sanduiche", "hamburg", "esfiha", "esfirra", "pipoca", " doce ", " doces ", "chocolate", " bala ", " balas ", "chiclete", " bolo ", "biscoito", "bolacha", " coca ", "guarana", "energetico", "acaraje", "espetinho", "cachorro quente", "marmita", "quentinha", " isotonico", "gatorade"],
+  "Mercado": ["mercadinho", " feira ", " carne ", " carnes ", " leite ", " ovos ", " frutas ", " verduras ", "compra do mes", "compras do mes"],
+  "Transporte": ["abastec", "onibus", " trem ", " taxi ", "bilhete unico", "troca de oleo", "oleo do motor", "calibr", "alinhamento", "balanceamento", "lavagem do carro", "lavagem da moto", " guincho ", "bateria do carro", " multa ", "corrida de app"],
+  "Saúde": ["remedio", "medicament", " medico ", " medica ", " exame ", " exames ", " vacina "],
+  "Beleza": ["barbeiro", " cabelo ", "manicure", " unha ", " unhas ", "corte de cabelo"],
+  "Roupas": [" roupa", " tenis ", "sapato", "camiseta", " camisa ", " calca ", " calcas ", "chinelo", " blusa"],
+  "Contas da casa": ["recarga", "conta de celular", "conta do celular", "plano do celular", "botijao"],
+};
+for (const [cat, palavras] of Object.entries(DIA_A_DIA)) for (const p of palavras) GUESS.push([p, "Despesa", cat]);
+GUESS.push(["uber", "Receita", "Renda extra"], [" 99 ", "Receita", "Renda extra"], ["indrive", "Receita", "Renda extra"], ["ifood", "Receita", "Renda extra"], ["corrida", "Receita", "Renda extra"], ["freela", "Receita", "Renda extra"], [" bico ", "Receita", "Renda extra"]);
+/** Água de beber é comida e bebida; a conta de água é da casa. O nome já diz ("garrafinha", "mineral", "de coco", mais de uma); só "água" se decide pelo valor: nenhuma conta de água custa R$ 3. */
+const AGUA_DE_BEBER = / (?:aguinhas?|aguas|agua (?:mineral|de coco|com gas|sem gas|gelada|tonica|para beber|pra beber)|(?:garraf[a-z]*|copo|copinho|galao)(?: de)? agua) /, CONTA_DE_AGUA = / (?:conta|fatura|boleto|taxa|casa|sabesp|saneamento|copasa|cedae|caesb|embasa|sanepar|corsan|compesa|sanitaria|esgoto|luz|filtro|oxigenada|micelar|caixa) /;
+export const AGUA_ATE = 15;
+const aguaDeBeber = (d, valor) => !CONTA_DE_AGUA.test(d) && (AGUA_DE_BEBER.test(d) || (d.includes(" agua ") && valor > 0 && valor <= AGUA_ATE));
+/** @param {number} [valor] ajuda a separar a água de beber da conta de água */
+export function guessCat(desc, tipo, valor = 0) {
   // Espaço nas pontas e no lugar de pontuação: assim uma regra como " iof " só vale para a palavra inteira.
   const d = " " + norm(desc).replace(/[^a-z0-9&]+/g, " ").trim() + " ";
+  if (tipo === "Despesa" && aguaDeBeber(d, valor)) return "Alimentação";
   for (const [k, t, c] of GUESS) if (d.includes(k) && t === tipo) return c;
   return "Outros";
 }
