@@ -471,6 +471,8 @@ export const limpaHoras = (h) => Object.fromEntries(Object.entries(HORAS_PADRAO)
 const icsTexto = (t) => String(t).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
 const dobra = (l) => { const p = []; let r = l; while (new TextEncoder().encode(r).length > 73) { let n = 60; while (new TextEncoder().encode(r.slice(0, n)).length > 73) n--; if (/[\uD800-\uDBFF]/.test(r[n - 1])) n--; p.push(r.slice(0, n)); r = " " + r.slice(n); } return [...p, r].join("\r\n"); };
 /** Um evento por prato, na hora de comer, com alarme na hora de começar a cozinhar. Hora do próprio celular (sem fuso). */
+/** O que o servidor precisa para avisar a hora de cozinhar com o app fechado: só o que falta fazer, com nome, hora e tempo. */
+export const avisosDeCozinhar = (slots, horas) => { const H = limpaHoras(horas); return slots.filter((s) => !s.feito).slice(0, 48).map((s) => ({ data: s.data, ref: s.ref, hora: H[s.ref], nome: receitaDe(s.id)?.nome || "", min: receitaDe(s.id)?.min || 0 })); };
 export function agendaDasRefeicoes(slots, horas, carimbo = "20260101T000000Z") {
   const H = limpaHoras(horas), l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meus Gastos//Receitas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for (const s of slots) {

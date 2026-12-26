@@ -873,7 +873,7 @@ function mesesNoTopo(mostrar) {
   host.innerHTML = [-1, 0, 1].map((k) => { const m = addM(S.mes, k), n = Number(m.slice(5)) - 1, outroAno = m.slice(0, 4) !== S.mes.slice(0, 4);
     const cheio = MESES[n][0].toUpperCase() + MESES[n].slice(1);   // v382: só o mês de hoje vai por extenso; os vizinhos vão abreviados (Dez), para nenhum ser cortado
     const nome = outroAno ? `${MES3[n]} ${m.slice(0, 4)}` : k === 0 ? cheio : MES3[n];
-    return `<button type="button" data-mes="${m}"${k === 0 ? ' aria-current="true"' : ""} aria-label="${cheio}${outroAno ? " " + m.slice(0, 4) : ""}">${nome}</button>`; }).join("")
+    return `<button type="button" data-mes="${m}"${k === 0 ? ' aria-current="true"' : ""} title="${cheio}${outroAno ? " " + m.slice(0, 4) : ""}">${nome}</button>`; }).join("")
     + (S.mes !== mKey(hoje()) ? `<button type="button" class="atual" data-mes="${mKey(hoje())}">Mês atual</button>` : "");
   host.querySelectorAll("[data-mes]").forEach((b) => (b.onclick = () => { S.mes = b.dataset.mes; render(); }));
 }
@@ -1051,7 +1051,7 @@ async function aoChegar() {
   if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
   if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa da jornada pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -2615,13 +2615,13 @@ function htmlParaPagarIni() {
   S.ppItens = ab;
   const nAt = ab.filter((x) => x.estado === "atrasada").length;
   return `<section class="pp-ini" id="paraPagarIni" aria-label="Para pagar"><div class="pp-cab"><h2>Para pagar</h2>${nAt ? `<button type="button" class="pp-atras" data-atrasadas>${nAt} ${nAt === 1 ? "atrasada" : "atrasadas"} ${ico("chev")}</button>` : ""}</div>${htmlFaltaPagar("pp-falta")}
-    ${ab.length ? `<ul class="cta-lista">${ab.map(htmlLinhaConta).join("")}</ul>` : `<p class="cta-vazio">Nada para pagar.</p>`}</section>`;
+    ${ab.length ? `<ul class="cta-lista">${ab.slice(0, ab.length > 4 ? 3 : 4).map(htmlLinhaConta).join("")}</ul>${ab.length > 4 ? `<button type="button" class="btn pp-todas" data-pp-todas>Ver as ${ab.length} contas</button>` : ""}` : `<p class="cta-vazio">Nada para pagar.</p>`}</section>`;
 }
 /** Início (celular): o que já saiu e entrou, por dia, do mais novo para o mais antigo. */
 function htmlExtratoIni(c) {
   if (!S.loaded) { S.exItens = []; return ""; }
   const hj = hoje(), ontem = toISO(new Date(new Date(`${hj}T12:00:00`).getTime() - 864e5));
-  const l = c.it.filter((x) => x.tipo === "Despesa" && x.data <= hj).sort((p, q) => q.data.localeCompare(p.data) || String(q.created_at || "").localeCompare(String(p.created_at || ""))), vis = l.slice(0, 5);
+  const l = c.it.filter((x) => x.tipo === "Despesa" && x.data <= hj).sort((p, q) => q.data.localeCompare(p.data) || String(q.created_at || "").localeCompare(String(p.created_at || ""))), vis = l.slice(0, 3);
   S.exItens = vis; if (!vis.length) return "";
   let dia = "", h = "";
   vis.forEach((x, i) => {
@@ -2658,7 +2658,7 @@ function htmlContasDoCarroIni(dMot) {
     ${vis.length ? `<ul class="cta-lista">${vis.map(htmlLinhaConta).join("")}</ul>` : `<p class="cta-vazio">Nenhuma conta do carro a pagar.</p>`}</section>`;
 }
 function ligaParaPagarEExtrato(host) {
-  const pp = host.querySelector("#paraPagarIni"); if (pp) { ligaLinhasDeContas(pp, S.ppItens || []); pp.querySelectorAll("[data-atrasadas]").forEach((b) => (b.onclick = () => atrasadasTela())); }
+  const pp = host.querySelector("#paraPagarIni"); if (pp) { ligaLinhasDeContas(pp, S.ppItens || []); pp.querySelectorAll("[data-atrasadas]").forEach((b) => (b.onclick = () => atrasadasTela())); pp.querySelectorAll("[data-pp-todas]").forEach((b) => (b.onclick = () => document.querySelector('nav [data-nav="contas"], [data-nav="contas"]')?.click())); }
   host.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => { const x = (S.exItens || [])[Number(b.dataset.ex)]; if (x) editarLancamento(x.id); }));
   host.querySelectorAll("[data-ex-tudo]").forEach((b) => (b.onclick = () => abrirSub("l")));
   const ca = host.querySelector("#carroIni"); if (ca) ligaLinhasDeContas(ca, S.carroItens || []);
@@ -3893,7 +3893,7 @@ const ABAS_CONTAS = [["mes", "Do mês"], ["previstas", "Previstas"], ["dia", "Do
 let contasAba = "mes";
 function htmlAbasContas(c) {
   const r = contasPorAba(c, hoje()), atras = r.previstas.itens.filter((o) => !c.pagosSet.has(o.id + "|" + o.chave) && o.data < hoje() && o.repete !== "diario").length;
-  return `<div class="mot-abas tres" role="tablist" aria-label="Contas">${ABAS_CONTAS.map(([k, n]) => `<button type="button" role="tab" data-ct-aba="${k}" aria-selected="${contasAba === k}" aria-pressed="${contasAba === k}">${n}${k === "previstas" && atras ? `<span class="mot-aba-alerta" aria-label="${atras} atrasada${atras > 1 ? "s" : ""}">${atras}</span>` : ""}</button>`).join("")}</div>`;
+  return `<div class="mot-abas tres" role="group" aria-label="Contas">${ABAS_CONTAS.map(([k, n]) => `<button type="button" data-ct-aba="${k}" aria-pressed="${contasAba === k}">${n}${k === "previstas" && atras ? `<span class="mot-aba-alerta" aria-label="${atras} atrasada${atras > 1 ? "s" : ""}">${atras}</span>` : ""}</button>`).join("")}</div>`;
 }
 function ligaAbasContas(host) {
   host.querySelectorAll("[data-ct-aba]").forEach((b) => (b.onclick = () => { if (contasAba === b.dataset.ctAba) return; contasAba = b.dataset.ctAba; render(); scrollTo(0, 0); }));
@@ -6315,6 +6315,11 @@ function qtdDoNome(texto) {
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
 const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
   baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
+  /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
+  avisoNoApp: {
+    pode: async () => { if (S.store?.kind !== "supabase" || !AVISOS_URL || !pushDisponivel()) return false; const r = await fetch(AVISOS_URL, { headers: { apikey: SUPABASE_ANON_KEY } }); return Boolean(r.ok && (await r.json()).cozinha); },
+    liga: async () => { if (!(await inscricaoPush()) || Notification.permission !== "granted") await ligarPush(); },
+  },
   /** Tira da lista o que veio das receitas e ainda não foi para o carrinho. */
   tiraDaLista: () => {
     const l = listaDe(), t = Date.now(), sai = l.itens.filter((x) => x.card && !x.pego), ids = new Set(sai.map((x) => x.id)); if (!sai.length) return { n: 0, desfaz: () => {} };
@@ -6353,7 +6358,7 @@ const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso
   grava: (o) => { try { localStorage.setItem(chaveVida(), JSON.stringify(o)); return true; } catch { return false; } },
   lerFoto: async (arq) => (await lerImagem(arq, () => {}, hoje())).texto,
   dados: () => ({ lancamentos: S.data.lancamentos, atrasadas: contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length, slots: cardapio.slots(), protPorDia: cardapio.protPorDia() }),
-  precos: () => cardapio.precos(), evitar: () => cardapio.evitar(), abreReceita: (id, volta) => cardapio.receita(id, volta),
+  metaMudou: () => cardapio.metaMudou(), precos: () => cardapio.precos(), evitar: () => cardapio.evitar(), abreReceita: (id, volta) => cardapio.receita(id, volta),
   lancaSuplemento: (nome) => {
     $("dlg").close(); if (temGasto({ valor: $("fValor").value, desc: $("fDesc").value })) deixaEsperando(true);
     S.tipo = "Despesa"; renderForm(); $("fDesc").value = nome; if (cats("Despesa").includes("Saúde")) { $("fCat").value = "Saúde"; S.catManual = true; } renderForm();
@@ -6361,14 +6366,14 @@ const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso
   } });
 /** No Início: o que tem para comer e treinar hoje, em uma linha cada. Só aparece para quem montou. */
 function htmlVidaIni() {
-  const p = cardapio.hoje().filter((x) => !x.feito), v = vida.hoje(); if (!p.length && !v.treino && !v.vitoria) return "";
+  const p = cardapio.hoje().filter((x) => !x.feito), v = vida.hoje(); if (!p.length && !v.treino && !v.vitoria && !v.diaCompleto) return "";
   const agora = new Date().getHours(), prox = p.find((x) => Number(x.hora.slice(0, 2)) + 1 >= agora) || p[p.length - 1];
   const linha = (attr, des, peq, nome) => `<button type="button" class="vi-item" ${attr}><i class="emo" aria-hidden="true">${des}</i><span class="tx"><small>${esc(peq)}</small><b>${esc(nome)}</b></span>${ico("chev")}</button>`;
-  return `<section class="vida-ini" aria-label="Comida e treino de hoje">${v.vitoria ? linha("data-vi-vit", "🏆", "Semana cumprida", "Veja a sua receita especial") : ""}${prox ? linha(`data-vi-prato="${prox.i}"`, prox.des, `${prox.refNome} · ${prox.min} min`, prox.nome) : ""}${v.treino ? linha("data-vi-treino", "💪", v.treino.andando ? "Você parou no meio" : "Treino de hoje", v.treino.nome) : ""}</section>`;
+  return `<section class="vida-ini" aria-label="Comida e treino de hoje">${v.vitoria ? linha("data-vi-vit", "🏆", "Semana cumprida", "Veja a sua receita especial") : v.diaCompleto ? linha("data-vi-vit", "⭐", "Dia completo", "Você cumpriu tudo hoje") : ""}${prox ? linha(`data-vi-prato="${prox.i}"`, prox.des, `${prox.refNome} · ${prox.min} min`, prox.nome) : ""}${v.treino ? linha("data-vi-treino", "💪", v.treino.andando ? "Treino em andamento" : "Treino de hoje", v.treino.nome) : ""}</section>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest?.("[data-vi-prato],[data-vi-treino],[data-vi-vit]"); if (!b) return;
-  if (b.dataset.viPrato !== undefined) cardapio.abrirPrato(Number(b.dataset.viPrato)); else if (b.dataset.viTreino !== undefined) vida.abrir("treino"); else { vida.viuVitoria(vida.hoje().semana); vida.abrir("vitorias"); }
+  if (b.dataset.viPrato !== undefined) cardapio.abrirPrato(Number(b.dataset.viPrato)); else if (b.dataset.viTreino !== undefined) vida.abrir("treino"); else { if (vida.hoje().vitoria) vida.viuVitoria(vida.hoje().semana); vida.abrir("vitorias"); }
 });
 function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
@@ -6521,7 +6526,7 @@ function mercado() {
       const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "", nm = esc(x.nome || "item"), abre = aberto === x.id;
       return `<li class="ml-item${x.pego ? " pego" : ""}${abre ? " aberto" : ""}">
         <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${nm}">${ico(x.pego ? "carrinhoCheio" : "carrinho")}</button>
-        <span class="ml-corpo"><span class="ml-nome"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button></span>
+        <span class="ml-corpo"><span class="ml-nome"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="${esc(String(textoPreco(x, ln) || "Pôr o preço").replace(/<[^>]*>/g, "").trim())}. Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button></span>
         <span class="ml-qtd" role="group" aria-label="Quantidade de ${nm}">${q <= MC.passoDaQtd(un) ? `<button type="button" class="ml-lixo" data-x="${id}" aria-label="Tirar ${nm} da lista">${ico("lixo")}</button>` : `<button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button>`}<output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
         ${abre ? `<div class="ml-det">
           <label class="ml-dl">Nome<input class="in" data-nome="${id}" maxlength="40" value="${esc(x.nome || "")}" enterkeyhint="done"></label>
@@ -6550,13 +6555,13 @@ function mercado() {
       <p class="ml-voz" id="mlVozPainel" role="status" aria-live="polite" hidden>${ico("mic")}<span id="mlVozTxt">Ouvindo… diga os itens, por exemplo: arroz, feijão e leite.</span></p>
       <p class="hint ml-busca-info" id="mlBuscaInfo" role="status" aria-live="polite" hidden></p>
       ${repetir.length ? `<button class="btn sm ml-repete" type="button" id="mlRepete">Repetir a última compra · ${repetir.length} ${repetir.length === 1 ? "item" : "itens"}</button>` : ""}
-      ${vazia ? `<p class="ml-vazio">Sua lista está vazia. Toque em um item ou escreva acima.</p>` : ""}
+      ${vazia ? `<p class="ml-vazio">Sua lista está vazia. Toque no que falta em casa.</p>` : ""}
       ${sug.length ? `<div class="ml-sug${vazia ? " vazia" : ""}" role="group" aria-label="${vazia ? "Itens comuns" : "Itens para adicionar"}"><div>${sug.map((n) => `<button type="button" class="chip" data-sug="${esc(n)}"><i class="emo" aria-hidden="true">${desenhoDaCompra(n)}</i> ${esc(n)}</button>`).join("")}</div></div>` : ""}
-      <div class="mk-bar" role="group" aria-label="Mercado onde você está">
+      <div class="mk-bar${dm.mercados.length ? "" : " so"}" role="group" aria-label="Mercado onde você está">
         <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "Em qual mercado? +"}</button></div>
         ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
       </div>
-      ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span></h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
+      ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span>${nocar.length ? "" : "<small>Pegou? Toque no carrinho.</small>"}</h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
       ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4><ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
       <details class="ml-opc"><summary>Mais opções</summary>
         <p class="ml-hist">Lista inteira: <b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : brl(0)}</b>${t.todos.semPreco ? ` · ${t.todos.semPreco} sem preço` : ""}</p>
@@ -8136,7 +8141,7 @@ function iniciarJornada(odoIni = null) {
 /** As abas do modo motorista: Hoje (a jornada), Ganhos (resultado, mapa, relatórios e a meta) e Carro (km, peças, custos e reservas). As contas moram no Início e no Mais; o mapa abre em tela cheia a partir de Hoje e de Ganhos. */
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="tablist" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" role="tab" data-mot-aba="${k}" aria-selected="${ativa === k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}<button type="button" class="modo-nivel selo-jn" id="jnNivel" aria-label="Nível e conquistas"></button></div>`;
+  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="group" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" data-mot-aba="${k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}<button type="button" class="modo-nivel selo-jn" id="jnNivel" aria-label="Nível e conquistas"></button></div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -8169,7 +8174,7 @@ function linhaDaJornada(t) {
 /** Jornada parada: os quatro números que importam (ganho de hoje, por hora, por km e a meta, que leva a Minhas metas). O resto fica em "Hoje, semana e mês". */
 function htmlEssenciaisParada(d) {
   const p = painelDoPeriodo(d.m.turnos, "dia", d.hj, d.veicD), tr = (v) => (v === null || v === undefined ? "—" : brl(v)), v = (d.semContas && !d.meta.propria) || d.meta.coberto ? 0 : d.meta.brutoDia;
-  return `<section class="jn-nums ocultavel" aria-label="Hoje"><p><b>${brl(p.faturamento)}</b><small>Feito hoje</small></p><p><b>${tr(p.porHora)}</b><small>${POR_HORA_BRUTO}</small></p><p><b>${tr(p.porKm)}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas aria-label="Minhas metas${v ? `: ${brl(v)} por dia` : ""}"><b>${v ? brl(v) : "Minhas metas"}</b><small>${ico("alvo")}Meta</small></button></section>`;
+  return `<section class="jn-nums ocultavel" aria-label="Hoje"><p><b>${brl(p.faturamento)}</b><small>Feito hoje</small></p><p><b>${tr(p.porHora)}</b><small>${POR_HORA_BRUTO}</small></p><p><b>${tr(p.porKm)}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas title="Minhas metas"><b>${v ? brl(v) : "Minhas metas"}</b><small>${ico("alvo")}Meta</small></button></section>`;
 }
 /** Faturamento grande no centro (com a linha fina do período), custo do carro e lucro lado a lado e quatro números menores (as contas ficam em painelDoPeriodo). */
 function htmlPainelTopo(d) {
@@ -8452,7 +8457,7 @@ function paneMot() {
       : !(km > 0) ? `<button type="button" class="link link-toque" data-mot-lembra>Somar os km rodados para ver quanto você faz por km</button>` : "";
     const lg = lembraGanho(m.ativo);
     motPctMeta = pctMeta;
-    return `<section class="jn-nums ocultavel" aria-label="Nesta jornada"><p><b>${brl(totalHoje)}</b><small>Feito hoje</small></p><p class="${v.veredito || ""}"><b>${v.desatualizado ? "—" : tracos(v.porHora, brl)}</b><small>${POR_HORA_BRUTO}</small></p><p class="${g?.veredito === "abaixo" ? "abaixo" : g?.veredito === "acima" ? "bom" : ""}"><b>${g ? brl(g.porKm) : "—"}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas aria-label="Minhas metas"><b>${temMeta ? brl(meta.brutoDia) : semContas && !meta.propria ? "Sem meta" : "Coberta"}</b><small>${ico("alvo")}Meta</small></button></section>
+    return `<section class="jn-nums ocultavel" aria-label="Nesta jornada"><p><b>${brl(totalHoje)}</b><small>Feito hoje</small></p><p class="${v.veredito || ""}"><b>${v.desatualizado ? "—" : tracos(v.porHora, brl)}</b><small>${POR_HORA_BRUTO}</small></p><p class="${g?.veredito === "abaixo" ? "abaixo" : g?.veredito === "acima" ? "bom" : ""}"><b>${g ? brl(g.porKm) : "—"}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas title="Minhas metas"><b>${temMeta ? brl(meta.brutoDia) : semContas && !meta.propria ? "Sem meta" : "Coberta"}</b><small>${ico("alvo")}Meta</small></button></section>
       ${temMeta ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${pctMeta}% da meta de hoje"><i style="width:${pctMeta}%"></i></div>` : ""}
       ${v.desatualizado ? (lg ? "" : `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>Faz tempo que o ganho não é atualizado. <b>Atualizar o ganho</b></span></button>`) : frase}
       ${kmLembra}
@@ -8477,7 +8482,7 @@ function paneMot() {
       ${htmlAbasMot("agora")}
       ${esq ? `<div class="mot-esquecida" role="alert"><b>Esqueceu a jornada aberta?</b><p>Ela começou ${quando} e está ${esq.tipo === "pausada" ? `pausada há ${esq.horas} horas. As horas de pausa não contam como trabalho.` : `rodando há ${esq.horas} horas. Ao encerrar, você acerta o horário em que parou.`}</p><div class="mot-esq-bts"><button class="btn primary" type="button" id="motEsqEncerra">Encerrar e lançar os ganhos</button><button class="btn" type="button" id="motEsqSegue">${esq.tipo === "pausada" ? "Continuar rodando" : "Ainda estou rodando"}</button></div></div>` : ""}
       <section class="pn-relogio jn-roda${pausada ? " pausa" : ""}" aria-label="Relógio da jornada">
-        <button type="button" class="jn-circulo jn-roda-bt" id="motCirc" style="--pct:${motPctMeta}" aria-label="${pausada ? "Jornada pausada. Toque para continuar" : "Jornada rodando. Toque para pausar"}"><small>${pausada ? "Pausada" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b><span>${pausada ? "Toque para continuar" : "Toque para pausar"}</span></button>
+        <button type="button" class="jn-circulo jn-roda-bt" id="motCirc" style="--pct:${motPctMeta}" ><small>${pausada ? "Pausada" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b><span>${pausada ? "Toque para continuar" : "Toque para pausar"}</span></button>
         ${htmlLinhaDoTurno(linhaDaJornada(a))}
         </section>
       <div class="mot-comandos mot-perto" role="group" aria-label="Gastos e mapa da jornada">
@@ -10850,8 +10855,8 @@ function editarFatura(x) {
   const k = cartaoPorId(x.cartao_id), per = k ? periodoDaFatura(k, mKey(x.vencimento)) : null;
   // Compra: toque abre a edição, o X (ou deslizar para a esquerda) apaga com Desfazer. Conta fixa no cartão se edita em Contas fixas.
   const linhaItem = (i) => (i.origem === "compra"
-    ? `<li class="toca com-x" data-ic="${esc(i.id)}" tabindex="0" role="button" aria-label="Editar ${esc(i.descricao)}"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)}${i.de > 1 ? ` <span class="tag">${i.parcela}/${i.de}</span>` : ""}<span class="mini">toque para editar · deslize para apagar</span></span><b>${brl(i.valor)}</b><button class="item-x" type="button" data-xc="${esc(i.id)}" aria-label="Apagar ${esc(i.descricao)}">${ico("x")}</button></li>`
-    : `<li class="com-x"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)} <span class="tag">fixo</span><span class="mini">é uma conta fixa: não veio neste mês? Toque em Fora do mês</span></span><b>${brl(i.valor)}</b><button class="link" type="button" data-xfora="${esc(i.id + "|" + i.chave)}" aria-label="Tirar ${esc(i.descricao)} desta fatura">Fora do mês</button></li>`);
+    ? `<li class="toca com-x" data-ic="${esc(i.id)}"><span class="d">${ddmm(i.data)}</span><button type="button" class="it-ed"><span class="so-leitor">Editar </span>${esc(i.descricao)}${i.de > 1 ? ` <span class="tag">${i.parcela}/${i.de}</span>` : ""}</button><b>${brl(i.valor)}</b><button class="item-x" type="button" data-xc="${esc(i.id)}" aria-label="Apagar ${esc(i.descricao)}">${ico("x")}</button></li>`
+    : `<li class="com-x fixo"><span class="d">${ddmm(i.data)}</span><span>${esc(i.descricao)} <span class="tag">fixo</span></span><b>${brl(i.valor)}</b><button class="link" type="button" data-xfora="${esc(i.id + "|" + i.chave)}" aria-label="Fora do mês: ${esc(i.descricao)}">Fora do mês</button></li>`);
   openDlg(`<h3>Fatura ${esc(x.cartao)}</h3>
     <p class="hint" style="margin:0">Vence em ${ddmmaa(x.vencimento)}${per ? ` · compras de ${ddmm(per.de)} a ${ddmm(per.ate)}` : ""}</p>
     <ul class="itens">${x.itens.map(linhaItem).join("")
@@ -10873,8 +10878,7 @@ function editarFatura(x) {
   }));
   const editaItem = (id) => { editarLancamento(id); $("dlg").addEventListener("close", () => { if (!$("dlg").open) setTimeout(refaz, 0); }, { once: true }); };
   $("dlgBody").querySelectorAll("[data-ic]").forEach((li) => {
-    li.onclick = (e) => { if (!e.target.closest("button") && Date.now() - fimDeslizar > 400) editaItem(li.dataset.ic); };
-    li.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === li) { e.preventDefault(); editaItem(li.dataset.ic); } };
+    li.onclick = (e) => { if (!e.target.closest("button:not(.it-ed)") && Date.now() - fimDeslizar > 400) editaItem(li.dataset.ic); };
   });
   ligaDeslizarLinha($("dlgBody"), "ul.itens li[data-ic]", (el) => apagaComDesfazer(el.dataset.ic, refaz));
   const salvar = async (valor, status) => {
@@ -12546,8 +12550,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   setInterval(() => { if (document.visibilityState === "visible") confereVersao(); }, 30 * 60 * 1000);
   // Tocou numa notificação com o app já aberto: o lembrete do fim do dia leva direto para o lançamento.
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.tipo !== "notificacao" || !/[?&]atalho=lancar\b/.test(String(e.data.url || ""))) return;
-    if (S.loaded && S.store && !$("app").hidden && !document.querySelector("dialog[open]")) { S.atalho = "lancar"; aoChegar(); }
+    if (e.data?.tipo !== "notificacao" || !/[?&]atalho=(lancar|cozinhar)\b/.test(String(e.data.url || ""))) return;
+    if (S.loaded && S.store && !$("app").hidden && !document.querySelector("dialog[open]")) { S.atalho = /atalho=cozinhar/.test(e.data.url) ? "cozinhar" : "lancar"; aoChegar(); }
   });
 }
 

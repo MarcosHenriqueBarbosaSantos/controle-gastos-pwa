@@ -69,12 +69,13 @@ test("pendências do aviso: atrasadas e até 3 dias; atraso antigo deixa de ser 
 function ambiente(tabelas, usuarios) {
   const enviados = [], t = { avisos_chaves: [], avisos_push: [], avisos_enviados: [], preferencias: [], lancamentos: [], fixos: [], fixos_pagos: [], faturas: [], cartoes: [], casais: [], ...tabelas };
   const from = (nome) => { let op = "select", payload, filtros = [], um = false, faixa = null;
-    const run = () => { const casa = (r) => filtros.every(([k, v]) => r[k] === v);
+    const run = () => { const pega = (r, k) => (k.includes("->") ? k.split(/->>?/).reduce((o, p) => o?.[p], r) : r[k]);
+      const casa = (r) => filtros.every(([k, v, nao]) => (nao ? (pega(r, k) ?? null) !== v : k.includes("->>") ? String(pega(r, k)) === v : r[k] === v));
       if (op === "select") { let l = t[nome].filter(casa); if (faixa) l = l.slice(faixa[0], faixa[1] + 1); return { data: um ? l[0] ?? null : l, error: null }; }
       if (op === "insert" || op === "upsert") { for (const r of [].concat(payload)) if (!(op === "upsert" && t[nome].some((x) => x.id === r.id))) t[nome].push({ ...r }); return { data: null, error: null }; }
       if (op === "update") { t[nome].filter(casa).forEach((r) => Object.assign(r, payload)); return { data: null, error: null }; }
       if (op === "delete") { t[nome] = t[nome].filter((r) => !casa(r)); return { data: null, error: null }; } };
-    const o = { select: () => o, eq: (k, v) => { filtros.push([k, v]); return o; }, range: (a, b) => { faixa = [a, b]; return o; }, maybeSingle: () => { um = true; return o; },
+    const o = { select: () => o, eq: (k, v) => { filtros.push([k, v]); return o; }, not: (k, _op, v) => { filtros.push([k, v, true]); return o; }, range: (a, b) => { faixa = [a, b]; return o; }, maybeSingle: () => { um = true; return o; },
       insert: (p) => { op = "insert"; payload = p; return o; }, update: (p) => { op = "update"; payload = p; return o; }, upsert: (p) => { op = "upsert"; payload = p; return o; }, delete: () => { op = "delete"; return o; },
       then: (ok, err) => Promise.resolve(run()).then(ok, err) }; return o; };
   const db = { from, rpc: async (_n, { s }) => ({ data: s === "segredo-certo" }),
@@ -542,4 +543,16 @@ test("rotina diária: lembra de guardar a Reserva do carro enquanto o dia não f
   assert.match(amb.t.avisos_enviados.find((x) => x.user_id === "u1").canais, /reserva: diario/);
   amb.avanca(86400000 * 2); await roda();   // 5 de outubro: u5 (mensal) recebe, e u1, u2 (a marca era de outro dia) e u4 (guardou em outro dia) de novo
   assert.deepEqual(quem().sort(), ["u1", "u1", "u2", "u4", "u5"].sort());
+});
+
+test("aviso de cozinhar: uma vez por refeição, de 30 a 89 minutos antes, só para quem ligou", async () => {
+  const prato = (ref, hora, nome, min = 40) => ({ data: "2026-10-03", ref, hora, nome, min }), avisos = [prato("c", "07:00", "Pão com ovo", 10), prato("a", "12:00", "Frango com arroz")];
+  const push = (user_id, x) => ({ id: "p" + user_id, user_id, endpoint: "https://fcm.googleapis.com/fcm/send/" + x, p256dh: P256DH, auth: AUTH });
+  const amb = ambiente({ preferencias: [{ user_id: "u1", dados: { cardapio: { avisar: true, avisos } } }, { user_id: "u2", dados: { cardapio: { avisar: false, avisos } } }, { user_id: "u3", dados: {} }], avisos_push: [push("u1", "a"), push("u2", "b")] }, [{ id: "u1" }, { id: "u2" }, { id: "u3" }]);
+  const roda = async () => (await amb.handler(pedido("POST", { "x-avisos-segredo": "segredo-certo" }, { rotina: "jornada" }))).json();
+  assert.equal((await roda()).cozinha.avisados, 0);                       // 08:00 em Brasília: longe do almoço
+  amb.avanca(3.25 * 3600000); const r = await roda();                    // 11:15
+  assert.deepEqual([r.rotina, r.cozinha.ligados, r.cozinha.avisados, r.cozinha.notificacoes, r.cozinha.erros.length], ["jornada", 1, 1, 1, 0]);
+  assert.equal((await roda()).cozinha.avisados, 0);                       // a mesma refeição não avisa de novo
+  assert.equal((await (await amb.handler(pedido("GET"))).json()).cozinha, true);
 });

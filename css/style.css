@@ -4144,3 +4144,9 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .ex-lin>.emo{flex:none;font-size:var(--f5)} .ex-lin>.ex-t{flex:1;min-width:0} .mot-tile .emo{font-size:var(--f5)} .mot-caixa .emo{font-size:var(--f5)} .atras .emo,.atras-mes .emo{font-size:var(--f4);margin-right:8px}
 .rc-volta{display:none} @media (min-width:701px){.rc-volta{display:inline-flex;justify-self:start;min-height:44px;align-items:center;font-size:var(--f3);font-weight:600}
   .quad-mot{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 0;width:100%} .quad-mot button{aspect-ratio:auto;min-height:112px}}
+
+/* v396: o dia de hoje nas Vitórias e o aviso de cozinhar pelo app */
+.vd-hoje{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--surface-2)} .vd-hoje>b{font-size:var(--f3)} .vd-hoje ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.vd-hoje li{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--hairline);font-size:var(--f2);color:var(--ink-2)} .vd-hoje li.ok{border-color:var(--series);color:var(--ink);font-weight:600} .vd-hoje li svg{width:16px;height:16px;color:var(--series)}
+.rc-avisa{display:flex;align-items:center;gap:12px;min-height:44px} .rc-avisa[hidden]{display:none} .rc-avisa input{width:22px;height:22px;flex:none}
+.vd-form small{color:var(--ink-2);font-size:var(--f2)}

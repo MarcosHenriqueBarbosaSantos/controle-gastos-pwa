@@ -26,6 +26,15 @@ export function vitoriasDaSemana(v, d) {
   // "Contas em dia" sozinha já nasce cumprida: a semana só fecha com mais de um dia de esforço.
   return { itens, semana, completa: itens.length > 0 && itens.every((x) => x.ok) && (itens.some((x) => x.id !== "contas") || new Date(d.hoje + "T12:00:00").getDay() === 0) };
 }
+/**
+ * O dia de hoje: só o que cabia hoje. "Contas em dia" acompanha, mas sozinha não fecha o dia.
+ * @param d { hoje, lancamentos, atrasadas, slots, feitos, treinoHoje }
+ */
+export function vitoriaDoDia(d) {
+  const lanc = (d.lancamentos || []).some((x) => x.data === d.hoje), pratos = (d.slots || []).filter((s) => s.data === d.hoje && s.ref !== "s"), treinou = (d.feitos || []).some((f) => f.data === d.hoje);
+  const itens = [{ id: "anotar", nome: "Anotar o dia", ok: lanc }, ...(pratos.length ? [{ id: "comida", nome: "Receitas", ok: pratos.every((s) => s.feito) }] : []), ...(d.treinoHoje || treinou ? [{ id: "treino", nome: "Treino", ok: treinou }] : []), { id: "contas", nome: "Contas em dia", ok: !d.atrasadas }];
+  return { itens, completo: itens.length > 2 && itens.every((x) => x.ok) };
+}
 /** Semanas seguidas cumpridas, contando a atual se já fechou. */
 export function seguidas(semanas, hojeISO) {
   const s = new Set(semanas), anda = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return inicioDaSemana(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`); };

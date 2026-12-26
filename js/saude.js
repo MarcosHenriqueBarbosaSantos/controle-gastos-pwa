@@ -9,7 +9,7 @@ export const FOCOS = [["geral", "Corpo todo"], ["pernas", "Pernas e glúteos"], 
 export const DORES = [["joelho", "Joelho"], ["coluna", "Coluna"], ["ombro", "Ombro"], ["punho", "Punho"]];
 export const EQUIPOS = [["halter", "Halteres"], ["elastico", "Elástico"], ["barra", "Barra fixa"], ["banco", "Banco"]];
 export const CUIDADOS = [["gestante", "Estou grávida ou amamento"], ["doenca", "Tenho doença do coração, rim, diabetes ou pressão alta"], ["transtorno", "Já tive transtorno alimentar"]];
-export const NIVEIS = [["novo", "Começando"], ["medio", "Treino há 6 meses"], ["forte", "Treino há 2 anos"]];
+export const NIVEIS = [["novo", "Começando"], ["medio", "Treino há 6 meses"], ["forte", "Treino há 2 anos"], ["atleta", "Sou atleta"]];
 
 export function limpaPerfil(p) {
   const o = p && typeof p === "object" ? p : {};
@@ -18,6 +18,7 @@ export function limpaPerfil(p) {
     objetivo: um(o.objetivo, OBJETIVOS.map((x) => x[0]), "manter"), ativo: Boolean(o.ativo), cuidados: varios(o.cuidados, CUIDADOS.map((x) => x[0])),
     local: um(o.local, ["casa", "academia"], "casa"), nivel: um(o.nivel, NIVEIS.map((x) => x[0]), "novo"), dias: Math.min(6, Math.max(1, Math.round(Number(o.dias) || 3))), tempo: um(Number(o.tempo), [20, 40, 60], 40),
     foco: um(o.foco, FOCOS.map((x) => x[0]), "geral"), dores: varios(o.dores, DORES.map((x) => x[0])), equipos: varios(o.equipos, EQUIPOS.map((x) => x[0])), suplemento: um(o.suplemento, ["sim", "nao"], ""),
+    kcalSua: Math.round(num(o.kcalSua, 800, 7000)), protSua: Math.round(num(o.protSua, 20, 400)),
   };
 }
 export const perfilCompleto = (p) => Boolean(p && p.sexo && p.idade && p.altura && p.peso);
@@ -34,16 +35,29 @@ const AVISOS = { menor: "Antes dos 18, o corpo ainda cresce: sem meta de caloria
 export const avisoDeSaude = (p) => AVISOS[precisaDeProfissional(p)] || "";
 /** Meta do dia: { kcal, prot, agua, gasto, objetivo } ou null quando falta dado. kcal = 0 quando não é caso de contar calorias. */
 export function metaDoDia(p) {
+  const m = metaCalculada(p), l = limitesDaMeta(p, m); if (!l) return m;
+  const kcal = p.kcalSua ? Math.min(l.kcal[1], Math.max(l.kcal[0], p.kcalSua)) : m.kcal, prot = p.protSua ? Math.min(l.prot[1], Math.max(l.prot[0], p.protSua)) : m.prot;
+  return { ...m, kcal, prot, sua: Boolean(p.kcalSua || p.protSua) };
+}
+/** Até onde a pessoa pode mexer na meta com segurança: { kcal: [min, max], prot: [min, max] }. null = aqui quem define é um profissional. */
+export function limitesDaMeta(p, m = metaCalculada(p)) {
+  if (!m || (m.motivo && m.motivo !== "magro")) return null;
+  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), min = m.motivo === "magro" ? m.gasto : Math.min(m.kcal, Math.ceil(Math.max(m.repouso, p.sexo === "m" ? 1500 : 1200) / 50) * 50);
+  return { kcal: [min, Math.max(min, Math.round((m.gasto * 1.4) / 50) * 50)], prot: [Math.round((base * 0.8) / 5) * 5, Math.round((base * 2.5) / 5) * 5] };
+}
+/** A meta que o app calcula, sem o que a pessoa escolheu. */
+export function metaCalculada(p) {
   if (!perfilCompleto(p)) return null;
   const motivo = precisaDeProfissional(p), semConta = ["menor", "gestante", "transtorno"].includes(motivo);
   const objetivo = motivo === "doenca" ? "manter" : motivo === "magro" && p.objetivo === "perder" ? "manter" : p.objetivo;
+  const atleta = p.nivel === "atleta" && !motivo;
   const repouso = p.gordura ? 370 + 21.6 * p.peso * (1 - p.gordura / 100) : 10 * p.peso + 6.25 * p.altura - 5 * p.idade + (p.sexo === "m" ? 5 : -161);
-  const gasto = repouso * ((p.dias >= 6 ? 1.6 : p.dias >= 4 ? 1.5 : p.dias >= 2 ? 1.4 : 1.3) + (p.ativo ? 0.12 : 0));
+  const gasto = repouso * ((p.dias >= 6 ? 1.6 : p.dias >= 4 ? 1.5 : p.dias >= 2 ? 1.4 : 1.3) + (p.ativo ? 0.12 : 0) + (atleta ? 0.15 : 0));
   const piso = Math.max(repouso, p.sexo === "m" ? 1500 : 1200);
   const kcal = semConta ? 0 : Math.round((objetivo === "perder" ? Math.max(piso, gasto - Math.min(500, gasto * 0.18)) : objetivo === "ganhar" ? gasto * 1.1 : gasto) / 50) * 50;
   // Com muito peso, a proteína conta sobre o peso de referência da altura, não sobre o total.
-  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), porKg = motivo === "doenca" || semConta ? 0 : objetivo === "manter" ? (p.dias >= 2 ? 1.4 : p.idade >= 60 ? 1.2 : 1) : objetivo === "perder" ? 1.8 : 1.7;
-  return { kcal, prot: porKg ? Math.round((base * porKg) / 5) * 5 : 0, agua: semConta ? 0 : Math.round(p.peso * 0.35) / 10, gasto: Math.round(gasto / 50) * 50, objetivo, motivo };
+  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), porKg = motivo === "doenca" || semConta ? 0 : atleta ? (objetivo === "manter" ? 1.7 : 2) : objetivo === "manter" ? (p.dias >= 2 ? 1.4 : p.idade >= 60 ? 1.2 : 1) : objetivo === "perder" ? 1.8 : 1.7;
+  return { kcal, prot: porKg ? Math.round((base * porKg) / 5) * 5 : 0, agua: semConta ? 0 : Math.round(p.peso * 0.35) / 10, gasto: Math.round(gasto / 50) * 50, repouso: Math.round(repouso), objetivo, motivo };
 }
 /** Suplemento só depois da comida: diz quando faz sentido e quando não. `comida` = proteína que a semana montada já dá por dia (0 = não sei). */
 export function sobreSuplementos(p, comida = 0) {

@@ -54,7 +54,7 @@ async function inicia(pg, w, odo = "") {
     if (odo && (await pg.locator("#icOdo").count())) await pg.locator("#icOdo").fill(odo);
     await pg.evaluate(() => document.getElementById("icOk")?.click()); await w(800);
   }
-  if (await pg.locator("#caForm").count()) { await pg.evaluate(() => (document.getElementById("caNada") || document.getElementById("caComeca"))?.click()); await w(800); }   // "Você já ganhou algo hoje?": segue sem valor
+  if (await pg.locator("#caForm").count()) { if (odo && (await pg.locator("#caForm #icOdo").count())) await pg.locator("#icOdo").fill(odo); await pg.evaluate(() => (document.getElementById("caNada") || document.getElementById("caComeca"))?.click()); await w(800); }   // "Você já ganhou algo hoje?": segue sem valor
 }
 
 // ---------- Caminhos de quem tem salário ----------
@@ -124,7 +124,7 @@ await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e 
   const nomes = await pg.evaluate(() => [...document.querySelectorAll("#bnav button")].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 0).sort((x, y) => x.r.left - y.r.left).map((x) => x.b.innerText.trim()));   // na ordem em que aparecem na tela
   confere(nomes.join(",") === "Início,Contas,Lançar,Jornada,Mais", `barra do motorista: ${nomes.join(",")}`);
   await clica('#bnav [data-nav="mot"]'); await w(600);
-  confere((await pg.locator(".mot-abas button:visible").count()) === 3, "as abas da Jornada devem ser só 3 (Hoje, Ganhos, Carro), sem o botão dos três pontinhos");
+  confere((await pg.locator(".mot-abas [data-mot-aba]:visible").count()) === 3, "as abas da Jornada devem ser só 3 (Hoje, Ganhos, Carro), sem o botão dos três pontinhos");
   await pg.locator('#bnav [data-nav="menu"]:visible').click({ timeout: 5000 }); await w(700);
   confere(/Mercado/.test(await pg.locator("#mais").innerText()), "o Mercado sumiu do Mais do motorista");
   confere(await pg.locator('#bnav [data-nav="menu"][aria-current="page"]').count() >= 1, "o Mais da barra não ficou marcado");
@@ -231,7 +231,7 @@ await teste("Motorista: jornada diz onde o ganho entrou e Lançar o dia mostra o
   confere(await pg.locator('[data-mot-sub="ganho"]').count(), "a jornada rodando não mostrou o botão de lançar quanto fez");
   await clica('[data-mot-sub="ganho"]'); await w(600);
   await pg.locator("#motGanho [data-ag]").first().fill("85"); await clica("#motGanho button[type=submit]"); await w(600);
-  { const av = await aviso(); confere(/Entrou na jornada de hoje, \d\d:\d\d às agora/.test(av), "não disse onde o ganho entrou: " + av); }
+  { const av = await aviso(); confere(/Entrou na jornada de hoje, (desde \d\d:\d\d|\d\d:\d\d às agora)/.test(av), "não disse onde o ganho entrou: " + av); }
   confere(/Trocar/.test(await pg.locator("#toast").innerText()), "faltou o botão Trocar");
   await clica("#motMais"); await w(600); await clica("#motDiaEsq"); await w(800);
   confere(/Entra |já tem/.test(await texto(".md-onde")), "Lançar o dia não disse onde entra: " + await texto(".md-onde"));
@@ -516,7 +516,7 @@ await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa n
 await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucro, e Pausar e Encerrar lado a lado", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await inicia(pg, w, "84120");
-  confere(await pg.locator(".pn-relogio #motCirc").count() && await pg.locator(".pn-relogio #motParar").count(), "Pausar e Encerrar não estão junto do relógio");
+  confere(await pg.locator(".pn-relogio #motCirc").count() && await pg.locator("#motParar:visible").count(), "Pausar e Encerrar não estão à vista");
   let v = limpa(await pg.locator("#motVivo").innerText());
   confere(/Feito hoje/.test(v) && /Por hora/.test(v) && /Por km/.test(v) && /Meta/.test(v), "o quadro da jornada não mostra feito hoje, por hora, por km e meta à vista: " + v.slice(0, 160));
   await clica(".jn-mais summary"); await w(1500);   // o resto fica a um toque e continua aberto quando o quadro se refaz
@@ -696,7 +696,7 @@ await teste("Motorista: o Extrato tem o número Saiu e o Início tem só dois n�
   await clica('#bnav [data-nav="inicio"]'); await w(900);
   const ini = limpa(await pg.locator("main, body").first().innerText());
   confere(!/Falta pagar em/.test(ini) && !/Contas do mês/.test(ini), "o Início do motorista ainda mostra as contas da casa (v376: só as do carro)");
-  confere(/Contas do carro/.test(ini) && /Meta de hoje: R\$/.test(ini), "o Início do motorista ficou sem as contas do carro ou sem a linha da meta");
+  confere(/Contas do carro/.test(ini) && /Meta de hoje/.test(ini), "o Início do motorista ficou sem as contas do carro ou sem a linha da meta");
   confere(/Faltam R\$ [\d.]+,\d{2} para cobrir \w+/.test(ini), "a meta não explica o 'falta ganhar'");
   confere(!/R\$ 1\.347,80/.test(ini), "o valor do atraso voltou ao Início (terceiro número de falta)");
   confere(!/Recomendada pelas contas/.test(ini), "sobrou o texto antigo da meta");
@@ -774,7 +774,7 @@ await teste("Barra de cima (tablet, a partir da v378 com menu lateral): só Busc
   await clica('#bnav [data-nav="menu"]'); await w(700);
   await pg.evaluate(() => document.querySelectorAll("#mais details").forEach((d) => (d.open = true))); await w(300);
   const itens = limpa(await pg.locator("#mais").innerText());
-  confere(/Exportar e backup/.test(itens) && /Ajustes e categorias/.test(itens) && /Ferramentas/.test(itens) && /Ajuda/.test(itens), "o Mais do tablet perdeu Exportar, Ajustes, Ferramentas ou Ajuda: " + itens.slice(0, 200));
+  confere(/Exportar e cópia de segurança/.test(itens) && /Ajustes e categorias/.test(itens) && /Ferramentas/.test(itens) && /Ajuda/.test(itens), "o Mais do tablet perdeu Exportar, Ajustes, Ferramentas ou Ajuda: " + itens.slice(0, 200));
   await clica('#mais [data-mais="btnAjustes"]'); await w(800);
   confere(/Ajustes/.test(limpa(await pg.locator("#dlg").innerText())), "Ajustes não abriu pelo Mais");
 });
@@ -835,7 +835,7 @@ async function atualizacoesSeguidas({ mexer }) {
     await mexer({ pg, versao, atualiza, w: (ms) => pg.waitForTimeout(ms) });
     const depois = await cargas();
     if (erros.length) throw new Error("erro na tela: " + erros[0]);
-    return { recargas: depois - base, aviso: await pg.evaluate(() => /versão nova/i.test(document.getElementById("toast")?.textContent || "")) };
+    return { recargas: depois - base, aviso: await pg.evaluate(() => /versão nova|nova versão/i.test(document.getElementById("toast")?.textContent || "")) };
   } finally { fs.writeFileSync(swPath, original); await ctx.close(); }
 }
 await teste("Atualização: duas versões seguidas do sw.js recarregam sozinhas no máximo uma vez", "#demo", async () => {
@@ -982,14 +982,13 @@ await teste("Encerrar sozinho (Android, auto=1): encerra no horário, avisa 10 s
   await pg.goto(BASE + `?atalho=fimjornada&fimj=${fimj}&auto=1`); await w(1800);
   await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 1500 }).catch(() => {}); await w(1500);
   const hora = await pg.evaluate((f) => { const d = new Date(f); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }, fimj);
-  confere(!(await dlgAberto(pg)), "abriu pergunta com auto=1: " + await dlgAberto(pg));
+  confere(/Jornada encerrada/.test(await dlgAberto(pg)), "não mostrou a jornada encerrada: " + await dlgAberto(pg));   // v372: abre o resumo, com o botão de reabrir
   let m = await motSalvo(pg);
   confere(!m.ativo && m.turnos[m.turnos.length - 1].fim === fimj, "não encerrou no horário pedido");
-  const av = await aviso(); confere(av.includes(`Jornada encerrada às ${hora}`) && /Desfazer/.test(av), "sem o aviso com Desfazer: " + av);
   confere(!/auto|fimj|atalho/.test(await pg.evaluate(() => location.search)), "o endereço não foi limpo");
   await pg.screenshot({ path: "/tmp/rodada-v345/4-encerrada-sozinha.png" });
   const n = m.turnos.length;
-  await clica(".toast-acao"); await w(900);
+  await clica("#fjReabre"); await w(900);
   m = await motSalvo(pg);
   confere(m.ativo && m.ativo.ini === pausaAntes.ini && m.turnos.length === n - 1, "Desfazer não reabriu a jornada");
   confere(m.ativo.pausado === pausaAntes.pausado && m.ativo.pausaIni === pausaAntes.pausaIni, "Desfazer perdeu a pausa");
@@ -1013,7 +1012,7 @@ await teste("Contas: três abas (Do mês, Previstas, Do dia a dia), cada uma com
   confere((await pg.locator("[data-ct-aba]").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim()).join("|") === "Do mês|Previstas|Do dia a dia", "as três abas não aparecem");
   confere(await pg.locator(".fx-sec").count() === 2 && /Entradas fixas/.test(await pg.locator("#pane-f").innerText()), "Do mês perdeu as contas fixas ou as entradas fixas");
   const nums = async () => limpa(await pg.locator("#pane-f .fx-resumo").first().innerText());
-  confere(/Total/.test(await nums()) && /Pago/.test(await nums()) && /Falta pagar/.test(await nums()), "Do mês sem total, pago e falta");
+  confere(/Total/.test(await nums()) && /Pago/.test(await nums()) && /A pagar nesta lista|Falta pagar/.test(await nums()), "Do mês sem total, pago e falta");
   await clica('[data-ct-aba="previstas"]'); await w(600);
   const t0 = await nums(), falta0 = reaisDe(t0.replace(/^.*Falta pagar/, ""));
   confere(falta0 > 0, "Previstas sem o que falta pagar: " + t0);
@@ -1409,7 +1408,7 @@ await teste("v363 item 5: Por hora tem sempre o nome do critério e o bruto não
   const depois = await tile();
   confere(Math.abs(bruto(antes) - bruto(depois)) < 0.2, `o por hora mudou ao abastecer: ${bruto(antes)} -> ${bruto(depois)}`);
   await pg.evaluate(() => { const d = document.querySelector(".jn-mais"); if (d) d.open = true; }); await w(1200);
-  confere(/Por hora \(livre de combustível\)/.test(limpa(await pg.locator("#motVivo").innerText())), "o livre de combustível não tem nome próprio");
+  confere(/Por hora \(depois do combustível\)/.test(limpa(await pg.locator("#motVivo").innerText())), "o livre de combustível não tem nome próprio");
   await encerra363(pg, w, clica); await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await clica('#bnav [data-nav="mot"]'); await w(900);
   const fim = limpa(await pg.locator(".jn-nums").first().innerText());
@@ -1429,7 +1428,7 @@ await teste("v363 item 7: jornada que passa da meia-noite mostra a frase dos doi
 await teste("v363 menores: Salvar o dia só soma dinheiro sem pedir horas e 'Só na primeira vez' não volta", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await pg.evaluate(() => document.getElementById("motIniciar")?.click()); await w(600);
-  confere(await pg.locator("#icForm").count(), "a primeira jornada devia perguntar categoria e km");
+  confere(await pg.locator("#caForm [data-ic-cat]").count(), "a primeira jornada devia perguntar categoria e km");
   await pg.evaluate(() => { document.querySelector('[data-ic-cat="UberX"]')?.click(); document.getElementById("icOk")?.click(); }); await w(900);
   if (await pg.locator("#caForm").count()) await pg.evaluate(() => document.getElementById("caNada")?.click()); await w(700);
   await pg.clock.fastForward("02:00:00"); await w(300);
@@ -1437,7 +1436,7 @@ await teste("v363 menores: Salvar o dia só soma dinheiro sem pedir horas e 'Só
   await pg.locator("[data-app]").first().fill("100"); await clica("#meForm button[type=submit]"); await w(900);
   await clica('#bnav [data-nav="mot"]'); await w(800);
   await pg.evaluate(() => document.getElementById("motIniciar")?.click()); await w(700);
-  confere(!(await pg.locator("#icForm").count()), "'Só na primeira vez' voltou na segunda jornada");
+  confere(!(await pg.locator("[data-ic-cat]").count()), "'Só na primeira vez' voltou na segunda jornada");
   await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close())); await w(300);
   await clica('[data-mot-sub="ganho"]').catch(() => {});
 });

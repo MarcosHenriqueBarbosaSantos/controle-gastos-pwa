@@ -13,7 +13,7 @@
 import { pendenciasParaAviso, calcMes, usoDoTeto, mKey, faturasDoMes, proximosVencimentos, projetaDiaADia, ocorrencias, diasEntre,
   lembreteDaMeta, parabensDaMeta, andamentoDaMeta, sugestaoDaMeta, diaDaSemana, resumoDaSemana, lembreteDoDia, comumDoCasal, proximaFatura, usoDoLimite, rotaDoMes, round2 } from "./regras.js";
 import { enviaPush, gerarChaves, cifra, b64u, deB64u, cabecalhoVapid } from "./webpush.js";
-import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada } from "./mensagem.js";
+import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada, lembreteDeCozinhar, avisoDeCozinhar } from "./mensagem.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -355,6 +355,29 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
     return res;
   }
 
+  /** Aviso de cozinhar: passa junto com a rotina da jornada (mesmo agendamento, de hora em hora). Só para quem ligou no app (cardapio.avisar). */
+  async function rotinaDeCozinhar(db) {
+    const k = await chaves(db), dia = hoje(), res = { ligados: 0, avisados: 0, notificacoes: 0, erros: [] };
+    const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(agora()).split(":").map(Number);
+    const { data, error } = await db.from("preferencias").select("user_id, dados").eq("dados->cardapio->>avisar", "true");
+    if (error) throw new Error(`preferencias: ${error.message}`);
+    for (const p of data || []) {
+      try {
+        res.ligados++;
+        const l = lembreteDeCozinhar(p.dados?.cardapio, dia, h * 60 + m);
+        if (!l) continue;
+        const { data: ja } = await db.from("avisos_enviados").select("canais").eq("user_id", p.user_id).eq("dia", dia).maybeSingle();
+        if (String(ja?.canais || "").includes(`cozinha: ${l.chave}`)) continue;
+        const push = await mandaPush(db, p.user_id, avisoDeCozinhar(l, urlApp()), k);
+        if (!push.aparelhos) continue;
+        res.avisados++; res.notificacoes += push.entregues;
+        await anota(db, p.user_id, dia, `cozinha: ${l.chave}`);
+      } catch (e) { res.erros.push(String(e?.message || e).slice(0, 200)); }
+    }
+    res.erros = res.erros.slice(0, 20);
+    return res;
+  }
+
   async function rotinaDiaria(db) {
     const k = await chaves(db), dia = hoje(), res = { dia, usuarios: 0, avisados: 0, emails: 0, notificacoes: 0, erros: [] };
     await todos(db, async (user) => {
@@ -374,20 +397,25 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
     return res;
   }
 
+  /** As duas rotinas de hora em hora. Uma falhar não impede a outra. */
+  const deHoraEmHora = async (db) => {
+    const cozinha = await rotinaDeCozinhar(db).catch((e) => ({ erros: [String(e?.message || e).slice(0, 200)] }));
+    return { ...(await rotinaDaJornada(db)), cozinha };
+  };
   const ultimoTeste = new Map();
   return async function handler(req) {
     try {
       if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
       if (req.method === "GET" && new URL(req.url).searchParams.has("autoteste")) return json(await autoteste());
       const db = admin();
-      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica });
+      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica, cozinha: true });
       if (req.method !== "POST") return json({ erro: "Método não aceito." }, 405);
       const segredo = req.headers.get("x-avisos-segredo");
       if (segredo) {
         const { data: confere } = await db.rpc("avisos_confere_segredo", { s: segredo });
         if (confere !== true) return json({ erro: "Segredo inválido." }, 401);
         const pedido = await req.json().catch(() => ({}));
-        return json(pedido?.rotina === "noite" ? await rotinaDaNoite(db) : pedido?.rotina === "jornada" ? await rotinaDaJornada(db) : await rotinaDiaria(db));
+        return json(pedido?.rotina === "noite" ? await rotinaDaNoite(db) : pedido?.rotina === "jornada" ? await deHoraEmHora(db) : await rotinaDiaria(db));
       }
       const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const { data: quem } = token ? await db.auth.getUser(token) : { data: null };

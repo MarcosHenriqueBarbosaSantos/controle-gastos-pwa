@@ -223,6 +223,19 @@ export function lembreteDaJornada(ativo, agoraMs) {
   if (passou >= 3 * h) return { tipo: "lancar", chave: `${desde}:${Math.floor(passou / (3 * h))}`, horas: Math.floor(passou / h) };
   return null;
 }
+/**
+ * Aviso de cozinhar: os pratos de hoje que a pessoa ainda não fez, de 30 a 89 minutos antes da hora de comer.
+ * A rotina passa de hora em hora, então cada refeição cai em uma passada só. `c` = o cardápio guardado nas preferências (`c.avisos`, montado pelo app).
+ */
+export function lembreteDeCozinhar(c, dia, minutosDoDia) {
+  if (c?.avisar !== true || !Array.isArray(c.avisos)) return null;
+  const l = c.avisos.filter((x) => x && x.data === dia && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.hora || "")).map((x) => ({ ...x, falta: Number(x.hora.slice(0, 2)) * 60 + Number(x.hora.slice(3)) - minutosDoDia })).filter((x) => x.falta >= 30 && x.falta < 90).sort((a, b) => a.falta - b.falta)[0];
+  return l ? { chave: `${l.ref}${l.hora}`, ref: String(l.ref || "").slice(0, 1), hora: l.hora, nome: String(l.nome || "").replace(/\s+/g, " ").slice(0, 80), min: Number(l.min) > 0 ? Math.min(600, Math.round(Number(l.min))) : 0 } : null;
+}
+const REFEICAO = { c: "o café da manhã", a: "o almoço", l: "o lanche", j: "o jantar", n: "a ceia", s: "a sobremesa" };
+export function avisoDeCozinhar(l, urlApp) {
+  return { titulo: `Hora de preparar ${REFEICAO[l.ref] || "a comida"}`, corpo: `${l.nome || "O prato de hoje"}, para as ${l.hora}.${l.min ? ` Leva uns ${l.min} minutos.` : ""}`, url: comAtalho(urlApp, "cozinhar"), tag: "meus-gastos-cozinhar" };
+}
 export function avisoDaJornada(l, urlApp) {
   return l.tipo === "esquecida"
     ? { titulo: "Esqueceu de encerrar a jornada?", corpo: `Ela está rodando há ${l.horas} horas. Toque para encerrar e acertar o horário em que parou.`, url: comAtalho(urlApp, "jornada"), tag: "meus-gastos-jornada" }
