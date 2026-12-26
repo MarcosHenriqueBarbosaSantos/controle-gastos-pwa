@@ -12,6 +12,7 @@
 // Dinheiro é sempre calculado em centavos inteiros, para a lista, a comparação e o gasto lançado darem o mesmo número.
 
 import { VALOR_MAX } from "./calc.js";
+import { arrumaNumeros } from "./voz.js";
 
 export const UNIDADES = ["", "un", "kg", "L"];
 export const FONTES = ["propria", "externa"];
@@ -354,7 +355,7 @@ export function trocaMercado(itens, dados, deId, paraId, dataISO) {
 
 /* ---------- comparar mercados ---------- */
 /** O preço que a pessoa tem de um item num mercado específico (digitado ali ou último pago ali), em reais, ou null. Nunca estimado. */
-function precoReal(item, mercadoId, atualId, base) {
+export function precoReal(item, mercadoId, atualId, base) {
   const un = unidadeValida(item?.un || ""), dig = Number(item?.preco);
   if (dig > 0 && (item.mp === mercadoId || ((item.mp === undefined || item.mp === null) && mercadoId === atualId))) return arredonda(dig);
   const r = ultimoPorMercado(registrosDe(base, item?.nome, un)).get(mercadoId);
@@ -415,6 +416,55 @@ export function fraseDaComparacao(c, fmt) {
 /** "Carne: mais barata no Mercado B (R$ 32,90). No Mercado A: R$ 36,00." */
 export function fraseDoItemNaComparacao(x, fmt) {
   return `${x.nome}: mais barato no ${x.melhor.nome} (${fmt(x.melhor.preco)}). No ${x.contra.nome}: ${fmt(x.contra.preco)}.`;
+}
+
+/** Quem ganha entre os mercados, só pelos itens com preço nos dois. `linhas` = [{ mercado: centavos }]; `minimo` = quantos itens em comum para valer. */
+function disputa(linhas, ids, minimo, atualId = "") {
+  const duelo = (a, b) => { let sa = 0, sb = 0, n = 0; for (const l of linhas) if (l[a] > 0 && l[b] > 0) { sa += l[a]; sb += l[b]; n++; } return { a, b, sa, sb, n }; };
+  let m = null;
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const d = duelo(ids[i], ids[j]); if (d.n >= minimo && d.n > 0 && (!m || d.n > m.n || (d.n === m.n && Math.abs(d.sa - d.sb) > Math.abs(m.sa - m.sb)))) m = d; }
+  if (!m) return null;
+  let ganha = m.sa <= m.sb ? m.a : m.b, perde = ganha === m.a ? m.b : m.a;
+  for (let volta = 0; volta < ids.length; volta++) { const z = ids.find((x) => { if (x === ganha) return false; const d = duelo(x, ganha); return d.n >= m.n && d.sa < d.sb; }); if (!z) break; perde = ganha; ganha = z; }
+  if (atualId && atualId !== ganha && duelo(ganha, atualId).n >= minimo) perde = atualId;   // o que interessa é a diferença para onde a pessoa está
+  let f = duelo(ganha, perde); if (atualId && f.sa === f.sb && perde === atualId) f = duelo(perde, ganha);
+  return { id: f.a, contraId: f.b, centavos: f.sb - f.sa, contraCentavos: f.sb, n: f.n };
+}
+/**
+ * Qual mercado sai melhor para ESTA compra, mesmo sem ter todos os preços: compara só o que tem preço de verdade nos dois, e diz quantos itens entraram.
+ * Vale quando ao menos metade da lista entra na conta. null = ainda faltam preços.
+ */
+export function melhorParaALista(itens, base, mercados, atualId = "") {
+  const lista = (itens || []).filter((i) => i && !i.apagado), ms = (mercados || []).filter((m) => m?.id), nome = (id) => ms.find((m) => m.id === id)?.nome || "";
+  const linhas = lista.map((it) => Object.fromEntries(ms.map((m) => [m.id, Math.round(centavos(precoReal(it, m.id, atualId, base) || 0) * qtdValida(it.qtd, unidadeValida(it.un || "")))])));
+  const d = lista.length ? disputa(linhas, ms.map((m) => m.id), Math.ceil(lista.length / 2), atualId) : null;
+  return d && { id: d.id, nome: nome(d.id), contra: nome(d.contraId), valor: reais(d.centavos), n: d.n, de: lista.length, aqui: d.id === atualId, empate: d.centavos === 0 };
+}
+/** Onde a pessoa costuma pagar menos em cada tipo de compra (carnes, limpeza...), pelo último preço que ela mesma pagou ou anotou. Só tipos com 2 itens ou mais em comum. */
+export function melhorPorTipo(base, mercados, tipoDe) {
+  const ms = (mercados || []).filter((m) => m?.id), nome = (id) => ms.find((m) => m.id === id)?.nome || "", tipos = new Map();
+  for (const [, it] of base?.itens || []) {
+    const ult = ultimoPorMercado(registrosDe(base, it.nome, unidadeUsual(base, it.nome))), l = Object.fromEntries(ms.map((m) => [m.id, centavos(ult.get(m.id)?.p || 0)])); if (Object.values(l).filter((v) => v > 0).length < 2) continue;
+    const t = tipoDe(it.nome); if (!tipos.has(t)) tipos.set(t, []); tipos.get(t).push(l);
+  }
+  return [...tipos].map(([tipo, linhas]) => { const d = disputa(linhas, ms.map((m) => m.id), 2); return d && d.centavos > 0 ? { tipo, id: d.id, nome: nome(d.id), contra: nome(d.contraId), pct: Math.round((d.centavos / d.contraCentavos) * 100), n: d.n } : null; }).filter((x) => x && x.pct > 0).sort((a, b) => b.pct - a.pct);
+}
+/**
+ * "arroz 5,90 no Assaí e feijão 8 reais" → preços para anotar. Só vale quando a frase fala de dinheiro ("5,90", "8 reais", "R$ 8"): "5 leites" continua sendo item.
+ * Um mercado dito uma vez vale para a frase toda. Devolve [] quando não é preço, ou [{ nome, preco, un, mercado }] (mercado "" = o de agora).
+ */
+export function entendePrecos(texto) {
+  const t = String(texto || "").replace(/(\d+) e (\d0)(?=\s*(?:$|[,;]|(?:no|na|em|e)\s))/gi, "$1,$2"); if (!/r\$|\breais\b|\breal\b|\bcentavos?\b|\d[,.]\d{2}(?!\d)/i.test(t)) return [];
+  const partes = arrumaNumeros(t).replace(/\s+/g, " ").split(/\s*[;,]\s+|\s+e\s+(?=\D*\d)/i).map((x) => x.trim()).filter(Boolean), out = [];
+  let comeco = "";
+  for (let p of partes) {
+    const ini = p.match(/^(?:no|na)\s+(\S+)\s+(.+\d.*)$/i); if (ini) { comeco = ini[1]; p = ini[2]; }
+    const m = p.match(/^(.+?)\s+(?:(?:está|esta|tá|ta|custa|custou|sai|saiu|por|a|é|foi|de)\s+)*(\d[\d.]*(?:,\d{1,2})?)(?:\s*(?:reais|real))?(?:\s+(?:o|a|por)?\s*(quilo|kg|litro|l|unidade))?(?:\s+(?:no|na|em|do|da)\s+(.+))?$/i); if (!m) return [];
+    const preco = numeroEstrito(m[2]), nome = m[1].replace(/^(?:o|a|os|as|qtd1)\s+/i, "").trim(), u = (m[3] || "").toLowerCase(); if (!(preco > 0) || !nome || /\d/.test(nome)) return [];
+    out.push({ nome: (nome[0].toUpperCase() + nome.slice(1)).slice(0, MAX_LETRAS_DO_ITEM), preco: arredonda(preco), un: /^(quilo|kg)$/.test(u) ? "kg" : /^l/.test(u) ? "L" : "", mercado: nomeDoMercado((m[4] || "").replace(/^mercado\s+/i, "")) });
+  }
+  const dito = out.map((x) => x.mercado).filter(Boolean), unico = dito.length === 1 ? dito[0] : !dito.length && comeco ? nomeDoMercado(comeco) : "";
+  return out.map((x) => ({ ...x, mercado: x.mercado || unico }));
 }
 
 /* ---------- o texto do preço de cada item ---------- */

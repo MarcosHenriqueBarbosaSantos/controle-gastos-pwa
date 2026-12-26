@@ -32,6 +32,13 @@ export const COMIDAS = [
   ["bolo", "Bolo", "1 fatia", "🍰", 240, 4, ["gluten", "ovo"]],
 ].map(([id, nome, porcao, des, kcal, prot, tem]) => ({ id, nome, porcao, des, kcal, prot, tem }));
 
+/** O que gasta além do dia comum. [id, nome, desenho, intensidade (MET, do Compêndio de Atividades Físicas)] */
+export const ATIVIDADES = [["andar", "Caminhada", "🚶", 3.5], ["correr", "Corrida", "🏃", 8], ["bike", "Bicicleta", "🚲", 6], ["bola", "Futebol", "⚽", 7], ["danca", "Dança", "💃", 5], ["nadar", "Natação", "🏊", 6], ["casa", "Faxina", "🧹", 3.3], ["passeio", "Passeio na rua", "🛍️", 2.8], ["peso", "Mudança ou obra", "📦", 5.5]].map(([id, nome, des, met]) => ({ id, nome, des, met }));
+/** Só o que passa do gasto de ficar parado, porque esse já está na meta. */
+export const kcalDaAtividade = (met, min, peso) => Math.round(((met - 1) * peso * min) / 600) * 10;
+/** Quanto a meta de hoje sobe. Quem quer perder gordura come de volta só a metade: a conta de exercício costuma sair maior do que é. */
+export const extraDoDia = (mexeu, data, objetivo = "manter") => Math.min(1000, Math.round((mexeu.filter((x) => x.data === data).reduce((t, x) => t + x.kcal, 0) * (objetivo === "perder" ? 0.5 : 1)) / 10) * 10);
+
 export const COPO = 0.25, MAX_COPOS = 40;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v, max) => { const n = Math.round(Number(String(v ?? "").replace(",", "."))); return Number.isFinite(n) && n > 0 ? Math.min(max, n) : 0; };
@@ -44,7 +51,8 @@ export function limpaDia(o) {
   const dias = [...new Set(comeu.map((x) => x.data))].sort().slice(-60);
   const agua = Object.fromEntries(Object.entries(o?.agua && typeof o.agua === "object" ? o.agua : {}).filter(([d, n]) => DATA.test(d) && Number(n) > 0).sort().slice(-60).map(([d, n]) => [d, num(n, MAX_COPOS)]));
   const tomou = (Array.isArray(o?.tomou) ? o.tomou : []).filter((d) => DATA.test(d)); // os dias em que tomou a creatina
-  return { comeu: comeu.filter((x) => dias.includes(x.data)), agua, tomou: [...new Set(tomou)].sort().slice(-60) };
+  const mexeu = (Array.isArray(o?.mexeu) ? o.mexeu : []).filter((x) => x && DATA.test(x.data || "") && x.id && x.nome).map((x) => ({ id: String(x.id).slice(0, 60), data: x.data, nome: String(x.nome).slice(0, 40), des: String(x.des || "🏃").slice(0, 8), min: num(x.min, 600), kcal: num(x.kcal, 3000) })).slice(-200);
+  return { comeu: comeu.filter((x) => dias.includes(x.data)), mexeu, agua, tomou: [...new Set(tomou)].sort().slice(-60) };
 }
 export const chaveDoPrato = (s) => `${s.data}|${s.ref}|${s.id}`;
 /** Tudo o que foi comido no dia: o anotado e as receitas feitas em outro aparelho (feitas na semana, mas sem anotação aqui). */
@@ -53,10 +61,10 @@ export function comidoNoDia(comeu, pratos, data) {
   return [...l, ...pratos.filter((s) => s.feito && s.data === data && !ja.has(chaveDoPrato(s))).map((s) => ({ id: "", data, nome: s.nome, des: s.des, kcal: s.kcal, prot: s.prot, prato: chaveDoPrato(s) }))];
 }
 /** @param meta { kcal, prot, agua } ou null. Sem kcal na meta, não há conta de calorias: quem cuida disso é um profissional. */
-export function resumoDoDia(lista, meta, copos = 0) {
+export function resumoDoDia(lista, meta, copos = 0, extra = 0) {
   const kcal = lista.reduce((t, x) => t + x.kcal, 0), prot = lista.reduce((t, x) => t + x.prot, 0), conta = Boolean(meta?.kcal);
-  const alvo = conta ? meta.kcal : 0, alvoP = conta ? meta.prot || 0 : 0, alvoC = meta?.agua ? Math.ceil(Math.round((meta.agua / COPO) * 100) / 100) : 0;
-  return { conta, kcal, prot, alvo, alvoP, falta: Math.max(0, alvo - kcal), faltaP: Math.max(0, alvoP - prot), pct: alvo ? Math.min(100, Math.round((kcal / alvo) * 100)) : 0, pctP: alvoP ? Math.min(100, Math.round((prot / alvoP) * 100)) : 0, copos, alvoC, semNumero: lista.filter((x) => !x.kcal).length };
+  const alvo = conta ? meta.kcal + extra : 0, alvoP = conta ? meta.prot || 0 : 0, alvoC = meta?.agua ? Math.ceil(Math.round((meta.agua / COPO) * 100) / 100) : 0;
+  return { conta, extra: conta ? extra : 0, kcal, prot, alvo, alvoP, falta: Math.max(0, alvo - kcal), faltaP: Math.max(0, alvoP - prot), pct: alvo ? Math.min(100, Math.round((kcal / alvo) * 100)) : 0, pctP: alvoP ? Math.min(100, Math.round((prot / alvoP) * 100)) : 0, copos, alvoC, semNumero: lista.filter((x) => !x.kcal).length };
 }
 /** O que a pessoa anotou por conta própria no último dia com comida, até 7 dias atrás: serve para repetir em um toque. */
 export function ultimoDia(comeu, hoje) {

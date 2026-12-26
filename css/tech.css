@@ -1230,3 +1230,36 @@ table.lanc tr.dia{box-shadow:none!important}
 .ag-uma{justify-items:center;text-align:center} .ag-uma .emo{font-size:var(--f7);line-height:1.1} .ag-uma .btn{width:100%}
 .dia-rap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .dia-rap button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:92px;padding:12px 8px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer} .dia-rap .emo{font-size:var(--f6)} .dia-rap b{font-size:var(--f3)}
 .rc-heroi{grid-template-columns:minmax(0,1fr)} .rc-pratinhos{grid-template-columns:repeat(4,minmax(0,1fr))} .rc-pratinhos .emo{min-width:0;font-size:min(var(--f7),11vw)}
+
+/* v399: a tela inicial com quatro blocos e as áreas Comida e Treino. O resto do app fica guardado atrás enquanto elas aparecem. */
+.hub[hidden]{display:none} .hub{align-content:start;padding:18px 0 24px} body.na-area:not(.lancando) #app>:not(.modo-barra,#hub,#banner,#filaBar){display:none!important} body.lancando .hub{display:none}
+body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){padding-left:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.modo-areas{display:inline-flex;align-items:center;gap:6px;flex:none;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--f2);font-weight:700;cursor:pointer} .modo-areas svg{width:20px;height:20px;color:var(--series)} .modo-areas[hidden],.modo-troca[hidden],.modo-titulo[hidden]{display:none}
+.modo-titulo{flex:1;min-width:0;text-align:center;font-family:var(--display);font-size:var(--f4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-oi h1{margin:0;font-family:var(--display);font-size:var(--f5);line-height:1.2;overflow-wrap:anywhere} .ar-oi p{margin:4px 0 0;font-size:var(--f4);color:var(--ink-2)}
+.ar-blocos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ar-bloco{display:grid;align-content:start;gap:4px;min-height:176px;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere} .ar-bloco .emo{display:grid;place-items:center;width:60px;height:60px;margin-bottom:6px;border-radius:16px;background:var(--series-soft);font-style:normal;font-size:var(--f6)} .ar-bloco b{font-family:var(--display);font-size:var(--f4)} .ar-bloco small{font-size:var(--f2);line-height:1.35;color:var(--ink-2)} .ar-vivo{margin-top:4px;font-size:var(--f2);font-weight:700;line-height:1.35;color:var(--series)} .ar-vivo:empty{display:none} .ar-vivo .neg{color:var(--bad)}
+.ar-bloco:hover,.ar-item:hover{border-color:var(--series)} .ar-bloco:active,.ar-item:active{background:var(--series-soft)}
+.hub .vida-ini{margin:0} .ar-pe button{justify-items:center;min-height:54px;padding:0 10px;place-content:center;text-align:center}
+.ar-filtro{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px} .ar-filtro::-webkit-scrollbar{display:none} .ar-filtro .rc-chip{flex:none}
+.ar-grupo{display:grid;gap:10px} .ar-grupo h2{margin:8px 0 0;font-size:var(--f4)} .ar-itens{display:grid;gap:8px}
+.ar-item{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer} .ar-item .emo{flex:none;font-style:normal;font-size:var(--f5)} .ar-item .tx{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere} .ar-item b{font-size:var(--f3)} .ar-item small{font-size:var(--f2);color:var(--ink-2)} .ar-item svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.ar-topo .emo{font-style:normal;font-size:var(--f7);line-height:1}
+@media (max-width:360px){.ar-blocos{gap:8px} .ar-bloco{padding:12px;min-height:150px} .ar-bloco b{font-size:min(var(--f4),18px);overflow-wrap:normal}}
+@media (max-width:380px){.modo-areas span{display:none} .modo-areas{padding:0;justify-content:center;width:44px}}
+@media (min-width:701px){.hub{max-width:960px;width:100%;margin-inline:auto} .ar-itens{grid-template-columns:1fr 1fr} .ar-filtro{margin-inline:0;padding-inline:0} .ar-lanca{max-width:420px;justify-self:center} body.na-area .modo-barra{max-width:960px;width:100%;margin-inline:auto}}
+@media (min-width:1000px){.ar-blocos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* No seu prato: quanto servir, em medida de casa */
+.rc-seu{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--series-soft)} .rc-seu>b{font-size:var(--f3)} .rc-seu ul{list-style:none;margin:0;padding:0;display:grid;gap:8px} .rc-seu li{display:flex;align-items:center;gap:8px;font-size:var(--f3)} .rc-seu li span{flex:1;min-width:0} .rc-seu li b{text-align:right} .rc-seu .emo{font-style:normal}
+.rc-chips.rc-vezes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} .rc-vezes .rc-chip{padding:0;min-width:0} .dia-extra{font-size:var(--f2)!important;color:var(--ink-2)}
+.mk-melhor .btn{flex:none;width:auto;min-height:44px} .mk-melhor.bom{background:var(--good-soft);border-color:transparent} .mk-melhor{margin-block:4px 8px}
+/* v399: tela estreita com letra grande: nome inteiro, nada por cima de nada */
+#mpRoot{display:grid;gap:12px} #mpRoot .btn{width:100%}
+@media (max-width:350px){
+  .rc-quens{grid-template-columns:1fr} .rc-quem{padding:12px}
+  .rc-num{font-size:min(var(--f7),32px)!important}
+  .rc-prato:has(.rc-troca){flex-wrap:wrap} .rc-prato:has(.rc-troca) .rc-abre{flex:1 1 100%} .rc-prato .rc-troca{flex:1 1 100%;min-height:44px;border-left:0;border-top:1px solid var(--border)}
+  .rc-tx b{overflow-wrap:normal}
+  .rc-seu li{flex-wrap:wrap} .rc-seu li span{flex:1 1 auto}
+  .vdx .vd-abas{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

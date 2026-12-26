@@ -7,6 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criaServidorFalso, SCRIPT_CLIENTE } from "../tests/fixtures/supabase-falso.mjs";
+/* As telas antigas começam nas Finanças; a escolha das áreas tem testes próprios (que apagam esta preferência). */
+const abreNasFinancas = (ctx) => ctx.addInitScript(() => { try { if (localStorage.getItem("cg-abre-em") === null) localStorage.setItem("cg-abre-em", "fin"); } catch { /* nada */ } });
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const AXE = fs.readFileSync(path.join(RAIZ, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -26,7 +28,7 @@ const dinheiro = (t) => { const m = limpa(t).match(/R\$ ?[\d.]+,\d{2}/); return 
 /** Cada teste ganha uma página nova na demonstração (geral ou de motorista), com a data fixa para os números não mudarem. */
 async function teste(nome, hash, fn, agora = "2026-11-14T10:00:00") {
   if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) return;   // SO="jornada" npm run telas: só os testes com essa palavra (várias, separadas por |)
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", isMobile: true, hasTouch: true });
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", isMobile: true, hasTouch: true }); await abreNasFinancas(ctx);
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());   // nada de fora do computador: sem internet o teste não trava esperando fonte ou biblioteca
   const pg = await ctx.newPage(), erros = [];
   pg.on("pageerror", (e) => erros.push(e.message));
@@ -817,7 +819,7 @@ await teste("Lançar: o movimento do Guardado se chama Tirar (e grava o mesmo de
 /** Sobe versões seguidas do sw.js (troca o VERSAO no disco e restaura no fim) e conta quantas vezes a tela recarregou sozinha. */
 async function atualizacoesSeguidas({ mexer }) {
   const swPath = path.join(RAIZ, "sw.js"), original = fs.readFileSync(swPath, "utf8");
-  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });   // com service worker de verdade e relógio real
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await abreNasFinancas(ctx);   // com service worker de verdade e relógio real
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { sessionStorage.setItem("n-cargas", String(Number(sessionStorage.getItem("n-cargas") || 0) + 1)); } catch { /* nada */ } });
   const pg = await ctx.newPage(), erros = [];
@@ -1828,7 +1830,7 @@ await teste("v367 letra Maior: caminho inteiro (adicionar, mexer no carrinho, co
 const PREFS_MOTORISTA = { boasVindas: true, tourVisto: true, trabalhoPerguntado: true, trabalho: "motorista", motorista: { usa: true, ativo: null, turnos: [], diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] }, perguntouInicio: true } };
 const FALAM = (e) => /ResizeObserver|Failed to load resource/i.test(e);
 async function abreAparelho(servidor, nome, viewport, skew, android = false) {
-  const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true });
+  const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true }); await abreNasFinancas(ctx);
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.route(/vendor\/supabase-|npm\/@supabase\/supabase-js|unpkg\.com\/@supabase/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
   await ctx.exposeFunction("__srv", servidor.para(nome));
@@ -2516,7 +2518,7 @@ await teste("v373 Desfazer logo depois de Lançar (99): as 2 entradas do 99 some
 
 // ---------- v378: tablet e notebook (menu lateral, sem balançar para o lado). SO="v378" npm run telas ----------
 async function abreLargura(hash, w, h) {
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 });
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 }); await abreNasFinancas(ctx);
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("cg-conhece", "1"); localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } });
   const pg = await ctx.newPage(); await pg.clock.install({ time: new Date("2026-11-14T10:00:00") });
@@ -2561,7 +2563,7 @@ for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1180, 820], [1366,
 // ---------- v379: Contas com A pagar / Atrasadas / Pagas, com as contas dos prints do dono (19/12). SO="v379" npm run telas ----------
 async function abreCenario(w, h) {
   const { cenarioV379 } = await import("../tests/fixtures/cenario-v379.mjs");
-  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 });
+  const ctx = await nav.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: true, isMobile: w < 701 }); await abreNasFinancas(ctx);
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.addInitScript((d) => { try { localStorage.setItem("cg-demo-v12", JSON.stringify(d)); localStorage.setItem("cg-conhece", "1"); localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } }, cenarioV379());
   const pg = await ctx.newPage(), erros = []; pg.on("pageerror", (e) => erros.push(e.message));
@@ -2631,6 +2633,33 @@ for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
     } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 220) }); }
   }
 }
+
+// ---------- v399: a tela inicial com as quatro áreas ----------
+const paraAsAreas = async (pg, w) => { await pg.evaluate(() => { localStorage.setItem("cg-abre-em", ""); sessionStorage.removeItem("cg-area"); }); await pg.reload(); await w(1500); await fecha_(pg); await w(400); };
+const ondeEsta = (pg) => pg.evaluate(() => ({ hub: !document.getElementById("hub").hidden, blocos: document.querySelectorAll("#hub [data-area]").length, barra: Boolean(document.getElementById("bnav").offsetParent) || getComputedStyle(document.getElementById("bnav")).display !== "none", dlg: document.getElementById("dlg").open, titulo: document.getElementById("modoTitulo").textContent, itens: document.querySelectorAll("#hub .ar-item").length, balanca: document.documentElement.scrollWidth > innerWidth + 1 }));
+await teste("v399 áreas: abre com 4 blocos, entra em Comida, filtra e o Voltar do celular devolve", "#demo", async ({ pg, w, clica }) => {
+  await paraAsAreas(pg, w); let e = await ondeEsta(pg); confere(e.hub && e.blocos === 4 && !e.balanca, "tela inicial: " + JSON.stringify(e));
+  await clica('[data-area="comida"]'); await w(400); e = await ondeEsta(pg); const todos = e.itens; confere(e.titulo === "Comida" && todos > 6 && !e.balanca, "Comida: " + JSON.stringify(e));
+  await clica('[data-arf="com"]'); await w(200); e = await ondeEsta(pg); confere(e.itens > 0 && e.itens < todos, "o filtro não filtrou");
+  await clica('[data-ar="mercado"]'); await w(600); confere((await ondeEsta(pg)).dlg, "a Lista de mercado não abriu");
+  await pg.goBack(); await w(600); e = await ondeEsta(pg); confere(!e.dlg && e.titulo === "Comida", "Voltar devia fechar a lista e ficar em Comida: " + JSON.stringify(e));
+  await pg.goBack(); await w(600); e = await ondeEsta(pg); confere(e.blocos === 4, "Voltar devia mostrar os 4 blocos: " + JSON.stringify(e));
+});
+await teste("v399 áreas: Finanças mostra a barra de baixo e o botão Áreas volta de qualquer aba", "#demo", async ({ pg, w, clica }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="fin"]'); await w(500); let e = await ondeEsta(pg); confere(!e.hub && e.barra, "Finanças: " + JSON.stringify(e));
+  await clica('#bnav [data-nav="contas"]'); await w(500); await pg.goBack(); await w(500); confere(!(await ondeEsta(pg)).hub, "de Contas o Voltar cai no Início das Finanças");
+  await clica("#modoAreas"); await w(700); confere((await ondeEsta(pg)).blocos === 4, "o botão Áreas não voltou");
+});
+await teste("v399 áreas: da Jornada também se volta para a escolha", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="mot"], #bnav [data-nav="jornada"]').catch(() => {}); await w(400);
+  confere(await pg.locator("#motRoot [data-areas]").count(), "sem o botão das áreas na Jornada"); await clica("#motRoot [data-areas]"); await w(800);
+  const e = await ondeEsta(pg); confere(e.hub && e.blocos === 4, "não voltou: " + JSON.stringify(e));
+});
+await teste("v399 mercado: com preços de dois mercados, diz onde comprar", "#demo", async ({ pg, w, clica, texto }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="mercado"]'); await w(500);
+  for (const v of ["arroz", "feijão", "arroz 25,90 no Assaí e feijão 7,50 no Assaí", "arroz 22,90 no Atacadão e feijão 6,80 no Atacadão"]) { await pg.locator("#mlNome").fill(v); await clica(".ml-adicionar"); await w(300); }
+  const m = limpa(await texto(".mk-melhor")); confere(/Atacadão/.test(m) && /R\$ 3,70/.test(m), "devia indicar o Atacadão, R$ 3,70 a menos: " + m);
+});
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

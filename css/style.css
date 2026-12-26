@@ -4071,7 +4071,8 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 /* v388: botão de Desafios dentro de Nível e conquistas, em destaque */
 .cq-desafios{margin:12px 0}
 /* v388: a Jornada cobre a barra do alto; o selo de nível vai junto das abas Hoje/Ganhos/Carro */
-#motRoot .mot-abas.tres.jornada{grid-template-columns:repeat(3,1fr) 46px;align-items:center}
+#motRoot .mot-abas.tres.jornada{grid-template-columns:44px repeat(3,1fr) 46px;align-items:center}
+.mot-abas.jornada .jn-areas{display:grid;place-items:center;padding:0;color:var(--ink)} .jn-areas .ic{width:20px;height:20px}
 .mot-abas.jornada .selo-jn{min-height:42px;width:46px;height:42px;padding:0;border-radius:50%;background:none}
 .mot-abas.jornada .selo-jn .nivel-anel.mini{width:38px;height:38px}
 .mot-abas.jornada .selo-jn .nivel-anel.mini b{width:29px;height:29px;font-size:var(--f2)}

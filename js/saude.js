@@ -10,13 +10,16 @@ export const DORES = [["joelho", "Joelho"], ["coluna", "Coluna"], ["ombro", "Omb
 export const EQUIPOS = [["halter", "Halteres"], ["elastico", "Elástico"], ["barra", "Barra fixa"], ["banco", "Banco"]];
 export const CUIDADOS = [["gestante", "Estou grávida ou amamento"], ["doenca", "Tenho doença do coração, rim, diabetes ou pressão alta"], ["transtorno", "Já tive transtorno alimentar"]];
 export const SUPLEMENTOS = [["whey", "Whey"], ["creatina", "Creatina"]];
+/** Como é o dia fora do treino: muda quanto o corpo gasta. */
+export const ROTINAS = [["sentado", "Mais sentado"], ["pe", "Em pé ou andando"], ["pesado", "Trabalho pesado"]];
+const GASTO_ROTINA = { sentado: 0, pe: 0.12, pesado: 0.25 };
 export const NIVEIS = [["novo", "Começando"], ["medio", "Treino há 6 meses"], ["forte", "Treino há 2 anos"], ["atleta", "Sou atleta"]];
 
 export function limpaPerfil(p) {
-  const o = p && typeof p === "object" ? p : {};
+  const o = p && typeof p === "object" ? p : {}, rotina = um(o.rotina, ROTINAS.map((x) => x[0]), o.ativo ? "pe" : "sentado");   // antes da v399 era só "ativo", sim ou não
   return {
     sexo: um(o.sexo, ["f", "m"], ""), idade: Math.round(num(o.idade, 12, 100)), altura: Math.round(num(o.altura, 120, 230)), peso: num(o.peso, 30, 300), gordura: num(o.gordura, 3, 65),
-    objetivo: um(o.objetivo, OBJETIVOS.map((x) => x[0]), "manter"), ativo: Boolean(o.ativo), cuidados: varios(o.cuidados, CUIDADOS.map((x) => x[0])),
+    objetivo: um(o.objetivo, OBJETIVOS.map((x) => x[0]), "manter"), rotina, ativo: rotina !== "sentado", cuidados: varios(o.cuidados, CUIDADOS.map((x) => x[0])),
     local: um(o.local, ["casa", "academia"], "casa"), nivel: um(o.nivel, NIVEIS.map((x) => x[0]), "novo"), dias: Math.min(6, Math.max(1, Math.round(Number(o.dias) || 3))), tempo: um(Number(o.tempo), [20, 40, 60], 40),
     foco: um(o.foco, FOCOS.map((x) => x[0]), "geral"), dores: varios(o.dores, DORES.map((x) => x[0])), equipos: varios(o.equipos, EQUIPOS.map((x) => x[0])), suplemento: um(o.suplemento, ["sim", "nao"], ""), usa: o.suplemento === "sim" ? varios(o.usa, SUPLEMENTOS.map((x) => x[0])) : [],
     kcalSua: Math.round(num(o.kcalSua, 800, 7000)), protSua: Math.round(num(o.protSua, 20, 400)),
@@ -57,7 +60,7 @@ export function metaCalculada(p) {
   const objetivo = motivo === "doenca" ? "manter" : (motivo === "magro" && p.objetivo === "perder") || jaMagro(p) ? "manter" : p.objetivo;
   const atleta = p.nivel === "atleta" && !motivo;
   const repouso = p.gordura ? 370 + 21.6 * p.peso * (1 - p.gordura / 100) : 10 * p.peso + 6.25 * p.altura - 5 * p.idade + (p.sexo === "m" ? 5 : -161);
-  const gasto = repouso * ((p.dias >= 6 ? 1.6 : p.dias >= 4 ? 1.5 : p.dias >= 2 ? 1.4 : 1.3) + (p.ativo ? 0.12 : 0) + (atleta ? 0.15 : 0));
+  const gasto = repouso * ((p.dias >= 6 ? 1.6 : p.dias >= 4 ? 1.5 : p.dias >= 2 ? 1.4 : 1.3) + (GASTO_ROTINA[p.rotina] ?? (p.ativo ? 0.12 : 0)) + (atleta ? 0.15 : 0));
   const piso = Math.max(repouso, p.sexo === "m" ? 1500 : 1200);
   // `ajuste`: o que a revisão da semana mudou, com o aceite da pessoa. Nunca passa do piso seguro nem de um quarto acima do gasto.
   const mexe = (v) => (p.ajuste && !motivo ? Math.min(gasto * 1.25, Math.max(piso, v + p.ajuste)) : v);
@@ -65,6 +68,11 @@ export function metaCalculada(p) {
   // Com muito peso, a proteína conta sobre o peso de referência da altura, não sobre o total.
   const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), teto = p.idade >= 60 && !atleta ? 1.5 : 9, porKg = motivo === "doenca" || semConta ? 0 : Math.min(teto, atleta ? (objetivo === "manter" ? 1.7 : 2) : objetivo === "manter" ? (p.dias >= 2 ? 1.4 : p.idade >= 60 ? 1.2 : 1) : objetivo === "perder" ? 1.8 : 1.7);
   return { kcal, prot: porKg ? Math.round((base * porKg) / 5) * 5 : 0, agua: semConta || motivo === "doenca" ? 0 : Math.min(3.5, Math.round(p.peso * 0.35) / 10), gasto: Math.round(gasto / 50) * 50, repouso: Math.round(repouso), objetivo, motivo };
+}
+/** De onde vem o número da meta: { viver, mexer, objetivo, kcal, exame }. As três partes somam a meta. null quando não é caso de contar calorias. */
+export function partesDaMeta(p) {
+  const m = metaDoDia(p); if (!m?.kcal) return null;
+  return { viver: m.repouso, mexer: m.gasto - m.repouso, objetivo: m.kcal - m.gasto, kcal: m.kcal, exame: Boolean(p.gordura) };
 }
 /** Usa (ou quer usar) este suplemento? Quem disse só "sim", antes de o app perguntar qual, conta como whey. Quem precisa de médico não recebe sugestão. */
 export const usaSupl = (p, qual) => p.suplemento === "sim" && !["menor", "gestante", "doenca", "transtorno"].includes(precisaDeProfissional(p)) && (p.usa.length ? p.usa.includes(qual) : qual === "whey");

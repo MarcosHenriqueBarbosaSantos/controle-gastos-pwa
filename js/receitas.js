@@ -94,10 +94,12 @@ export function proteinaBarata(precos = PRECOS_REF, evitar = []) {
 }
 /** O que quase toda cozinha tem e não entra na conta. */
 export const TEMPEROS = "sal, pimenta, vinagre e água";
-export const REFEICOES = { c: "Café da manhã", a: "Almoço", l: "Lanche da tarde", j: "Jantar", n: "Ceia" };
+export const REFEICOES = { c: "Café da manhã", m: "Lanche da manhã", a: "Almoço", l: "Lanche da tarde", j: "Jantar", n: "Ceia" };
+/** Quantas vezes a pessoa come por dia, e quais refeições isso costuma dar. */
+export const VEZES = { 2: ["a", "j"], 3: ["c", "a", "j"], 4: ["c", "a", "l", "j"], 5: ["c", "m", "a", "l", "j"], 6: ["c", "m", "a", "l", "j", "n"] };
 /** A sobremesa tem os dias dela, fora das refeições. */
 export const NOME_REF = { ...REFEICOES, s: "Sobremesa" };
-const ORDEM = ["c", "a", "l", "j", "n", "s"];
+const ORDEM = ["c", "m", "a", "l", "j", "n", "s"];
 export const ordemDaRef = (r) => ORDEM.indexOf(r);
 
 /* id, nome, refeições (c, a, j), minutos, panela ("" fogão, "forno", "pressao"), ingredientes por pessoa, modo de preparo */
@@ -239,6 +241,7 @@ const POR_ID = new Map(RECEITAS.map((r) => [r.id, r]));
 export const receitaDe = (id) => POR_ID.get(id) || null;
 /* Quem já servia no café da manhã e também cai bem à tarde. */
 for (const id of ["pao-ovo", "tapioca-queijo", "misto", "mingau", "panqueca-banana", "vitamina", "pao-manteiga", "bolo-fuba", "bolinho-chuva", "banana-aveia", "ovo-mexido"]) POR_ID.get(id).ref += "l";
+for (const r of RECEITAS) if (r.ref.includes("l")) r.ref += "m";   // o que serve de lanche da tarde serve de manhã
 for (const id of ["mingau", "vitamina", "banana-aveia"]) POR_ID.get(id).ref += "n";
 export const temWhey = (r) => Boolean(r.ing.whey);
 /** Pelo menos 1 em cada 5 calorias vem de proteína. */
@@ -481,24 +484,36 @@ export const acabando = (d) => Object.keys(d).filter((k) => !DURA_POUCO.has(k) &
 /* ---------- o dia em números ---------- */
 /** kcal e proteína de um dia da semana montada, para uma porção (`fator` = tamanho do prato da pessoa). */
 export function somaDoDia(slots, fator = 1) { return slots.reduce((t, s) => { const n = nutre(receitaDe(s.id)); return { kcal: t.kcal + Math.round(n.kcal * fator), prot: t.prot + Math.round(n.prot * fator) }; }, { kcal: 0, prot: 0 }); }
-const PESO_REF = { c: 0.22, a: 0.33, l: 0.12, j: 0.28, n: 0.05 };
+const PESO_REF = { c: 0.22, m: 0.1, a: 0.33, l: 0.12, j: 0.28, n: 0.05 };
 /** O tamanho do prato para chegar perto da meta de calorias: compara a meta com a média das receitas dessas refeições. De 0,7 a 1,7 porção. */
 export function fatorDaPorcao(kcalMeta, refeicoes, o = {}) {
   if (!(kcalMeta > 0)) return 1;
-  const refs = refeicoes.filter((r) => PESO_REF[r]), parte = refs.reduce((t, r) => t + PESO_REF[r], 0), alvo = kcalMeta * (refs.length >= 3 ? Math.max(parte, 0.9) : parte);
+  const refs = refeicoes.filter((r) => PESO_REF[r]), parte = Math.min(1, refs.reduce((t, r) => t + PESO_REF[r], 0)), alvo = kcalMeta * (refs.length >= 3 ? Math.max(parte, 0.9) : parte);
   const media = refs.reduce((t, r) => { const l = receitasQueServem({ ...o, ref: r }); return t + (l.length ? l.reduce((x, y) => x + nutre(y).kcal, 0) / l.length : 0); }, 0);
   return media > 0 ? Math.min(1.7, Math.max(0.7, Math.round((alvo / media) * 20) / 20)) : 1;
 }
 
+/* O prato pronto, em medida de casa: [quanto rende depois de cozido, gramas da medida, nome, plural]. Sem medida, vai em gramas. */
+const PRONTO = { arroz: [2.5, 25, "colher de sopa", "colheres de sopa"], feijao: [2.3, 100, "concha", "conchas"], lentilha: [2.3, 100, "concha", "conchas"], graobico: [2.3, 100, "concha", "conchas"], macarrao: [2.4, 110, "pegador", "pegadores"],
+  peito: [0.75], moida: [0.75], acem: [0.65], bisteca: [0.75], tilapia: [0.8], calabresa: [0.85], frango: [0.75], batata: [0.95], batatadoce: [0.95], mandioca: [1.1] };
+/** Quanto servir para uma pessoa: [{ ing, texto }]. Só o que dá para ver no prato; tempero e o que some na massa ficam de fora. */
+export function noPrato(r, fator = 1) {
+  return Object.entries(r.ing).flatMap(([k, q]) => {
+    const p = PRONTO[k], g = INGREDIENTES[k]; if (!p) return ["un", "fatia", "lata"].includes(g.med) && q >= 1 ? [{ ing: k, texto: textoDaMedida(k, q * fator) }] : [];
+    const pronto = q * fator * p[0]; if (!p[1]) return [{ ing: k, texto: `${Math.max(10, Math.round(pronto / 10) * 10)} g` }];
+    const bruto = pronto / p[1], n = bruto >= 3 ? Math.round(bruto) : Math.max(0.5, Math.round(bruto * 2) / 2); return [{ ing: k, texto: `${String(n).replace(".", ",")} ${n > 1 ? p[3] : p[2]}` }];
+  });
+}
+
 /* ---------- lembrete no calendário do celular ---------- */
-export const HORAS_PADRAO = { c: "07:00", a: "12:00", l: "16:00", j: "19:30", n: "21:30", s: "20:00" };
+export const HORAS_PADRAO = { c: "07:00", m: "10:00", a: "12:00", l: "16:00", j: "19:30", n: "21:30", s: "20:00" };
 const horaValida = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h || "");
 export const limpaHoras = (h) => Object.fromEntries(Object.entries(HORAS_PADRAO).map(([k, v]) => [k, horaValida(h?.[k]) ? h[k] : v]));
 const icsTexto = (t) => String(t).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
 const dobra = (l) => { const p = []; let r = l; while (new TextEncoder().encode(r).length > 73) { let n = 60; while (new TextEncoder().encode(r.slice(0, n)).length > 73) n--; if (/[\uD800-\uDBFF]/.test(r[n - 1])) n--; p.push(r.slice(0, n)); r = " " + r.slice(n); } return [...p, r].join("\r\n"); };
 /** Um evento por prato, na hora de comer, com alarme na hora de começar a cozinhar. Hora do próprio celular (sem fuso). */
 /** O que o servidor precisa para avisar a hora de cozinhar com o app fechado: só o que falta fazer, com nome, hora e tempo. */
-export const avisosDeCozinhar = (slots, horas) => { const H = limpaHoras(horas); return slots.filter((s) => !s.feito).slice(0, 48).map((s) => ({ data: s.data, ref: s.ref, hora: H[s.ref], nome: receitaDe(s.id)?.nome || "", min: receitaDe(s.id)?.min || 0 })); };
+export const avisosDeCozinhar = (slots, horas) => { const H = limpaHoras(horas); return slots.filter((s) => !s.feito).slice(0, 56).map((s) => ({ data: s.data, ref: s.ref, hora: H[s.ref], nome: receitaDe(s.id)?.nome || "", min: receitaDe(s.id)?.min || 0 })); };
 export function agendaDasRefeicoes(slots, horas, carimbo = "20260101T000000Z") {
   const H = limpaHoras(horas), l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meus Gastos//Receitas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for (const s of slots) {

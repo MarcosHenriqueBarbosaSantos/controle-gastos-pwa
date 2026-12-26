@@ -15,7 +15,7 @@ test("limpaDia: joga fora o que está quebrado e guarda 60 dias", () => {
   const dias = Array.from({ length: 70 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
   const l = limpaDia({ comeu: [...dias.map((data, i) => ({ id: "x" + i, data, nome: "Banana", kcal: 90 })), { data: "ontem", nome: "x", id: "1" }, null], agua: { "2026-01-01": 3, ruim: 2, "2026-01-02": -1 } });
   assert.equal(l.comeu.length, 60); assert.equal(l.comeu[0].data, dias[10]); assert.deepEqual(l.agua, { "2026-01-01": 3 });
-  assert.deepEqual(limpaDia(null), { comeu: [], agua: {}, tomou: [] });
+  assert.deepEqual(limpaDia(null), { comeu: [], mexeu: [], agua: {}, tomou: [] });
 });
 test("prato feito em outro aparelho entra na conta, e o anotado aqui não conta duas vezes", () => {
   const s = { data: HOJE, ref: "a", id: "frango", feito: true, nome: "Frango", des: "🍗", kcal: 500, prot: 40 };

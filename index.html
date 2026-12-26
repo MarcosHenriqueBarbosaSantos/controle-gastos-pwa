@@ -218,6 +218,8 @@ window.cgSupabase = new Promise(function (ok) {
 <div id="app" class="wrap" role="main" aria-label="Meus Gastos" hidden>
   <div class="modo-barra" id="modoBarra">
     <button class="modo-perfil" id="modoPerfil" type="button" aria-label="Seu perfil: nome e foto"></button>
+    <button class="modo-areas" id="modoAreas" type="button" aria-label="Voltar para a escolha das áreas" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Áreas</span></button>
+    <b class="modo-titulo" id="modoTitulo" hidden></b>
     <div class="modo-troca" id="modoTroca" role="group" aria-label="Modo do app"><button type="button" data-modo="fin">Finanças</button><button type="button" data-modo="mot">Motorista</button></div>
     <button class="modo-nivel" id="modoNivel" type="button" aria-label="Conquistas e nível"></button>
   </div>
@@ -252,6 +254,7 @@ window.cgSupabase = new Promise(function (ok) {
   <div class="banner" id="banner" role="status" hidden></div>
   <div class="banner fila" id="filaBar" role="status" hidden></div>
 
+  <section id="hub" class="hub rcx" aria-label="Escolher a área" hidden></section>
   <section class="v-inicio" id="guia" aria-label="Primeiros passos" hidden></section>
   <section class="v-inicio" id="resumo" aria-label="Resumo do mês"></section>
   <!-- Celular: cabeçalho da tela Análise (gráficos, categorias, últimos meses, limite e metas saem do Início e vêm para cá). -->

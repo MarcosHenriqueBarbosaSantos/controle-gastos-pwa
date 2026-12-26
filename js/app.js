@@ -1,5 +1,6 @@
 // Tela do app: entrada, lançamento rápido, indicadores, gráficos e abas.
 import { ehPedidoDeCozinha } from "./cozinha.js";
+import { AREAS, ABRE_EM, abreEmValido, areaAoAbrir, htmlHub, htmlArea, htmlTopo } from "./areas.js";
 import { trocaDeDono, ligaRascunhos, armario, apagaRascunhos, temGasto, poeNaEspera } from "./rascunho.js";
 import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
@@ -33,7 +34,7 @@ import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
-import { criaCardapio } from "./cardapio.js";
+import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
 import { criaVida } from "./vida.js";
 import { mapaNaTela } from "./mapa3d.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
@@ -41,7 +42,7 @@ import { criaResumoAnual } from "./anual.js";
 import { faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
-  avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
+  avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, corredorDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
 import { conferirListaComNota, valoresDaLinha as valoresDaLinhaNota } from "./notamercado.js";
 import * as MC from "./mercado.js";   // mercado com preço e comparação (contas puras)
 import { interpretaQr, criaLeitorDeCodigos, codigosDaImagem, leituraDaNota, itensEmTexto } from "./qr.js";
@@ -744,6 +745,7 @@ async function startApp(store, quem) {
     try { if (!localStorage.getItem("cg-cor-visto") && S.store?.demo !== true && sessionStorage.getItem("cg-modo") !== "demo") { localStorage.setItem("cg-cor-visto", "1"); setTimeout(() => { if (!document.querySelector("dialog[open]") && !document.body.classList.contains("lancando") && !jornadaRodando()) toastAcao("Dá para trocar a cor do app em Mais.", "Ver", () => document.querySelector("[data-nav=menu]")?.click(), 6000); }, 9000); } } catch { /* nada */ }   // v374/v381: uma vez só, fora da demonstração, depois do primeiro uso, e some em 6 s
     guardaParceiro();
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
+    mudaArea(areaAoAbrir({ sessao: lsSessao("cg-area"), preferida: lsTexto("cg-abre-em"), jornada: Boolean(S.prefs.motorista?.ativo?.ini) }));
     render(); avisoDeRenovacao(); recebeAvisosBanco(); conferePublicada();
     setTimeout(() => garanteAba("abrir"), 1500);   // jornada rodando ou pausada: a aba lateral tem que existir (ver js/aba.js)
     if (daCopia) showBanner("Sem internet ou com sinal fraco: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.", [["Tentar de novo", () => { if (S.store === store && !jornadaRodando()) startApp(store, quem); else toast("Termine ou pause a jornada antes."); }]]);
@@ -751,7 +753,7 @@ async function startApp(store, quem) {
     if (S.recuperando) pedirNovaSenha();
     else if (S.compartilhado || S.atalho || temConviteGuardado() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = temConviteGuardado() ? "desafios" : veioDoSiteMotorista() ? "motorista" : ""; try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
     else if (S.casal?.situacao === "convidado") conviteDeCasal();
-    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); perguntaTrabalho(() => tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250))); }
+    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); perguntaTrabalho(area ? null : () => comecoDasFinancas()); }
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
     else if (store.kind !== "local" && !S.prefs.trabalho && !S.prefs.trabalhoPerguntado && !S.prefs.motorista?.usa && !S.prefs.motoristaOculto) { S.prefs.trabalhoPerguntado = true; salvaPrefs(); perguntaTrabalho(() => conviteAvisos()); }   // conta antiga que nunca respondeu: pergunta uma vez
     else conviteAvisos();
@@ -890,6 +892,7 @@ function render(modo) {
   if (!leve) { const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hojeMot(), motDados().diasSemana) : null;
   S.prevCorridas = prevCorridas; } S.data.corridasPrevistas = 0;   // v370: "Entra" e "Previsão do mês" são iguais nos dois modos; as corridas previstas aparecem à parte, só no Motorista
   const [y, mo] = S.mes.split("-").map(Number);
+  if (S.view !== "inicio") mudaArea("");   // abriu uma tela de Finanças ou da Jornada: saiu da escolha das áreas
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
   if (!(S.view === "listas" && S.tab === "mot" && (motSub === "desafios" || motSub === "salas"))) $("comAbas").hidden = true;   // a troca Comunidade/Desafios só existe nessas duas telas   // em tela média não há Mais nem Análise: tudo fica à vista
   const naMais = S.view === "mais", sub = S.view === "listas" && SUBS.includes(S.tab);
@@ -933,7 +936,7 @@ function render(modo) {
   if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
   else { renderForm(); renderInstalar(); renderFechamento(); renderRepetidos(); renderVenc(); renderCartaoIni(); renderBancoIni(); renderSemanaIni(); renderKpis(c); renderCusto(c); renderCat(c); renderEvo(); renderTabs(c); renderMais(c); }
   aplicaInicio();
-  avisoDaFila(); pintaPontinhoDaVersao(); renderModo();
+  avisoDaFila(); pintaPontinhoDaVersao(); renderModo(); if (!leve) pintaArea();
 }
 
 
@@ -1688,7 +1691,6 @@ function renderKpis(c) {
   ${atualM && !dMot ? htmlDiarios() : ""}
   ${atualM && dMot && !noCelular() ? cartoesMot(dMot) : ""}
   ${atualM && !dMot ? htmlHoje(c) : ""}
-  ${atualM ? htmlVidaIni() : ""}
   ${dMot ? "" : noCelular() ? `${htmlParaPagarIni()}${htmlExtratoIni(c)}` : `<div class="ini-dupla">${htmlParaPagarIni()}${htmlExtratoIni(c)}</div>`}
   ${!dMot && !semEnt ? htmlReservaIni(c) : ""}
   ${dMot ? htmlContasDoCarroIni(dMot) : ""}
@@ -3349,6 +3351,7 @@ function juntaReservasAntigas() {
   };
 }
 /** Os três cartões da primeira tela: o que importa agora, sem precisar rolar. */
+const saudacaoCurta = () => { const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
 /** "Bom dia, Marcos": o primeiro nome que a pessoa já deu ao app (recibo ou Arrumar lançamentos). Sem nome, só o cumprimento. */
 function saudacaoDoDia() {
   const h = new Date().getHours(), oi = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
@@ -3390,6 +3393,8 @@ function mudaApelido() {
 function renderModo() {
   const bar = $("modoBarra"); if (!bar) return;
   const mot = emMot(), usou = usouMotorista(), troca = $("modoTroca");
+  // Nas Finanças de quem não dirige e nas outras áreas, o alto diz onde a pessoa está; o quadradinho leva de volta à escolha.
+  $("modoAreas").hidden = area === "hub"; troca.hidden = Boolean(area) || !usou; $("modoTitulo").hidden = !troca.hidden; $("modoTitulo").textContent = area === "hub" ? "Meus Gastos" : area ? AREAS[area] : "Finanças";
   troca.classList.toggle("discreto", !usou);
   troca.querySelectorAll("button").forEach((b) => {
     const eMot = b.dataset.modo === "mot", on = usou ? eMot === mot : !eMot;
@@ -3423,8 +3428,8 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("#modoNivel, 
 /** Troca de lado: cada um com o seu Início e a sua barra de baixo. Nada é apagado; dá para voltar quando quiser. */
 function trocaModo(para) {
   if (para === "mot" && !usouMotorista()) { motoristaTela(); return; }   // primeira vez: abre o começo do modo motorista
-  if ((para === "mot") === emMot()) return;
-  modoApp = para === "fin" ? "fin" : "mot";
+  if ((para === "mot") === emMot() && !area) return;
+  mudaArea(""); modoApp = para === "fin" ? "fin" : "mot";
   try { localStorage.setItem("cg-modo-app", modoApp); } catch { /* nada */ }
   motSub = null; S.view = "inicio"; S.tab = "l"; S.sel = null;
   render(); window.scrollTo(0, 0);
@@ -3432,6 +3437,81 @@ function trocaModo(para) {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest?.("#modoTroca [data-modo]"); if (b) trocaModo(b.dataset.modo); if (e.target.closest?.("#modoPerfil")) mudaApelido(); });
 document.addEventListener("click", (e) => { if (e.target.closest?.("#saudaNome")) mudaApelido(); });
+/* ---------- As áreas: a tela inicial com quatro blocos, e Comida e Treino por dentro. Finanças e Motorista são as telas de sempre. ---------- */
+const lsSessao = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, lsTexto = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+let area = "", areaFiltro = "";   // "" = Finanças ou Motorista; "hub" = a escolha; "comida" ou "treino"
+function mudaArea(k) {
+  if (k !== area) { areaFiltro = ""; fechaPreviaDoMais(); }
+  area = k; document.body.classList.toggle("na-area", Boolean(k)); $("hub").hidden = !k;
+  try { sessionStorage.setItem("cg-area", k); } catch { /* nada */ }
+}
+/** Primeira vez nas Finanças: o passo a passo de sempre, só quando a pessoa escolhe essa área. */
+const comecoDasFinancas = () => tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250));
+function irArea(k) {
+  if (k === "hub") {
+    if (history.state?.aba || history.state?.sub || history.state?.area) { S.paraHub = true; return history.back(); }   // volta o histórico até o começo (popstate)
+    return mostraHub();
+  }
+  try { if (!history.state?.area) history.pushState({ area: true }, ""); } catch { /* sem histórico: o quadradinho do alto leva de volta */ }
+  uso("area", { k });
+  if (k === "comida" || k === "treino") { S.view = "inicio"; mudaArea(k); render(); return scrollTo(0, 0); }
+  mudaArea("");
+  if (k === "mot" && (!usouMotorista() || S.prefs.motorista?.ativo?.ini)) { if (usouMotorista()) { modoApp = "mot"; try { localStorage.setItem("cg-modo-app", "mot"); } catch { /* nada */ } } return motoristaTela(); }
+  modoApp = k === "fin" ? "fin" : "mot"; try { localStorage.setItem("cg-modo-app", modoApp); } catch { /* nada */ }
+  motSub = null; S.view = "inicio"; S.tab = "l"; S.sel = null; render(); scrollTo(0, 0);
+  if (k === "fin" && !S.prefs.tourVisto && !S.data.lancamentos.length && !S.data.fixos.length) comecoDasFinancas();
+}
+function mostraHub() { motSub = null; motFechando = false; S.view = "inicio"; S.tab = "l"; mudaArea("hub"); render(); scrollTo(0, 0); }
+/** A frase de agora de cada bloco: o que pede atenção, em poucas palavras. */
+function vivoDasAreas() {
+  const hj = hoje(), atras = contasEmAtraso(S.data, hj, S.prefs.saldoDesde).itens.length, c = calcMes(S.data, mKey(hj), hj), pg = !S.data.lancamentos.length || semEntradaNoMes(c) ? null : podeGastarHoje(c, gastoAVistaDoDia(S.data, hj));
+  const falta = listaDe().itens.filter((x) => !x.pego).length, pr = proximoPrato(), t = vida.treinoDia(), a = S.prefs.motorista?.ativo?.ini;
+  return {
+    fin: atras ? `<span class="neg">${atras} ${atras === 1 ? "conta atrasada" : "contas atrasadas"}</span>` : pg?.resta > 0 ? `Hoje dá para gastar <span class="ocultavel">${brl0(pg.resta)}</span>` : "",
+    comida: pr ? esc(`${pr.refNome}: ${pr.nome}`) : falta ? `${falta} ${falta === 1 ? "item" : "itens"} na lista` : "", treino: vida.temPlano() ? esc(t.nome) : "", mot: a ? "Jornada em andamento" : "",
+  };
+}
+const proximoPrato = () => { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(); return p.find((x) => Number(x.hora.slice(0, 2)) + 1 >= h) || null; };
+function pintaArea() {
+  if (!area || !S.loaded) return; const host = $("hub"), foco = host.contains(document.activeElement) ? document.activeElement.dataset : null;
+  host.innerHTML = area === "hub" ? htmlHub({ oi: saudacaoCurta(), nome: nomeDaSaudacao(), vivo: vivoDasAreas(), hoje: htmlVidaIni() }) : area === "comida" ? areaComida() : areaTreino();
+  if (foco) { const [k, v] = Object.entries(foco)[0] || []; if (k) host.querySelector(`[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); }
+}
+function areaComida() {
+  const pr = proximoPrato(), slots = cardapio.slots().filter((s) => s.data >= hoje()), falta = listaDe().itens.filter((x) => !x.pego).length, an = vida.anelDoDia(), cat = cats("Despesa").includes("Mercado") ? "Mercado" : "", mes = cat ? new Map(catMap(calcMes(S.data, mKey(hoje()), hoje()))).get(cat) || 0 : 0;
+  return htmlArea({ titulo: "Comida", filtro: areaFiltro,
+    topo: pr ? htmlTopo({ des: pr.des, peq: `${pr.refNome} · ${pr.min} min`, nome: pr.nome, acao: `prato:${pr.i}`, botao: "Ver como faz" }) : slots.length ? htmlTopo({ des: "🍽️", peq: "Sua semana está montada", nome: "Veja os próximos pratos", acao: "receitas", botao: "Abrir a semana" }) : htmlTopo({ des: "🍲", peq: "Pratos e compra prontos", nome: "O que comer esta semana?", acao: "receitas", botao: "Montar minha semana" }),
+    grupos: [
+      { id: "coz", nome: "Cozinhar", itens: [["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["receitas", "📅", "Comida da semana", slots.length ? `${slots.length} ${slots.length === 1 ? "prato" : "pratos"} pela frente` : "O app monta para você"], ["todas", "📖", "Todas as receitas", "Fit, marmita, lanche e doce"], ["tenho", "🥫", "O que tenho em casa", "E o que dá para fazer com isso"], slots.length ? ["lembrar", "⏰", "Me lembrar de cozinhar", "No calendário do celular"] : null] },
+      { id: "com", nome: "Comprar", itens: [["mercado", "🛒", "Lista de mercado", falta ? `${falta} ${falta === 1 ? "item para comprar" : "itens para comprar"}` : "Escreva ou fale o que falta"], ["comparar", "🏷️", "Qual mercado é mais barato?", "Compare a sua lista"], falta ? ["precos", "✏️", "Anotar preços", "De qualquer mercado"] : null, mes > 0 ? ["gastomerc", "💸", "Gasto no mercado", `${brl0(mes)} neste mês`] : null] },
+      { id: "die", nome: "Dieta", itens: [["meudia", "🥗", "Meu dia", an ? an.frase : "O que comi, água e quanto cabe"], ["comi", "🍌", "Anotar o que comi", "Um toque por comida"], ["corpo", "🎯", "Quanto preciso comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["proteina", "💪", "Receitas com proteína", "Para quem treina"]] },
+    ] });
+}
+function areaTreino() {
+  const t = vida.treinoDia(), tem = vida.temPlano(), p = vida.peso(), n = vida.feitos();
+  return htmlArea({ titulo: "Treino", filtro: areaFiltro,
+    topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em 3 toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
+    grupos: [
+      { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios"] : null, ["monta", "🛠️", tem ? "Ajustar o treino" : "Montar meu treino", "Dias, tempo, nível e lugar"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi além do treino", "Caminhada, futebol, faxina"] : null, ["vitorias", "🏆", "Vitórias", "Metas da semana e a recompensa"]] },
+      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero, passo a passo"], ["medir", "⚖️", "Anotar peso", p ? `Último: ${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância"], ["corpo", "📏", "Corpo e suplementos", "Meta, medidas, whey e creatina"]] },
+      { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Receitas com proteína", "Na medida do treino"]] },
+    ] });
+}
+const ACOES_AREA = {
+  lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), mais: () => previaDoMais($("arMais")),
+  agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
+  mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => paraOndeFoiTela(mKey(hoje())),
+  meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
+};
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.("#modoAreas, [data-areas]")) return irArea("hub");
+  const h = e.target.closest?.("#hub"); if (!h) return;
+  const a = e.target.closest("[data-area]"), b = e.target.closest("[data-ar]"), f = e.target.closest("[data-arf]");
+  if (a) return irArea(a.dataset.area);
+  if (f) { areaFiltro = f.dataset.arf; return pintaArea(); }
+  if (b) { const [k, x] = b.dataset.ar.split(":"); if (k === "prato") cardapio.abrirPrato(Number(x), () => $("dlg").close()); else ACOES_AREA[k]?.(); }
+});
+$("dlg").addEventListener("close", () => { cardapio.fechou(); vida.fechou(); if (area) pintaArea(); });   // o que mudou no quadro aparece na área
 /** O anel do Início: quanto do dinheiro livre do mês ainda resta (o arco) e onde deveria estar pelo dia de hoje (o tracinho). */
 function anelDoLivre(usado, tempo) {
   const resta = Math.max(0, 100 - usado), r = 26, c = 2 * Math.PI * r, arco = (c * resta) / 100;
@@ -4728,9 +4808,12 @@ addEventListener("popstate", (e) => {
   if ($("dlg").open && S.voltaPasso) { S.voltaPasso(); try { history.pushState({ ...(history.state || {}), dlg: true }, ""); S.dlgNoHist = true; } catch { /* nada */ } return; }
   if ($("dlg").open) { S.dlgPeloVoltar = true; S.dlgNoHist = false; return $("dlg").close(); }
   if (document.body.classList.contains("lancando")) return fecharLancar(true);
+  if (S.paraHub) { if (e.state?.aba || e.state?.sub || e.state?.area) return history.back(); S.paraHub = false; return mostraHub(); }
   if (!S.paraInicio && S.view === "listas" && S.tab === "mot" && (motSub || motFechando)) { motSub = String(motSub).startsWith("edit-") ? "ganhos" : null; motFechando = false; render(); scrollTo(0, 0); return; }   // Voltar do celular dentro de uma subtela da jornada
   // Toque em Início com telas abertas por cima: volta o histórico até o começo, uma entrada por vez.
   if (S.paraInicio) { if (e.state?.aba || e.state?.sub) return history.back(); S.paraInicio = false; motSub = null; motFechando = false; S.view = "inicio"; render(); scrollTo(0, 0); return; }
+  if (S.view === "listas" && S.tab === "mot" && !usouMotorista() && e.state?.area) return irArea("hub");   // só espiou o Motorista a partir das áreas: volta para elas
+  if (S.view === "inicio" && area !== "hub" && !e.state?.area && !e.state?.aba && !e.state?.sub) return mostraHub();   // no começo de uma área, o Voltar leva à escolha das áreas
   if (!e.state?.sub && S.view === "contas") { sairDasContas(); return; }
   if (!e.state?.sub && (noCelular() || comMenuLateral()) && S.view === "analise") { sairDaAnalise(); return; }
   if (!e.state?.sub && (noCelular() || comMenuLateral()) && S.view === "listas" && SUBS.includes(S.tab)) { S.view = S.origem === "mais" ? "mais" : "inicio"; render(); scrollTo(0, 0); }   // volta para onde a pessoa estava
@@ -6313,7 +6396,7 @@ function qtdDoNome(texto) {
   return { nome: unico, qtd: q };
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
-const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
+const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
   baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), comeuReceita: (x) => vida.comeuReceita(x), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
   /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
   avisoNoApp: {
@@ -6353,7 +6436,7 @@ const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), vo
   } });
 /** Treino, corpo e vitórias (js/vida.js). O que é do corpo mora só neste aparelho; na demonstração, separado e apagado com ela. */
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
-const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, ddmm, vibra: () => vibra?.(),
+const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
   le: () => { try { return JSON.parse(localStorage.getItem(chaveVida())); } catch { return null; } },
   grava: (o) => { try { localStorage.setItem(chaveVida(), JSON.stringify(o)); return true; } catch { return false; } },
   lerFoto: async (arq) => (await lerImagem(arq, () => {}, hoje())).texto,
@@ -6376,6 +6459,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.viDia !== undefined) return vida.abrir("dia");
   if (b.dataset.viPrato !== undefined) cardapio.abrirPrato(Number(b.dataset.viPrato)); else if (b.dataset.viTreino !== undefined) vida.abrir("treino"); else { if (vida.hoje().vitoria) vida.viuVitoria(vida.hoje().semana); vida.abrir("vitorias"); }
 });
+let mercadoEm = "";   // "comparar" ou "precos": a área Comida abre direto nessa tela da lista
 function mercado() {
   trazListaAntiga(); S.listaFinalizando = null;
   const catsD = cats("Despesa"), padrao = catsD.includes("Mercado") ? "Mercado" : catsD[0];
@@ -6430,18 +6514,65 @@ function mercado() {
   const erroDoPreco = (r) => (r.erro === "grande" ? ALTO_DEMAIS : MSG_PRECO);
   /** A lista, com esta mudança, passaria do maior valor que o Lançar aceita? (a mesma conta e a mesma frase do Lançar) */
   const passaDoTotal = (itens) => MC.totalAbsurdo(MC.totaisDaLista(itens, dadosMerc().atual, baseMerc()).todos.total);
+  /** Qual mercado sai melhor para esta lista, em uma frase e um toque. Sem preços bastantes, convida a anotar. */
+  const cartaoMelhor = () => {
+    const l = listaDe(), dm = dadosMerc(), b = MC.melhorParaALista(l.itens, baseMerc(), dm.mercados, dm.atual), conferi = b ? (b.n === b.de ? `Comparei ${b.de === 1 ? "o item" : `os ${b.de} itens`}` : `Comparei ${b.n} de ${b.de} itens`) : "";
+    if (!b) return l.itens.length >= 3 ? `<div class="rc-acaba mk-melhor"><span><b>Qual mercado sai mais barato?</b><small>Anote os preços de dois mercados</small></span><button type="button" class="btn sm" id="mkAnota">Anotar</button></div>` : "";
+    return `<div class="rc-acaba mk-melhor${b.empate ? "" : " bom"}" role="status"><span><b>${b.empate ? `${esc(b.nome)} e ${esc(b.contra)}: mesmo preço` : b.aqui ? `${esc(b.nome)} é o melhor para esta compra` : `Compre no ${esc(b.nome)}`}</b><small>${b.empate ? conferi : `${brl(b.valor)} a menos que no ${esc(b.contra)} · ${conferi}`}</small></span>${b.aqui || b.empate ? `<button type="button" class="btn sm" id="mkAnota">Anotar preços</button>` : `<button type="button" class="btn sm" data-merc="${esc(b.id)}">Vou lá</button>`}</div>`;
+  };
+  /** Anotar os preços de um mercado sem pôr nada no carrinho: serve para comparar antes de comprar (folheto, site, corredor). */
+  const telaPrecos = (nomeM = "") => {
+    const dm = dadosMerc(), base = baseMerc(), l = listaDe(), nomes = [...new Set([...dm.mercados.map((m) => m.nome), ...MERCADOS_COMUNS])].slice(0, 12), nome = nomeM || MC.nomeDoMercadoPorId(dm, dm.atual) || "", idM = dm.mercados.find((m) => m.nome === nome)?.id || "";
+    const tem = new Map(l.itens.map((x) => [x.id, idM ? Number(MC.precoReal(x, idM, dm.atual, base)) || 0 : 0])), txt = (v) => (v > 0 ? v.toFixed(2).replace(".", ",") : "");
+    openDlg(`<form id="mpRoot" class="rcx" autocomplete="off"><h3>Anotar preços</h3><p class="rc-info">De qual mercado?</p>
+      <div class="rc-chips" role="group" aria-label="Mercado">${nomes.map((n) => `<button type="button" class="rc-chip" data-mpm="${esc(n)}" aria-pressed="${n === nome}">${esc(n)}</button>`).join("")}</div>
+      <label class="f mp-outro">Outro mercado<input class="in" id="mpOutro" maxlength="30" value="${esc(nome && !nomes.includes(nome) ? nome : "")}" placeholder="Escreva o nome"></label>
+      <ul class="mk-conf">${l.itens.map((x) => `<li class="mk-cl"><span class="mk-cl-n"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i> ${esc(x.nome || "Item")}</b><small>preço ${x.un === "kg" ? "do quilo" : x.un === "L" ? "do litro" : "de um"}</small></span><label class="mk-cl-p"><span>R$</span><input class="money" data-mpp="${esc(x.id)}" inputmode="decimal" enterkeyhint="next" value="${txt(tem.get(x.id))}" placeholder="0,00" aria-label="Preço de ${esc(x.nome || "item")}"></label></li>`).join("")}</ul>
+      <p class="hint">Deixe em branco o que não souber.</p><div class="rc-pe"><button class="btn primary" type="submit">Guardar preços</button></div><button class="btn" type="button" id="mpVolta">Voltar à lista</button></form>`);
+    S.voltaPasso = desenha; $("dlg").scrollTop = 0;
+    const digitados = () => [...$("dlgBody").querySelectorAll("[data-mpp]")].filter((i) => i.value.trim() !== txt(tem.get(i.dataset.mpp)));
+    // Trocar de mercado não perde o que já foi digitado para comparar: os campos mexidos vão junto.
+    $("dlgBody").querySelectorAll("[data-mpm]").forEach((b) => (b.onclick = () => { const v = digitados().map((i) => [i.dataset.mpp, i.value]), y = $("dlg").scrollTop; telaPrecos(b.dataset.mpm); for (const [id, x] of v) { const i = $("dlgBody").querySelector(`[data-mpp="${CSS.escape(id)}"]`); if (i) i.value = x; } $("dlg").scrollTop = y; }));
+    $("mpVolta").onclick = () => desenha();
+    $("mpRoot").addEventListener("submit", (ev) => {
+      ev.preventDefault(); const onde = $("mpOutro").value.trim() || nome; if (!onde) { toast("Escolha o mercado."); return $("mpOutro").focus(); }
+      const precos = []; for (const i of digitados()) { const pr = MC.lePreco(i.value, avaliaConta); if (pr.vazio) continue; if (!(pr.valor > 0)) { i.focus(); return toast(erroDoPreco(pr)); } precos.push([i.dataset.mpp, pr.valor]); }
+      if (!precos.length) return toast("Digite ao menos um preço.");
+      const r = MC.adicionaMercado(dadosMerc(), onde); if (r.erro) return toast(r.erro === "limite" ? "Você já usa 12 mercados. Escolha um da lista." : "Escolha o mercado.");
+      const doMerc = MC.nomeDoMercadoPorId(r.dados, r.id);
+      comDesfaz(`${precos.length === 1 ? "1 preço guardado" : `${precos.length} preços guardados`}: ${doMerc}.`, (m, ctx) => {
+        ctx.dados = r.dados.atual ? r.dados : { ...r.dados, atual: r.id };   // o primeiro mercado anotado já fica escolhido
+        for (const [id, v] of precos) { const x = m.itens.find((z) => z.id === id); if (!x) continue; if (r.id === ctx.dados.atual) { x.preco = v; x.mp = r.id; x.t = agora(); } ctx.dados = MC.registraPreco(ctx.dados, { nome: x.nome, mercadoId: r.id, preco: v, data: hoje(), unidade: x.un || "" }); }
+      }); $("dlg").scrollTop = 0;
+    });
+  };
+  /** "Arroz 5,90 no Assaí": guarda o preço e põe o item na lista, sem ir ao carrinho. */
+  const anotaPrecosDitos = (ps) => {
+    if (ps.some((p) => p.preco > VALOR_MAX)) return void toast(ALTO_DEMAIS);
+    busca = ""; const onde = [...new Set(ps.map((p) => p.mercado).filter(Boolean))];
+    comDesfaz(ps.length === 1 ? `${ps[0].nome.slice(0, 24)}: ${brl(ps[0].preco)}${onde[0] ? ` no ${onde[0]}` : ""}.` : `${ps.length} preços guardados${onde.length === 1 ? ` no ${onde[0]}` : ""}.`, (m, ctx) => {
+      for (const p of ps) {
+        let mid = dadosMerc().atual; if (p.mercado) { const r = MC.adicionaMercado(ctx.dados, p.mercado); if (r.id) { ctx.dados = r.dados; mid = r.id; } }
+        let x = m.itens.find((z) => chaveDoItem(z.nome) === chaveDoItem(p.nome)); if (!x) { if (m.itens.length >= 300) continue; const un = p.un || MC.unidadeUsual(baseMerc(), p.nome); x = { id: crypto.randomUUID(), nome: p.nome.slice(0, 40), qtd: 1, preco: 0, un, pego: false, t: agora() }; m.itens.push(x); }
+        if (mid === dadosMerc().atual) { x.preco = p.preco; x.mp = mid; x.t = agora(); }
+        ctx.dados = MC.registraPreco(ctx.dados, { nome: x.nome, mercadoId: mid, preco: p.preco, data: hoje(), unidade: x.un || "" });
+      }
+    }); vibra?.();
+  };
   /** Comparar mercados: a mesma lista em cada mercado, só com preço de verdade (nunca estimativa). */
   const telaComparar = () => {
-    const l = listaDe(), dm = dadosMerc(), base = baseMerc(), c = MC.comparaMercados(l.itens, base, dm.mercados, dm.atual), completos = c.mercados.filter((m) => m.completo).length;
+    const l = listaDe(), dm = dadosMerc(), base = baseMerc(), c = MC.comparaMercados(l.itens, base, dm.mercados, dm.atual), completos = c.mercados.filter((m) => m.completo).length, tipos = MC.melhorPorTipo(base, dm.mercados, corredorDoItem).slice(0, 8), parte = completos < 2 ? MC.melhorParaALista(l.itens, base, dm.mercados, dm.atual) : null;
     openDlg(`<div id="mcRoot"><h3>Comparar mercados</h3>
-      <p class="mk-frase" role="status">${esc(MC.fraseDaComparacao(c, brl))}</p>
+      <p class="mk-frase" role="status">${parte && !parte.empate ? `Compre no ${esc(parte.nome)}: ${brl(parte.valor)} a menos que no ${esc(parte.contra)}, em ${parte.n} de ${parte.de} itens.` : esc(MC.fraseDaComparacao(c, brl))}</p>
       ${!dm.mercados.length ? `<p class="ml-vazio">Escolha um mercado na lista e digite os preços.<br>Digite o preço uma vez; o app lembra nas próximas compras.</p>` : dm.mercados.length === 1 && c.n ? `<p class="hint">Para comparar, anote os preços em mais um mercado.</p>` : ""}
       ${c.mercados.length && c.n ? `<ul class="mk-mercs" aria-label="Total da lista em cada mercado">${c.mercados.map((m) => `<li class="mk-merc${c.melhor?.id === m.id && completos > 1 && !c.empateTotal ? " melhor" : ""}"><span><b>${esc(m.nome)}</b>${m.atual ? "<small>você está aqui</small>" : ""}</span>${m.completo
         ? `<span class="mk-tot"><b>${brl(m.total)}</b>${c.melhor?.id === m.id && completos > 1 && !c.empateTotal ? "<small>mais barato</small>" : ""}</span>`
         : `<span class="mk-tot"><b>—</b><small>faltam ${fraseDeItens(m.faltam)}</small></span>`}</li>`).join("")}</ul>` : ""}
       ${c.itens.length ? `<h4 class="ml-h">Item por item <span>${c.itens.length}</span></h4><ul class="mk-difs">${c.itens.slice(0, 30).map((x) => `<li><span>${esc(MC.fraseDoItemNaComparacao(x, brl))}</span><small>Na lista${x.qtd !== 1 ? `, ${MC.textoDaQtd(x.qtd)} unidades` : ""}: ${brl(x.economia)} a menos</small></li>`).join("")}</ul>${c.itens.length > 30 ? `<p class="hint">E mais ${c.itens.length - 30}.</p>` : ""}` : ""}
+      ${tipos.length ? `<h4 class="ml-h">Onde comprar cada tipo</h4><ul class="mk-difs mk-tipos">${tipos.map((x) => `<li><span><b>${esc(x.tipo)}</b>: ${esc(x.nome)}</span><small>${x.pct}% a menos que no ${esc(x.contra)}, em ${x.n} itens</small></li>`).join("")}</ul>` : ""}
+      ${l.itens.length ? `<button class="btn ml-opc-bt" type="button" id="mcAnota">Anotar preços</button>` : ""}
       <div class="actions"><button class="btn primary" type="button" id="mcVolta">Voltar à lista</button></div></div>`);
-    $("mcVolta").onclick = () => desenha();
+    $("mcVolta").onclick = () => desenha(); if ($("mcAnota")) $("mcAnota").onclick = () => telaPrecos();
   };
   /** Confirmar a compra: preços pré-preenchidos e editáveis; um toque aceita e leva o total real para o Lançar. */
   const telaConfirma = () => {
@@ -6562,6 +6693,7 @@ function mercado() {
         <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "Em qual mercado? +"}</button></div>
         ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
       </div>
+      ${cartaoMelhor()}
       ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span>${nocar.length ? "" : "<small>Pegou? Toque no carrinho.</small>"}</h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
       ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4><ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
       <details class="ml-opc"><summary>Mais opções</summary>
@@ -6631,13 +6763,14 @@ function mercado() {
     };
     if ($("mlVoz")) $("mlVoz").onclick = () => {
       if (escutaLista.ativa) return escutaLista.parar();
-      aoFalaLista = (txt) => { const sp = MC.separaItens(txt); if (sp.nomes.length) adicionaNomes(sp.nomes, sp.cortados); else toast("Não entendi os itens. Tente de novo, falando devagar."); };
+      aoFalaLista = (txt) => { const ps = MC.entendePrecos(txt); if (ps.length) return anotaPrecosDitos(ps); const sp = MC.separaItens(txt); if (sp.nomes.length) adicionaNomes(sp.nomes, sp.cortados); else toast("Não entendi os itens. Tente de novo, falando devagar."); };
       $("mlVozPainel").hidden = false; $("mlVoz").classList.add("ativo");
       if (!escutaLista.iniciar()) { $("mlVozPainel").hidden = true; $("mlVoz").classList.remove("ativo"); toast("Não foi possível ouvir agora. Digite os itens."); }
     };
     $("mlForm").addEventListener("submit", (ev) => {
       ev.preventDefault();
       let nome = "", qtdNova = 1;
+      { const ps = MC.entendePrecos($("mlNome").value); if (ps.length) return anotaPrecosDitos(ps); }
       const sep = MC.separaItens($("mlNome").value);   // vírgula, ponto e vírgula, linha nova e " e " separam; o que passar de 40 letras é cortado e avisado
       if (sep.nomes.length > 1) { adicionaNomes(sep.nomes, sep.cortados); return; }
       { const q = qtdDoNome(sep.nomes[0] || ""); nome = q.nome; qtdNova = q.qtd; }
@@ -6778,6 +6911,7 @@ function mercado() {
     if ($("mlOk")) $("mlOk").onclick = () => { if (MC.totalAbsurdo(MC.totaisDaLista(listaDe().itens, dadosMerc().atual, baseMerc()).carrinho.total)) return void toast(ALTO_DEMAIS); telaConfirma(); };
     // Mercado: escolher, criar e comparar. Desfazer: a última ação, na barra de baixo.
     $("dlgBody").querySelectorAll("[data-merc]").forEach((bt) => (bt.onclick = () => trocaDeMercado(bt.dataset.merc)));
+    if ($("mkAnota")) $("mkAnota").onclick = () => telaPrecos();
     $("mkNovo").onclick = () => { novoAberto = !novoAberto; desenha(); if (novoAberto) $("mkNome")?.focus(); };
     if ($("mkCancela")) $("mkCancela").onclick = () => { novoAberto = false; desenha(); };
     if ($("mkForm")) $("mkForm").addEventListener("submit", (ev) => {
@@ -6791,7 +6925,7 @@ function mercado() {
     if ($("mlComparar")) $("mlComparar").onclick = telaComparar;
     if ($("mlUndoBtn")) $("mlUndoBtn").onclick = () => { const u = ultima; ultima = null; if (u) { u.desfaz(); toast("Desfeito."); } desenha(); };
   };
-  desenha(); setTimeout(() => $("mlNome")?.focus(), 50);
+  desenha(); const abre = mercadoEm; mercadoEm = ""; if (abre === "comparar") telaComparar(); else if (abre === "precos") telaPrecos(); else setTimeout(() => $("mlNome")?.focus(), 50);
   // Na conta de casal, a lista da outra pessoa chega sozinha enquanto esta tela está aberta.
   const puxa = async () => {
     if (!$("dlg").open || !$("mlRoot")) return clearInterval(timer);
@@ -8142,7 +8276,7 @@ function iniciarJornada(odoIni = null) {
 /** As abas do modo motorista: Hoje (a jornada), Ganhos (resultado, mapa, relatórios e a meta) e Carro (km, peças, custos e reservas). As contas moram no Início e no Mais; o mapa abre em tela cheia a partir de Hoje e de Ganhos. */
 const ABAS_MOT = [["agora", "Hoje"], ["resumo", "Ganhos"], ["carro", "Carro"]];
 function htmlAbasMot(ativa, parada = false) {
-  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="group" aria-label="Telas da jornada">${ABAS_MOT.map(([k, n]) => `<button type="button" data-mot-aba="${k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}<button type="button" class="modo-nivel selo-jn" id="jnNivel" aria-label="Nível e conquistas"></button></div>`;
+  return `<div class="jn-nuvem-box">${htmlEstadoNuvem()}</div><div class="jn-aba-box">${htmlAba()}</div><div class="mot-abas tres jornada" role="group" aria-label="Telas da jornada"><button type="button" class="jn-areas" data-areas aria-label="Voltar para a escolha das áreas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>${ABAS_MOT.map(([k, n]) => `<button type="button" data-mot-aba="${k}" aria-pressed="${ativa === k}">${k === "agora" && !parada && motDados().ativo ? "Rodando" : n}</button>`).join("")}<button type="button" class="modo-nivel selo-jn" id="jnNivel" aria-label="Nível e conquistas"></button></div>`;
 }
 /* ---------- O número grande do topo da Jornada parada: Hoje, Semana ou Mês ---------- */
 let painelPer = "dia";
@@ -11405,6 +11539,7 @@ function ajustes() {
     ${secAj("aparencia", "Aparência", `Cor ${nomeDaCor()}, letra ${{ grande: "grande", maior: "maior" }[document.documentElement.dataset.letra] || "normal"}${document.documentElement.dataset.contraste === "alto" ? ", contraste alto" : ""}`, `<div class="aj-sec" style="margin:0">
       <label class="f">Cor do app<select class="in" id="ajTema">${[["auto", "Automático (claro de dia, azul-noite à noite)"], ["claro", "Claro marinho"], ["noite", "Azul-noite"], ["preto", "Preto e azul (teste)"]].map(([v, t]) => `<option value="${v}"${window.cgCor.escolhaSalva() === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
       <div class="cor-horas" id="ajHoras"${window.cgCor.escolhaSalva() === "auto" ? "" : " hidden"}><label class="f">Claro a partir das<select class="in" id="ajHoraClaro">${horasOpc(window.cgCor.horas()[0])}</select></label><label class="f">Azul-noite a partir das<select class="in" id="ajHoraNoite">${horasOpc(window.cgCor.horas()[1])}</select></label></div>
+      <label class="f">Ao abrir o app<select class="in" id="ajAbre">${ABRE_EM.map(([k, n]) => `<option value="${k}"${lsTexto("cg-abre-em") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="f">Tamanho da letra<select class="in" id="ajLetra"><option value="">Normal</option><option value="grande"${document.documentElement.dataset.letra === "grande" ? " selected" : ""}>Grande</option><option value="maior"${document.documentElement.dataset.letra === "maior" ? " selected" : ""}>Maior</option></select></label>
       <label class="check"><input type="checkbox" id="ajContraste" ${document.documentElement.dataset.contraste === "alto" ? "checked" : ""}> Contraste alto (letras mais escuras e bordas mais fortes)</label>
     </div>`)}
@@ -11506,6 +11641,7 @@ function ajustes() {
   };
   const mudaHoras = () => { if (window.cgCor.salvaHoras(Number($("ajHoraClaro").value), Number($("ajHoraNoite").value))) window.cgCor.aplica("auto", false); else toast("Escolha duas horas diferentes."); };
   $("ajHoraClaro").onchange = mudaHoras; $("ajHoraNoite").onchange = mudaHoras;
+  $("ajAbre").onchange = (e) => { try { const v = abreEmValido(e.target.value); if (v) localStorage.setItem("cg-abre-em", v); else localStorage.removeItem("cg-abre-em"); } catch { /* vale só agora */ } };
   $("ajLetra").onchange = (e) => {
     const v = e.target.value; if (v) document.documentElement.dataset.letra = v; else delete document.documentElement.dataset.letra;
     try { if (v) localStorage.setItem("cg-letra", v); else localStorage.removeItem("cg-letra"); } catch { /* vale só agora */ }

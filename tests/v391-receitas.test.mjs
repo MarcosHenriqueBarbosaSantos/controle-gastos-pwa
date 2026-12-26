@@ -5,7 +5,7 @@ import * as MC from "../js/mercado.js";
 import { limpaCardapio, datasDaSemana } from "../js/cardapio.js";
 test("toda receita usa ingrediente que existe, com quantidade, refeição e modo de preparo; ids únicos", () => {
   assert.equal(new Set(R.RECEITAS.map((r) => r.id)).size, R.RECEITAS.length); assert.ok(R.RECEITAS.length >= 60);
-  for (const r of R.RECEITAS) { assert.match(r.ref, /^[caljns]+$/); assert.ok(r.passos.length >= 2 && r.min > 0, r.id); assert.ok(["", "forno", "pressao"].includes(r.usa)); for (const [k, q] of Object.entries(r.ing)) assert.ok(R.INGREDIENTES[k] && q > 0, `${r.id}: ${k}`); }
+  for (const r of R.RECEITAS) { assert.match(r.ref, /^[camljns]+$/); assert.ok(r.passos.length >= 2 && r.min > 0, r.id); assert.ok(["", "forno", "pressao"].includes(r.usa)); for (const [k, q] of Object.entries(r.ing)) assert.ok(R.INGREDIENTES[k] && q > 0, `${r.id}: ${k}`); }
   for (const g of Object.values(R.INGREDIENTES)) assert.ok(g.nome.length <= 40 && g.preco > 0 && g.vem > 0);
 });
 test("a semana cabe no valor, e o total é o mesmo da lista de mercado", () => {
