@@ -2578,8 +2578,7 @@ for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
   try {
     const { ctx, pg, erros } = await abreCenario(w, h);
     await pg.evaluate(() => { window.limpaTexto = (t) => String(t || "").replace(/\s+/g, " "); });
-    if (w < 701) { await pg.evaluate(() => document.querySelector("#bnav [data-nav=contas]").click()); await pg.waitForTimeout(700); }
-    else { await pg.evaluate(() => document.getElementById("venc").scrollIntoView()); await pg.waitForTimeout(300); }
+    await pg.evaluate(() => document.querySelector("#bnav [data-nav=contas]").click()); await pg.waitForTimeout(700);   // desde a v398, Contas é tela própria também no tablet
     let t = await vencTexto(pg);
     confere(/A pagar 4 Atrasadas 3 Pagas 0/.test(t), "a barra devia ter A pagar 4, Atrasadas 3, Pagas 0: " + t.slice(0, 80));
     confere(await pg.evaluate(() => document.querySelector("[data-cf=atrasadas]").getAttribute("aria-pressed")) === "true", "com atraso, a aba Atrasadas devia abrir sozinha");
