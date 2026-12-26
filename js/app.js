@@ -4813,7 +4813,7 @@ addEventListener("popstate", (e) => {
   // Toque em Início com telas abertas por cima: volta o histórico até o começo, uma entrada por vez.
   if (S.paraInicio) { if (e.state?.aba || e.state?.sub) return history.back(); S.paraInicio = false; motSub = null; motFechando = false; S.view = "inicio"; render(); scrollTo(0, 0); return; }
   if (S.view === "listas" && S.tab === "mot" && !usouMotorista() && e.state?.area) return irArea("hub");   // só espiou o Motorista a partir das áreas: volta para elas
-  if (S.view === "inicio" && area !== "hub" && !e.state?.area && !e.state?.aba && !e.state?.sub) return mostraHub();   // no começo de uma área, o Voltar leva à escolha das áreas
+  if (S.view === "inicio" && area !== "hub" && !location.hash && !e.state?.area && !e.state?.aba && !e.state?.sub) return mostraHub();   // no começo de uma área, o Voltar leva à escolha das áreas
   if (!e.state?.sub && S.view === "contas") { sairDasContas(); return; }
   if (!e.state?.sub && (noCelular() || comMenuLateral()) && S.view === "analise") { sairDaAnalise(); return; }
   if (!e.state?.sub && (noCelular() || comMenuLateral()) && S.view === "listas" && SUBS.includes(S.tab)) { S.view = S.origem === "mais" ? "mais" : "inicio"; render(); scrollTo(0, 0); }   // volta para onde a pessoa estava
