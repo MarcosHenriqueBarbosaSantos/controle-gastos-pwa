@@ -4,12 +4,12 @@
 import { INGREDIENTES, REFEICOES, EVITAR, PANELAS, TEMPEROS, receitaDe, receitasQueServem, montaSemana, trocasPara, itensDaCompra, precosDosIngredientes, custoDaCompra, custoPorPessoa,
   receitasComOQueTenho, ehApoio, textoDaMedida, nomeCurto, linkMaisReceitas, faixaDaSemana, fraseDoValor, compraDetalhada, fraseDoUso, marcaDaCompra, precosDaPessoa, precosDigitados, compraDoPratoAMais,
   NOME_REF, ordemDaRef, nutre, temWhey, temProteina, ehMarmita, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar } from "./receitas.js";
-import { entendeCozinha, receitasParaAgora, refQueServe } from "./cozinha.js";
+import { entendeCozinha, receitasParaAgora, refQueServe, ehOPrato } from "./cozinha.js";
 import { desenhoDaCompra, desenhoDaReceita } from "./desenhos.js";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const GRUPOS = [
-  ["Básico", ["arroz", "feijao", "macarrao", "oleo", "acucar", "cafe", "trigo", "fuba", "flocao", "tapioca", "mandiocaf", "aveia", "lentilha", "molho", "milho", "fermento", "soja", "graobico", "pastamend", "leitecoco", "amido", "chocolate", "leitecond", "biscoito", "whey"]],
+  ["Básico", ["arroz", "feijao", "macarrao", "oleo", "acucar", "cafe", "trigo", "fuba", "flocao", "tapioca", "mandiocaf", "aveia", "lentilha", "molho", "milho", "fermento", "soja", "graobico", "pastamend", "leitecoco", "amido", "chocolate", "leitecond", "biscoito", "fermentobio", "whey"]],
   ["Carnes e ovos", ["ovo", "frango", "peito", "moida", "acem", "calabresa", "bisteca", "sardinha", "atum", "tilapia", "presunto", "tofu"]],
   ["Leite e pão", ["leite", "mucarela", "requeijao", "creme", "iogurte", "margarina", "pao", "forma"]],
   ["Legumes e frutas", ["alho", "cebola", "tomate", "batata", "batatadoce", "cenoura", "brocolis", "abobrinha", "mandioca", "repolho", "couve", "alface", "banana", "maca", "limao"]],
@@ -283,16 +283,17 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
   function agora(txt = null) {
     mesa = 0; const c = le(), opc = { evitar: evitarEm(c, hoje()), panelas: c.panelas, casa: [...c.casa, ...Object.keys(despensa())], hora: new Date().getHours() };
     if (txt !== null) { agTxt = txt; agI = 0; ag = entendeCozinha(txt); if (!ag.pessoas) { ag.pessoas = c.pessoas; ag.criancas ||= c.criancas; } if (!ag.ref) ag.ref = refQueServe(ag, opc); uso?.("cozinha_agora"); }
-    const l = ag ? receitasParaAgora(ag, opc) : [], y = l[agI % (l.length || 1)], tanto = ag ? ag.pessoas + ag.criancas / 2 : 0;
-    const falta = (x) => (x.faltam.length ? `Falta ${x.faltam.map(nomeCurto).join(", ").toLowerCase()}` : "Você tem tudo"), grupos = ag ? ag.tenho.filter((k) => !(k === "frango" && ag.tenho.includes("peito")) && !(k === "moida" && ag.tenho.includes("acem")) && !(k === "forma" && ag.tenho.includes("pao"))) : [];
-    const rotulo = { peito: ag?.tenho.includes("frango") ? "Frango" : "", acem: ag?.tenho.includes("moida") ? "Carne" : "", pao: ag?.tenho.includes("forma") ? "Pão" : "" };
+    const l = ag ? receitasParaAgora(ag, opc) : [], y = l[agI % (l.length || 1)], tanto = ag ? ag.pessoas + ag.criancas / 2 : 0, achouPrato = Boolean(ag?.prato && y && ehOPrato(y.r, ag.prato));
+    const falta = (x) => (x.faltam.length ? `Falta ${x.faltam.map(nomeCurto).join(", ").toLowerCase()}` : "Você tem tudo"), grupos = ag ? ag.tenho.filter((k) => !(k === "frango" && ag.tenho.includes("peito")) && !(k === "moida" && ag.tenho.includes("acem")) && !(k === "forma" && ag.tenho.includes("pao")) && !(k === "fermentobio" && ag.tenho.includes("fermento"))) : [];
+    const rotulo = { peito: ag?.tenho.includes("frango") ? "Frango" : "", acem: ag?.tenho.includes("moida") ? "Carne" : "", pao: ag?.tenho.includes("forma") ? "Pão" : "", fermento: ag?.tenho.includes("fermentobio") ? "Fermento" : "" };
     tela(`<h3>O que dá para fazer?</h3>
       <form id="agForm" class="ag-form" autocomplete="off"><input class="in" id="agTxt" value="${esc(agTxt)}" placeholder="Somos 4, tenho ovo e pão" aria-label="Quantas pessoas, qual refeição e o que você tem" enterkeyhint="search">${ouvir ? `<button type="button" class="ag-mic" id="agMic" aria-label="Falar">${ico("mic")}</button>` : ""}<button class="btn primary" type="submit" id="agVai"${y ? " hidden" : ""}>Achar receita</button></form>
       <p class="ml-voz" id="agOuve" role="status" aria-live="polite" hidden>${ico("mic")}<span id="agOuveTxt">Ouvindo… diga quantas pessoas e o que você tem.</span></p>
+      ${ag?.prato && y && !achouPrato ? `<p class="rc-info">Ainda não tenho essa receita (${esc(ag.prato)}). Com o que você tem, dá para fazer:</p>` : ""}
       ${!ag ? "" : y ? `<div class="rc-heroi ag-uma" role="status">${emo(desenhoDaReceita(y.r.nome))}<b>${esc(y.r.nome)}</b><p>${y.r.min} min · ${esc(falta(y))}</p><button class="btn primary" type="button" id="agFazer">Ver como faz</button>${l.length > 1 ? `<button class="btn" type="button" id="agOutra">Outra ideia</button>` : ""}</div>` : `<p class="rc-nota">Com isso não achei uma receita. Diga mais uma coisa que você tem, ou troque a refeição.</p>`}
       ${ag ? "<h4>Mudar</h4>" : ""}
       ${ag ? `<div class="ag-quem"><button type="button" id="agMenos" aria-label="Menos uma pessoa"${ag.pessoas > 1 ? "" : " disabled"}>−</button><b role="status">${ag.pessoas} ${ag.pessoas === 1 ? "pessoa" : "pessoas"}${ag.criancas ? ` e ${ag.criancas} ${ag.criancas === 1 ? "criança" : "crianças"}` : ""}</b><button type="button" id="agMais" aria-label="Mais uma pessoa"${ag.pessoas < 10 ? "" : " disabled"}>+</button></div>` : `<p class="rc-info">Ou toque na refeição:</p>`}
-      <div class="rc-chips">${["c", "a", "l", "j", "s"].map((k) => chip("data-agref", k, NOME_REF[k], ag?.ref === k)).join("")}</div>
+      <div class="rc-chips">${["c", "a", "l", "j", "s"].map((k) => chip("data-agref", k, NOME_REF[k], ag?.ref === k && !achouPrato)).join("")}</div>
       ${grupos.length || ag?.sem.length || ag?.evitar.length ? `<div class="rc-chips ag-tem" aria-label="O que o app entendeu">${grupos.map((k) => `<button type="button" class="rc-chip" data-agtira="${k}" aria-label="Tirar ${esc(rotulo[k] || nomeCurto(k))}">${emo(desenhoDaCompra(INGREDIENTES[k].nome))}${esc(rotulo[k] || nomeCurto(k))} <span aria-hidden="true">✕</span></button>`).join("")}</div>${ag.sem.length || ag.evitar.length ? `<p class="hint">Sem ${esc([...(ag.evitar.includes("boi") ? ["carne"] : []), ...(ag.evitar.includes("gluten") ? ["glúten"] : []), ...(ag.evitar.includes("leite") ? ["lactose"] : []), ...ag.sem.map(nomeCurto)].join(", ").toLowerCase())}.</p>` : ""}` : ""}
       ${ag?.estranhas.length ? `<p class="hint">Não achei receita com: ${esc(ag.estranhas.join(", "))}.</p>` : ""}`, () => { ag = null; agTxt = ""; inicio(); });
     $("agTxt").addEventListener("input", () => { $("agVai").hidden = false; });
@@ -300,8 +301,8 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
     if ($("agMic")) $("agMic").onclick = () => ouvir({ mostra: (on) => { if ($("agOuve")) { $("agOuve").hidden = !on; $("agMic").classList.toggle("ativo", on); } }, parcial: (t) => { if ($("agOuveTxt")) $("agOuveTxt").textContent = `“${t}”`; }, texto: (t) => { if ($("agForm")) agora(t); } });
     const muda = (m) => { ag = { ...ag, ...m }; const s = $("dlg").scrollTop; agora(); $("dlg").scrollTop = s; };
     if (ag) { $("agMenos").onclick = () => muda({ pessoas: Math.max(1, ag.pessoas - 1) }); $("agMais").onclick = () => muda({ pessoas: Math.min(10, ag.pessoas + 1) }); }
-    cada("[data-agref]", (b) => { if (!ag) { ag = { ...entendeCozinha(""), pessoas: c.pessoas, criancas: c.criancas }; } agI = 0; muda({ ref: b.dataset.agref }); });
-    cada("[data-agtira]", (b) => { const par = { peito: ["frango"], acem: ["moida"], pao: ["forma"] }, k = b.dataset.agtira, fora = [k, ...(par[k] || [])]; agI = 0; agTxt = ""; muda({ tenho: ag.tenho.filter((x) => !fora.includes(x)) }); });
+    cada("[data-agref]", (b) => { if (!ag) { ag = { ...entendeCozinha(""), pessoas: c.pessoas, criancas: c.criancas }; } agI = 0; muda({ ref: b.dataset.agref, prato: "" }); });
+    cada("[data-agtira]", (b) => { const par = { peito: ["frango"], acem: ["moida"], pao: ["forma"], fermento: ["fermentobio"] }, k = b.dataset.agtira, fora = [k, ...(par[k] || [])]; agI = 0; agTxt = ""; muda({ tenho: ag.tenho.filter((x) => !fora.includes(x)) }); });
     if ($("agFazer")) $("agFazer").onclick = () => receita(y.r.id, -1, () => agora(), tanto);
     if ($("agOutra")) $("agOutra").onclick = () => { agI = (agI + 1) % l.length; muda({}); };
   }

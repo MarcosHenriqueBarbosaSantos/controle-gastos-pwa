@@ -68,6 +68,7 @@ export const INGREDIENTES = {
   leitecoco: I("Leite de coco 200 ml", "", 200, "ml", 4.5, "e", "", "Leite de coco"),
   amido: I("Amido de milho 200 g", "", 200, "g", 5, "e", "", "Amido de milho"),
   biscoito: I("Biscoito maisena 170 g", "", 170, "g", 4, "e", "gluten leite", "Biscoito maisena"),
+  fermentobio: I("Fermento biológico seco 10 g", "", 10, "g", 2, "e", "", "Fermento biológico"),
   whey: I("Whey 900 g", "", 900, "g", 110, "e", "leite whey", "Whey"),   // a marca "whey" tira estas receitas de quem não usa suplemento
 };
 /* Energia e proteína do alimento cru, valores aproximados de tabelas de alimentos: [kcal, g de proteína] por 100 g ou 100 ml; nos contados (ovo, fatia, lata, pote), por unidade.
@@ -76,7 +77,7 @@ const NUT = { arroz: [358, 7.2], feijao: [329, 20], oleo: [800, 0], macarrao: [3
   leite: [60, 3.1], mucarela: [330, 22.6], presunto: [94, 14], requeijao: [257, 9.6], creme: [221, 1.5], margarina: [596, 0], forma: [63, 2.3], pao: [150, 4], trigo: [360, 9.8], fuba: [353, 7.2], flocao: [351, 7.2], tapioca: [240, 0], mandiocaf: [365, 1.2],
   aveia: [394, 13.9], fermento: [90, 0], acucar: [387, 0], cafe: [10, 0], molho: [38, 1.4], milho: [98, 3.2], lentilha: [339, 23], batata: [64, 1.8], cebola: [39, 1.7], alho: [113, 7], tomate: [15, 1.1], cenoura: [34, 1.3], abobrinha: [19, 1.1],
   mandioca: [151, 1.1], repolho: [17, 0.9], couve: [27, 2.9], alface: [3, 0.3], banana: [65, 1], limao: [10, 0.3], atum: [140, 28], tilapia: [96, 20], soja: [350, 50], tofu: [64, 6.6], graobico: [355, 21], batatadoce: [118, 1.3], brocolis: [25, 3.6],
-  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78] };
+  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78], fermentobio: [325, 40] };
 /** Energia (kcal) e proteína (g) de uma porção de adulto. */
 export function nutre(r) {
   let kcal = 0, prot = 0;
@@ -209,6 +210,13 @@ export const RECEITAS = [
   R("sorvete-banana", "Sorvete de banana com chocolate", "s", 10, "", "banana:2 chocolate:8", ["Congele a banana em rodelas de um dia para o outro.", "Bata até virar creme e misture o chocolate."]),
   R("mousse-iogurte", "Mousse leve de iogurte e limão", "s", 10, "", "iogurte:1 leitecond:30 limao:0.5", ["Bata o iogurte com o leite condensado.", "Junte o suco do limão aos poucos, mexendo até firmar.", "Gele por 1 hora."]),
   R("beijinho-coco", "Creme de coco", "s", 15, "", "leitecoco:80 amido:8 acucar:18", ["Dissolva o amido no leite de coco frio.", "Junte o açúcar e cozinhe mexendo até engrossar.", "Gele por 1 hora."]),
+  /* quando falta pão em casa */
+  R("fazer-pao-frigideira", "Pão de frigideira", "cl", 20, "", "trigo:70 ovo:0.5 fermento:4 oleo:5 acucar:2", ["Misture a farinha, o fermento em pó, o açúcar e uma pitada de sal.", "Junte o ovo, o óleo e água aos poucos, até a massa desgrudar da mão.", "Faça discos de um dedo de altura.", "Asse na frigideira tampada, em fogo baixo, uns 4 minutos de cada lado."]),
+  R("fazer-pao-forno", "Pão caseiro de forno", "cl", 120, "forno", "trigo:90 fermentobio:2 acucar:4 oleo:6", ["Misture o fermento biológico, o açúcar e água morna, e espere 10 minutos.", "Junte a farinha, o óleo e o sal e sove por 10 minutos.", "Cubra e deixe crescer por 1 hora, até dobrar.", "Modele e asse a 200 graus por uns 30 minutos, até dourar."]),
+  R("fazer-pao-aveia", "Pão de aveia de frigideira", "cl", 10, "", "aveia:40 ovo:1 fermento:2 oleo:2", ["Bata o ovo com a aveia, o fermento em pó, uma pitada de sal e 1 colher de água.", "Despeje na frigideira untada e tampe.", "Fogo baixo, uns 3 minutos de cada lado."]),
+  R("fazer-pao-queijo", "Pão de queijo de frigideira", "cl", 10, "", "tapioca:50 ovo:1 mucarela:30", ["Misture a goma de tapioca, o ovo, o queijo e uma pitada de sal.", "Despeje na frigideira untada, em fogo baixo.", "Vire quando firmar e deixe dourar."]),
+  R("panqueca-simples", "Panqueca simples", "cl", 15, "", "trigo:50 leite:80 ovo:0.5 fermento:2 acucar:5 oleo:3", ["Misture tudo até ficar liso.", "Despeje uma concha na frigideira untada, em fogo baixo.", "Vire quando aparecerem furinhos."]),
+  R("bolo-simples", "Bolo simples", "cl", 50, "forno", "trigo:55 acucar:35 ovo:0.75 leite:55 oleo:15 fermento:3", ["Bata os ovos, o açúcar, o óleo e o leite.", "Misture a farinha e, por último, o fermento em pó.", "Asse em forma untada a 180 graus por uns 35 minutos."]),
   /* café e lanche sem nada de origem animal, com proteína */
   R("pao-soja", "Pão com soja refogada", "cl", 15, "", "pao:1 soja:30 tomate:40 cebola:15 oleo:5", ["Hidrate a soja em água quente por 10 minutos e esprema bem.", "Refogue a cebola e o tomate no óleo e junte a soja.", "Recheie o pão."]),
   R("tapioca-soja", "Tapioca com recheio de soja", "clj", 20, "", "tapioca:60 soja:30 tomate:30 cebola:15 oleo:4", ["Hidrate a soja em água quente por 10 minutos e esprema bem.", "Refogue a cebola, o tomate e a soja.", "Faça a tapioca na frigideira e recheie."]),

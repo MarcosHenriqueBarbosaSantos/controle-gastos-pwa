@@ -44,7 +44,7 @@ test("o que já tem em casa aparece desmarcado e sai do total; a compra que vai 
 test("o exemplo do fermento: compra o pote, usa um pouco e diz o que sobra", () => {
   const f = compraDetalhada(["bolo-fuba"], { pessoas: 4 }).itens.find((x) => x.ing === "fermento");
   assert.equal(f.qtd, 1); assert.equal(fraseDoUso(f), "Usa 10 g em 1 prato · sobra 90 g");
-  assert.ok(!RECEITAS.some((r) => r.passos.some((p) => /fermento/i.test(p)) && !r.ing.fermento), "receita que manda pôr fermento precisa ter o fermento na conta");
+  assert.ok(!RECEITAS.some((r) => r.passos.some((p) => /fermento/i.test(p)) && !r.ing.fermento && !r.ing.fermentobio), "receita que manda pôr fermento precisa ter o fermento na conta");
 });
 test("prato avulso soma na lista: a compra da semana não some", () => {
   let n = 0; const id = () => String(++n), semana = MC.juntaCompra([], itensDaCompra(["strogonoff", "frango-panela"], 2), 1, id).itens, r = MC.juntaCompra(semana, itensDaCompra(["bolo-fuba"], 2), 2, id, { somar: true });

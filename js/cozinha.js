@@ -11,13 +11,17 @@ const COMIDA = [
   [/peito de frango|file de frango/, "peito"], [/coxas?( de frango)?|sobrecoxas?/, "frango"], [/frango|galinha/, "peito frango"], [/carne moida/, "moida"], [/carne de porco|bistecas?|porco/, "bisteca"], [/calabresa|linguicas?/, "calabresa"], [/carnes?( de boi)?|bifes?|acem|musculo/, "acem moida"],
   [/sardinhas?/, "sardinha"], [/atum/, "atum"], [/file de peixe|peixes?|tilapia/, "tilapia"], [/presunto/, "presunto"], [/requeijao/, "requeijao"], [/queijos?|mucarela|mussarela/, "mucarela"], [/iogurtes?/, "iogurte"], [/margarina|manteiga/, "margarina"], [/aveia/, "aveia"], [/lentilhas?/, "lentilha"], [/milho/, "milho"],
   [/batatas?/, "batata"], [/cebolas?/, "cebola"], [/alho/, "alho"], [/cenouras?/, "cenoura"], [/abobrinhas?/, "abobrinha"], [/mandiocas?|aipim|macaxeira/, "mandioca"], [/repolho/, "repolho"], [/couve/, "couve"], [/alface|salada/, "alface"], [/brocolis/, "brocolis"], [/bananas?/, "banana"], [/limao|limoes/, "limao"], [/macas?/, "maca"],
-  [/chocolate|achocolatado|cacau/, "chocolate"], [/acucar/, "acucar"], [/oleo|azeite/, "oleo"], [/fermento/, "fermento"], [/pao|paes|paozinho/, "pao forma"], [/leite/, "leite"], [/cafe( em po)?/, "cafe"], [/tofu/, "tofu"], [/whey/, "whey"],
+  [/chocolate|achocolatado|cacau/, "chocolate"], [/acucar/, "acucar"], [/oleo|azeite/, "oleo"], [/fermento biologico|fermento de pao/, "fermentobio"], [/fermento (?:em po|quimico)/, "fermento"], [/fermento/, "fermento fermentobio"], [/pao|paes|paozinho/, "pao forma"], [/leite/, "leite"], [/cafe( em po)?/, "cafe"], [/tofu/, "tofu"], [/whey/, "whey"],
 ];
-const REF = [[/cafe da manha|desjejum/, "c"], [/cafe da tarde|lanche( da tarde)?|merenda/, "l"], [/almoco|almocar/, "a"], [/janta|jantar/, "j"], [/ceia/, "n"], [/sobremesas?|doces?/, "s"]];
-const NADA = new Set("a o as os um uma uns umas de da do das dos e em na no nas nos com sem para pra pro por que eu nos a gente ai aqui la casa geladeira armario dispensa despensa so tambem mais muito muita pouco pouca algum alguma alguns algumas quero queria preciso fazer faz faca comer comida cozinhar receita receitas algo alguma coisa coisas tenho tem temos ter kg quilo quilos g gramas litro litros lata latas pacote pacotes caixa duzia resto sobrou sobra to estou estamos somos pessoas pessoa hoje agora me ajuda ajude sugere sugira monta monte por favor rapido rapida simples facil pode ser e ou mas nem nao".split(" "));
+/* O prato que a pessoa pediu pelo nome: [como ela fala, o que o nome da receita tem]. "Fazer um pão" é a receita do pão, não um sanduíche. */
+const PRATO = [["pao", /pa(?:o|ozinho|es)/, /^pao (de (frigideira|aveia|queijo)|caseiro)/], ["bolo", /bolos?/, /\bbolo\b/], ["bolinho", /bolinhos?/, /bolinho/], ["panqueca", /panquecas?/, /panqueca/], ["torta", /tortas?/, /\btorta/], ["sopa", /sopas?|caldos?/, /sopa|caldo|canja/], ["omelete", /omeletes?/, /omelete/], ["vitamina", /vitaminas?/, /vitamina/], ["mingau", /mingaus?/, /mingau/],
+  ["cuscuz", /cuscuz/, /cuscuz/], ["tapioca", /tapiocas?/, /tapioca/], ["macarrão", /macarrao|macarronada/, /macarrao/], ["pudim", /pudim/, /pudim/], ["brigadeiro", /brigadeiros?/, /brigadeiro/], ["sorvete", /sorvetes?/, /sorvete/], ["mousse", /mousses?|musses?/, /mousse/], ["escondidinho", /escondidinho/, /escondidinho/], ["pizza", /pizzas?/, /pizza/], ["hambúrguer", /hamburguer(?:es)?/, /hamburguer/], ["lasanha", /lasanhas?/, /lasanha/], ["sanduíche", /sanduiches?/, /sanduiche|misto/]];
+export const ehOPrato = (r, prato) => Boolean(PRATO.find((x) => x[0] === prato)?.[2].test(limpa(r.nome)));
+const REF = [[/cafe da manha|desjejum|hoje de manha/, "c"], [/cafe da tarde|lanche( da tarde)?|merenda/, "l"], [/almoco|almocar/, "a"], [/janta|jantar/, "j"], [/ceia/, "n"], [/sobremesas?|doces?/, "s"]];
+const NADA = new Set("a o as os um uma uns umas de da do das dos e em na no nas nos com sem para pra pro por que eu nos a gente ai aqui la casa geladeira armario dispensa despensa so tambem mais muito muita pouco pouca algum alguma alguns algumas quero queria preciso fazer faz faca comer comida cozinhar receita receitas algo alguma coisa coisas tenho tem temos ter kg quilo quilos g gramas litro litros lata latas pacote pacotes caixa duzia resto sobrou sobra to estou estamos somos pessoas pessoa hoje agora me ajuda ajude sugere sugira monta monte por favor tudo todo toda tipo resto manha noite rapido rapida simples facil pode ser e ou mas nem nao".split(" "));
 /** { pessoas, criancas, ref, tenho, sem, evitar, rapido, fit, marmita, estranhas } — o que não foi dito volta 0, "" ou vazio. */
 export function entendeCozinha(txt) {
-  let t = ` ${limpa(txt)} `; const r = { pessoas: 0, criancas: 0, ref: "", tenho: [], sem: [], evitar: [], rapido: false, fit: false, marmita: false, estranhas: [] };
+  let t = ` ${limpa(txt)} `; const r = { pessoas: 0, criancas: 0, ref: "", tenho: [], sem: [], evitar: [], prato: "", rapido: false, fit: false, marmita: false, estranhas: [] };
   const tira = (re, fn) => { t = t.replace(re, (...m) => { fn(...m); return " "; }); }, gente = (n) => { if (!r.pessoas) r.pessoas = Math.min(10, Math.max(1, Number(n))); };
   tira(/ (\d+) criancas? /, (_, n) => { r.criancas = Math.min(10, Number(n)); }); tira(/ uma crianca /, () => { r.criancas = 1; });
   tira(/ eu e (?:mais )?(\d+)(?: pessoas| amigos| filhos)? /, (_, n) => gente(Number(n) + 1)); tira(/ eu e (?:mais )?(?:a |o )?(?:minha|meu|uma|um) [a-z]+ /, () => gente(2));
@@ -26,6 +30,8 @@ export function entendeCozinha(txt) {
   tira(/ (?:so eu|sozinh[oa]|(?:so )?(?:para|pra) mim) /, () => gente(1));
   tira(/ rapid[oa]s?| com pressa| pouco tempo| correndo/, () => { r.rapido = true; }); tira(/ fit | saudavel | dieta | (?:com |mais |muita )+proteina(?! de soja) /, () => { r.fit = true; }); tira(/ marmitas? /, () => { r.marmita = true; });
   t = t.replace(/batatas? doces?/g, "batata§doce"); for (const [re, k] of REF) { if (r.ref) break; tira(new RegExp(` (?:${re.source}) `), () => { r.ref = k; }); } t = t.replace(/§/g, " ");
+  for (const [k, re] of PRATO) { if (r.prato) break; tira(new RegExp(` (?:${k === "pao" ? "" : "quero|queria|comer|"}fazer|faco|preparar|assar|receita de)(?: comer| fazer)?(?: um| uma| uns| umas)? (?:${re.source})(?= (?:,|e|${k === "pao" ? "" : "com|"}de|eu|tenho|mas|que|para|pra|algo|hoje|agora|$)|$)`), () => { r.prato = k; }); }
+  t = ` ${t.replace(/\s+/g, " ").trim()} `;
   for (const [re, k] of COMIDA) t = t.replace(new RegExp(` (?:${re.source})(?= )`, "g"), ` #${k.replace(/ /g, "+")}`);
   t = t.replace(/ (?:lactose|laticinios?)(?= )/g, " !leite").replace(/ gluten(?= )/g, " !gluten");
   let nega = "", ant = "", falta = false;   // falta = "não tenho carne": só não tem; "sem carne" e "não quero carne": não come
@@ -44,16 +50,17 @@ export function ehPedidoDeCozinha(txt) {
   const t = ` ${limpa(txt)} `; if (/ (gast\w+|pag\w+|compr\w+|receb\w+|ganh\w+|reais|real|centavos|pix|debito|credito|cartao|lista|conta|custou|deu|vale) /.test(t) || /r\$|\d+[.,]\d{2}/i.test(String(txt))) return false;
   if (/ \d+ $/.test(t) && !/ (para|pra|somos|em|com) \d+ $/.test(t)) return false;   // termina em número solto: é valor
   const r = entendeCozinha(txt), pede = / (quero|queria|fazer|faco|cozinhar|comer|receitas?|preparar|sugere|sugira) /.test(t);
-  return (pede && (Boolean(r.ref) || r.tenho.length > 0)) || (/ (tenho|temos) /.test(t) && r.tenho.length > 1) || (r.pessoas > 0 && (Boolean(r.ref) || r.tenho.length > 0));
+  return (pede && (Boolean(r.ref) || Boolean(r.prato) || r.tenho.length > 0)) || (/ (tenho|temos) /.test(t) && r.tenho.length > 1) || (r.pessoas > 0 && (Boolean(r.ref) || r.tenho.length > 0));
 }
 export const refDaHora = (h) => (h < 10 ? "c" : h < 15 ? "a" : h < 18 ? "l" : "j");
 /** As receitas para agora, da que mais serve para a que menos serve: { r, faltam }. `casa` = o que o app já sabe que tem. */
 export function receitasParaAgora(p, { evitar = [], panelas, casa = [], hora = 12 } = {}) {
   const ref = p.ref || refDaHora(hora), sem = new Set(p.sem), tem = new Set([...p.tenho, ...casa].filter((k) => !sem.has(k))), disse = new Set(p.tenho);
-  const l = receitasQueServem({ ref, evitar: [...new Set([...evitar, ...p.evitar])], panelas, tempo: p.rapido ? 20 : 0 }).filter((r) => !Object.keys(r.ing).some((k) => sem.has(k)) && (!p.fit || temProteina(r)) && (!p.marmita || ehMarmita(r)) && (!temWhey(r) || tem.has("whey")))
+  const qual = p.prato && receitasQueServem({ evitar: [...new Set([...evitar, ...p.evitar])], panelas }).filter((r) => ehOPrato(r, p.prato) && !Object.keys(r.ing).some((k) => sem.has(k)));
+  const l = (qual?.length ? qual : receitasQueServem({ ref, evitar: [...new Set([...evitar, ...p.evitar])], panelas, tempo: p.rapido ? 20 : 0 })).filter((r) => !Object.keys(r.ing).some((k) => sem.has(k)) && (!p.fit || temProteina(r)) && (!p.marmita || ehMarmita(r)) && (!temWhey(r) || tem.has("whey")))
     .map((r) => { const ks = Object.keys(r.ing), faltam = ks.filter((k) => !tem.has(k)); return { r, faltam, pesa: faltam.filter((k) => !ehApoio(k)).length, usa: ks.filter((k) => disse.has(k) && !ehApoio(k)).length }; });
-  const bons = tem.size ? l.filter((x) => x.pesa <= 2 && (x.usa || !p.tenho.some((k) => !ehApoio(k)))) : l;
-  return bons.sort((a, b) => (tem.size ? a.pesa - b.pesa || b.usa - a.usa : 0) || a.r.min - b.r.min).slice(0, 12).map(({ r, faltam, pesa }) => ({ r, faltam, pesa }));
+  const bons = tem.size && !qual?.length ? l.filter((x) => x.pesa <= 2 && (x.usa || !p.tenho.some((k) => !ehApoio(k)))) : l;
+  return bons.sort((a, b) => (!tem.size ? 0 : qual?.length ? b.usa - a.usa || a.pesa - b.pesa : a.pesa - b.pesa || b.usa - a.usa) || a.r.min - b.r.min).slice(0, 12).map(({ r, faltam, pesa }) => ({ r, faltam, pesa }));
 }
 /** A pessoa não disse a refeição: vale a da hora, a não ser que outra feche só com o que ela tem. */
 export function refQueServe(p, o) {
