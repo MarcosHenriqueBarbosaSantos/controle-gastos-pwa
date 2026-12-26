@@ -3,12 +3,12 @@
    As contas e as receitas estão em js/receitas.js; aqui é só a tela. O que a pessoa escolhe fica em S.prefs.cardapio. */
 import { INGREDIENTES, REFEICOES, EVITAR, PANELAS, TEMPEROS, receitaDe, receitasQueServem, montaSemana, trocasPara, itensDaCompra, precosDosIngredientes, custoDaCompra, custoPorPessoa,
   receitasComOQueTenho, ehApoio, textoDaMedida, nomeCurto, linkMaisReceitas, faixaDaSemana, fraseDoValor, compraDetalhada, fraseDoUso, marcaDaCompra, precosDaPessoa, precosDigitados, compraDoPratoAMais,
-  NOME_REF, ordemDaRef, nutre, temProteina, ehMarmita, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar } from "./receitas.js";
+  NOME_REF, ordemDaRef, nutre, temWhey, temProteina, ehMarmita, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar } from "./receitas.js";
 import { desenhoDaCompra, desenhoDaReceita } from "./desenhos.js";
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const GRUPOS = [
-  ["Básico", ["arroz", "feijao", "macarrao", "oleo", "acucar", "cafe", "trigo", "fuba", "flocao", "tapioca", "mandiocaf", "aveia", "lentilha", "molho", "milho", "fermento", "soja", "graobico", "pastamend", "leitecoco", "amido", "chocolate", "leitecond", "biscoito"]],
+  ["Básico", ["arroz", "feijao", "macarrao", "oleo", "acucar", "cafe", "trigo", "fuba", "flocao", "tapioca", "mandiocaf", "aveia", "lentilha", "molho", "milho", "fermento", "soja", "graobico", "pastamend", "leitecoco", "amido", "chocolate", "leitecond", "biscoito", "whey"]],
   ["Carnes e ovos", ["ovo", "frango", "peito", "moida", "acem", "calabresa", "bisteca", "sardinha", "atum", "tilapia", "presunto", "tofu"]],
   ["Leite e pão", ["leite", "mucarela", "requeijao", "creme", "iogurte", "margarina", "pao", "forma"]],
   ["Legumes e frutas", ["alho", "cebola", "tomate", "batata", "batatadoce", "cenoura", "brocolis", "abobrinha", "mandioca", "repolho", "couve", "alface", "banana", "maca", "limao"]],
@@ -47,7 +47,8 @@ export function datasDaSemana(hojeISO, hora, semana) {
 export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDesfazer, hoje, prefs, salvaPrefs, mercado, mercados, escolheMercado, noMes, poeNaLista, naLista, daLista, uso, tiraDaLista, meta, pedeMeta, usaSuplemento, baixa, anotaNaLista, pratoFeito = () => {}, avisoNoApp = { pode: async () => false, liga: async () => {} } }) {
   let passo = 0, filtro = "", soTenho = false, mercadoTocado = "", diaVis = "";
   const maisAberto = new Set();
-  const le = () => limpaCardapio(prefs().cardapio), grava = (m) => { const c = { ...le(), ...m }; prefs().cardapio = c.avisar ? { ...c, avisos: avisosDeCozinhar(c.slots, c.horas) } : c; salvaPrefs(); };
+  const le = () => { const c = limpaCardapio(prefs().cardapio); return usaSuplemento() ? c : { ...c, evitar: [...c.evitar, "whey"] }; },   /* quem não usa whey não vê receita com whey */
+    grava = (m) => { const c = { ...le(), ...m }; prefs().cardapio = c.avisar ? { ...c, avisos: avisosDeCozinhar(c.slots, c.horas) } : c; salvaPrefs(); };
   const despensa = () => limpaDespensa(prefs().despensa, hoje()), gravaDesp = (d) => { prefs().despensa = d; salvaPrefs(); };
   const evitarEm = (c, data) => (data && c.semCarne.includes(diaDaSemana(data)) ? [...new Set([...c.evitar, ...semCarneDe(c)])] : c.evitar);
   /** O que ainda vai para a panela: o que já foi feito e o que ficou para trás não entra mais na compra. */
@@ -201,8 +202,16 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
   const metaMudou = () => { if (le().estilo === "fit") acertaFator(); };
   /** O tamanho do prato de quem tem meta, antes de fazer a conta. */
   const acertaFator = () => { const c = le(), m = metaFit(c), f = m?.kcal ? fatorDaPorcao(m.kcal, c.refeicoes, { evitar: c.evitar, panelas: c.panelas, tempo: c.tempo, proteico: true, marmita: c.marmita }) : 1; if (f !== c.fator) grava({ fator: f }); };
+  /** Um toque: a semana na medida da meta, sem perguntas. Usa as escolhas que a pessoa já fez; o que falta entra com o mais comum. */
+  function montaPelaMeta() {
+    const nova = !prefs().cardapio?.slots?.length && !prefs().cardapio?.orcamento; grava({ estilo: "fit", ...(nova ? { refeicoes: ["c", "a", "l", "j"] } : {}) }); wheyEmCasa(); acertaFator();
+    if (!le().orcamento) { const c = le(), f = faixaDaSemana({ ...c, ...opcoesDaConta(c), ...pedido(c, datasDaSemana(hoje(), new Date().getHours(), c.semana)) }); grava({ orcamento: Math.max(50, Math.ceil((f.variado || 200) / 10) * 10) }); }
+    monta();
+  }
+  /** Quem toma whey já tem o pote: ele fica fora da compra. Para comprar, é só desmarcar na lista. */
+  const wheyEmCasa = () => { const c = le(); if (usaSuplemento() && !c.casa.includes("whey")) grava({ casa: [...c.casa, "whey"] }); };
   function monta() {
-    const c = le(), datas = datasDaSemana(hoje(), new Date().getHours(), c.semana), semente = Date.now() % 1e9, antes = prefs().cardapio?.slots || [];
+    wheyEmCasa(); const c = le(), datas = datasDaSemana(hoje(), new Date().getHours(), c.semana), semente = Date.now() % 1e9, antes = prefs().cardapio?.slots || [];
     const r = montaSemana({ ...c, ...opcoesDaConta(c), ...pedido(c, datas), semente });
     if (!r.slots.length) { passo = 1; perguntas(); return void toast("Com essas escolhas não sobrou receita. Tire alguma."); }
     grava({ slots: r.slots.map((s) => ({ data: datas[s.dia], ref: s.ref, id: s.id, feito: false })), cabe: r.cabe, semente }); uso("cardapio_montado"); inicio();
@@ -276,8 +285,8 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
     cada("[data-dx]", (b) => { const antes = despensa(), d = { ...antes }; delete d[b.dataset.dx]; gravaDesp(d); tenho(); toastDesfazer(`${nomeCurto(b.dataset.dx)} saiu de casa.`, () => { gravaDesp(antes); if ($("rcRoot")) tenho(); }); });
   }
   function todas() {
-    const c = le(), p = precos(), base = receitasQueServem({ ref: ["fit", "marm"].includes(filtro) ? "" : filtro, evitar: c.evitar, panelas: c.panelas }), l = base.filter((r) => (filtro === "fit" ? temProteina(r) : filtro === "marm" ? ehMarmita(r) : true)).map((r) => ({ r, v: custoPorPessoa(r, p) })).sort((a, b) => a.v - b.v);
-    tela(`<h3>Todas as receitas</h3><div class="rc-chips">${chip("data-f", "", "Todas", !filtro)}${chip("data-f", "fit", "Fit", filtro === "fit", "💪")}${chip("data-f", "marm", "Marmita", filtro === "marm", "🍱")}${Object.entries(NOME_REF).map(([k, n]) => chip("data-f", k, n, filtro === k)).join("")}</div>
+    const c = le(), p = precos(), base = receitasQueServem({ ref: ["fit", "marm", "whey"].includes(filtro) ? "" : filtro, evitar: c.evitar, panelas: c.panelas }), l = base.filter((r) => (filtro === "fit" ? temProteina(r) : filtro === "marm" ? ehMarmita(r) : filtro === "whey" ? temWhey(r) : true)).map((r) => ({ r, v: custoPorPessoa(r, p) })).sort((a, b) => a.v - b.v);
+    tela(`<h3>Todas as receitas</h3><div class="rc-chips">${chip("data-f", "", "Todas", !filtro)}${chip("data-f", "fit", "Fit", filtro === "fit", "💪")}${chip("data-f", "marm", "Marmita", filtro === "marm", "🍱")}${usaSuplemento() ? chip("data-f", "whey", "Com whey", filtro === "whey", "🥤") : ""}${Object.entries(NOME_REF).map(([k, n]) => chip("data-f", k, n, filtro === k)).join("")}</div>
       <p class="rc-info">${l.length} receitas, da mais barata para a mais cara. O valor é só da parte usada.</p><ul class="rc-pratos">${l.map(({ r, v }) => linhaR(r, filtro === "fit" ? `${nutre(r).kcal} kcal · ${nutre(r).prot} g de proteína` : `cerca de ${brl(v)} por pessoa`)).join("")}</ul>`, inicio);
     cada("[data-f]", (b) => { filtro = b.dataset.f; todas(); }); cada("[data-rcver]", (b) => receita(b.dataset.rcver, -1, todas));
   }
@@ -287,7 +296,9 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
     comprou: (itens) => gravaDesp(guardaCompra(despensa(), itens, hoje())),
     protPorDia: () => { const c = le(), ds = [...new Set(c.slots.map((s) => s.data))]; return ds.length ? Math.round(ds.reduce((t, d) => t + somaDoDia(c.slots.filter((s) => s.data === d), c.estilo === "fit" ? c.fator : 1).prot, 0) / ds.length) : 0; },
     /** Os pratos de hoje, para o Início. */
-    metaMudou,
+    metaMudou, montaPelaMeta, usaWhey: () => usaSuplemento(), comWhey: () => { filtro = "whey"; todas(); },
+    /** Uma receita com whey que cabe no que falta hoje, uma por dia. null = não usa, ou não cabe. */
+    ideiaWhey: (falta) => { if (!usaSuplemento()) return null; const l = receitasQueServem({ evitar: evitarEm(le(), hoje()) }).filter((r) => temWhey(r) && nutre(r).kcal <= falta); if (!l.length) return null; const r = l[Number(hoje().slice(8)) % l.length]; return { id: r.id, nome: r.nome, des: desenhoDaReceita(r.nome), ...nutre(r) }; },
     hoje: () => le().slots.map((s, i) => ({ ...s, i })).filter((s) => s.data === hoje()).map((s) => comNome(s, s.i)), marca, evitarHoje: () => evitarEm(le(), hoje()),
     abrirPrato: (i, volta = inicio) => { const s = le().slots[i]; if (s) receita(s.id, i, volta); else volta(); },
   };

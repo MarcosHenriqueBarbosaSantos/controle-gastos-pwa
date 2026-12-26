@@ -68,6 +68,7 @@ export const INGREDIENTES = {
   leitecoco: I("Leite de coco 200 ml", "", 200, "ml", 4.5, "e", "", "Leite de coco"),
   amido: I("Amido de milho 200 g", "", 200, "g", 5, "e", "", "Amido de milho"),
   biscoito: I("Biscoito maisena 170 g", "", 170, "g", 4, "e", "gluten leite", "Biscoito maisena"),
+  whey: I("Whey 900 g", "", 900, "g", 110, "e", "leite whey", "Whey"),   // a marca "whey" tira estas receitas de quem não usa suplemento
 };
 /* Energia e proteína do alimento cru, valores aproximados de tabelas de alimentos: [kcal, g de proteína] por 100 g ou 100 ml; nos contados (ovo, fatia, lata, pote), por unidade.
    Carne com osso já desconta o osso. Serve para comparar e somar o dia, não para dieta de tratamento. */
@@ -75,7 +76,7 @@ const NUT = { arroz: [358, 7.2], feijao: [329, 20], oleo: [800, 0], macarrao: [3
   leite: [60, 3.1], mucarela: [330, 22.6], presunto: [94, 14], requeijao: [257, 9.6], creme: [221, 1.5], margarina: [596, 0], forma: [63, 2.3], pao: [150, 4], trigo: [360, 9.8], fuba: [353, 7.2], flocao: [351, 7.2], tapioca: [240, 0], mandiocaf: [365, 1.2],
   aveia: [394, 13.9], fermento: [90, 0], acucar: [387, 0], cafe: [10, 0], molho: [38, 1.4], milho: [98, 3.2], lentilha: [339, 23], batata: [64, 1.8], cebola: [39, 1.7], alho: [113, 7], tomate: [15, 1.1], cenoura: [34, 1.3], abobrinha: [19, 1.1],
   mandioca: [151, 1.1], repolho: [17, 0.9], couve: [27, 2.9], alface: [3, 0.3], banana: [65, 1], limao: [10, 0.3], atum: [140, 28], tilapia: [96, 20], soja: [350, 50], tofu: [64, 6.6], graobico: [355, 21], batatadoce: [118, 1.3], brocolis: [25, 3.6],
-  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8] };
+  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78] };
 /** Energia (kcal) e proteína (g) de uma porção de adulto. */
 export function nutre(r) {
   let kcal = 0, prot = 0;
@@ -208,6 +209,15 @@ export const RECEITAS = [
   R("sorvete-banana", "Sorvete de banana com chocolate", "s", 10, "", "banana:2 chocolate:8", ["Congele a banana em rodelas de um dia para o outro.", "Bata até virar creme e misture o chocolate."]),
   R("mousse-iogurte", "Mousse leve de iogurte e limão", "s", 10, "", "iogurte:1 leitecond:30 limao:0.5", ["Bata o iogurte com o leite condensado.", "Junte o suco do limão aos poucos, mexendo até firmar.", "Gele por 1 hora."]),
   R("beijinho-coco", "Creme de coco", "s", 15, "", "leitecoco:80 amido:8 acucar:18", ["Dissolva o amido no leite de coco frio.", "Junte o açúcar e cozinhe mexendo até engrossar.", "Gele por 1 hora."]),
+  /* com whey (30 g = 1 dose): só para quem disse que usa */
+  R("whey-vitamina", "Vitamina de whey com banana", "cln", 5, "", "whey:30 leite:200 banana:1 aveia:15", ["Ponha o leite, a banana e a aveia no liquidificador e bata.", "Junte o whey e bata só mais 10 segundos, para não espumar."]),
+  R("whey-panqueca", "Panqueca de whey", "cl", 12, "", "whey:30 ovo:2 banana:1 aveia:20 oleo:3", ["Amasse a banana e misture com os ovos, a aveia e o whey.", "Faça discos pequenos em fogo baixo: o whey queima rápido.", "Vire quando soltar do fundo."]),
+  R("whey-mingau", "Mingau de aveia com whey", "cn", 10, "", "whey:30 aveia:35 leite:200 banana:0.5", ["Cozinhe a aveia no leite até engrossar.", "Tire do fogo e espere 2 minutos.", "Misture o whey aos poucos e cubra com a banana."]),
+  R("whey-iogurte", "Iogurte com whey e fruta", "cln", 5, "", "whey:20 iogurte:1 maca:1 aveia:10", ["Misture o whey no iogurte até ficar liso.", "Cubra com a maçã picada e a aveia."]),
+  R("whey-pasta", "Pão com pasta de amendoim e whey", "cl", 5, "", "whey:15 forma:2 pastamend:20 leite:20", ["Misture a pasta de amendoim, o whey e o leite até dar ponto.", "Passe no pão."]),
+  R("whey-caneca", "Bolo de caneca de whey", "ls", 5, "", "whey:25 ovo:1 aveia:20 chocolate:8 leite:40 fermento:3", ["Misture tudo em uma caneca grande.", "Leve ao micro-ondas por 1 minuto. Se o meio estiver mole, mais 15 segundos.", "Espere esfriar um pouco: sai muito quente."]),
+  R("whey-mousse", "Mousse de whey com chocolate", "s", 10, "", "whey:25 iogurte:1 chocolate:6", ["Misture o whey e o chocolate no iogurte até ficar liso.", "Gele por 30 minutos."]),
+  R("whey-sorvete", "Sorvete de banana com whey", "s", 10, "", "whey:20 banana:2 leite:30", ["Congele a banana em rodelas de um dia para o outro.", "Bata com o leite e o whey até virar creme."]),
   R("batata-ovo", "Batata dourada com ovo", "j", 30, "", "batata:250 ovo:2 oleo:15 alho:3 cebola:25", ["Cozinhe a batata em cubos por 8 minutos e escorra.", "Doure no óleo com cebola e alho.", "Quebre os ovos por cima e tampe até firmar."]),
 ];
 const POR_ID = new Map(RECEITAS.map((r) => [r.id, r]));
@@ -215,6 +225,7 @@ export const receitaDe = (id) => POR_ID.get(id) || null;
 /* Quem já servia no café da manhã e também cai bem à tarde. */
 for (const id of ["pao-ovo", "tapioca-queijo", "misto", "mingau", "panqueca-banana", "vitamina", "pao-manteiga", "bolo-fuba", "bolinho-chuva", "banana-aveia", "ovo-mexido"]) POR_ID.get(id).ref += "l";
 for (const id of ["mingau", "vitamina", "banana-aveia"]) POR_ID.get(id).ref += "n";
+export const temWhey = (r) => Boolean(r.ing.whey);
 /** Pelo menos 1 em cada 5 calorias vem de proteína. */
 export const temProteina = (r) => { const n = nutre(r); return n.kcal > 0 && (n.prot * 4) / n.kcal >= 0.2; };
 /* Boas de levar: aguentam a geladeira e esquentam bem. Fritura, ovo mole e salada crua ficam de fora. */

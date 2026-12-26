@@ -1203,7 +1203,7 @@ table.lanc tr.dia{box-shadow:none!important}
 .dia-anel.mini{width:60px} .dia-anel.mini b{font-size:var(--f2)}
 .dia-topo{justify-items:stretch} .dia-nums{display:grid;gap:6px;align-content:center;min-width:0} .rcx .dia-nums p{margin:0;font-size:var(--f3)}
 .dia-barra{display:block;height:10px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--series) 18%,var(--surface))} .dia-topo .dia-barra{background:var(--surface)} .dia-barra i{display:block;height:100%;border-radius:6px;background:var(--series);transition:width .4s ease-out}
-.rc-abre>i.emo{font-style:normal} span.rc-abre{cursor:default} .dia-ok{flex:none;margin-right:10px;border-radius:50%;width:48px;height:48px;color:var(--axis)} .dia-ok[aria-pressed="true"]{color:var(--on-series)}
+.rc-abre>i.emo{font-style:normal} span.rc-abre{cursor:default} .dia-ok{flex:none;align-self:center;margin-right:10px;border-radius:50%;width:48px;height:48px;color:var(--axis)} .dia-ok[aria-pressed="true"]{color:var(--on-series)}
 .dia-agua{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);text-align:center} .dia-agua>div{display:grid;gap:4px} .dia-agua b{font-size:var(--f4)} .dia-agua small{font-size:var(--f2);color:var(--ink-2)}
 .dia-agua button{width:56px;height:56px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);font-size:var(--f5);font-weight:700;cursor:pointer} .dia-agua #diaMais{background:var(--series);border-color:var(--series);color:var(--on-series)} .dia-agua button:disabled{opacity:.4}
 .dia-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:10px} .dia-grade button{position:relative;display:grid;justify-items:center;align-content:center;gap:4px;min-height:116px;padding:12px 8px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
@@ -1220,3 +1220,6 @@ table.lanc tr.dia{box-shadow:none!important}
 @media (min-width:701px){#dlg>.toast,#dlg>.toast.com-acao{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}}
 @media (max-width:360px){.dia-grade{grid-template-columns:1fr 1fr;gap:8px} .dia-grade button{padding-inline:4px} .dia-grade b{overflow-wrap:anywhere}}
 @media (max-width:700px){#app[data-view="listas"][data-tab="mot"] #listas{overflow-x:hidden} :root[data-tema="claro"] .mot-dia.cheia .mot-dia-base{margin-inline:-18px}}
+:root:not([data-tema="claro"]) .dia-topo :is(.fundo){stroke:color-mix(in srgb,var(--ink) 16%,transparent)} :root:not([data-tema="claro"]) .dia-topo .dia-barra{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.dia-crea{grid-template-columns:minmax(0,1fr) auto;text-align:left;padding:10px 6px 10px 16px} .dia-plano{border-color:var(--series)} .rc-heroi .dia-barra{background:var(--surface);width:100%;justify-self:stretch} .rc-heroi .link{min-height:44px;justify-self:start}
+@media (max-width:480px){.pl-rev{display:grid;justify-items:start}}

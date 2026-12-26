@@ -4,6 +4,7 @@ import * as SA from "./saude.js";
 import * as T from "./treino.js";
 import * as V from "./vitorias.js";
 import * as C from "./comida.js";
+import * as PL from "./plano.js";
 import { proteinaBarata, nomeCurto, textoDaMedida } from "./receitas.js";
 import { desenhoDaReceita } from "./desenhos.js";
 
@@ -51,31 +52,71 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   /** O prato da semana foi feito ou desmarcado: a anotação acompanha. */
   const pratoFeito = (s, feito) => { const k = C.chaveDoPrato(s), l = le().comeu.filter((x) => x.prato !== k); grava({ comeu: l }); if (feito) anota({ nome: s.nome, des: s.des, kcal: s.kcal, prot: s.prot, prato: k }, s.data); };
   function diaDeHoje() {
-    const { o, pratos, lista, m, r } = numerosDoDia(), chaves = new Set(pratos.filter((s) => s.feito).map(C.chaveDoPrato)), fora = lista.filter((x) => !chaves.has(x.prato)), t = treinoDeHoje(o), cabe = C.oQueCabe(r, semana.evitarHoje());
+    const { o, pratos, lista, m, r } = numerosDoDia(), chaves = new Set(pratos.filter((s) => s.feito).map(C.chaveDoPrato)), fora = lista.filter((x) => !chaves.has(x.prato)), t = treinoDeHoje(o), cabe = C.oQueCabe(r, semana.evitarHoje()), repete = C.ultimoDia(o.comeu, hoje()), whey = r.conta ? semana.ideiaWhey(r.falta) : null;
     const mostraNum = !m || r.conta, kc = (x) => (r.conta && x.kcal ? `${milhar(x.kcal)} kcal${x.prot && r.alvoP ? ` · ${x.prot} g de proteína` : ""}` : "");
     const topo = r.conta ? `<div class="rc-heroi dia-topo">${anel(r.pct, `<b>${milhar(r.falta)}</b><small>${r.falta ? "kcal ainda cabem" : "meta do dia completa"}</small>`)}
         <div class="dia-nums"><p><b>${milhar(r.kcal)}</b> de ${milhar(r.alvo)} kcal</p>${r.alvoP ? `<p><b>${r.prot} g</b> de ${r.alvoP} g de proteína</p><span class="dia-barra" aria-hidden="true"><i style="width:${r.pctP}%"></i></span>` : ""}</div></div>`
       : m ? "" : `<div class="rc-heroi"><b>Quanto comer hoje?</b><p>Conte peso, altura e idade. O app mostra quanto ainda cabe no dia.</p><button class="btn primary" type="button" id="diaMeta">Calcular minha meta</button></div>`;
     const feitoBt = (on, attr, rot) => `<button type="button" class="vd-ok dia-ok" ${attr} aria-pressed="${on}" aria-label="${esc(rot)}">${ico("ok")}</button>`;
     tela(`<h3>Meu dia</h3>${abas()}${topo}
+      ${o.temPerfil ? linhaDoPlano(o) : ""}
       <h4>Comida de hoje</h4>
-      ${pratos.length ? `<ul class="rc-pratos">${pratos.map((s) => `<li class="rc-prato${s.feito ? " feito" : ""}"><button type="button" class="rc-abre" data-dprato="${s.i}"><i class="emo" aria-hidden="true">${s.des}</i><span class="rc-tx"><small>${esc(s.refNome)}${kc(s) ? ` · ${kc(s)}` : ` · ${s.min} min`}</small><b>${esc(s.nome)}</b></span></button>${feitoBt(s.feito, `data-dfeito="${s.i}"`, `${s.feito ? "Desmarcar" : "Já comi"}: ${s.nome}`)}</li>`).join("")}</ul>` : ""}
+      ${pratos.length ? `<ul class="rc-pratos">${pratos.map((s) => `<li class="rc-prato${s.feito ? " feito" : ""}"><button type="button" class="rc-abre" data-dprato="${s.i}"><i class="emo" aria-hidden="true">${s.des}</i><span class="rc-tx"><small>${esc(s.refNome)}${r.conta ? ` · ${milhar(s.kcal)} kcal` : ` · ${s.min} min`}</small><b>${esc(s.nome)}</b></span></button>${feitoBt(s.feito, `data-dfeito="${s.i}"`, `${s.feito ? "Desmarcar" : "Já comi"}: ${s.nome}`)}</li>`).join("")}</ul>` : ""}
       ${fora.length ? `<ul class="rc-pratos">${fora.map((x) => `<li class="rc-prato"><span class="rc-abre"><i class="emo" aria-hidden="true">${esc(x.des)}</i><span class="rc-tx"><b>${esc(x.nome)}</b>${kc(x) ? `<small>${kc(x)}</small>` : ""}</span></span>${x.id ? `<button type="button" class="rc-troca" data-dtira="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">Tirar</button>` : ""}</li>`).join("")}</ul>` : ""}
       <button class="btn${pratos.length ? "" : " primary"}" type="button" id="diaComi">${pratos.length ? "Comi outra coisa" : "Anotar o que comi"}</button>
-      ${pratos.length ? "" : `<button class="vd-ajuste" type="button" id="diaSemana"><span><b>Não sabe o que comer?</b><small>O app monta a semana e a compra</small></span>${ico("chev")}</button>`}
-      ${cabe.length ? `<h4>Ainda cabe, por exemplo</h4><div class="rc-chips">${cabe.map((c) => `<button type="button" class="rc-chip" data-dcomida="${c.id}"><i class="emo" aria-hidden="true">${c.des}</i>${esc(c.nome)}</button>`).join("")}</div>` : ""}
+      ${repete.length && !fora.length ? `<button class="vd-ajuste" type="button" id="diaRepete"><span><b>Repetir ${repete[0].data === ontem() ? "ontem" : ddmm(repete[0].data)}</b><small>${esc(repete.map((x) => x.nome).join(", ").slice(0, 60))}</small></span>${ico("mais")}</button>` : ""}
+      ${pratos.length ? "" : `<button class="vd-ajuste" type="button" id="diaSemana"><span><b>${r.conta ? "Montar a comida da semana" : "Não sabe o que comer?"}</b><small>${r.conta ? "Na medida da sua meta, em um toque" : "O app monta a semana e a compra"}</small></span>${ico("chev")}</button>`}
+      ${cabe.length ? `<h4>Ainda cabe, por exemplo</h4><div class="rc-chips">${whey ? `<button type="button" class="rc-chip" id="diaWhey"><i class="emo" aria-hidden="true">${whey.des}</i>${esc(whey.nome)}</button>` : ""}${cabe.map((c) => `<button type="button" class="rc-chip" data-dcomida="${c.id}"><i class="emo" aria-hidden="true">${c.des}</i>${esc(c.nome)}</button>`).join("")}</div>` : ""}
       <h4>Água</h4><div class="dia-agua"><button type="button" id="diaMenos" aria-label="Tirar um copo"${r.copos ? "" : " disabled"}>−</button><div role="status"><b>${r.copos}${r.alvoC ? ` de ${r.alvoC}` : ""} ${(r.alvoC || r.copos) === 1 ? "copo" : "copos"}</b><small>copo de 250 ml</small>${r.alvoC ? `<span class="dia-barra" aria-hidden="true"><i style="width:${Math.min(100, Math.round((r.copos / r.alvoC) * 100))}%"></i></span>` : ""}</div><button type="button" id="diaMais" aria-label="Bebi um copo">+</button></div>
+      ${SA.usaSupl(o.perfil, "creatina") ? `<div class="dia-agua dia-crea"><div><b>Creatina</b><small>3 a 5 g, todo dia</small></div>${feitoBt(o.tomou.includes(hoje()), `id="diaCrea"`, "Tomei a creatina hoje")}</div>` : ""}
       <h4>Treino</h4><button class="vd-ajuste" type="button" id="diaTreino"><span><b>${esc(t.nome)}</b><small>${esc(t.dica)}</small></span>${ico(t.feito ? "ok" : "chev")}</button>
       ${mostraNum ? `<p class="hint">Calorias aproximadas. Não substitui nutricionista. ${seguro}</p>` : `<p class="hint">Aqui o app não conta calorias: siga o seu médico ou nutricionista. ${seguro}</p>`}`);
     ligaAbas();
     const volta = () => { aba = "dia"; inicio(); }, copo = (n) => { grava({ agua: { ...le().agua, [hoje()]: Math.min(C.MAX_COPOS, Math.max(0, (le().agua[hoje()] || 0) + n)) } }); fica(diaDeHoje); $(n > 0 ? "diaMais" : $("diaMenos").disabled ? "diaMais" : "diaMenos").focus({ preventScroll: true }); };
     if ($("diaMeta")) $("diaMeta").onclick = () => perguntas(volta);
-    if ($("diaSemana")) $("diaSemana").onclick = () => semana.abrir();
+    if ($("diaSemana")) $("diaSemana").onclick = () => (r.conta ? semana.montaPelaMeta() : semana.abrir());
+    if ($("diaPlano")) $("diaPlano").onclick = () => meuPlano();
+    if ($("diaRepete")) $("diaRepete").onclick = () => tira("Repetido no seu dia.", () => repete.forEach(({ id, data, ...x }) => anota(x)));
+    if ($("diaWhey")) $("diaWhey").onclick = () => abreReceita(whey.id, volta);
+    if ($("diaCrea")) $("diaCrea").onclick = () => { const t = le().tomou; vibra(); grava({ tomou: t.includes(hoje()) ? t.filter((d) => d !== hoje()) : [...t, hoje()] }); fica(diaDeHoje); $("diaCrea").focus({ preventScroll: true }); };
     $("diaComi").onclick = () => comi(); $("diaMais").onclick = () => { vibra(); copo(1); }; $("diaMenos").onclick = () => copo(-1); $("diaTreino").onclick = () => { aba = "treino"; inicio(); };
     cada("[data-dprato]", (b) => semana.abrirPrato(Number(b.dataset.dprato), volta));
     cada("[data-dfeito]", (b) => { vibra(); semana.marca(Number(b.dataset.dfeito)); fica(diaDeHoje); $("dlgBody").querySelector(`[data-dfeito="${b.dataset.dfeito}"]`)?.focus({ preventScroll: true }); });
     cada("[data-dtira]", (b) => { const y = $("dlg").scrollTop; tira("Tirado do dia.", () => semEssa(b.dataset.dtira)); $("dlg").scrollTop = y; });
     cada("[data-dcomida]", (b) => { const c = C.COMIDAS.find((x) => x.id === b.dataset.dcomida); tira(`${c.nome} no seu dia.`, () => anota({ nome: c.nome, des: c.des, kcal: c.kcal, prot: c.prot }), () => fica(diaDeHoje)); });
+  }
+  const ontem = () => { const d = new Date(hoje() + "T12:00:00"); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  /* ---------- Meu plano: o peso que a pessoa quer, com a comida e o treino juntos ---------- */
+  function linhaDoPlano(o) {
+    const c = PL.caminho(o.perfil, hoje()), pesar = PL.horaDePesar(o.medidas, hoje()), rv = PL.revisao(o.perfil, o.medidas, hoje());
+    const dica = pesar ? "Hora de se pesar" : rv && rv.tipo !== "bom" ? "Tem uma sugestão para você" : c ? (c.chegou ? "Você chegou lá" : `Faltam ${f1(c.falta)} kg`) : "Comida e treino no mesmo lugar";
+    return `<button class="vd-ajuste dia-plano" type="button" id="diaPlano"><span><b>${c ? `Meu plano: ${f1(c.alvo)} kg` : "Meu plano"}</b><small>${dica}</small></span>${ico("chev")}</button>`;
+  }
+  function meuPlano() {
+    const o = le(), p = o.perfil, m = SA.metaDoDia(p), c = PL.caminho(p, hoje()), pesar = PL.horaDePesar(o.medidas, hoje()), rv = pesar && !c?.chegou ? null : PL.revisao(p, o.medidas, hoje()), l = PL.limitesDoAlvo(p), av = SA.avisoDeSaude(p), prox = dados().slots.filter((s) => s.data >= hoje()), ult = o.medidas[o.medidas.length - 1];
+    const variar = o.plano && !o.andando && PL.diasDesde(o.plano.desde, hoje()) >= 28, bt = (id, b, s, i = "chev") => `<button class="vd-ajuste" type="button" id="${id}"><span><b>${esc(b)}</b><small>${esc(s)}</small></span>${ico(i)}</button>`;
+    tela(`<h3>Meu plano</h3>
+      ${c ? `<div class="rc-heroi"><small>De ${f1(c.de)} para ${f1(c.alvo)} kg</small><b class="rc-num">${c.chegou ? "Você chegou!" : `Faltam ${f1(c.falta)} kg`}</b><span class="dia-barra" role="img" aria-label="${c.pct}% do caminho"><i style="width:${c.pct}%"></i></span>${c.data && rv?.tipo !== "parado" ? `<p>Sem pressa: por volta de ${ddmm(c.data)}${c.data.slice(0, 4) !== hoje().slice(0, 4) ? `/${c.data.slice(0, 4)}` : ""}</p>` : ""}<button class="link" type="button" id="plAlvo">Mudar o peso que eu quero</button></div>`
+        : l ? `<div class="rc-heroi"><b>Com quanto quer ficar?</b><p>Diga o peso, e a comida e o treino vão na mesma direção.</p><button class="btn primary" type="button" id="plAlvo">Escolher o peso</button></div>` : av ? `<p class="rc-nota">${esc(av)}</p>` : ""}
+      ${pesar ? `<div class="rc-acaba"><span><b>Peso da semana</b><small>Sempre no mesmo dia, de manhã</small></span><button type="button" class="btn sm" id="plPesa">Anotar</button></div>` : ""}
+      ${rv ? `<div class="rc-acaba pl-rev"><span><b>${rv.tipo === "bom" ? "Tudo certo" : rv.tipo === "chegou" ? "Meta batida" : "Ajuste da semana"}</b><small>${esc(rv.texto)}</small></span>${rv.mais ? `<button type="button" class="btn sm" id="plAjusta">${rv.mais > 0 ? "Comer" : "Tirar"} ${Math.abs(rv.mais)} kcal${rv.mais > 0 ? " a mais" : ""}</button>` : rv.tipo === "chegou" ? `<button type="button" class="btn sm" id="plManter">Manter</button>` : ""}</div>` : ""}
+      <h4>Comida</h4>${m?.kcal ? `<p class="rc-info"><b>${milhar(m.kcal)} kcal</b>${m.prot ? ` e <b>${m.prot} g</b> de proteína por dia` : " por dia"}</p>` : ""}
+      ${prox.length ? bt("plVer", "Ver a comida da semana", `${prox.length} ${prox.length === 1 ? "prato" : "pratos"} pela frente`) : ""}${m?.kcal ? bt("plSemana", prox.length ? "Trocar a semana inteira" : "Montar a comida da semana", prox.length ? "Pratos diferentes, mesma meta" : "Na medida da sua meta, em um toque") : prox.length ? "" : bt("plVer", "Montar a comida da semana", "O app monta a semana e a compra")}
+      ${semana.usaWhey() ? bt("plWhey", "Receitas com whey", "Vitamina, panqueca, mingau e mais") : ""}
+      <h4>Treino</h4>${o.plano ? bt("plTreino", `${o.plano.dias.length} ${o.plano.dias.length === 1 ? "treino" : "treinos"} por semana`, p.local === "casa" ? "Em casa" : "Na academia") : bt("plTreino", "Montar meu treino", "Em casa ou na academia")}${variar ? bt("plVaria", "Variar os exercícios", "Mesmos dias, movimentos novos") : ""}
+      ${ult ? `<p class="hint">Último peso: ${f1(ult.peso)} kg em ${ddmm(ult.data)}.</p>` : ""}<p class="hint">É uma estimativa. Não substitui nutricionista, médico ou professor.</p>`, () => { aba = "dia"; inicio(); });
+    if ($("plAlvo")) $("plAlvo").onclick = escolheAlvo; if ($("plPesa")) $("plPesa").onclick = () => medir(meuPlano);
+    if ($("plAjusta")) $("plAjusta").onclick = () => tira("Meta ajustada.", () => { const y = le().perfil; grava({ perfil: { ...y, ajuste: y.ajuste + rv.mais, ajusteEm: hoje() } }); }, meuPlano);
+    if ($("plManter")) $("plManter").onclick = () => tira("Agora a meta é manter.", () => grava({ perfil: { ...le().perfil, objetivo: "manter", alvo: 0, alvoDe: 0, ajuste: 0, ajusteEm: "" } }), meuPlano);
+    if ($("plVer")) $("plVer").onclick = () => semana.abrir(); if ($("plSemana")) $("plSemana").onclick = () => semana.montaPelaMeta(); if ($("plWhey")) $("plWhey").onclick = () => semana.comWhey();
+    $("plTreino").onclick = () => { if (le().plano) { aba = "treino"; inicio(); } else perguntas(); };
+    if ($("plVaria")) $("plVaria").onclick = () => tira("Exercícios novos no treino.", () => { const y = le(); grava({ plano: { ...T.montaTreino(y.perfil, y.plano), desde: hoje() } }); }, meuPlano);
+  }
+  function escolheAlvo() {
+    const p = le().perfil, [a, b] = PL.limitesDoAlvo(p);
+    tela(`<h3>Com quanto quer ficar?</h3><p class="rc-info">Hoje você pesa ${f1(p.peso)} kg.</p><form id="alForm" class="vd-form" autocomplete="off"><label class="f">Peso que eu quero<span class="vd-un"><input class="in" id="alPeso" inputmode="decimal" value="${p.alvo ? f1(p.alvo) : ""}" aria-describedby="alD"><i>kg</i></span><small id="alD">De ${f1(a)} a ${f1(b)} kg, para a sua altura</small></label><div class="rc-pe"><button class="btn primary" type="submit">Usar este peso</button></div></form>${p.alvo ? `<button class="btn vd-apaga" type="button" id="alTira">Tirar o peso desejado</button>` : ""}`, meuPlano);
+    $("alForm").addEventListener("submit", (ev) => { ev.preventDefault(); const v = SA.limpaMedida({ peso: $("alPeso").value }).peso; if (!v || v < a || v > b) { $("alPeso").focus(); return toast(`Escolha de ${f1(a)} a ${f1(b)} kg.`); } if (Math.abs(v - p.peso) < 0.5) return toast("Você já está nesse peso."); tira("Plano ajustado.", () => grava({ perfil: PL.comAlvo(le().perfil, v) }), meuPlano); });
+    if ($("alTira")) $("alTira").onclick = () => tira("Peso desejado tirado.", () => grava({ perfil: { ...le().perfil, alvo: 0, alvoDe: 0, ajuste: 0, ajusteEm: "" } }), meuPlano);
   }
   function treinoDeHoje(o) {
     const p = o.plano; if (!p) return { nome: "Montar meu treino", dica: "Em casa ou na academia" };
@@ -229,14 +270,16 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
     const onde = () => `<h3>Onde você vai treinar?</h3><div class="vd-cartoes">${cartao("data-plocal", "casa", "Em casa", "Sem precisar de aparelho", "🏠", sabe && p.local === "casa")}${cartao("data-plocal", "academia", "Na academia", "Com máquinas e pesos", "🏋️", sabe && p.local === "academia")}</div>`;
     const quer = () => `<h3>O que você quer?</h3><div class="vd-cartoes um">${SA.OBJETIVOS.map(([k, n]) => cartao("data-pobj", k, n, { perder: "Queimar mais, sem perder força", ganhar: "Ficar mais forte e maior", manter: "Ter disposição todo dia" }[k], { perder: "🔥", ganhar: "💪", manter: "❤️" }[k], sabe && p.objetivo === k)).join("")}</div>`;
     const voce = () => `<h3>Sobre você</h3><div class="rc-chips grande vd-dois">${chip("data-psexo", "f", "Mulher", p.sexo === "f")}${chip("data-psexo", "m", "Homem", p.sexo === "m")}</div><div class="vd-tres">${campo("pIdade", "Idade", p.idade, "anos")}${campo("pPeso", "Peso", p.peso, "kg")}${campo("pAltura", "Altura", p.altura, "cm")}</div>
+        ${p.objetivo === "manter" ? "" : `<h4>Com quanto quer ficar?</h4>${campo("pAlvo", "Se tiver um peso em mente", p.alvo, "kg")}`}
+        <h4>Pretende usar suplemento?</h4><div class="rc-chips">${SA.SUPLEMENTOS.map(([k, n]) => chip("data-pusa", k, n, p.usa.includes(k))).join("")}${chip("data-pusa", "", "Não", p.suplemento === "nao")}</div>
         ${soMeta ? "" : `<h4>Você já treina?</h4>${chips("data-pnivel", SA.NIVEIS, (k) => p.nivel === k)}`}
         <details class="vd-hist" id="pCuida"${cuida || cuidaAberto ? " open" : ""}><summary>Tem dor ou problema de saúde?</summary>${chips("data-pdor", SA.DORES.map(([k, n]) => [k, `Dor: ${n.toLowerCase()}`]), (k) => p.dores.includes(k))}${chips("data-pcui", SA.CUIDADOS, (k) => p.cuidados.includes(k))}</details>
         <p class="hint">${seguro} Ao continuar, você deixa o app guardar aqui para fazer as contas.</p>`;
     const telas = soMeta ? [quer, voce] : [onde, quer, voce], n = telas.length;
-    const guardaCampos = () => { if (!$("pPeso")) return; const l = SA.limpaPerfil({ ...rasc, idade: $("pIdade").value, peso: $("pPeso").value, altura: Number($("pAltura").value.replace(",", ".")) < 3 ? Number($("pAltura").value.replace(",", ".")) * 100 : $("pAltura").value }); rasc = l; };
+    const guardaCampos = () => { if (!$("pPeso")) return; const l = SA.limpaPerfil({ ...rasc, idade: $("pIdade").value, peso: $("pPeso").value, altura: Number($("pAltura").value.replace(",", ".")) < 3 ? Number($("pAltura").value.replace(",", ".")) * 100 : $("pAltura").value, ...($("pAlvo") ? { alvo: $("pAlvo").value } : {}) }); rasc = l; };
     tela(`<div class="rc-prog vd-prog" role="img" aria-label="Pergunta ${passo + 1} de ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div>${telas[passo]()}${passo < n - 1 ? "" : `<div class="rc-pe"><button class="btn primary" type="button" id="pSegue">${soMeta ? "Ver minha meta" : "Montar o treino"}</button></div>`}`, () => { guardaCampos(); if (passo) { passo--; pergunta(); } else if (soMeta) soMeta(false); else inicio(); });
     const de = (attr, fn) => cada(`[${attr}]`, (b) => { guardaCampos(); fn(b.getAttribute(attr)); fica(pergunta); }), alt = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
-    de("data-psexo", (v) => { rasc.sexo = v; }); de("data-pnivel", (v) => { rasc.nivel = v; }); de("data-pcui", (v) => { rasc.cuidados = alt(rasc.cuidados, v); }); de("data-pdor", (v) => { rasc.dores = alt(rasc.dores, v); });
+    de("data-psexo", (v) => { rasc.sexo = v; }); de("data-pnivel", (v) => { rasc.nivel = v; }); de("data-pusa", (v) => { rasc.usa = v ? alt(rasc.usa, v) : []; rasc.suplemento = v ? (rasc.usa.length ? "sim" : "") : "nao"; }); de("data-pcui", (v) => { rasc.cuidados = alt(rasc.cuidados, v); }); de("data-pdor", (v) => { rasc.dores = alt(rasc.dores, v); });
     // Nas duas primeiras, escolher já leva para a próxima.
     cada("[data-plocal]", (b) => { rasc.local = b.dataset.plocal; passo++; pergunta(); }); cada("[data-pobj]", (b) => { rasc.objetivo = b.dataset.pobj; passo++; pergunta(); });
     if ($("pCuida")) $("pCuida").ontoggle = (ev) => { cuidaAberto = ev.target.open; };
@@ -245,8 +288,10 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
       guardaCampos();
       if (!SA.perfilCompleto(rasc)) return toast(!rasc.sexo ? "Escolha mulher ou homem: muda a conta." : !rasc.idade ? "Digite a sua idade, de 12 a 100." : !rasc.peso ? "Digite o seu peso, em kg." : "Digite a sua altura, em centímetros.");
       const o = le(), medidas = o.medidas.some((m) => m.data === hoje()) || o.medidas[o.medidas.length - 1]?.peso === rasc.peso ? o.medidas : [...o.medidas, SA.limpaMedida({ data: hoje(), peso: rasc.peso })];
+      const quero = rasc.objetivo === "manter" ? 0 : rasc.alvo, lim = PL.limitesDoAlvo(rasc); if (quero && lim && (quero < lim[0] || quero > lim[1])) { $("pAlvo")?.focus(); return toast(`Para a sua altura, escolha de ${f1(lim[0])} a ${f1(lim[1])} kg.`); }
+      { const y = o.perfil; rasc = PL.comAlvo({ ...rasc, alvo: y.alvo, alvoDe: y.alvoDe }, quero); }
       if (soMeta) { grava({ perfil: rasc, medidas }); const f = soMeta; soMeta = null; return f(true); }
-      tira(o.plano ? "Treino novo montado." : "Treino montado.", () => grava({ perfil: rasc, medidas, plano: { ...T.montaTreino(rasc), desde: hoje() }, andando: null }), () => { aba = "treino"; inicio(); });
+      tira(o.plano ? "Treino novo montado." : "Treino montado.", () => grava({ perfil: rasc, medidas, plano: { ...T.montaTreino(rasc), desde: hoje() }, andando: null }), () => { if (o.plano) { aba = "treino"; inicio(); } else meuPlano(); });
       const av = SA.avisoDeSaude(rasc); if (av) toast(av);
     };
   }
@@ -260,12 +305,12 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
       <h4>Medidas</h4>${mud ? `<p class="rc-info">Desde ${ddmm(d.desde)}</p><div class="rc-conta">${mud}</div>` : ""}
       <button class="btn" type="button" id="vdMedir">Anotar peso ou bioimpedância</button><p class="hint">A bioimpedância é o exame que separa gordura e músculo. Muitas academias e farmácias fazem. A cada 3 meses já basta.</p>
       ${o.medidas.length ? `<details class="vd-hist"><summary>Todas as medidas (${o.medidas.length})</summary><ul class="rc-ing">${[...o.medidas].reverse().map((x) => `<li><span>${ddmm(x.data)} · ${f1(x.peso)} kg${x.gordura ? ` · ${f1(x.gordura)}% gordura` : ""}${x.musculo ? ` · ${f1(x.musculo)} kg músculo` : ""}</span><button type="button" class="link" data-vmx="${x.data}" aria-label="Apagar a medida de ${ddmm(x.data)}">Apagar</button></li>`).join("")}</ul></details>` : ""}
-      ${m && (!m.motivo || m.motivo === "magro") ? `<h4>Você usa suplemento?</h4>${chips("data-vsup", [["sim", "Uso ou quero usar"], ["nao", "Não"]], (k) => o.perfil.suplemento === k)}${o.perfil.suplemento === "sim" ? `<ul class="vd-sup">${SA.sobreSuplementos(o.perfil, com).map((x) => `<li><b>${x.nome}</b><p>${esc(x.texto)}</p>${x.lanca ? `<button type="button" class="link" data-vlanca="${x.nome}">Comprei: lançar o valor</button>` : ""}</li>`).join("")}</ul>` : ""}` : ""}
+      ${m && (!m.motivo || m.motivo === "magro") ? `<h4>Você usa suplemento?</h4>${chips("data-vsup", [["sim", "Uso ou quero usar"], ["nao", "Não"]], (k) => o.perfil.suplemento === k)}${o.perfil.suplemento === "sim" ? `${chips("data-vusa", SA.SUPLEMENTOS, (k) => SA.usaSupl(o.perfil, k))}<ul class="vd-sup">${SA.sobreSuplementos(o.perfil, com).map((x) => `<li><b>${x.nome}</b><p>${esc(x.texto)}</p>${x.lanca ? `<button type="button" class="link" data-vlanca="${x.nome}">Comprei: lançar o valor</button>` : ""}</li>`).join("")}</ul>` : ""}` : ""}
       ${m?.prot ? `<h4>Proteína gastando pouco</h4><p class="hint">Quanto custam 20 g de proteína.</p><ul class="rc-ing">${proteinaBarata(precos(), evitar()).slice(0, 5).map((x) => `<li><span>${esc(nomeCurto(x.ing))} · ${esc(textoDaMedida(x.ing, x.qtd))}</span><b>${brl(x.preco)}</b></li>`).join("")}</ul>` : ""}
       ${o.temPerfil || o.medidas.length ? `<button class="btn vd-apaga" type="button" id="vdZera">Apagar meus dados do corpo</button>` : ""}`);
-    ligaAbas(); $("vdMeta").onclick = () => perguntas(() => { aba = "corpo"; inicio(); }); if ($("vdSuaMeta")) $("vdSuaMeta").onclick = suaMeta; $("vdMedir").onclick = medir;
+    ligaAbas(); $("vdMeta").onclick = () => perguntas(() => { aba = "corpo"; inicio(); }); if ($("vdSuaMeta")) $("vdSuaMeta").onclick = suaMeta; $("vdMedir").onclick = () => medir();
     cada("[data-vmx]", (b) => tira("Medida apagada.", () => grava({ medidas: le().medidas.filter((x) => x.data !== b.dataset.vmx) })));
-    cada("[data-vsup]", (b) => fica(() => { grava({ perfil: { ...le().perfil, suplemento: b.dataset.vsup } }); corpo(); })); cada("[data-vlanca]", (b) => lancaSuplemento(b.dataset.vlanca));
+    cada("[data-vsup]", (b) => fica(() => { grava({ perfil: { ...le().perfil, suplemento: b.dataset.vsup } }); corpo(); })); cada("[data-vusa]", (b) => fica(() => { const y = le().perfil, l = SA.SUPLEMENTOS.map((x) => x[0]).filter((k) => SA.usaSupl(y, k)), k = b.dataset.vusa, n = l.includes(k) ? l.filter((x) => x !== k) : [...l, k]; grava({ perfil: { ...y, suplemento: n.length ? "sim" : "nao", usa: n } }); corpo(); })); cada("[data-vlanca]", (b) => lancaSuplemento(b.dataset.vlanca));
     if ($("vdZera")) $("vdZera").onclick = () => tira("Dados do corpo apagados.", () => grava({ perfil: SA.limpaPerfil({}), medidas: [] }));
   }
   /** Quem já tem os números (do nutricionista, do treinador) põe aqui. Fora do que é seguro, o app diz até onde vai. */
@@ -284,15 +329,15 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
       poe("Meta guardada.", { kcalSua: k === c.kcal ? 0 : k, protSua: g === c.prot ? 0 : g });
     });
   }
-  function medir() {
+  function medir(volta = null) {
     const u = le().medidas.slice(-1)[0], c = (id, rot, un, v = "") => `<label class="f">${rot}<span class="vd-un"><input class="in" id="${id}" inputmode="decimal" value="${v}"><i>${un}</i></span></label>`;
     tela(`<h3>Anotar medidas</h3><button class="btn" type="button" id="mFoto">${ico("camera")}Ler a foto da bioimpedância</button><p class="hint">A foto é lida no seu aparelho e não é guardada. Confira os números antes de salvar.</p>
-      <form id="mForm" class="vd-form" autocomplete="off">${c("mPeso", "Peso", "kg", u ? f1(u.peso) : "")}${c("mGord", "Gordura (se souber)", "%")}${c("mMusc", "Músculo (se souber)", "kg")}<div class="rc-pe"><button class="btn primary" type="submit">Salvar</button></div></form>`, inicio);
+      <form id="mForm" class="vd-form" autocomplete="off">${c("mPeso", "Peso", "kg", u ? f1(u.peso) : "")}${c("mGord", "Gordura (se souber)", "%")}${c("mMusc", "Músculo (se souber)", "kg")}<div class="rc-pe"><button class="btn primary" type="submit">Salvar</button></div></form>`, volta || inicio);
     $("mFoto").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = async () => { if (!f.files?.[0]) return; toast("Lendo a foto…"); try { const r = SA.leBioimpedancia(await lerFoto(f.files[0])); if (!$("mForm")) return; const poe = (id, v) => { if (v) $(id).value = f1(v); }; poe("mPeso", r.peso); poe("mGord", r.gordura); poe("mMusc", r.musculo); toast(r.peso || r.gordura || r.musculo ? "Li o que consegui. Confira antes de salvar." : "Não consegui ler. Digite os números."); } catch { toast("Não consegui ler a foto agora. Digite os números."); } }; f.click(); };
     $("mForm").addEventListener("submit", (ev) => {
       ev.preventDefault(); const m = SA.limpaMedida({ data: hoje(), peso: $("mPeso").value, gordura: $("mGord").value, musculo: $("mMusc").value });
       if (!m.peso) { $("mPeso").focus(); return toast("Digite o peso, de 30 a 300 kg."); } if ($("mGord").value.trim() && !m.gordura) { $("mGord").focus(); return toast("A gordura vai de 3 a 65%."); } if ($("mMusc").value.trim() && !m.musculo) { $("mMusc").focus(); return toast("O músculo vai de 10 a 120 kg."); }
-      const o = le(); aba = "corpo"; tira("Medida salva.", () => grava({ medidas: [...o.medidas.filter((x) => x.data !== m.data), m], perfil: { ...o.perfil, peso: m.peso, gordura: m.gordura || o.perfil.gordura } }));
+      const o = le(); aba = "corpo"; tira("Medida salva.", () => grava({ medidas: [...o.medidas.filter((x) => x.data !== m.data), m], perfil: { ...o.perfil, peso: m.peso, gordura: m.gordura || o.perfil.gordura } }), volta || inicio);
     });
   }
 
@@ -321,7 +366,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   return {
     abrir: (qual = "") => { if (qual) aba = qual; inicio(); },
     meta: () => { const o = le(); return o.temPerfil ? SA.metaDoDia(o.perfil) : null; },
-    pedeMeta: (depois) => perguntas(depois), usaSuplemento: () => le().perfil.suplemento === "sim",
+    pedeMeta: (depois) => perguntas(depois), usaSuplemento: () => SA.usaSupl(le().perfil, "whey"),
     /** Para o Início: o treino marcado para hoje (ou parado no meio) e a semana cumprida que a pessoa ainda não viu. */
     hoje: () => { const o = le(), p = o.plano, fez = o.feitos.some((f) => f.data === hoje()), marcado = marcadoHoje(o), r = situacao(); return { treino: o.andando ? (() => { const d = p.dias[o.andando.i], k = Math.max(0, faltaNele(d, o.andando)); return { nome: `${k + 1} de ${d.ex.length}: ${T.exercicio(d.ex[k].id).nome}`, andando: true }; })() : marcado && !fez ? { nome: p.dias[T.treinoDaVez(p, o.feitos)].foco, andando: false } : null, vitoria: r.completa && r.vit.visto !== r.semana, semana: r.semana, diaCompleto: doDia().completo }; },
     pratoFeito,

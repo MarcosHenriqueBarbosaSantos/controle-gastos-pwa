@@ -43,7 +43,8 @@ export function limpaDia(o) {
     .map((x) => ({ id: String(x.id).slice(0, 60), data: x.data, nome: String(x.nome).slice(0, 60), des: String(x.des || "🍽️").slice(0, 8), kcal: num(x.kcal, 5000), prot: num(x.prot, 400), ...(x.prato ? { prato: String(x.prato).slice(0, 60) } : {}) }));
   const dias = [...new Set(comeu.map((x) => x.data))].sort().slice(-60);
   const agua = Object.fromEntries(Object.entries(o?.agua && typeof o.agua === "object" ? o.agua : {}).filter(([d, n]) => DATA.test(d) && Number(n) > 0).sort().slice(-60).map(([d, n]) => [d, num(n, MAX_COPOS)]));
-  return { comeu: comeu.filter((x) => dias.includes(x.data)), agua };
+  const tomou = (Array.isArray(o?.tomou) ? o.tomou : []).filter((d) => DATA.test(d)); // os dias em que tomou a creatina
+  return { comeu: comeu.filter((x) => dias.includes(x.data)), agua, tomou: [...new Set(tomou)].sort().slice(-60) };
 }
 export const chaveDoPrato = (s) => `${s.data}|${s.ref}|${s.id}`;
 /** Tudo o que foi comido no dia: o anotado e as receitas feitas em outro aparelho (feitas na semana, mas sem anotação aqui). */
@@ -56,6 +57,11 @@ export function resumoDoDia(lista, meta, copos = 0) {
   const kcal = lista.reduce((t, x) => t + x.kcal, 0), prot = lista.reduce((t, x) => t + x.prot, 0), conta = Boolean(meta?.kcal);
   const alvo = conta ? meta.kcal : 0, alvoP = conta ? meta.prot || 0 : 0, alvoC = meta?.agua ? Math.ceil(Math.round((meta.agua / COPO) * 100) / 100) : 0;
   return { conta, kcal, prot, alvo, alvoP, falta: Math.max(0, alvo - kcal), faltaP: Math.max(0, alvoP - prot), pct: alvo ? Math.min(100, Math.round((kcal / alvo) * 100)) : 0, pctP: alvoP ? Math.min(100, Math.round((prot / alvoP) * 100)) : 0, copos, alvoC, semNumero: lista.filter((x) => !x.kcal).length };
+}
+/** O que a pessoa anotou por conta própria no último dia com comida, até 7 dias atrás: serve para repetir em um toque. */
+export function ultimoDia(comeu, hoje) {
+  const min = new Date(Date.parse(hoje + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10), l = comeu.filter((x) => !x.prato && x.data < hoje && x.data >= min), d = l.map((x) => x.data).sort().pop();
+  return d ? l.filter((x) => x.data === d) : [];
 }
 /** Três ideias do que ainda cabe. Falta proteína: ela vem primeiro. Bebida, doce e fritura não são sugeridos, mas podem ser anotados. */
 const FORA = new Set(["cafe", "refri", "cerveja", "doce", "sorvete", "bolo", "lanche", "pizza", "salgado", "suco", "whey", "marmita"]);
