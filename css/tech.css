@@ -1176,3 +1176,47 @@ table.lanc tr.dia{box-shadow:none!important}
 @media (max-width:350px){.rc-quem{padding:14px 4px} .rc-quem div{gap:2px} .rc-quem button{width:44px;height:44px} .rc-quem output{min-width:28px} .mlx .ml-add .ml-mais{width:44px} .vd-un .in{padding:0 26px 0 8px} .vd-un i{right:6px;font-size:var(--f1)}}
 .it-ed{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;min-height:44px;min-width:0;cursor:pointer}
 .itens li.com-x.fixo{grid-template-columns:auto minmax(0,1fr) auto auto} .itens li.com-x.fixo .link{white-space:nowrap}
+
+/* v398: a tela só anda para cima e para baixo. Nada dentro do Lançar passa da largura da tela. */
+.panel.quick{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+@media (max-width:700px){.rapidos{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0;min-width:0} .rapidos button{flex:0 1 auto;min-width:0;white-space:normal;text-align:left}}
+/* v398: tablet. Cadastro de conta fixa com campos que se ajeitam, tabelas em cartões e Contas numa tela só dela. */
+@media (min-width:701px){
+  .addrow.fx,.addrow.fr,.addrow.cc,.addrow.kc{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))} .addrow>.f{min-width:0} .addrow>label:first-child{grid-column:span 2} .addrow .prazo{grid-column:auto} .addrow>button{grid-column:1/-1;min-height:48px;justify-self:start;padding-inline:28px}
+  .wrap[data-view="inicio"] #venc.v-contas{display:none!important}
+  .wrap[data-view="contas"] :is(.v-inicio:not(#venc),.v-listas,.v-mais,.v-analise),.wrap[data-view="contas"] #maisDoMes{display:none!important}
+  .wrap[data-view="contas"] #venc{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;grid-column:1/-1}
+  .wrap[data-view="contas"] .contas-topo{display:flex;align-items:center;gap:12px;grid-column:1/-1} .wrap[data-view="contas"] #contasVoltar{display:none}
+  .wrap[data-view="contas"] #venc .sec-head h2{display:none} .wrap[data-view="contas"] #venc .sec-head{justify-content:flex-end}
+  .hero.banco{border-radius:20px} #resumo .hoje-card,.vida-ini{margin-inline:0}
+}
+@media (min-width:701px) and (max-width:1099px){
+  table.cards,table.cards tbody,table.cards tfoot{display:block} table.cards thead,table.cards td.d,table.cards td.vazio{display:none}
+  table.cards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)} table.cards td{padding:0;border:0} table.cards td.st{grid-column:1} table.cards td.hide-sm{display:none} table.cards .acts{display:flex;align-items:center;justify-content:flex-end}
+}
+
+/* v398: Meu dia. O anel mostra quanto da meta já foi; o número do meio, quanto ainda cabe. */
+.vdx .vd-abas{grid-template-columns:repeat(4,minmax(0,1fr))} .vd-abas button{padding-inline:2px;overflow-wrap:anywhere}
+.dia-anel{position:relative;display:grid;place-items:center;width:168px;max-width:100%;aspect-ratio:1;justify-self:center;flex:none} .dia-anel svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.dia-anel circle{fill:none;stroke-width:11} .dia-anel .fundo{stroke:var(--surface)} .dia-anel.mini .fundo{stroke:var(--series-soft)} .dia-anel .cheio{stroke:var(--series);stroke-linecap:round;transition:stroke-dasharray .4s ease-out} .dia-anel .cheio.zero{stroke:none}
+.dia-anel>span{position:relative;display:grid;justify-items:center;text-align:center;max-width:72%} .rcx .dia-anel b{font-family:var(--display);font-size:var(--f6);line-height:1.1;font-variant-numeric:tabular-nums} .dia-anel small{font-size:var(--f2);line-height:1.2;color:var(--ink-2)}
+.dia-anel.mini{width:60px} .dia-anel.mini b{font-size:var(--f2)}
+.dia-topo{justify-items:stretch} .dia-nums{display:grid;gap:6px;align-content:center;min-width:0} .rcx .dia-nums p{margin:0;font-size:var(--f3)}
+.dia-barra{display:block;height:10px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--series) 18%,var(--surface))} .dia-topo .dia-barra{background:var(--surface)} .dia-barra i{display:block;height:100%;border-radius:6px;background:var(--series);transition:width .4s ease-out}
+.rc-abre>i.emo{font-style:normal} span.rc-abre{cursor:default} .dia-ok{flex:none;margin-right:10px;border-radius:50%;width:48px;height:48px;color:var(--axis)} .dia-ok[aria-pressed="true"]{color:var(--on-series)}
+.dia-agua{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);text-align:center} .dia-agua>div{display:grid;gap:4px} .dia-agua b{font-size:var(--f4)} .dia-agua small{font-size:var(--f2);color:var(--ink-2)}
+.dia-agua button{width:56px;height:56px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);font-size:var(--f5);font-weight:700;cursor:pointer} .dia-agua #diaMais{background:var(--series);border-color:var(--series);color:var(--on-series)} .dia-agua button:disabled{opacity:.4}
+.dia-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:10px} .dia-grade button{position:relative;display:grid;justify-items:center;align-content:center;gap:4px;min-height:116px;padding:12px 8px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.dia-grade .emo{font-style:normal;font-size:var(--f6);line-height:1.1} .dia-grade b{font-size:var(--f3);line-height:1.2} .dia-grade small{font-size:var(--f2);color:var(--ink-2);line-height:1.25} .dia-grade .tem{border-color:var(--series);background:var(--series-soft)} .dia-grade em{position:absolute;top:8px;right:8px;min-width:26px;height:26px;padding:0 6px;display:grid;place-items:center;border-radius:13px;background:var(--series);color:var(--on-series);font-style:normal;font-size:var(--f2);font-weight:700}
+.vi-dia{min-height:84px} .vi-dia small{color:var(--ink-2)}
+@media (min-width:480px){.dia-topo{grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;text-align:left}}
+@media (prefers-reduced-motion:reduce){.dia-anel .cheio,.dia-barra i{transition:none}}
+@media (min-width:701px){
+  .wrap[data-view="inicio"]>#semanaIni{display:none!important} .wrap[data-view="inicio"]>#metaIni:not([hidden]){grid-column:1/-1;width:100%} .hero.banco:not(#_){border-radius:20px}
+  .wrap[data-view="contas"] #venc .sec-head:not(#_){margin:-56px 0 0} .wrap[data-view="contas"] .contas-topo{min-height:44px}
+  .ini-dupla{display:grid;grid-template-columns:minmax(0,1fr);gap:0 24px;margin:20px 0 18px} .ini-dupla #extratoIni+*{margin-top:0} .ini-dupla li{max-width:none!important}
+}
+@media (min-width:960px){.ini-dupla:has(#paraPagarIni):has(#extratoIni){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start} .ini-dupla>*{margin-top:0!important}}
+@media (min-width:701px){#dlg>.toast,#dlg>.toast.com-acao{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}}
+@media (max-width:360px){.dia-grade{grid-template-columns:1fr 1fr;gap:8px} .dia-grade button{padding-inline:4px} .dia-grade b{overflow-wrap:anywhere}}
+@media (max-width:700px){#app[data-view="listas"][data-tab="mot"] #listas{overflow-x:hidden} :root[data-tema="claro"] .mot-dia.cheia .mot-dia-base{margin-inline:-18px}}

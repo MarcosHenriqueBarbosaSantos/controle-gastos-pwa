@@ -7,7 +7,7 @@ const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
 
 test("Início das Finanças: Para pagar e Extrato entram depois do cartão de saldo, só no lado Finanças", () => {
-  assert.match(app, /noCelular\(\) && !dMot \? `\$\{htmlParaPagarIni\(\)\}\$\{htmlExtratoIni\(c\)\}`/);
+  assert.match(app, /\$\{dMot \? "" : noCelular\(\) \? `\$\{htmlParaPagarIni\(\)\}\$\{htmlExtratoIni\(c\)\}`/);
   assert.match(app, /Resumo\|Falta pagar|htmlFaltaPagar\("pp-falta"\)/);
   assert.ok(!/class="ci-contas \$\{l\?\.tom/.test(app), "o cartão 'Contas do mês' do Início saiu");
 });

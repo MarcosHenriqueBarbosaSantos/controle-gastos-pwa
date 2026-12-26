@@ -99,7 +99,7 @@ test("Comunidade e Desafios: um texto só; um cartão compacto no Início do mot
   assert.ok(!/class="com-par"/.test(app), "sobrou o par de cartões Comunidade e Desafios");
   assert.equal((app.match(/data-fn="comunidade"/g) || []).length, 1, "o Início do motorista precisa de UM cartão Comunidade (nem zero, nem dois)");
   assert.match(app, /return dMot \? `<button type="button" class="ci-contas ci-com/, "o cartão Comunidade só aparece para o motorista");
-  assert.match(app, /titulo: "Seu dia a dia", ids: \["motorista", "mercado", "receitas", "treino", "vitorias", "salas"\]/, "a Comunidade precisa estar na lista do Mais");
+  assert.match(app, /titulo: "Seu dia a dia", ids: \["motorista", "mercado", "receitas", "meudia", "treino", "vitorias", "salas"\]/, "a Comunidade precisa estar na lista do Mais");
   assert.match(app, /motComunidade/, "a Comunidade precisa continuar na jornada rodando");
 });
 

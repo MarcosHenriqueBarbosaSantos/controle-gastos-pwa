@@ -12,7 +12,7 @@ test("a letra do app sai de sete tamanhos (--f1 a --f7): nenhum px ou rem solto"
 test("Mais: nove botões à vista e nada se perde (o que não está neles está em Ver tudo)", () => {
   assert.match(app, /<details class="mais-tudo" id="maisTudo"/);
   const m = app.slice(app.indexOf("function essenciaisDoMais"), app.indexOf("function atalhosDoMais"));
-  assert.match(m, /"l", "f", "c", "cal", "escanear", "mercado", "receitas", "treino", "vitorias"/);
+  assert.match(m, /"l", "f", "c", "cal", "escanear", "mercado", "receitas", "meudia", "treino"/);
   assert.match(app, /Object\.keys\(contasL\)\.filter\(\(id\) => !ess\.includes\(id\)\)/);
   assert.match(app, /g\.ids\.filter\(\(id\) => !ess\.includes\(id\)/);
 });

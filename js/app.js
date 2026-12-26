@@ -890,7 +890,6 @@ function render(modo) {
   S.prevCorridas = prevCorridas; } S.data.corridasPrevistas = 0;   // v370: "Entra" e "Previsão do mês" são iguais nos dois modos; as corridas previstas aparecem à parte, só no Motorista
   const [y, mo] = S.mes.split("-").map(Number);
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
-  if (S.view === "contas" && !noCelular()) S.view = "inicio";
   if (!(S.view === "listas" && S.tab === "mot" && (motSub === "desafios" || motSub === "salas"))) $("comAbas").hidden = true;   // a troca Comunidade/Desafios só existe nessas duas telas   // em tela média não há Mais nem Análise: tudo fica à vista
   const naMais = S.view === "mais", sub = S.view === "listas" && SUBS.includes(S.tab);
   $("mesTitulo").textContent = naMais ? "Mais" : `${MESES[mo - 1]} ${y}`;
@@ -1689,9 +1688,9 @@ function renderKpis(c) {
   ${atualM && dMot && !noCelular() ? cartoesMot(dMot) : ""}
   ${atualM && !dMot ? htmlHoje(c) : ""}
   ${atualM ? htmlVidaIni() : ""}
-  ${noCelular() && !dMot ? `${htmlParaPagarIni()}${htmlExtratoIni(c)}` : ""}
+  ${dMot ? "" : noCelular() ? `${htmlParaPagarIni()}${htmlExtratoIni(c)}` : `<div class="ini-dupla">${htmlParaPagarIni()}${htmlExtratoIni(c)}</div>`}
   ${!dMot && !semEnt ? htmlReservaIni(c) : ""}
-  ${noCelular() && dMot ? htmlContasDoCarroIni(dMot) : ""}
+  ${dMot ? htmlContasDoCarroIni(dMot) : ""}
   ${c.fase === "futuro" ? htmlPrevisaoFuturo(c, rx) : ""}
 `;
   // Abaixo dos Próximos vencimentos: o acesso às telas, o cartão, a lista de mercado e a previsão do mês.
@@ -4830,7 +4829,6 @@ function abrirAnalise() {
 }
 /** Celular: as contas que vencem, os cartões, o casal e o resto do mês ficam numa tela só, e o Início fica limpo. No computador, só rola até elas. */
 function abrirContas() {
-  if (!noCelular()) return $("venc").scrollIntoView({ block: "start", behavior: "smooth" });
   S.view = "contas"; contasFiltro = "";   // v379: cada vez que abre, a aba é escolhida de novo (Atrasadas, se houver; senão A pagar)
   try { if (!history.state?.sub) history.pushState({ sub: true }, ""); } catch { /* sem histórico: o botão Voltar da tela resolve */ }
   render(); scrollTo(0, 0);
@@ -4865,6 +4863,7 @@ const GRUPOS_FERR = [
     { id: "mercado", k: "supermercado compras feira carrinho comprar receita receitas cardapio almoco jantar comida cozinhar", ico: "carrinho", t: "Lista de mercado", s: "Anote, compare preços e finalize a compra" },
     { id: "receitas", k: "receita receitas cardapio almoco jantar cafe lanche comida cozinhar marmita fit dieta vegano vegetariano sobremesa proteina caloria nutricao despensa", ico: "talher", t: "Receitas da semana", s: "O que cozinhar, quanto gastar e o que comprar" },
     { id: "treino", k: "treino academia musculacao casa exercicio personal personal gym peso emagrecer massa muscular bulking cutting bioimpedancia proteina suplemento whey creatina imc", ico: "halter", t: "Treino e corpo", s: "Treino em casa ou na academia, meta do dia e medidas" },
+    { id: "meudia", k: "hoje dia comida comi caloria calorias kcal proteina agua copo dieta refeicao comer nutricionista macro", ico: "sol", t: "Meu dia", s: "O que comer, calorias, água e o treino de hoje" },
     { id: "vitorias", k: "vitoria meta semana conquista premio desafio merito dia do lixo sobremesa recompensa", ico: "trofeu", t: "Vitórias da semana", s: "Cumpra o que você escolheu e ganhe uma receita especial" },
     { id: "veiculo", k: "gasolina combustivel ipva seguro oficina moto", ico: "carro", t: "Custo do carro ou moto", s: "Quanto custa por mês, por dia e por km" },
     { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Quanto vale minha hora", s: "Veja quantas horas de trabalho cada compra custa" },
@@ -4908,7 +4907,7 @@ const HUBS = {
     intro: "Dúvidas, novidades e sugestões.", itens: ["btnAjuda", "novidades", "btnSugerir"] },
 };
 const GRUPOS_MAIS = [
-  { titulo: "Seu dia a dia", ids: ["motorista", "mercado", "receitas", "treino", "vitorias", "salas"] },
+  { titulo: "Seu dia a dia", ids: ["motorista", "mercado", "receitas", "meudia", "treino", "vitorias", "salas"] },
   { titulo: "Meu mês", ids: ["analise", "conferir", "escanear", "msg"] },
   { titulo: "Ferramentas", ids: ["calc", "share", "baixar"], fechado: true },
 ];
@@ -5006,7 +5005,7 @@ function vaiPara(k) {
   if (k === "reservas") { motoristaTela(); return motEntra("reservas"); }
   if (k === "leitor") { motoristaTela(); return setTimeout(leitorTela, 150); }
   if (k === "lancardia") return lancarDiaMot();
-  const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
+  const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
 /* ---------- Busca geral: uma lupa que acha tanto telas e ferramentas quanto lançamentos ---------- */
@@ -5053,7 +5052,7 @@ function contaUsoDoMais(id) {
 }
 /** O que se usa toda semana, sempre no mesmo lugar: a mão decora. */
 function essenciaisDoMais() {
-  const b = emMot() ? ["l", "f", "c", "m", naoEMotorista() ? "escanear" : "salas", "mercado", "receitas", "treino", "vitorias"] : ["l", "f", "c", "cal", "escanear", "mercado", "receitas", "treino", "vitorias"];
+  const b = emMot() ? ["l", "f", "c", "m", naoEMotorista() ? "escanear" : "salas", "mercado", "receitas", "meudia", "treino"] : ["l", "f", "c", "cal", "escanear", "mercado", "receitas", "meudia", "treino"];
   return S.casal?.situacao === "convidado" ? ["casal", ...b.slice(0, 8)] : b;
 }
 function atalhosDoMais() {
@@ -6314,7 +6313,7 @@ function qtdDoNome(texto) {
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
 const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
-  baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
+  baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
   /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
   avisoNoApp: {
     pode: async () => { if (S.store?.kind !== "supabase" || !AVISOS_URL || !pushDisponivel()) return false; const r = await fetch(AVISOS_URL, { headers: { apikey: SUPABASE_ANON_KEY } }); return Boolean(r.ok && (await r.json()).cozinha); },
@@ -6358,7 +6357,7 @@ const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso
   grava: (o) => { try { localStorage.setItem(chaveVida(), JSON.stringify(o)); return true; } catch { return false; } },
   lerFoto: async (arq) => (await lerImagem(arq, () => {}, hoje())).texto,
   dados: () => ({ lancamentos: S.data.lancamentos, atrasadas: contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length, slots: cardapio.slots(), protPorDia: cardapio.protPorDia() }),
-  metaMudou: () => cardapio.metaMudou(), precos: () => cardapio.precos(), evitar: () => cardapio.evitar(), abreReceita: (id, volta) => cardapio.receita(id, volta),
+  semana: cardapio, metaMudou: () => cardapio.metaMudou(), precos: () => cardapio.precos(), evitar: () => cardapio.evitar(), abreReceita: (id, volta) => cardapio.receita(id, volta),
   lancaSuplemento: (nome) => {
     $("dlg").close(); if (temGasto({ valor: $("fValor").value, desc: $("fDesc").value })) deixaEsperando(true);
     S.tipo = "Despesa"; renderForm(); $("fDesc").value = nome; if (cats("Despesa").includes("Saúde")) { $("fCat").value = "Saúde"; S.catManual = true; } renderForm();
@@ -6366,13 +6365,14 @@ const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso
   } });
 /** No Início: o que tem para comer e treinar hoje, em uma linha cada. Só aparece para quem montou. */
 function htmlVidaIni() {
-  const p = cardapio.hoje().filter((x) => !x.feito), v = vida.hoje(); if (!p.length && !v.treino && !v.vitoria && !v.diaCompleto) return "";
+  const p = cardapio.hoje().filter((x) => !x.feito), v = vida.hoje(), an = vida.anelDoDia(); if (!p.length && !v.treino && !v.vitoria && !v.diaCompleto && !an) return "";
   const agora = new Date().getHours(), prox = p.find((x) => Number(x.hora.slice(0, 2)) + 1 >= agora) || p[p.length - 1];
   const linha = (attr, des, peq, nome) => `<button type="button" class="vi-item" ${attr}><i class="emo" aria-hidden="true">${des}</i><span class="tx"><small>${esc(peq)}</small><b>${esc(nome)}</b></span>${ico("chev")}</button>`;
-  return `<section class="vida-ini" aria-label="Comida e treino de hoje">${v.vitoria ? linha("data-vi-vit", "🏆", "Semana cumprida", "Veja a sua receita especial") : v.diaCompleto ? linha("data-vi-vit", "⭐", "Dia completo", "Você cumpriu tudo hoje") : ""}${prox ? linha(`data-vi-prato="${prox.i}"`, prox.des, `${prox.refNome} · ${prox.min} min`, prox.nome) : ""}${v.treino ? linha("data-vi-treino", "💪", v.treino.andando ? "Treino em andamento" : "Treino de hoje", v.treino.nome) : ""}</section>`;
+  return `<section class="vida-ini" aria-label="Comida e treino de hoje">${an ? `<button type="button" class="vi-item vi-dia" data-vi-dia>${an.html}<span class="tx"><b>${an.frase}</b><small>${an.dica}</small></span>${ico("chev")}</button>` : ""}${v.vitoria ? linha("data-vi-vit", "🏆", "Semana cumprida", "Veja a sua receita especial") : v.diaCompleto ? linha("data-vi-vit", "⭐", "Dia completo", "Você cumpriu tudo hoje") : ""}${prox ? linha(`data-vi-prato="${prox.i}"`, prox.des, `${prox.refNome} · ${prox.min} min`, prox.nome) : ""}${v.treino ? linha("data-vi-treino", "💪", v.treino.andando ? "Treino em andamento" : "Treino de hoje", v.treino.nome) : ""}</section>`;
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest?.("[data-vi-prato],[data-vi-treino],[data-vi-vit]"); if (!b) return;
+  const b = e.target.closest?.("[data-vi-prato],[data-vi-treino],[data-vi-vit],[data-vi-dia]"); if (!b) return;
+  if (b.dataset.viDia !== undefined) return vida.abrir("dia");
   if (b.dataset.viPrato !== undefined) cardapio.abrirPrato(Number(b.dataset.viPrato)); else if (b.dataset.viTreino !== undefined) vida.abrir("treino"); else { if (vida.hoje().vitoria) vida.viuVitoria(vida.hoje().semana); vida.abrir("vitorias"); }
 });
 function mercado() {
