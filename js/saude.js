@@ -28,13 +28,16 @@ export const imc = (p) => (p.altura && p.peso ? Math.round((p.peso / (p.altura /
 /** Por que o app não calcula emagrecimento nem carga alta para esta pessoa. "" = pode seguir. */
 export function precisaDeProfissional(p) {
   if (p.idade && p.idade < 18) return "menor";
-  if (p.cuidados.length) return p.cuidados[0];
+  const c = ["gestante", "transtorno", "doenca"].find((x) => p.cuidados.includes(x)); if (c) return c;   // com mais de um, vale o que pede mais cuidado
   if (imc(p) && imc(p) < 18.5) return "magro";
   return "";
 }
 const AVISOS = { menor: "Antes dos 18, o corpo ainda cresce: sem meta de calorias. Coma bem e treine leve, com um professor.", gestante: "Na gravidez e na amamentação, a meta vem do seu médico. Aqui ficam só as receitas.", doenca: "Com essa condição, fale com o seu médico antes de mudar a comida ou o treino. Aqui, só a meta de manter.",
   transtorno: "Sem meta de calorias, para cuidar de você. As receitas e o treino leve seguem à disposição.", magro: "Seu peso está abaixo do indicado para a altura. A meta aqui é manter ou ganhar, com um nutricionista." };
-export const avisoDeSaude = (p) => AVISOS[precisaDeProfissional(p)] || "";
+/** Abaixo disto o app não calcula emagrecimento: IMC 20, ou 22 a partir dos 60 anos. */
+export const imcMinimo = (p) => (p.idade >= 60 ? 22 : 20);
+const jaMagro = (p) => p.objetivo === "perder" && imc(p) > 0 && imc(p) < imcMinimo(p);
+export const avisoDeSaude = (p) => AVISOS[precisaDeProfissional(p)] || (jaMagro(p) ? "Seu peso já está bom para a sua altura. Aqui a meta é manter." : "");
 /** Meta do dia: { kcal, prot, agua, gasto, objetivo } ou null quando falta dado. kcal = 0 quando não é caso de contar calorias. */
 export function metaDoDia(p) {
   const m = metaCalculada(p), l = limitesDaMeta(p, m); if (!l) return m;
@@ -44,14 +47,14 @@ export function metaDoDia(p) {
 /** Até onde a pessoa pode mexer na meta com segurança: { kcal: [min, max], prot: [min, max] }. null = aqui quem define é um profissional. */
 export function limitesDaMeta(p, m = metaCalculada(p)) {
   if (!m || (m.motivo && m.motivo !== "magro")) return null;
-  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), min = m.motivo === "magro" ? m.gasto : Math.min(m.kcal, Math.ceil(Math.max(m.repouso, p.sexo === "m" ? 1500 : 1200) / 50) * 50);
+  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), min = m.motivo === "magro" ? m.gasto : Math.min(m.kcal, Math.ceil(Math.max(m.repouso, p.sexo === "m" ? 1500 : 1200, jaMagro(p) ? m.gasto : m.gasto * 0.75) / 50) * 50);
   return { kcal: [min, Math.max(min, Math.round((m.gasto * 1.4) / 50) * 50)], prot: [Math.round((base * 0.8) / 5) * 5, Math.round((base * 2.5) / 5) * 5] };
 }
 /** A meta que o app calcula, sem o que a pessoa escolheu. */
 export function metaCalculada(p) {
   if (!perfilCompleto(p)) return null;
   const motivo = precisaDeProfissional(p), semConta = ["menor", "gestante", "transtorno"].includes(motivo);
-  const objetivo = motivo === "doenca" ? "manter" : motivo === "magro" && p.objetivo === "perder" ? "manter" : p.objetivo;
+  const objetivo = motivo === "doenca" ? "manter" : (motivo === "magro" && p.objetivo === "perder") || jaMagro(p) ? "manter" : p.objetivo;
   const atleta = p.nivel === "atleta" && !motivo;
   const repouso = p.gordura ? 370 + 21.6 * p.peso * (1 - p.gordura / 100) : 10 * p.peso + 6.25 * p.altura - 5 * p.idade + (p.sexo === "m" ? 5 : -161);
   const gasto = repouso * ((p.dias >= 6 ? 1.6 : p.dias >= 4 ? 1.5 : p.dias >= 2 ? 1.4 : 1.3) + (p.ativo ? 0.12 : 0) + (atleta ? 0.15 : 0));
@@ -60,8 +63,8 @@ export function metaCalculada(p) {
   const mexe = (v) => (p.ajuste && !motivo ? Math.min(gasto * 1.25, Math.max(piso, v + p.ajuste)) : v);
   const kcal = semConta ? 0 : Math.round(mexe(objetivo === "perder" ? Math.max(piso, gasto - Math.min(500, gasto * 0.18)) : objetivo === "ganhar" ? gasto * 1.1 : gasto) / 50) * 50;
   // Com muito peso, a proteína conta sobre o peso de referência da altura, não sobre o total.
-  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), porKg = motivo === "doenca" || semConta ? 0 : atleta ? (objetivo === "manter" ? 1.7 : 2) : objetivo === "manter" ? (p.dias >= 2 ? 1.4 : p.idade >= 60 ? 1.2 : 1) : objetivo === "perder" ? 1.8 : 1.7;
-  return { kcal, prot: porKg ? Math.round((base * porKg) / 5) * 5 : 0, agua: semConta ? 0 : Math.round(p.peso * 0.35) / 10, gasto: Math.round(gasto / 50) * 50, repouso: Math.round(repouso), objetivo, motivo };
+  const base = Math.min(p.peso, 27 * (p.altura / 100) ** 2), teto = p.idade >= 60 && !atleta ? 1.5 : 9, porKg = motivo === "doenca" || semConta ? 0 : Math.min(teto, atleta ? (objetivo === "manter" ? 1.7 : 2) : objetivo === "manter" ? (p.dias >= 2 ? 1.4 : p.idade >= 60 ? 1.2 : 1) : objetivo === "perder" ? 1.8 : 1.7);
+  return { kcal, prot: porKg ? Math.round((base * porKg) / 5) * 5 : 0, agua: semConta || motivo === "doenca" ? 0 : Math.min(3.5, Math.round(p.peso * 0.35) / 10), gasto: Math.round(gasto / 50) * 50, repouso: Math.round(repouso), objetivo, motivo };
 }
 /** Usa (ou quer usar) este suplemento? Quem disse só "sim", antes de o app perguntar qual, conta como whey. Quem precisa de médico não recebe sugestão. */
 export const usaSupl = (p, qual) => p.suplemento === "sim" && !["menor", "gestante", "doenca", "transtorno"].includes(precisaDeProfissional(p)) && (p.usa.length ? p.usa.includes(qual) : qual === "whey");

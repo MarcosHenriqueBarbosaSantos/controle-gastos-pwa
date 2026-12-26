@@ -19,7 +19,7 @@ export const COMIDAS = [
   ["carne", "Bife", "1 médio", "🥩", 240, 32, ["boi"]],
   ["peixe", "Peixe", "1 filé", "🐟", 170, 28, ["peixe"]],
   ["salada", "Salada", "1 prato", "🥗", 50, 2, []],
-  ["macarrao", "Macarrão com molho", "1 prato", "🍝", 380, 12, ["gluten"]],
+  ["macarrao", "Macarrão com molho", "1 prato", "🍝", 380, 12, ["gluten", "ovo"]],
   ["lanche", "Hambúrguer", "1 simples", "🍔", 450, 24, ["gluten", "boi", "leite"]],
   ["pizza", "Pizza", "1 fatia", "🍕", 280, 12, ["gluten", "leite"]],
   ["salgado", "Salgado", "1 unidade", "🥟", 290, 9, ["gluten", "frango"]],

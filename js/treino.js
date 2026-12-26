@@ -33,7 +33,7 @@ export const EXERCICIOS = [
   E("pike", "Flexão com o quadril alto", "ombro", "c", "", "r", "ombro punho", null, "flexao", ["Mãos e pés no chão, quadril para cima.", "Leve a cabeça em direção ao chão.", "Empurre de volta."]),
   /* puxar */
   E("remada-mochila", "Remada com mochila", "puxa", "c", "", "r", "coluna", null, "rema", ["Encha uma mochila com livros ou garrafas.", "Incline o tronco com as costas retas.", "Puxe a mochila até a barriga e desça devagar."]),
-  E("super", "Costas no chão, braços em Y", "puxa", "c", "", "r", "", null, "super", ["Deite de barriga para baixo, braços à frente.", "Suba o peito e os braços um pouco, olhando para o chão.", "Segure 2 segundos."]),
+  E("super", "Costas no chão, braços em Y", "puxa", "c", "", "r", "coluna", null, "super", ["Deite de barriga para baixo, braços à frente.", "Suba o peito e os braços um pouco, olhando para o chão.", "Segure 2 segundos."]),
   E("remada-elastico", "Remada com elástico", "puxa", "c", "elastico", "r", "", null, "rema", ["Sente com o elástico preso nos pés.", "Puxe até a barriga fechando as costas.", "Volte devagar."]),
   E("remada-halter", "Remada com halter", "puxa", "ca", "halter", "r", "", [0.14, 0.09], "rema", ["Uma mão apoiada no banco ou na cadeira.", "Puxe o halter até a cintura.", "Troque o lado."]),
   E("puxada", "Puxada na frente", "puxa", "a", "", "r", "ombro", [0.4, 0.28], "puxada", ["Coxas presas, peito aberto.", "Puxe a barra até perto do queixo, na frente.", "Volte sem deixar o peso bater."]),
@@ -69,7 +69,7 @@ const DIAS_BONS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 
 export function volume(p) {
   const leve = p.nivel === "novo" || Boolean(precisaDeProfissional(p)) || p.idade >= 60;
   const mais = p.nivel === "atleta" && !leve && p.tempo > 20 ? 1 : 0;   // atleta: uma série a mais em cada, com um exercício a menos para caber no tempo
-  return { series: (leve ? 2 : p.tempo === 20 ? 2 : p.tempo === 60 ? 4 : 3) + mais, mais, min: p.objetivo === "ganhar" && !leve ? 8 : 10, max: p.objetivo === "ganhar" && !leve ? 12 : 15, descanso: p.objetivo === "ganhar" ? 90 : 60 };
+  return { series: (leve ? 2 : p.tempo === 20 ? 2 : p.tempo === 60 && p.dias <= 4 ? 4 : 3) + mais, mais, min: p.objetivo === "ganhar" && !leve ? 8 : 10, max: p.objetivo === "ganhar" && !leve ? 12 : 15, descanso: p.objetivo === "ganhar" ? 90 : 60 };
 }
 /** O plano da semana: { dias: [{ dia, nome, ex: [{ id, series, min, max }] }], descanso }. Sem sorteio: a mesma resposta dá sempre o mesmo plano, e a pessoa troca o que quiser. */
 export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou: o próximo troca os exercícios que puder

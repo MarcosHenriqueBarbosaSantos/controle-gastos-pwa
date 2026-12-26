@@ -1,4 +1,5 @@
 // Tela do app: entrada, lançamento rápido, indicadores, gráficos e abas.
+import { ehPedidoDeCozinha } from "./cozinha.js";
 import { trocaDeDono, ligaRascunhos, armario, apagaRascunhos, temGasto, poeNaEspera } from "./rascunho.js";
 import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPORTE_CONTATO, LINK_COMPRA, PRECO_PLANO, PLAY_PACOTE, APP_VERSAO, IMPORTA_EXTRATO } from "./config.js";
@@ -6313,7 +6314,7 @@ function qtdDoNome(texto) {
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
 const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (...a) => toastDesfazer(...a), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
-  baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
+  baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), comeuReceita: (x) => vida.comeuReceita(x), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
   /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
   avisoNoApp: {
     pode: async () => { if (S.store?.kind !== "supabase" || !AVISOS_URL || !pushDisponivel()) return false; const r = await fetch(AVISOS_URL, { headers: { apikey: SUPABASE_ANON_KEY } }); return Boolean(r.ok && (await r.json()).cozinha); },
@@ -10091,6 +10092,20 @@ const escutaLista = criaEscuta({
     toast(mensagemDeErro(r));
   },
 });
+/** Falar o que tem em casa, na tela "O que dá para fazer?" (js/cardapio.js). */
+let telaCozinha = null;
+const escutaCozinha = criaEscuta({
+  Reconhecedor,
+  aoMudar: (m) => { if (m.texto) telaCozinha?.parcial(m.texto); },
+  aoFinalizar: (r) => {
+    const t = telaCozinha; telaCozinha = null; t?.mostra(false);
+    if (r.motivo === "cancelado") return;
+    if (r.texto) return t?.texto(r.texto);
+    toast(r.erro === "not-allowed" || r.erro === "service-not-allowed" ? "Permita o microfone para o Meus Gastos, ou escreva o que você tem." : r.erro === "network" ? "A fala precisa de internet. Escreva o que você tem." : "Não ouvi nada. Tente de novo ou escreva o que você tem.");
+  },
+});
+function ouvirCozinha(o) { if (escutaCozinha.ativa) return escutaCozinha.parar(); telaCozinha = o; o.mostra(true); escutaCozinha.iniciar(); }
+$("dlg").addEventListener("close", () => escutaCozinha.cancelar());
 /** Uma vez só: um balão sobre o + conta que dá para segurar e falar. Aparece depois do segundo lançamento, quando a pessoa já pegou o jeito. */
 function dicaSegurar() {
   if (!Reconhecedor || emMot()) return;
@@ -10122,7 +10137,7 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(vozEmSegundoPlano);
   if (document.visibilityState === "hidden" && escuta.ativa) vozEmSegundoPlano = setTimeout(() => escuta.cancelar(), 3000);
 });
-addEventListener("pagehide", () => escuta.cancelar());
+addEventListener("pagehide", () => { escuta.cancelar(); escutaCozinha.cancelar(); });
 function ouvirGasto() {
   if (!Reconhecedor) return toast("Este navegador não entende fala. No Android, use o Chrome; no iPhone, o Safari.");
   if (escuta.ativa) return;
@@ -10135,6 +10150,7 @@ function aplicaFala(txt) {
   uso("voz");
   const cmd = entendeComando(txt, hoje());
   if (cmd) { uso("voz_comando", { a: cmd.acao }); return executaComando(cmd); }
+  if (ehPedidoDeCozinha(txt)) { uso("voz_cozinha"); return cardapio.agora(txt); }
   const cx = S.loaded ? entendeCaixinha(txt, [...new Set([...cats("Reserva"), ...Object.keys(metasDe())])], hoje()) : null;
   if (cx) return confirmaCaixinhaFalada(cx);
   const meses = entendeMeses(txt, hoje());
