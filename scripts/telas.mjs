@@ -2665,9 +2665,9 @@ await teste("v399 mercado: com preços de dois mercados, diz onde comprar", "#de
 const comMeta = async (pg, w) => { await pg.evaluate(() => localStorage.setItem("cg-saude-demo", JSON.stringify({ perfil: { sexo: "m", idade: 30, altura: 178, peso: 80, objetivo: "ganhar", local: "academia", nivel: "medio", dias: 4 } }))); await pg.reload(); await w(1500); await paraAsAreas(pg, w); };
 await teste("v400 dieta: escreve o que comeu, confere e o dia diz se está dentro", "#demo", async ({ pg, w, clica, texto }) => {
   await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="comi"]'); await w(400);
-  await pg.locator("#diaTxt").fill("2 ovos, arroz e feijão"); await clica("#diaVai"); await w(300); confere(/490 kcal/.test(limpa(await texto(".rc-heroi"))), "soma errada: " + limpa(await texto(".rc-heroi")));
+  await pg.locator("#diaTxt").fill("2 ovos, arroz e feijão"); await clica("#diaVai"); await w(300); confere(/490 kcal/.test(limpa(await texto("#dlgBody .rc-heroi"))), "soma errada: " + limpa(await texto("#dlgBody .rc-heroi")));
   await clica("#cfOk"); await w(500); await clica('[data-ar="meudia"]'); await w(400); confere(/Dentro da dieta/.test(limpa(await texto(".dia-topo"))), "sem dizer que está dentro"); await pg.locator("#dlgX").click(); await w(600);
-  await clica('[data-ar="comi"]'); await w(400); await pg.locator("#diaTxt").fill("12 fatias de pizza"); await clica("#diaVai"); await w(300); confere(/Passa/.test(limpa(await texto(".rc-heroi"))), "não avisou que passa"); await clica("#cfOk"); await w(500);
+  await clica('[data-ar="comi"]'); await w(400); await pg.locator("#diaTxt").fill("12 fatias de pizza"); await clica("#diaVai"); await w(300); confere(/Passa/.test(limpa(await texto("#dlgBody .rc-heroi"))), "não avisou que passa"); await clica("#cfOk"); await w(500);
   await clica('[data-ar="meudia"]'); await w(400); confere(/além da meta/.test(limpa(await texto(".dia-topo"))), "o dia não mostra que passou");
 });
 await teste("v400 receita: para 3 pessoas, o meu prato fica na dieta e os ingredientes acompanham", "#demo", async ({ pg, w, clica, texto }) => {
