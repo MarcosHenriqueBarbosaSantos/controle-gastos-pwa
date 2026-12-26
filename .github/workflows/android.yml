@@ -48,4 +48,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete android-teste --yes --cleanup-tag || true
-          gh release create android-teste MeusGastos.apk MeusGastos-simples.apk --prerelease --title "Meus Gastos para Android (teste)" --notes "Versão de teste ${{ github.run_number }}. MeusGastos.apk tem a leitura automática (pode precisar desligar o Play Protect para instalar). MeusGastos-simples.apk instala sem bloqueio e lê a oferta pelo print da tela."
+          gh release create android-teste MeusGastos.apk MeusGastos-simples.apk --prerelease --title "Meus Gastos para Android (teste)" --notes "Versão de teste ${{ github.run_number }}. Tem uma versão de antes de 27/12/2026? Desinstale primeiro. MeusGastos.apk tem a leitura automática (pode precisar desligar o Play Protect para instalar). MeusGastos-simples.apk instala sem bloqueio e lê a oferta pelo print da tela."

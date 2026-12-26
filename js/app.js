@@ -11438,7 +11438,7 @@ function ajustes() {
     <div class="aj-sec" id="ajVersao"><h4>Versão do app</h4>
       <p class="aj-assina">Você está na versão <b>${esc(APP_VERSAO)}</b>.${avisoDaVersao().texto ? ` <b class="aj-novo">Tem versão nova.</b> <button class="link" type="button" id="ajAtualiza">Atualizar agora</button>` : ""}</p>
       <div class="aj-conta"><a class="btn" id="ajApk" href="${LINK_APK}" rel="noopener" download>Baixar versão nova</a></div>
-      <p class="hint" style="margin:0">No navegador, o app se atualiza sozinho. No aplicativo do celular, use o botão acima.</p></div>
+      <p class="hint" style="margin:0">No navegador, o app se atualiza sozinho. No aplicativo do celular, use o botão acima. <b>Baixou o aplicativo antes de 27/12/2026?</b> Desinstale o antigo e instale este.</p></div>
     <div class="aj-sec"><button class="link" type="button" id="ajBV">Refazer os primeiros passos</button>${suporteHtml()}
       <p class="hint" style="margin:0">Leia os <a href="site/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="site/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></div>
     <div class="actions"><button class="btn primary" data-close>Pronto</button></div>`);
