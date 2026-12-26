@@ -13,15 +13,13 @@ android {
         versionName "1.0." + (System.getenv("VERSAO_ANDROID") ?: "1")
     }
     signingConfigs {
-        // Chave só de TESTE (o APK para instalar à mão). A versão da Play Store é assinada com a chave da loja.
-        teste { storeFile file("../teste.keystore"); storePassword "meusgastos-teste"; keyAlias "teste"; keyPassword "meusgastos-teste" }
+        // A chave não fica no projeto: vem dos segredos do GitHub (LOJA_KEYSTORE_B64 e LOJA_SENHA).
         if (System.getenv("LOJA_KEYSTORE")) {
             loja { storeFile file(System.getenv("LOJA_KEYSTORE")); storePassword System.getenv("LOJA_SENHA"); keyAlias System.getenv("LOJA_ALIAS"); keyPassword System.getenv("LOJA_SENHA") }
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.teste }
-        release { minifyEnabled false; signingConfig System.getenv("LOJA_KEYSTORE") ? signingConfigs.loja : signingConfigs.teste }
+        release { minifyEnabled false; signingConfig System.getenv("LOJA_KEYSTORE") ? signingConfigs.loja : null }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

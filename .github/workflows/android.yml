@@ -17,15 +17,23 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      # Sem a chave nos segredos, para aqui: nunca publica um app sem assinatura certa.
+      - name: Preparar a chave
+        env: { CHAVE: "${{ secrets.LOJA_KEYSTORE_B64 }}", LOJA_SENHA: "${{ secrets.LOJA_SENHA }}" }
+        run: |
+          test -n "$CHAVE" && test -n "$LOJA_SENHA" || { echo "Faltam os segredos LOJA_KEYSTORE_B64 e LOJA_SENHA."; exit 1; }
+          umask 077; printf %s "$CHAVE" | base64 -d -i > "$RUNNER_TEMP/loja.p12"
+          DIGITAL=$(keytool -list -v -keystore "$RUNNER_TEMP/loja.p12" -storepass:env LOJA_SENHA -alias meugastos | sed -n 's/.*SHA256: //p' | head -1)
+          grep -qF "$DIGITAL" .well-known/assetlinks.json && test -n "$DIGITAL" || { echo "A chave não é a que o site reconhece (assetlinks.json)."; exit 1; }
       - name: Montar o APK
-        env: { VERSAO_ANDROID: "${{ github.run_number }}" }
+        env: { VERSAO_ANDROID: "${{ github.run_number }}", LOJA_KEYSTORE: "${{ runner.temp }}/loja.p12", LOJA_ALIAS: meugastos, LOJA_SENHA: "${{ secrets.LOJA_SENHA }}" }
         run: gradle -p android assembleRelease --no-daemon
       - name: Guardar o APK completo
         run: cp android/app/build/outputs/apk/release/app-release.apk MeusGastos.apk
       # A proteção do Play Protect no Brasil bloqueia, fora da Play Store, apps com serviço de acessibilidade.
       # Esta segunda versão é igual, sem a leitura por acessibilidade (lê a oferta pelo print da tela): instala sem bloqueio.
       - name: Montar o APK sem a leitura por acessibilidade
-        env: { VERSAO_ANDROID: "${{ github.run_number }}" }
+        env: { VERSAO_ANDROID: "${{ github.run_number }}", LOJA_KEYSTORE: "${{ runner.temp }}/loja.p12", LOJA_ALIAS: meugastos, LOJA_SENHA: "${{ secrets.LOJA_SENHA }}" }
         run: |
           python3 - <<'PY'
           import re
