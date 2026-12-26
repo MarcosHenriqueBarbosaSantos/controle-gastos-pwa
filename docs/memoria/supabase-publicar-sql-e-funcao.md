@@ -16,3 +16,5 @@ Projeto Supabase do app: ref `ebaivarzdqekmhnyrwxo` ("Planilha de gastos"). O us
 - Os arquivos locais da função têm CRLF: editar com script que normaliza e devolve CRLF.
 
 **Why:** a função não tem CLI nem token disponíveis; o painel foi o caminho que funcionou (v221, nov/2026). **How to apply:** só publicar com ok explícito do usuário, pois a função manda e-mail e notificação a todos os usuários.
+
+**26/12/2026:** a função `avisos` (versão 25) foi publicada pelo conector do Supabase com um `index.ts` que importa `handler.js` do GitHub, preso ao commit da v399. Para atualizar: trocar o commit no import e publicar de novo com `verify_jwt` falso. Se o repositório ficar privado, publicar os 5 arquivos inteiros.
