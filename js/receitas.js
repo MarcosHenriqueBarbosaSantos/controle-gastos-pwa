@@ -69,6 +69,9 @@ export const INGREDIENTES = {
   amido: I("Amido de milho 200 g", "", 200, "g", 5, "e", "", "Amido de milho"),
   biscoito: I("Biscoito maisena 170 g", "", 170, "g", 4, "e", "gluten leite", "Biscoito maisena"),
   fermentobio: I("Fermento biológico seco 10 g", "", 10, "g", 2, "e", "", "Fermento biológico"),
+  massalas: I("Massa de lasanha 500 g", "", 500, "g", 8, "e", "gluten ovo", "Massa de lasanha"),
+  coxao: I("Coxão mole", "kg", 1000, "g", 45, "e", "boi", "Coxão mole ou patinho"),
+  rosca: I("Farinha de rosca 500 g", "", 500, "g", 6, "e", "gluten", "Farinha de rosca"),
   whey: I("Whey 900 g", "", 900, "g", 110, "e", "leite whey", "Whey"),   // a marca "whey" tira estas receitas de quem não usa suplemento
 };
 /* Energia e proteína do alimento cru, valores aproximados de tabelas de alimentos: [kcal, g de proteína] por 100 g ou 100 ml; nos contados (ovo, fatia, lata, pote), por unidade.
@@ -77,7 +80,8 @@ const NUT = { arroz: [358, 7.2], feijao: [329, 20], oleo: [800, 0], macarrao: [3
   leite: [60, 3.1], mucarela: [330, 22.6], presunto: [94, 14], requeijao: [257, 9.6], creme: [221, 1.5], margarina: [596, 0], forma: [63, 2.3], pao: [150, 4], trigo: [360, 9.8], fuba: [353, 7.2], flocao: [351, 7.2], tapioca: [240, 0], mandiocaf: [365, 1.2],
   aveia: [394, 13.9], fermento: [90, 0], acucar: [387, 0], cafe: [10, 0], molho: [38, 1.4], milho: [98, 3.2], lentilha: [339, 23], batata: [64, 1.8], cebola: [39, 1.7], alho: [113, 7], tomate: [15, 1.1], cenoura: [34, 1.3], abobrinha: [19, 1.1],
   mandioca: [151, 1.1], repolho: [17, 0.9], couve: [27, 2.9], alface: [3, 0.3], banana: [65, 1], limao: [10, 0.3], atum: [140, 28], tilapia: [96, 20], soja: [350, 50], tofu: [64, 6.6], graobico: [355, 21], batatadoce: [118, 1.3], brocolis: [25, 3.6],
-  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78], fermentobio: [325, 40] };
+  iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78], fermentobio: [325, 40],
+  massalas: [355, 11], coxao: [169, 21.2], rosca: [371, 11.4] };
 /** Energia (kcal) e proteína (g) de uma porção de adulto. */
 export function nutre(r) {
   let kcal = 0, prot = 0;
@@ -237,6 +241,26 @@ export const RECEITAS = [
   R("whey-sorvete", "Sorvete de banana com whey", "s", 10, "", "whey:20 banana:2 leite:30", ["Congele a banana em rodelas de um dia para o outro.", "Bata com o leite e o whey até virar creme."]),
   R("batata-ovo", "Batata dourada com ovo", "j", 30, "", "batata:250 ovo:2 oleo:15 alho:3 cebola:25", ["Cozinhe a batata em cubos por 8 minutos e escorra.", "Doure no óleo com cebola e alho.", "Quebre os ovos por cima e tampe até firmar."]),
 ];
+/* Pratos especiais: os que a pessoa não faz todo dia. Entram na semana só no dia que ela escolher. */
+const ESPECIAIS = [
+  R("lasanha-carne", "Lasanha de carne moída", "aj", 75, "forno", "massalas:80 moida:110 molho:100 mucarela:50 creme:35 oleo:5 alho:3 cebola:25", ["Refogue a cebola e o alho, junte a carne e deixe secar. Ponha o molho e meio copo de água e cozinhe por 10 minutos.", "Veja na embalagem se a massa precisa ferver antes. Se precisar, cozinhe em água com sal e escorra.", "Na forma, faça camadas: molho, massa, creme de leite e queijo. Repita e termine com molho e queijo.", "Cubra com papel-alumínio e asse por 25 minutos em forno médio. Tire o papel e doure por mais 10.", "Espere 10 minutos antes de cortar: assim ela não desmonta."]),
+  R("lasanha-frango", "Lasanha de frango cremosa", "aj", 80, "forno", "massalas:80 peito:120 molho:70 requeijao:40 mucarela:40 milho:20 oleo:5 alho:3 cebola:25", ["Cozinhe o frango em água com sal por 20 minutos e desfie.", "Refogue a cebola e o alho, junte o frango, o molho e o milho. Desligue e misture o requeijão.", "Veja na embalagem se a massa precisa ferver antes.", "Monte camadas de frango, massa e queijo. Termine com queijo.", "Asse coberta por 25 minutos em forno médio e descoberta por mais 10. Espere 10 minutos para cortar."]),
+  R("lasanha-abobrinha", "Lasanha de abobrinha com carne", "aj", 60, "forno", "abobrinha:250 moida:130 molho:90 mucarela:50 oleo:5 alho:3 cebola:25", ["Corte a abobrinha em fatias finas e compridas. Doure numa frigideira seca, para não soltar água.", "Refogue cebola, alho e carne. Junte o molho e cozinhe por 10 minutos.", "Monte camadas de abobrinha, carne e queijo.", "Asse por 25 minutos em forno médio, até dourar."]),
+  R("lasanha-legumes", "Lasanha de legumes", "aj", 70, "forno", "massalas:80 abobrinha:100 cenoura:40 brocolis:50 molho:100 mucarela:50 requeijao:30 oleo:5 alho:3 cebola:25", ["Refogue a cebola, o alho e os legumes picados até ficarem macios.", "Veja na embalagem se a massa precisa ferver antes.", "Monte camadas de molho, massa, legumes, requeijão e queijo.", "Asse coberta por 25 minutos em forno médio e descoberta por mais 10."]),
+  R("parmegiana-frango", "Frango à parmegiana com arroz", "aj", 55, "forno", "peito:150 trigo:12 ovo:0.5 rosca:20 oleo:14 molho:80 mucarela:35 arroz:65 alho:3", ["Tempere os filés com alho e sal. Passe na farinha de trigo, no ovo batido e na farinha de rosca.", "Frite em óleo quente até dourar dos dois lados e escorra em papel.", "Ponha na forma, cubra com molho e queijo e asse por 15 minutos em forno alto. Faça o arroz.", "Corte um filé no meio: por dentro não pode estar rosado."]),
+  R("parmegiana-carne", "Bife à parmegiana com arroz", "aj", 55, "forno", "coxao:140 trigo:12 ovo:0.5 rosca:20 oleo:14 molho:80 mucarela:35 arroz:65 alho:3", ["Peça os bifes finos no mercado. Tempere com alho e sal.", "Passe na farinha de trigo, no ovo batido e na farinha de rosca. Frite até dourar.", "Ponha na forma, cubra com molho e queijo e asse por 15 minutos em forno alto. Faça o arroz."]),
+  R("estrogonofe-carne", "Estrogonofe de carne com arroz", "aj", 35, "", "coxao:140 creme:50 molho:30 arroz:75 oleo:8 alho:3 cebola:30", ["Corte a carne em tiras. Doure aos poucos em panela bem quente, para não juntar água.", "Junte a cebola, o alho e o molho e cozinhe por 5 minutos. Faça o arroz.", "Desligue o fogo e só então misture o creme de leite."]),
+  R("fricasse-frango", "Fricassê de frango com arroz", "aj", 60, "forno", "peito:130 milho:35 requeijao:35 creme:35 mucarela:30 arroz:75 oleo:5 alho:3 cebola:25", ["Cozinhe o frango em água com sal por 20 minutos e desfie. Faça o arroz.", "Bata metade do milho com o requeijão e o creme de leite.", "Refogue cebola e alho, junte o frango, o creme e o resto do milho.", "Cubra com o queijo e asse por 15 minutos, até dourar."]),
+  R("frango-recheado", "Frango recheado com batata assada", "aj", 60, "forno", "peito:170 mucarela:30 presunto:20 batata:220 oleo:10 alho:4", ["Corte a batata em gomos, tempere com sal e metade do óleo e ponha para assar em forno alto.", "Abra cada filé como um livro. Tempere, recheie com queijo e presunto e feche com palitos.", "Doure o frango na frigideira, junte à batata e asse por 25 minutos.", "Corte no meio para conferir: não pode estar rosado. Tire os palitos antes de servir."]),
+  R("rocambole-carne", "Rocambole de carne com arroz", "aj", 65, "forno", "moida:140 ovo:0.25 rosca:15 presunto:20 mucarela:30 arroz:75 molho:30 alho:3 cebola:20", ["Misture a carne, o ovo, a farinha de rosca, o alho e a cebola picada, com sal.", "Abra a massa sobre papel-alumínio. Cubra com presunto e queijo e enrole com a ajuda do papel.", "Asse por 35 minutos em forno médio. Abra o papel, regue com molho e asse por mais 10. Faça o arroz."]),
+  R("nhoque-carne", "Nhoque de batata com molho de carne", "aj", 70, "", "batata:250 trigo:60 ovo:0.25 moida:100 molho:90 oleo:5 alho:3 cebola:25", ["Cozinhe a batata com casca, descasque e amasse. Espere esfriar.", "Misture o ovo e a farinha aos poucos, até a massa não grudar muito. Faça rolinhos e corte.", "Refogue cebola, alho e carne. Junte o molho e cozinhe por 10 minutos.", "Ponha o nhoque em água fervendo com sal. Quando subir, está pronto. Sirva com o molho."]),
+  R("hamburguer-caseiro", "Hambúrguer caseiro com batata assada", "aj", 45, "forno", "moida:140 pao:1 mucarela:25 alface:1 tomate:30 cebola:15 batata:200 oleo:8", ["Corte a batata em palitos, misture com o óleo e o sal e asse em forno alto por 35 minutos.", "Faça bolas de carne com sal, sem apertar muito, e achate.", "Frite uns 4 minutos de cada lado, até não ficar rosado por dentro. Ponha o queijo no final.", "Monte no pão com a salada."]),
+  R("pizza-caseira", "Pizza caseira de calabresa", "j", 100, "forno", "trigo:110 fermentobio:2.5 acucar:3 oleo:8 molho:50 mucarela:70 calabresa:35 cebola:15", ["Misture a farinha, o fermento, o açúcar e o sal. Junte o óleo e água morna aos poucos e sove por 8 minutos.", "Cubra com um pano e deixe crescer por 50 minutos.", "Abra a massa e asse só com o molho por 8 minutos, em forno alto.", "Cubra com queijo, calabresa e cebola e asse até derreter e dourar."]),
+  R("torta-frango", "Torta de frango de liquidificador", "aj", 70, "forno", "trigo:60 leite:90 ovo:0.75 oleo:18 fermento:3 peito:100 milho:25 molho:30 cebola:20 alho:2", ["Cozinhe e desfie o frango. Refogue com cebola, alho, molho e milho.", "Bata no liquidificador o leite, os ovos, o óleo, a farinha e o sal. Misture o fermento por último.", "Ponha metade da massa na forma untada, o recheio e o resto da massa.", "Asse por 40 minutos em forno médio, até dourar e o palito sair limpo."]),
+  R("escondidinho-soja", "Escondidinho vegano de soja", "aj", 60, "forno", "mandioca:250 soja:40 molho:50 leitecoco:30 oleo:10 alho:4 cebola:30", ["Deixe a soja em água quente por 10 minutos e esprema bem.", "Cozinhe a mandioca até ficar bem macia. Tire o fio e amasse com o leite de coco e sal.", "Refogue cebola, alho e soja. Junte o molho e cozinhe por 5 minutos.", "Ponha a soja na forma, cubra com a mandioca e asse por 20 minutos."]),
+];
+const IDS_ESPECIAIS = new Set(ESPECIAIS.map((r) => r.id)); RECEITAS.push(...ESPECIAIS);
+export const ehEspecial = (r) => IDS_ESPECIAIS.has(r.id);
 const POR_ID = new Map(RECEITAS.map((r) => [r.id, r]));
 export const receitaDe = (id) => POR_ID.get(id) || null;
 /* Quem já servia no café da manhã e também cai bem à tarde. */
@@ -248,13 +272,18 @@ export const temWhey = (r) => Boolean(r.ing.whey);
 export const temProteina = (r) => { const n = nutre(r); return n.kcal > 0 && (n.prot * 4) / n.kcal >= 0.2; };
 /* Boas de levar: aguentam a geladeira e esquentam bem. Fritura, ovo mole e salada crua ficam de fora. */
 const LEVA = new Set(["marmita-frango", "frango-panela", "frango-batata", "bife-moido", "carne-panela", "strogonoff", "frango-abobrinha", "picadinho", "almondega", "lentilha-calabresa", "lentilha-legumes", "galinhada", "arroz-carreteiro", "arroz-forno", "frango-xadrez", "macarrao-bolonhesa", "macarrao-frango", "macarrao-legumes",
-  "escondidinho", "pure-frango", "frango-doce", "frango-arroz-brocolis", "carne-moida-fit", "soja-bolonhesa", "soja-arroz-feijao", "grao-curry", "grao-salada", "tofu-legumes", "lentilha-soja", "atum-macarrao", "bife-frango"]);
+  "escondidinho", "pure-frango", "frango-doce", "frango-arroz-brocolis", "carne-moida-fit", "soja-bolonhesa", "soja-arroz-feijao", "grao-curry", "grao-salada", "tofu-legumes", "lentilha-soja", "atum-macarrao", "bife-frango",
+  "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja"]);
 export const ehMarmita = (r) => LEVA.has(r.id);
 
 /** O que a pessoa não quer ou não pode comer. Cada marca olha os ingredientes da receita. */
 export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
 export const PANELAS = [["forno", "Forno"], ["pressao", "Panela de pressão"]];
 const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => INGREDIENTES[k].tem));
+/** O que a pessoa prefere no almoço e no jantar. É preferência: se faltar receita ou dinheiro, entram os outros pratos. */
+export const PREFERE = [["", "Variado"], ["carne", "Carne ou frango"], ["boi", "Mais carne"], ["frango", "Mais frango"]];
+const CARNES = { carne: ["boi", "porco", "frango", "peixe"], boi: ["boi", "porco"], frango: ["frango"] };
+export const ehDaPreferencia = (r, prefere) => !CARNES[prefere] || CARNES[prefere].some((m) => marcasDe(r).has(m));
 export function receitasQueServem({ ref = "", evitar = [], panelas = ["forno", "pressao"], tempo = 0, proteico = false, marmita = false } = {}) {
   const l = RECEITAS.filter((r) => (!tempo || r.min <= tempo) && (!ref || r.ref.includes(ref)) && (!r.usa || panelas.includes(r.usa)) && !evitar.some((e) => marcasDe(r).has(e)));
   // Preferência não é proibição: só vale quando ainda sobra variedade.
@@ -328,12 +357,24 @@ function maisBarata(vagas, opcoes, k) {
  * Se não couber, parte da semana mais barata e varia enquanto der. Nem assim: devolve uma barata, com cabe = false.
  * @returns {{ slots: {dia:number, ref:string, id:string}[], total:number, cabe:boolean, falta:string[] }}
  */
-export function montaSemana({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [] } = {}) {
+export function montaSemana(o = {}) {
+  const pref = CARNES[o.prefere] ? o.prefere : "", esp = o.especiais?.length ? o.especiais : [];
+  // Do que a pessoa mais quer para o que mais economiza. Só o que ela escolheu cai fora quando o dinheiro não dá, e o app avisa.
+  const tent = [[pref, 1, esp], [pref, 1, []], [pref, 0.5, []], ["", 0, []]].filter(([p, f, e], i, l) => i === 0 || p !== l[i - 1][0] || (p && f !== l[i - 1][1]) || e.length !== l[i - 1][2].length);
+  let r; for (const [prefere, forca, especiais] of Number(o.orcamento) > 0 ? tent : tent.slice(-1)) { r = monta1({ ...o, prefere, forca, especiais }); if (r.cabe) return { ...r, cedeu: Boolean((pref && forca < 1) || (esp.length && !especiais.length)) }; }
+  return { ...r, cedeu: false };
+}
+function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [], prefere = "", forca = 1, especiais = [] } = {}) {
   const rnd = sorteio(semente), refs = ORDEM.filter((x) => refeicoes.includes(x) || (x === "s" && doces.length)), limite = centavos(orcamento);
   // Dia com restrição ("sexta sem carne") tem a sua própria lista de receitas: a chave da vaga é a refeição mais um asterisco.
-  const opcoes = Object.fromEntries(refs.flatMap((r) => [[r, receitasQueServem({ ref: r, evitar, panelas, tempo, proteico, marmita })], [r + "*", receitasQueServem({ ref: r, evitar: [...evitar, ...evitarNoDia], panelas, tempo, proteico, marmita })]]));
-  const vagas = [], falta = [];
-  for (let d = 0; d < dias; d++) for (const r of refs) { if (r === "s" && !doces.includes(d)) continue; const k = diasSem.includes(d) ? r + "*" : r; if (opcoes[k].length) vagas.push({ dia: d, ref: r, k }); else if (!falta.includes(r)) falta.push(r); }
+  // "+" é a vaga da preferência (carne ou frango); "!" é a do prato especial. Sem 3 receitas para variar, vale a lista comum.
+  const opcoes = {}, vagas = [], falta = [], refEsp = refs.includes("a") ? "a" : "j";
+  for (const r of refs) for (const s of ["", "*"]) {
+    const l = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas, tempo, proteico, marmita }), comum = l.filter((x) => !ehEspecial(x)); opcoes[r + s] = comum.length ? comum : l;
+    if (r === refEsp) { const e = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas }).filter(ehEspecial), ep = e.filter((x) => ehDaPreferencia(x, prefere)); if (e.length) opcoes[r + s + "!"] = ep.length ? ep : e; }
+    if (prefere && "aj".includes(r)) { const p = opcoes[r + s].filter((x) => ehDaPreferencia(x, prefere)), p2 = opcoes[r + s].filter((x) => ehDaPreferencia(x, "carne")); if (p.length >= 3) opcoes[r + s + "+"] = p; else if (p2.length >= 3) opcoes[r + s + "+"] = p2; }
+  }
+  for (let d = 0; d < dias; d++) for (const r of refs) { if (r === "s" && !doces.includes(d)) continue; const b = diasSem.includes(d) ? r + "*" : r, quer = forca >= 1 || (d + (r === "j" ? 1 : 0)) % 2 === 0, k = r === refEsp && especiais.includes(d) && opcoes[b + "!"] ? b + "!" : quer && opcoes[b + "+"] ? b + "+" : b; if (opcoes[k].length) vagas.push({ dia: d, ref: r, k }); else if (!falta.includes(r)) falta.push(r); }
   if (!vagas.length) return { slots: [], total: 0, cabe: false, falta, minimo: 0 };
   const k = contador([...new Set(Object.values(opcoes).flat())], pessoas, casa, precos, despensa);
   const fecha = (ids, total, cabe) => ({ slots: vagas.map((v, i) => ({ dia: v.dia, ref: v.ref, id: ids[i] })), total: reais(total), cabe, falta });
@@ -381,13 +422,13 @@ export function fraseDoValor(valor, { ha, minimo, variado }) {
   return { nivel: "bom", texto: "Dá para comer bem e variar." };
 }
 /** Outras receitas para um prato da semana: primeiro as que cabem no valor e ainda não estão na semana, da mais barata para a mais cara no caixa. */
-export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [], evitar = [], panelas, tempo = 0, precos = PRECOS_REF, despensa = {}, proteico = false } = {}) {
+export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [], evitar = [], panelas, tempo = 0, precos = PRECOS_REF, despensa = {}, proteico = false, prefere = "" } = {}) {
   const s = slots[indice]; if (!s) return [];
   const usadas = new Set(slots.map((x) => x.id)), ids = slots.map((x) => x.id);
   return receitasQueServem({ ref: s.ref, evitar, panelas, tempo, proteico }).filter((r) => r.id !== s.id).map((r) => {
     const n = [...ids]; n[indice] = r.id; const total = custoDaCompra(n, { pessoas, casa, precos, despensa });
-    return { id: r.id, total, cabe: total <= orcamento, repete: usadas.has(r.id) };
-  }).sort((a, b) => Number(b.cabe) - Number(a.cabe) || Number(a.repete) - Number(b.repete) || a.total - b.total);
+    return { id: r.id, total, cabe: total <= orcamento, repete: usadas.has(r.id), gosta: !"aj".includes(s.ref) || ehDaPreferencia(r, prefere) };
+  }).sort((a, b) => Number(b.cabe) - Number(a.cabe) || Number(a.repete) - Number(b.repete) || Number(b.gosta) - Number(a.gosta) || a.total - b.total);
 }
 
 /* ---------- "o que dá para fazer com o que eu tenho" ---------- */
@@ -503,6 +544,23 @@ export function noPrato(r, fator = 1) {
     const pronto = q * fator * p[0]; if (!p[1]) return [{ ing: k, texto: `${Math.max(10, Math.round(pronto / 10) * 10)} g` }];
     const bruto = pronto / p[1], n = bruto >= 3 ? Math.round(bruto) : Math.max(0.5, Math.round(bruto * 2) / 2); return [{ ing: k, texto: `${String(n).replace(".", ",")} ${n > 1 ? p[3] : p[2]}` }];
   });
+}
+
+/* ---------- comer com mais gente, sem sair da dieta ---------- */
+/** O que vai para a mesa numa forma só: a parte da pessoa é em pedaços. */
+const DE_FORMA = /^(lasanha|torta|pizza|escondidinho|fricasse|rocambole|bolo|pudim|pave)/;
+export const emPedacos = (r) => DE_FORMA.test(r.id);
+/** Quanto da refeição cabe na dieta de hoje: a parte normal dessa refeição, sem passar do que ainda resta. Nunca menos de meia porção. */
+export function porcaoNaDieta(r, { kcal, resta = kcal, ref = "", refeicoes = ["c", "a", "j"] }) {
+  const n = nutre(r).kcal; if (!(kcal > 0) || !n) return 1;
+  const refs = [...new Set([...refeicoes, ref])].filter((x) => PESO_REF[x]), soma = refs.reduce((t, x) => t + PESO_REF[x], 0), alvo = PESO_REF[ref] ? (kcal * PESO_REF[ref]) / Math.max(soma, 0.9) : n;
+  return Math.min(1.7, Math.max(0.5, Math.round((Math.min(alvo, Math.max(0, resta)) / n) * 20) / 20));
+}
+/** "Corte em 8 e pegue 3": a menor divisão que chega perto da parte da pessoa. */
+export function pedacos(minha, total) {
+  if (!(total > minha)) return null; const f = minha / total, ini = Math.max(2, Math.ceil(total)); let m = null;
+  for (let n = ini; n <= Math.max(12, ini * 3); n++) { const k = Math.max(1, Math.round(f * n)), e = Math.abs(k / n - f) / f; if (!m || e < m.e - 0.03) m = { n, k, e }; }
+  return { n: m.n, k: m.k };
 }
 
 /* ---------- lembrete no calendário do celular ---------- */

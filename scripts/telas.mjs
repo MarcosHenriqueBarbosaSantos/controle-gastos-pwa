@@ -2661,6 +2661,29 @@ await teste("v399 mercado: com preços de dois mercados, diz onde comprar", "#de
   const m = limpa(await texto(".mk-melhor")); confere(/Atacadão/.test(m) && /R\$ 3,70/.test(m), "devia indicar o Atacadão, R$ 3,70 a menos: " + m);
 });
 
+// ---------- v400: postar, dieta por texto e comer com mais gente ----------
+const comMeta = async (pg, w) => { await pg.evaluate(() => localStorage.setItem("cg-saude-demo", JSON.stringify({ perfil: { sexo: "m", idade: 30, altura: 178, peso: 80, objetivo: "ganhar", local: "academia", nivel: "medio", dias: 4 } }))); await pg.reload(); await w(1500); await paraAsAreas(pg, w); };
+await teste("v400 dieta: escreve o que comeu, confere e o dia diz se está dentro", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="comi"]'); await w(400);
+  await pg.locator("#diaTxt").fill("2 ovos, arroz e feijão"); await clica("#diaVai"); await w(300); confere(/490 kcal/.test(limpa(await texto(".rc-heroi"))), "soma errada: " + limpa(await texto(".rc-heroi")));
+  await clica("#cfOk"); await w(500); await clica('[data-ar="meudia"]'); await w(400); confere(/Dentro da dieta/.test(limpa(await texto(".dia-topo"))), "sem dizer que está dentro"); await pg.locator("#dlgX").click(); await w(600);
+  await clica('[data-ar="comi"]'); await w(400); await pg.locator("#diaTxt").fill("12 fatias de pizza"); await clica("#diaVai"); await w(300); confere(/Passa/.test(limpa(await texto(".rc-heroi"))), "não avisou que passa"); await clica("#cfOk"); await w(500);
+  await clica('[data-ar="meudia"]'); await w(400); confere(/além da meta/.test(limpa(await texto(".dia-topo"))), "o dia não mostra que passou");
+});
+await teste("v400 receita: para 3 pessoas, o meu prato fica na dieta e os ingredientes acompanham", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="especiais"]'); await w(400); await clica('[data-rcver="lasanha-carne"]'); await w(400);
+  const um = limpa(await texto(".rc-ing li")); await clica("#rcMaisG"); await w(200); await clica("#rcMaisG"); await w(200); const t = limpa(await texto(".rc-seu"));
+  confere(/Para 3 pessoas/.test(limpa(await texto(".ag-quem"))) && /pedaços iguais/.test(t) && /cabe na sua dieta/.test(t), "prato: " + t); confere(limpa(await texto(".rc-ing li")) !== um, "ingrediente não mudou");
+  await clica('[data-igual="1"]'); await w(200); confere(/770 kcal/.test(limpa(await texto(".rc-seu"))), "igual aos outros devia ser 770 kcal"); await clica("#rcFiz"); await w(500);
+  const c = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo")).comeu); confere(c.length === 1 && c[0].kcal === 770, "anotou errado: " + JSON.stringify(c));
+});
+await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#demo", async ({ pg, w, clica }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="conquistas"]'); await w(400); await clica("[data-posta]");
+  const medida = async (h) => { await pg.waitForFunction((x) => document.getElementById("poImg")?.naturalHeight === x && !document.getElementById("poVai").disabled, h, { timeout: 6000 }); };
+  await medida(1920); await clica('[data-pof="post"]'); await medida(1350); await clica('[data-poe="claro"]'); await w(300); await medida(1350);
+  const [d] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.locator("#poBaixa").click()]); confere(/\.jpg$/.test(d.suggestedFilename()), "não baixou");
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

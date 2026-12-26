@@ -13,5 +13,5 @@ test("querer pão com ovo não é fazer pão; fermento biológico leva ao pão d
 });
 test("o prato pedido pelo nome vem primeiro, com o que a pessoa tem na frente", () => {
   assert.equal(acha("quero fazer um bolo, tenho farinha, ovo, açúcar e leite")[0].r.id, "bolo-simples"); assert.ok(acha("quero panqueca, tenho farinha, ovo e leite").every((x) => ehOPrato(x.r, "panqueca"))); assert.ok(acha("quero macarrão, tenho atum")[0].r.ing.atum);
-  const p = entendeCozinha("quero fazer pizza, tenho farinha e queijo"); assert.equal(p.prato, "pizza"); assert.ok(acha("quero fazer pizza, tenho farinha e queijo").every((x) => !ehOPrato(x.r, "pizza")));
+  const p = entendeCozinha("quero fazer pizza, tenho farinha e queijo"); assert.equal(p.prato, "pizza"); assert.equal(acha("quero fazer pizza, tenho farinha e queijo")[0].r.id, "pizza-caseira"); assert.ok(acha("quero fazer pizza sem glúten, tenho queijo e ovo").every((x) => !ehOPrato(x.r, "pizza")));
 });

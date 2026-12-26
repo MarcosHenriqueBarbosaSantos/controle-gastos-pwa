@@ -36,6 +36,7 @@ import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
 import { criaVida } from "./vida.js";
+import { criaPostar, cartaoDaConquista } from "./postal.js";
 import { mapaNaTela } from "./mapa3d.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
@@ -3482,9 +3483,9 @@ function areaComida() {
   return htmlArea({ titulo: "Comida", filtro: areaFiltro,
     topo: pr ? htmlTopo({ des: pr.des, peq: `${pr.refNome} · ${pr.min} min`, nome: pr.nome, acao: `prato:${pr.i}`, botao: "Ver como faz" }) : slots.length ? htmlTopo({ des: "🍽️", peq: "Sua semana está montada", nome: "Veja os próximos pratos", acao: "receitas", botao: "Abrir a semana" }) : htmlTopo({ des: "🍲", peq: "Pratos e compra prontos", nome: "O que comer esta semana?", acao: "receitas", botao: "Montar minha semana" }),
     grupos: [
-      { id: "coz", nome: "Cozinhar", itens: [["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["receitas", "📅", "Comida da semana", slots.length ? `${slots.length} ${slots.length === 1 ? "prato" : "pratos"} pela frente` : "O app monta para você"], ["todas", "📖", "Todas as receitas", "Fit, marmita, lanche e doce"], ["tenho", "🥫", "O que tenho em casa", "E o que dá para fazer com isso"], slots.length ? ["lembrar", "⏰", "Me lembrar de cozinhar", "No calendário do celular"] : null] },
+      { id: "coz", nome: "Cozinhar", itens: [["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["receitas", "📅", "Comida da semana", slots.length ? `${slots.length} ${slots.length === 1 ? "prato" : "pratos"} pela frente` : "O app monta para você"], ["especiais", "🍝", "Pratos especiais", "Lasanha, parmegiana, pizza"], ["todas", "📖", "Todas as receitas", "Fit, marmita, lanche e doce"], ["tenho", "🥫", "O que tenho em casa", "E o que dá para fazer com isso"], slots.length ? ["lembrar", "⏰", "Me lembrar de cozinhar", "No calendário do celular"] : null] },
       { id: "com", nome: "Comprar", itens: [["mercado", "🛒", "Lista de mercado", falta ? `${falta} ${falta === 1 ? "item para comprar" : "itens para comprar"}` : "Escreva ou fale o que falta"], ["comparar", "🏷️", "Qual mercado é mais barato?", "Compare a sua lista"], falta ? ["precos", "✏️", "Anotar preços", "De qualquer mercado"] : null, mes > 0 ? ["gastomerc", "💸", "Gasto no mercado", `${brl0(mes)} neste mês`] : null] },
-      { id: "die", nome: "Dieta", itens: [["meudia", "🥗", "Meu dia", an ? an.frase : "O que comi, água e quanto cabe"], ["comi", "🍌", "Anotar o que comi", "Um toque por comida"], ["corpo", "🎯", "Quanto preciso comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["proteina", "💪", "Receitas com proteína", "Para quem treina"]] },
+      { id: "die", nome: "Dieta", itens: [["meudia", "🥗", "Meu dia", an ? an.frase : "O que comi, água e quanto cabe"], ["comi", "🍌", "Anotar o que comi", "Escreva, fale ou toque"], ["corpo", "🎯", "Quanto preciso comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["proteina", "💪", "Receitas com proteína", "Para quem treina"]] },
     ] });
 }
 function areaTreino() {
@@ -3492,7 +3493,7 @@ function areaTreino() {
   return htmlArea({ titulo: "Treino", filtro: areaFiltro,
     topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em 3 toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
     grupos: [
-      { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios"] : null, ["monta", "🛠️", tem ? "Ajustar o treino" : "Montar meu treino", "Dias, tempo, nível e lugar"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi além do treino", "Caminhada, futebol, faxina"] : null, ["vitorias", "🏆", "Vitórias", "Metas da semana e a recompensa"]] },
+      { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios"] : null, ["monta", "🛠️", tem ? "Ajustar o treino" : "Montar meu treino", "Dias, tempo, nível e lugar"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi além do treino", "Caminhada, futebol, faxina"] : null, ["vitorias", "🏆", "Vitórias", "Metas da semana e a recompensa"], ["conquistas", "📸", "Conquistas para postar", "Imagem pronta para o Instagram"]] },
       { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero, passo a passo"], ["medir", "⚖️", "Anotar peso", p ? `Último: ${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância"], ["corpo", "📏", "Corpo e suplementos", "Meta, medidas, whey e creatina"]] },
       { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Receitas com proteína", "Na medida do treino"]] },
     ] });
@@ -3500,6 +3501,7 @@ function areaTreino() {
 const ACOES_AREA = {
   lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), mais: () => previaDoMais($("arMais")),
   agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
+  especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => paraOndeFoiTela(mKey(hoje())),
   meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
 };
@@ -6396,7 +6398,8 @@ function qtdDoNome(texto) {
   return { nome: unico, qtd: q };
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
-const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
+const postar = criaPostar({ $, esc, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), baixa: (n, b) => baixaArquivo(n, b), uso: (n) => uso(n) });
+const cardapio = criaCardapio({ postar, resta: () => vida.resta(), $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
   baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), comeuReceita: (x) => vida.comeuReceita(x), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
   /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
   avisoNoApp: {
@@ -6436,7 +6439,7 @@ const cardapio = criaCardapio({ $, esc, brl, ico, openDlg: (h) => openDlg(h), vo
   } });
 /** Treino, corpo e vitórias (js/vida.js). O que é do corpo mora só neste aparelho; na demonstração, separado e apagado com ela. */
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
-const vida = criaVida({ $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
+const vida = criaVida({ postar, ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
   le: () => { try { return JSON.parse(localStorage.getItem(chaveVida())); } catch { return null; } },
   grava: (o) => { try { localStorage.setItem(chaveVida(), JSON.stringify(o)); return true; } catch { return false; } },
   lerFoto: async (arq) => (await lerImagem(arq, () => {}, hoje())).texto,
@@ -9349,7 +9352,7 @@ function renderConqIni(c) {
 /** Um selo: o ícone num círculo (cheio quando ganhou, com um anel de progresso quando falta), o nome embaixo. A explicação fica para o leitor de tela e para o toque longo. */
 function seloDeConquista(c) {
   const pct = c.feita ? 100 : Math.max(2, Math.round((c.n / c.de) * 100)), prog = c.feita ? "" : `${nConq(c, c.n)} de ${nConq(c, c.de)}`;
-  return `<li class="selo${c.feita ? " feito" : ""}" style="--p:${pct}" title="${esc(c.texto)}"><span class="selo-ico" aria-hidden="true">${ico(c.feita ? c.icone : "medalha")}</span><b>${esc(c.titulo)}</b>${prog ? `<small>${prog}</small>` : ""}<span class="so-leitor">${c.feita ? "Ganha. " : ""}${esc(c.texto)}</span></li>`;
+  return `<li class="selo${c.feita ? " feito" : ""}" style="--p:${pct}" title="${esc(c.texto)}"><span class="selo-ico" aria-hidden="true">${ico(c.feita ? c.icone : "medalha")}</span><b>${esc(c.titulo)}</b>${prog ? `<small>${prog}</small>` : ""}<span class="so-leitor">${c.feita ? "Ganha. " : ""}${esc(c.texto)}</span>${c.feita ? `<button type="button" class="selo-posta" data-posta="${esc(c.id)}" aria-label="Postar: ${esc(c.titulo)}">Postar</button>` : ""}</li>`;
 }
 function conquistasTela() {
   const l = dadosDeConquistas(), ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
@@ -9359,6 +9362,7 @@ function conquistasTela() {
     ${ganhas.length ? `<ul class="selos">${ganhas.map(seloDeConquista).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
     ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="selos">${falta.map(seloDeConquista).join("")}</ul>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
+  $("dlgBody").querySelectorAll("[data-posta]").forEach((b) => (b.onclick = () => postar(cartaoDaConquista(l.find((x) => x.id === b.dataset.posta)), conquistasTela)));
   if ($("cqDesafios")) $("cqDesafios").onclick = () => { $("dlg").close(); motoristaTela(); motEntra("desafios"); };
 }
 /* ---------- Assinaturas e cobranças que se repetem ---------- */

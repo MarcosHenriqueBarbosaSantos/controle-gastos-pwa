@@ -7,7 +7,7 @@ const ler = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const app = ler("js/app.js"), sw = ler("sw.js"), sql = ler("supabase/jornada-nuvem.sql"), store = ler("js/store.js"), cfg = ler("js/config.js"), nov = ler("js/novidades.js");
 
 test("a versão 369 está em todo lugar e o módulo novo está na lista do sw.js", () => {
-  assert.match(cfg, /APP_VERSAO = "3\d\d"/); assert.match(sw, /meus-gastos-v3\d\d/); assert.match(sw, /"js\/jornada-nuvem\.js"/);
+  assert.match(cfg, /APP_VERSAO = "[3-9]\d\d"/); assert.match(sw, /meus-gastos-v[3-9]\d\d/); assert.match(sw, /"js\/jornada-nuvem\.js"/);
   assert.match(nov, /versao: "369"/);
   assert.ok(fs.existsSync(new URL("../js/jornada-nuvem.js", import.meta.url)));
 });

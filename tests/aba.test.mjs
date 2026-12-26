@@ -81,7 +81,7 @@ test("o quadro só existe no app Android e o pedido só sai com conta de verdade
   assert.match(app, /function garanteAba\(motivo = ""\) \{\n  if \(!ehAppAndroid\(\) \|\| S\.store\?\.kind !== "supabase" \|\| document\.hidden\) return;/);
 });
 test("versão 371 (ou mais nova) e o módulo na lista offline", () => {
-  assert.match(cfg, /APP_VERSAO = "3[7-9]\d"/); assert.match(sw, /meus-gastos-v3[7-9]\d/); assert.match(sw, /"js\/aba\.js"/); assert.match(nov, /versao: "371"/);
+  assert.match(cfg, /APP_VERSAO = "(?:3[7-9]\d|[4-9]\d\d)"/); assert.match(sw, /meus-gastos-v(?:3[7-9]\d|[4-9]\d\d)/); assert.match(sw, /"js\/aba\.js"/); assert.match(nov, /versao: "371"/);
   assert.ok(fs.existsSync(new URL("../js/aba.js", import.meta.url)));
 });
 
