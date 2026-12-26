@@ -2363,13 +2363,14 @@ await teste("v372 jornada de ontem aberta: avisa ao abrir o app, Encerrar às HH
 // ---------- v374: Cor do app (Claro marinho, Azul-noite, Preto e azul, Automático). SO="v374" npm run telas ----------
 await teste("v374: Mais começa com Cor do app; tocar numa bolinha troca a cor na hora e guarda a escolha", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  confere(/Cor do app: Claro marinho/.test(limpa(await pg.locator("#mais .mais-cor h2").innerText())), "o Mais não começa com a Cor do app (ou o padrão não é o Claro marinho)");
-  confere((await pg.locator("#mais .mais-cor").evaluate((e) => e === e.parentElement.querySelector(":scope > section, :scope > div")?.parentElement.querySelectorAll("section")[0])), "a Cor do app não é a primeira caixa do Mais");
+  confere(/Cor do app: Claro marinho/.test(limpa(await pg.locator("#mais .mais-cor summary").innerText())), "o Mais não começa com a Cor do app (ou o padrão não é o Claro marinho)");
+  confere(await pg.evaluate(() => { const c = document.querySelector("#mais .mais-cor"), b = document.querySelector("#mais .mais-essenciais"); return Boolean(c.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }), "a Cor do app não vem antes dos botões do Mais");
+  if (await pg.locator("#mais .mais-cor:not([open]) summary").count()) { await clica("#mais .mais-cor summary"); await w(300); }   // v395: fica recolhida, abre com um toque
   for (const [v, nome] of [["noite", "Azul-noite"], ["preto", "Preto e azul"], ["claro", "Claro marinho"]]) {
     await clica(`#mais [data-cor="${v}"]`); await w(300);
     confere(await pg.evaluate(() => document.documentElement.dataset.tema) === v, `não trocou para ${v}`);
     confere(await pg.evaluate(() => localStorage.getItem("cg-cor")) === v, `não guardou ${v}`);
-    confere(new RegExp("Cor do app: " + nome).test(limpa(await pg.locator("#mais .mais-cor h2").innerText())), `o título não mostra ${nome}`);
+    confere(new RegExp("Cor do app: " + nome).test(limpa(await pg.locator("#mais .mais-cor summary").innerText())), `o título não mostra ${nome}`);
     const meta = await pg.evaluate(() => document.querySelector('meta[name="theme-color"]').content), esperado = await pg.evaluate((t) => cgCor.TEMAS[t].barra, v);
     confere(meta === esperado, `a barra de cima não acompanhou: ${meta}`);
   }
