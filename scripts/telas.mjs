@@ -2691,6 +2691,21 @@ await teste("v401 dieta: a comida que a pessoa ensina vira botão, e a semana ap
   await clica('[data-ar="meudia"]'); await w(400); confere(/2 de 3 dias dentro da dieta/.test(limpa(await texto(".dia-sem"))), "semana: " + limpa(await texto(".dia-sem")));
 });
 
+await teste("v402 treino: o que falta aparece ao lado do campo, e dá para mudar só um dia", "#demo", async ({ pg, w, clica, texto }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('#hub [data-ar="monta"]'); await w(400); await clica('[data-plocal="academia"]'); await clica('[data-pobj="ganhar"]'); await w(200);
+  await clica("#pSegue"); await w(200); confere(/Mulher ou Homem/.test(await texto(".vd-erro")), "sem o aviso ao lado"); await clica('[data-psexo="m"]'); await pg.locator("#pIdade").fill("22"); await pg.locator("#pPeso").fill("70"); await clica("#pSegue"); await w(200); confere(/altura/.test(await texto(".vd-erro")), "sem o aviso da altura");
+  await pg.locator("#pAltura").fill("182"); await clica("#pSegue"); await w(200); await clica('[data-pdias="4"]'); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(500);
+  const guardado = () => pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo"))); confere((await guardado()).plano?.dias.length === 4, "não montou"); await pg.evaluate(() => document.getElementById("dlg").close()); await w(400);
+  const antes = (await guardado()).plano.dias; await clica('#hub [data-ar="monta"]'); await w(400); await clica("#muDia"); await w(200); await clica('[data-vdia="1"]'); await w(200); await clica('[data-vtipo="todo"]'); await w(300);
+  const d = (await guardado()).plano.dias; confere(d[1].foco === "Corpo todo" && JSON.stringify(d[0]) === JSON.stringify(antes[0]), "devia mudar só um dia");
+});
+await teste("v402 treino para outra pessoa não mexe no meu", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="outra"]'); await w(400); await pg.locator("#vpNome").fill("Ana"); await clica("#vpF button"); await w(300);
+  await clica('[data-plocal="casa"]'); await clica('[data-pobj="perder"]'); await clica('[data-psexo="f"]'); await pg.locator("#pIdade").fill("30"); await pg.locator("#pPeso").fill("62"); await pg.locator("#pAltura").fill("1,65"); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(500);
+  confere(/Treino de Ana/.test(await texto("#dlgBody h3")), "não abriu o treino da Ana"); const o = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo")));
+  confere(o.perfil.peso === 80 && !o.plano && o.outros[0].perfil.altura === 165 && o.outros[0].plano, "misturou os dois: " + JSON.stringify([o.perfil.peso, o.outros]).slice(0, 160));
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

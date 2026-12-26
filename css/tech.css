@@ -1241,13 +1241,14 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .ar-bloco{display:grid;align-content:start;gap:4px;min-height:176px;padding:16px;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere} .ar-bloco .emo{display:grid;place-items:center;width:60px;height:60px;margin-bottom:6px;border-radius:16px;background:var(--series-soft);font-style:normal;font-size:var(--f6)} .ar-bloco b{font-family:var(--display);font-size:var(--f4)} .ar-bloco small{font-size:var(--f2);line-height:1.35;color:var(--ink-2)} .ar-vivo{margin-top:4px;font-size:var(--f2);font-weight:700;line-height:1.35;color:var(--series)} .ar-vivo:empty{display:none} .ar-vivo .neg{color:var(--bad)}
 .ar-bloco:hover,.ar-item:hover{border-color:var(--series)} .ar-bloco:active,.ar-item:active{background:var(--series-soft)}
 .hub .vida-ini{margin:0} .ar-pe button{justify-items:center;min-height:54px;padding:0 10px;place-content:center;text-align:center}
-.ar-filtro{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px} .ar-filtro::-webkit-scrollbar{display:none} .ar-filtro .rc-chip{flex:none}
-.ar-grupo{display:grid;gap:10px} .ar-grupo h2{margin:8px 0 0;font-size:var(--f4)} .ar-itens{display:grid;gap:8px}
-.ar-item{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer} .ar-item .emo{flex:none;font-style:normal;font-size:var(--f5)} .ar-item .tx{display:grid;gap:2px;flex:1;min-width:0;overflow-wrap:anywhere} .ar-item b{font-size:var(--f3)} .ar-item small{font-size:var(--f2);color:var(--ink-2)} .ar-item svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.ar-filtro{gap:8px} .ar-filtro .rc-chip{flex:1 1 auto;padding-inline:12px;text-align:center}
+.ar-grupo{display:grid;gap:10px} .ar-grupo h2{margin:8px 0 0;font-size:var(--f4)} .ar-itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(6.4rem,45%),1fr));gap:10px} .ar-itens.com-dica{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ar-item{display:grid;align-content:start;justify-items:center;gap:8px;min-height:104px;padding:14px 8px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:center;cursor:pointer} .ar-item .emo{font-style:normal;font-size:var(--f6);line-height:1} .ar-item .tx{display:grid;gap:3px;min-width:0;overflow-wrap:break-word} .ar-item b{font-size:var(--f2);line-height:1.25} .ar-item small{font-size:var(--f1);line-height:1.3;color:var(--series);font-weight:700}
+.com-dica .ar-item{justify-items:start;padding:14px;text-align:left} .com-dica .ar-item b{font-size:var(--f3)} .com-dica .ar-item small{font-size:var(--f2);color:var(--ink-2);font-weight:400}
 .ar-topo .emo{font-style:normal;font-size:var(--f7);line-height:1}
 @media (max-width:360px){.ar-blocos{gap:8px} .ar-bloco{padding:12px;min-height:150px} .ar-bloco b{font-size:min(var(--f4),18px);overflow-wrap:normal}}
 @media (max-width:380px){.modo-areas span{display:none} .modo-areas{padding:0;justify-content:center;width:44px}}
-@media (min-width:701px){.hub{max-width:960px;width:100%;margin-inline:auto} .ar-itens{grid-template-columns:1fr 1fr} .ar-filtro{margin-inline:0;padding-inline:0} .ar-lanca{max-width:420px;justify-self:center} body.na-area .modo-barra{max-width:960px;width:100%;margin-inline:auto}}
+@media (min-width:701px){.hub{max-width:960px;width:100%;margin-inline:auto} .ar-itens,.ar-itens.com-dica{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))} .ar-filtro .rc-chip{flex:none} .ar-lanca{max-width:420px;justify-self:center} body.na-area .modo-barra{max-width:960px;width:100%;margin-inline:auto}}
 @media (min-width:1000px){.ar-blocos{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* No seu prato: quanto servir, em medida de casa */
 .rc-seu{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--series-soft)} .rc-seu>b{font-size:var(--f3)} .rc-seu ul{list-style:none;margin:0;padding:0;display:grid;gap:8px} .rc-seu li{display:flex;align-items:center;gap:8px;font-size:var(--f3)} .rc-seu li span{flex:1;min-width:0} .rc-seu li b{text-align:right} .rc-seu .emo{font-style:normal}
@@ -1278,3 +1279,11 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .dia-barras{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center} .dia-barras i{position:relative;display:block;height:90px;border-radius:8px;background:var(--sunk);overflow:hidden} .dia-barras i::after{content:"";position:absolute;left:0;right:0;bottom:77%;height:2px;background:var(--ink-2);opacity:.55}
 .dia-barras em{position:absolute;left:0;right:0;bottom:0;background:var(--series);border-radius:8px 8px 0 0} .dia-barras .passou em{background:var(--ink-2)} .dia-barras small{font-size:var(--f1);color:var(--ink-2)} .dia-barras .hj small{color:var(--ink);font-weight:700}
 .vd-hb{display:flex;gap:14px;flex:none}
+
+/* v402: o que falta aparece ao lado do campo; o botão preso tem fundo, para nada espiar por baixo */
+.vd-erro{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--bad);font-size:var(--f2);font-weight:700} .vd-un .in[aria-invalid],#vpNome[aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.vd-passo{display:grid;gap:8px} .vd-passo small{font-size:var(--f2);color:var(--ink-2)}
+#dlg .rc-pe{isolation:isolate} #dlg .rc-pe::before{content:"";position:absolute;inset:-12px -4px -60px;z-index:-1;background:linear-gradient(transparent,var(--dlg-fundo,var(--bg)) 12px);pointer-events:none}
+.vd-dois .rc-chip{justify-content:center;text-align:center}
+@media (max-width:700px){#dlg:has(#vdRoot):not(:has(.rc-pe))>.toast.com-acao{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}   /* no treino, sem botão preso embaixo: o aviso não cobre o título */
+@media (min-width:701px){#dlg{--dlg-fundo:var(--surface)}}

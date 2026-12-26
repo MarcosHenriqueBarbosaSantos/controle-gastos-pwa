@@ -21,9 +21,20 @@ function boneco(des, parado) {
 
 export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDesfazer, hoje, ddmm, le: leBruto, grava: gravaBruto, lerFoto, vibra, dados, precos, evitar, abreReceita, lancaSuplemento, metaMudou = () => {}, semana, ouvir = null, postar = () => {} }) {
   let aba = "dia", passo = 0, soMeta = null, rasc = null, relogio = null, fimPausa = 0, luz = null, treinando = false;
-  const le = () => { const o = leBruto() || {}; return { perfil: SA.limpaPerfil(o.perfil), temPerfil: SA.perfilCompleto(SA.limpaPerfil(o.perfil)), medidas: (Array.isArray(o.medidas) ? o.medidas : []).map(SA.limpaMedida).filter((m) => m.data && m.peso).slice(-120), ...T.limpaTreinos(o), vit: V.limpaVitorias(o.vit), ...C.limpaDia(o) }; };
-  const grava = (m) => { const { temPerfil, ...o } = { ...le(), ...m }; if (!gravaBruto(o)) toast("Sem espaço neste aparelho para guardar."); if (m.perfil) metaMudou(); };
+  /* `pessoa` = o id de quem o treino é, quando não é da própria pessoa. Vazio = o seu. Só vale com o quadro aberto: ao fechar, volta a ser o seu. */
+  let pessoa = "";
+  const limpo = (o) => ({ perfil: SA.limpaPerfil(o.perfil), temPerfil: SA.perfilCompleto(SA.limpaPerfil(o.perfil)), medidas: (Array.isArray(o.medidas) ? o.medidas : []).map(SA.limpaMedida).filter((m) => m.data && m.peso).slice(-120), ...T.limpaTreinos(o), vit: V.limpaVitorias(o.vit), ...C.limpaDia(o) });
+  const outros = () => T.limpaOutros(leBruto()?.outros), quem = () => (pessoa ? outros().find((x) => x.id === pessoa) || null : null), nomeDela = () => quem()?.nome || "";
+  const le = () => limpo(quem() || leBruto() || {});
+  const salva = (o) => { const { temPerfil, ...r } = o; if (!gravaBruto(r)) toast("Sem espaço neste aparelho para guardar."); };
+  const guardaOutros = (l) => salva({ ...limpo(leBruto() || {}), outros: l });
+  const grava = (m) => {
+    if (quem()) { const { temPerfil, vit, comeu, agua, mexeu, ...o } = { ...le(), ...m }; return guardaOutros(outros().map((x) => (x.id === pessoa ? { ...o, id: x.id, nome: x.nome } : x))); }
+    salva({ ...le(), outros: outros(), ...m }); if (m.perfil) metaMudou();
+  };
   const calmo = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  /** Falta uma resposta: o recado aparece ao lado dela, e a tela vai até lá. */
+  const erra = (el, msg) => { if (!el) return toast(msg); $("dlgBody").querySelectorAll(".vd-erro").forEach((x) => x.remove()); el.insertAdjacentHTML("afterend", `<p class="vd-erro" role="alert">${esc(msg)}</p>`); el.scrollIntoView({ block: "center" }); vibra?.(); const c = el.matches("input") ? el : el.querySelector("[aria-invalid=true]") || el.querySelector("button,input"); c?.focus({ preventScroll: true }); };
   const naTela = () => Boolean($("vdRoot"));
   const tela = (html, volta = null) => { clearInterval(relogio); treinando = false; apagaLuz(); openDlg(`<div id="vdRoot" class="rcx vdx">${volta ? `<button type="button" class="link rc-volta" id="vdVoltar">‹ Voltar</button>` : ""}${html}</div>`); voltaPasso(volta); if ($("vdVoltar")) $("vdVoltar").onclick = () => volta(); $("dlg").scrollTop = 0; };
   /* A tela fica acesa enquanto a pessoa treina: o celular no banco não apaga no meio da série. */
@@ -36,7 +47,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   const chips = (attr, lista, on) => `<div class="rc-chips">${lista.map(([k, n]) => chip(attr, k, n, on(k))).join("")}</div>`;
   const abas = () => `<div class="mot-abas rc-abas vd-abas" role="group" aria-label="Meu dia">${[["dia", "Hoje"], ["treino", "Treino"], ["corpo", "Corpo"], ["vitorias", "Vitórias"]].map(([k, n]) => `<button type="button" data-vaba="${k}" aria-pressed="${aba === k}">${n}</button>`).join("")}</div>`;
   let fora = false;   // aberto direto numa tela de dentro, pela área: o Voltar dela fecha e devolve a pessoa à área
-  const inicio = () => { if (fora) { fora = false; return $("dlg").close(); } return telaDaAba(); };
+  const inicio = () => { if (quem()) return treino(); if (fora) { fora = false; return $("dlg").close(); } return telaDaAba(); };
   const telaDaAba = () => ({ dia: diaDeHoje, treino, corpo, vitorias }[aba] || diaDeHoje)();
   const ligaAbas = () => cada("[data-vaba]", (b) => { aba = b.dataset.vaba; inicio(); });
   /** Apagar com volta: guarda o de antes e oferece o Desfazer. */
@@ -194,51 +205,89 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
     const ini = T.inicioDaSemana(hoje()), feitos = new Set(T.naSemana(o.feitos, hoje()).map((f) => f.data)), n = feitos.size;
     return `<div class="vd-7" role="img" aria-label="${n} de ${o.plano.dias.length} treinos nesta semana">${[1, 2, 3, 4, 5, 6, 0].map((w, k) => { const d = new Date(ini + "T12:00:00"); d.setDate(d.getDate() + k); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, fez = feitos.has(iso); return `<i class="${fez ? "fez" : o.plano.dias.some((x) => x.dia === w) ? "tem" : ""}${iso === hoje() ? " hj" : ""}">${fez ? ico("ok") : DS[w]}</i>`; }).join("")}</div>`;
   }
+  /** Os dias na ordem da semana, de segunda a domingo, com o número de cada um. */
+  const naOrdem = (l) => l.map((x, j) => [x, j]).sort((a, b) => ((a[0].dia + 6) % 7) - ((b[0].dia + 6) % 7) || a[1] - b[1]);
   const faltaNele = (d, a) => d.ex.findIndex((x) => (a.s[x.id] || []).length < x.series);
   function treino() {
     const o = le(), p = o.plano;
-    if (!p) { tela(`<h3>Meu dia</h3>${abas()}<div class="rc-heroi">${boneco("agacha", calmo())}<b>Seu treino em 3 toques</b><p>O app monta, mostra como faz e marca o que você já fez.</p><button class="btn primary" type="button" id="vdMonta">Montar meu treino</button></div>${historico(o)}`); ligaAbas(); $("vdMonta").onclick = () => perguntas(); return ligaHistorico(); }
+    const dela = nomeDela(), alto = dela ? `<h3>Treino de ${esc(dela)}</h3>` : `<h3>Meu dia</h3>${abas()}`, atras = dela ? pessoas : null;
+    if (!p) { tela(`${alto}<div class="rc-heroi">${boneco("agacha", calmo())}<b>${dela ? `Vamos montar o treino de ${esc(dela)}?` : "Seu treino em poucos toques"}</b><p>O app monta, mostra como faz e marca o que já foi feito.</p><button class="btn primary" type="button" id="vdMonta">${dela ? "Montar o treino" : "Montar meu treino"}</button></div>${dela ? "" : `<button class="vd-ajuste" type="button" id="vdOutra"><span><b>Montar para outra pessoa</b><small>Filho, amiga, aluno</small></span>${ico("chev")}</button>`}${historico(o)}`, atras); ligaAbas(); $("vdMonta").onclick = () => perguntas(); if ($("vdOutra")) $("vdOutra").onclick = () => pessoas(); return ligaHistorico(); }
     const vez = T.treinoDaVez(p, o.feitos), i = o.andando ? o.andando.i : vez, d = p.dias[i], fezHoje = o.feitos.some((f) => f.data === hoje()), k = o.andando ? Math.max(0, faltaNele(d, o.andando)) : 0, nivel = SA.NIVEIS.find((x) => x[0] === o.perfil.nivel)[1], val = T.validade(p, o.perfil, hoje()), quando = T.diaDeTreinar(p, hoje());
-    tela(`<h3>Meu dia</h3>${abas()}
+    tela(`${alto}
       <div class="rc-heroi vd-heroi"><small>${o.andando ? "Treino em andamento" : fezHoje ? "Treino de hoje feito. O próximo é" : quando.falta ? `Hoje é descanso. O próximo é ${quando.falta === 1 ? "amanhã" : DIA_CHEIO[quando.dia]}` : "O treino de hoje"}</small><b class="vd-foco">${esc(d.foco)}</b>
         <div class="vd-fila">${d.ex.slice(0, 5).map((x) => boneco(T.exercicio(x.id).des, true)).join("")}</div>
         <p>${o.andando ? `Você está no exercício <b>${k + 1} de ${d.ex.length}</b>` : `${d.ex.length} exercícios · uns ${T.minutosDo(d, p.descanso)} min`}</p>
         <button class="btn primary" type="button" id="vdVai">${o.andando ? "Continuar" : quando.falta || fezHoje ? "Treinar mesmo assim" : "Começar"}</button>${o.andando ? `<button class="link" type="button" id="vdLarga">Cancelar este treino</button>` : ""}</div>
       ${val?.venceu && !o.andando ? `<div class="rc-acaba"><span><b>Hora de um treino novo</b><small>Você já fez ${val.meses} meses com este.</small></span><button type="button" class="btn sm" id="vdNovo">Trocar</button></div>` : ""}
       ${semanaEmBolinhas(o)}${val && !val.venceu ? `<p class="hint">Siga este treino até ${ddmm(val.fim)}. Aí o app monta outro.</p>` : ""}
-      <h4>Seus treinos</h4><ul class="rc-pratos">${p.dias.map((x, j) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vdia="${j}"><span class="vd-dia">${DIAS[x.dia]}</span><span class="rc-tx"><b>${esc(x.foco)}</b><small>${esc(x.nome)} · ${T.minutosDo(x, p.descanso)} min</small></span>${ico("chev")}</button></li>`).join("")}</ul>
-      <button class="vd-ajuste" type="button" id="vdAjusta"><span><b>Ajustar</b><small>${o.perfil.local === "casa" ? "Em casa" : "Academia"} · ${o.perfil.dias} ${o.perfil.dias === 1 ? "dia" : "dias"} · ${o.perfil.tempo === 60 ? "1 hora" : o.perfil.tempo + " min"} · ${nivel}</small></span>${ico("chev")}</button>
-      ${historico(o)}`);
-    ligaAbas(); ligaHistorico();
+      <h4>${dela ? "Os treinos" : "Seus treinos"}</h4><ul class="rc-pratos">${naOrdem(p.dias).map(([x, j]) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vdia="${j}"><span class="vd-dia">${DIAS[x.dia]}</span><span class="rc-tx"><b>${esc(x.foco)}</b><small>${esc(x.nome)} · ${T.minutosDo(x, p.descanso)} min</small></span>${ico("chev")}</button></li>`).join("")}</ul>
+      <button class="vd-ajuste" type="button" id="vdAjusta"><span><b>Mudar o treino</b><small>${o.perfil.local === "casa" ? "Em casa" : "Academia"} · ${o.perfil.dias} ${o.perfil.dias === 1 ? "dia" : "dias"} · ${o.perfil.tempo === 60 ? "1 hora" : o.perfil.tempo + " min"} · ${nivel}</small></span>${ico("chev")}</button>
+      ${dela ? `<button class="btn" type="button" id="vdEnvia">Enviar para ${esc(dela)}</button>` : ""}${historico(o)}`, atras);
+    ligaAbas(); ligaHistorico(); if ($("vdEnvia")) $("vdEnvia").onclick = () => envia();
     $("vdVai").onclick = () => { const x = le(); if (!x.andando) { fimPausa = 0; grava({ andando: { i: vez, ini: Date.now(), s: {} } }); } fazendo(0, true); };
     if ($("vdLarga")) $("vdLarga").onclick = () => tira("Treino cancelado.", () => grava({ andando: null }));
     if ($("vdNovo")) $("vdNovo").onclick = () => tira("Treino novo montado.", () => { const y = le(); grava({ plano: { ...T.montaTreino(y.perfil, y.plano), desde: hoje() }, andando: null }); });
-    $("vdAjusta").onclick = () => { rasc = { ...le().perfil }; ajustar(); };
+    $("vdAjusta").onclick = () => mudar(inicio);
     cada("[data-vdia]", (b) => dia(Number(b.dataset.vdia)));
   }
+  const linhaMuda = (id, des, nome, dica) => `<li class="rc-prato"><button type="button" class="rc-abre" id="${id}"><i class="emo" aria-hidden="true">${des}</i><span class="rc-tx"><b>${nome}</b><small>${dica}</small></span>${ico("chev")}</button></li>`;
+  /** Tudo o que dá para mudar, uma linha para cada vontade. */
+  function mudar(volta = inicio) {
+    const o = le(); if (!o.plano) return perguntas();
+    const eu = !quem();
+    tela(`<h3>O que você quer mudar?</h3><ul class="rc-pratos">${linhaMuda("muDia", "📅", "Só um dia", "O que treinar, exercícios ou a data")}${linhaMuda("muNovo", "🔄", "O treino todo", "O app monta outro, com exercícios diferentes")}${linhaMuda("muAjusta", "⏱️", "Dias, tempo ou lugar", "Quantas vezes por semana, casa ou academia")}${linhaMuda("muEu", "🎯", eu ? "Meu peso, objetivo ou dores" : "Peso, objetivo ou dores", "Responder às perguntas de novo")}${eu ? linhaMuda("muOutra", "👥", "Montar para outra pessoa", "O seu treino não muda") : ""}${linhaMuda("muEnvia", "📤", "Enviar este treino", "Por mensagem, em texto")}</ul>
+      <button class="btn vd-apaga" type="button" id="vdApaga">Apagar o treino</button>`, volta);
+    const aqui = () => mudar(volta);
+    $("muDia").onclick = () => dias(aqui); $("muAjusta").onclick = () => { rasc = { ...le().perfil }; ajustar(aqui); }; $("muEu").onclick = () => perguntas(null, aqui); $("muEnvia").onclick = () => envia(); if ($("muOutra")) $("muOutra").onclick = () => pessoas(aqui);
+    $("muNovo").onclick = () => { fora = false; aba = "treino"; tira("Treino novo montado.", () => { const y = le(); grava({ plano: { ...T.montaTreino(y.perfil, y.plano), desde: hoje() }, andando: null }); }); };
+    $("vdApaga").onclick = () => { fora = false; aba = "treino"; tira("Treino apagado. O que já foi feito continua no histórico.", () => grava({ plano: null, andando: null })); };
+  }
+  /** Os dias do treino: escolhe qual mudar, ou põe mais um. */
+  function dias(volta = inicio) {
+    const o = le(); if (!o.plano) return volta(); const p = o.plano, aqui = () => dias(volta);
+    tela(`<h3>Qual dia?</h3><ul class="rc-pratos">${naOrdem(p.dias).map(([x, j]) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vdia="${j}"><span class="vd-dia">${DIAS[x.dia]}</span><span class="rc-tx"><b>${esc(x.foco)}</b><small>${x.ex.length} exercícios · ${T.minutosDo(x, p.descanso)} min</small></span>${ico("chev")}</button></li>`).join("")}</ul>${p.dias.length < 7 ? `<button class="btn" type="button" id="vdMaisDia">Pôr mais um dia</button>` : ""}`, volta);
+    cada("[data-vdia]", (b) => dia(Number(b.dataset.vdia), aqui));
+    if ($("vdMaisDia")) $("vdMaisDia").onclick = () => { const livre = [1, 2, 3, 4, 5, 6, 0].find((d) => !p.dias.some((x) => x.dia === d)), i = p.dias.length; tira(`Mais um dia: ${DIA_CHEIO[livre]}.`, () => grava({ plano: { ...p, dias: [...p.dias, { dia: livre, nome: `Treino ${"ABCDEFG"[i]}`, ...T.montaDia(o.perfil, "todo", p.dias.flatMap((x) => x.ex)) }] } }), () => (le().plano?.dias[i] ? dia(i, aqui) : aqui())); };
+  }
+  /** Para quem mais o treino é: cada pessoa tem o dela, separado do seu. */
+  function pessoas(volta = null) {
+    pessoa = ""; const l = outros(), sai = volta || inicio;
+    tela(`<h3>Treino para outra pessoa</h3>${l.length ? `<ul class="rc-pratos">${l.map((x) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vpe="${esc(x.id)}"><i class="emo" aria-hidden="true">🏋️</i><span class="rc-tx"><b>${esc(x.nome)}</b><small>${x.plano ? `${x.plano.dias.length} ${x.plano.dias.length === 1 ? "dia" : "dias"} por semana` : "Falta montar"}</small></span></button><button type="button" class="rc-troca" data-vpx="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">Tirar</button></li>`).join("")}</ul>` : `<p class="rc-info">O seu treino não muda. Este fica separado.</p>`}
+      ${l.length < 20 ? `<form id="vpF" class="vd-form" autocomplete="off"><label class="f">${l.length ? "Mais alguém? Escreva o nome" : "Para quem é?"}<input class="in" id="vpNome" maxlength="30" placeholder="Ex.: Ana" enterkeyhint="next"></label><button class="btn primary" type="submit">Montar o treino</button></form>` : ""}<p class="hint">${seguro}</p>`, sai);
+    cada("[data-vpe]", (b) => { pessoa = b.dataset.vpe; treino(); });
+    cada("[data-vpx]", (b) => { const x = l.find((y) => y.id === b.dataset.vpx); tira(`Treino de ${x.nome} tirado.`, () => guardaOutros(outros().filter((y) => y.id !== x.id)), () => pessoas(volta)); });
+    if ($("vpF")) $("vpF").addEventListener("submit", (ev) => { ev.preventDefault(); const nome = $("vpNome").value.trim(); if (!nome) return erra($("vpNome"), "Escreva o nome de quem vai treinar."); const id = globalThis.crypto?.randomUUID?.() || String(Date.now()); guardaOutros([...outros(), { id, nome }]); pessoa = id; perguntas(); });
+  }
+  async function envia() {
+    const p = le().plano; if (!p) return; const texto = T.textoDoTreino(p, nomeDela(), alvoTxt);
+    try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); toast("Treino copiado. Cole no WhatsApp ou onde preferir."); } } catch { /* a pessoa desistiu */ }
+  }
   /** O que é detalhe fica aqui, fora do caminho de quem só quer começar. */
-  function ajustar() {
-    const p = rasc, refaz = (attr, fn) => cada(`[${attr}]`, (b) => { fn(b.getAttribute(attr)); fica(ajustar); }), alt = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
-    tela(`<h3>Ajustar o treino</h3><h4>Onde?</h4>${chips("data-plocal", [["casa", "Em casa"], ["academia", "Na academia"]], (k) => p.local === k)}${p.local === "casa" ? `<h4>O que você tem em casa?</h4>${chips("data-pequi", SA.EQUIPOS, (k) => p.equipos.includes(k))}` : ""}
+  function ajustar(volta = inicio) {
+    const p = rasc, refaz = (attr, fn) => cada(`[${attr}]`, (b) => { fn(b.getAttribute(attr)); fica(() => ajustar(volta)); }), alt = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
+    tela(`<h3>Dias, tempo ou lugar</h3><h4>Onde?</h4>${chips("data-plocal", [["casa", "Em casa"], ["academia", "Na academia"]], (k) => p.local === k)}${p.local === "casa" ? `<h4>O que você tem em casa?</h4>${chips("data-pequi", SA.EQUIPOS, (k) => p.equipos.includes(k))}` : ""}
       <h4>Quantos dias por semana?</h4><div class="rc-chips">${[1, 2, 3, 4, 5, 6].map((n) => chip("data-pdias", n, n, p.dias === n)).join("")}</div><h4>Quanto tempo por dia?</h4>${chips("data-ptempo", [[20, "20 min"], [40, "40 min"], [60, "1 hora"]], (k) => p.tempo === k)}
-      <h4>Você já treina?</h4>${chips("data-pnivel", SA.NIVEIS, (k) => p.nivel === k)}<h4>Foco</h4>${chips("data-pfoco", SA.FOCOS, (k) => p.foco === k)}${p.foco === "cima" ? `<p class="hint">A perna continua no treino: ela segura o corpo todo.</p>` : ""}<h4>Como é o seu dia?</h4>${chips("data-prot", SA.ROTINAS, (k) => p.rotina === k)}
-      <div class="rc-pe"><button class="btn primary" type="button" id="ajuOk">Montar assim</button></div>
-      <button class="btn" type="button" id="ajuEu">Mudar meu peso, objetivo ou dores</button><button class="btn vd-apaga" type="button" id="vdApaga">Apagar o treino</button>`, inicio);
-    refaz("data-plocal", (v) => { p.local = v; }); refaz("data-pequi", (v) => { p.equipos = alt(p.equipos, v); }); refaz("data-pdias", (v) => { p.dias = Number(v); }); refaz("data-ptempo", (v) => { p.tempo = Number(v); }); refaz("data-pnivel", (v) => { p.nivel = v; }); refaz("data-pfoco", (v) => { p.foco = v; }); refaz("data-prot", (v) => { p.rotina = v; });
-    $("ajuOk").onclick = () => tira("Treino ajustado.", () => grava({ perfil: p, plano: { ...T.montaTreino(p), desde: hoje() }, andando: null }));
-    $("ajuEu").onclick = () => perguntas(); $("vdApaga").onclick = () => tira("Treino apagado. O que você já fez continua no histórico.", () => grava({ plano: null, andando: null }));
+      <h4>Você já treina?</h4>${chips("data-pnivel", SA.NIVEIS, (k) => p.nivel === k)}<h4>Foco</h4>${chips("data-pfoco", SA.FOCOS, (k) => p.foco === k)}${p.foco === "cima" ? `<p class="hint">A perna continua no treino: ela segura o corpo todo.</p>` : ""}
+      <div class="rc-pe"><button class="btn primary" type="button" id="ajuOk">Montar assim</button></div>`, volta);
+    refaz("data-plocal", (v) => { p.local = v; }); refaz("data-pequi", (v) => { p.equipos = alt(p.equipos, v); }); refaz("data-pdias", (v) => { p.dias = Number(v); }); refaz("data-ptempo", (v) => { p.tempo = Number(v); }); refaz("data-pnivel", (v) => { p.nivel = v; }); refaz("data-pfoco", (v) => { p.foco = v; });
+    $("ajuOk").onclick = () => { fora = false; aba = "treino"; tira("Treino ajustado.", () => grava({ perfil: p, plano: { ...T.montaTreino(p), desde: hoje() }, andando: null })); };
   }
   const historico = (o) => (o.feitos.length ? `<details class="vd-hist"><summary>O que você já fez (${o.feitos.length})</summary><ul class="rc-ing">${[...o.feitos].reverse().slice(0, 40).map((f) => `<li><span>${ddmm(f.data)} · ${esc(f.nome)}${f.min ? ` · ${f.min} min` : ""}</span><span class="vd-hb"><button type="button" class="link" data-vfp="${esc(f.id)}" aria-label="Postar ${esc(f.nome)} de ${ddmm(f.data)}">Postar</button><button type="button" class="link" data-vfx="${esc(f.id)}" aria-label="Apagar ${esc(f.nome)} de ${ddmm(f.data)}">Apagar</button></span></li>`).join("")}</ul></details>` : "");
   const ligaHistorico = () => { cada("[data-vfp]", (b) => { const f = le().feitos.find((x) => x.id === b.dataset.vfp); if (!f) return; const nS = f.ex.reduce((t, x) => t + x.s.length, 0); postar({ rotulo: "Treino feito", emoji: "💪", ...(f.min ? { numero: String(f.min), unidade: f.min === 1 ? "minuto" : "minutos" } : {}), titulo: f.nome, frase: "Mais um para a conta.", numeros: [[String(f.ex.length), f.ex.length === 1 ? "exercício" : "exercícios"], [String(nS), nS === 1 ? "série" : "séries"]] }, inicio); }); cada("[data-vfx]", (b) => tira("Treino tirado do histórico.", () => grava({ feitos: le().feitos.filter((f) => f.id !== b.dataset.vfx) }))); };
   const alvoTxt = (x) => { const e = T.exercicio(x.id); return e.conta === "m" ? `${x.min} a ${x.max} minutos` : `${series(x.series)} de ${x.min} a ${x.max}${e.conta === "s" ? " segundos" : ""}`; };
   const mudaDia = (i, fn) => { const o = le(), dias = o.plano.dias.map((d, j) => (j === i ? { ...d, ex: [...d.ex] } : d)); fn(dias[i]); grava({ plano: { ...o.plano, dias } }); };
-  function dia(i) {
-    const o = le(), d = o.plano?.dias[i]; if (!d) return inicio();
-    tela(`<h3>${esc(d.foco)}</h3><p class="rc-info">${esc(d.nome)} · ${T.minutosDo(d, o.plano.descanso)} min</p><h4>Que dia?</h4><div class="rc-chips">${[1, 2, 3, 4, 5, 6, 0].map((x) => chip("data-vmd", x, DIAS[x], d.dia === x)).join("")}</div>
+  function dia(i, volta = inicio) {
+    const o = le(), d = o.plano?.dias[i]; if (!d) return volta(); const aqui = () => dia(i, volta);
+    tela(`<h3>${esc(d.foco)}</h3><p class="rc-info">${esc(d.nome)} · ${T.minutosDo(d, o.plano.descanso)} min</p><h4>Em que dia?</h4><div class="rc-chips">${[1, 2, 3, 4, 5, 6, 0].map((x) => chip("data-vmd", x, DIAS[x], d.dia === x)).join("")}</div>
+      <h4>O que treinar?</h4>${chips("data-vtipo", T.TIPOS_DE_DIA, (k) => T.TIPOS_DE_DIA.find((x) => x[0] === k)[1] === d.foco)}
       <h4>Exercícios</h4><ul class="rc-pratos">${d.ex.map((x, j) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vex="${j}">${boneco(T.exercicio(x.id).des, true)}<span class="rc-tx"><small>${T.NOME_GRUPO[T.exercicio(x.id).g]}</small><b>${esc(T.exercicio(x.id).nome)}</b><small>${alvoTxt(x)}</small></span></button></li>`).join("")}</ul>
-      <button class="btn" type="button" id="vdMais">Pôr um exercício</button>`, inicio);
-    cada("[data-vmd]", (b) => fica(() => { mudaDia(i, (y) => { y.dia = Number(b.dataset.vmd); }); dia(i); }));
-    cada("[data-vex]", (b) => detalhe(i, Number(b.dataset.vex), () => dia(i))); $("vdMais").onclick = () => escolhe(i, -1, () => dia(i));
+      <button class="btn" type="button" id="vdMais">Pôr um exercício</button><button class="btn" type="button" id="vdOutros">Trocar todos os exercícios</button>${o.plano.dias.length > 1 ? `<button class="btn vd-apaga" type="button" id="vdTiraDia">Tirar este dia</button>` : ""}`, volta);
+    cada("[data-vmd]", (b) => fica(() => { mudaDia(i, (y) => { y.dia = Number(b.dataset.vmd); }); aqui(); }));
+    const larga = () => (le().andando?.i === i ? { andando: null } : {}), refaz = (tipo, frase) => tira(frase, () => { mudaDia(i, (y) => Object.assign(y, T.montaDia(o.perfil, tipo, d.ex))); grava(larga()); }, aqui);
+    cada("[data-vtipo]", (b) => { if (b.getAttribute("aria-pressed") !== "true") refaz(b.dataset.vtipo, "Dia trocado."); });
+    $("vdOutros").onclick = () => refaz(T.TIPOS_DE_DIA.find((x) => x[1] === d.foco)?.[0] || "todo", "Exercícios trocados.");
+    if ($("vdTiraDia")) $("vdTiraDia").onclick = () => tira("Dia tirado do treino.", () => { const y = le(), a = y.andando; grava({ plano: { ...y.plano, dias: y.plano.dias.filter((_, k) => k !== i) }, andando: !a || a.i === i ? null : a.i > i ? { ...a, i: a.i - 1 } : a }); }, volta);
+    cada("[data-vex]", (b) => detalhe(i, Number(b.dataset.vex), aqui)); $("vdMais").onclick = () => escolhe(i, -1, aqui);
   }
   const como = (e) => `<ol class="rc-modo">${e.como.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
   function detalhe(i, j, volta) {
@@ -254,7 +303,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   function escolhe(i, j, volta) {
     const o = le(), d = o.plano.dias[i], atual = j >= 0 ? T.exercicio(d.ex[j].id) : null, tem = new Set(d.ex.map((x) => x.id));
     const gs = atual ? [atual.g] : Object.keys(T.NOME_GRUPO), l = gs.flatMap((g) => T.opcoesDe(g, o.perfil)).filter((e) => !tem.has(e.id));
-    tela(`<h3>${atual ? `Trocar ${esc(atual.nome)}` : "Pôr um exercício"}</h3>${l.length ? `<ul class="rc-pratos">${l.map((e) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vusa="${e.id}">${boneco(e.des, true)}<span class="rc-tx"><small>${T.NOME_GRUPO[e.g]}</small><b>${esc(e.nome)}</b></span></button></li>`).join("")}</ul>` : `<p class="rc-nota">Não há outro para este músculo com o que você tem. Em "Ajustar", conte se tem halter ou elástico.</p>`}`, volta);
+    tela(`<h3>${atual ? `Trocar ${esc(atual.nome)}` : "Pôr um exercício"}</h3>${l.length ? `<ul class="rc-pratos">${l.map((e) => `<li class="rc-prato"><button type="button" class="rc-abre" data-vusa="${e.id}">${boneco(e.des, true)}<span class="rc-tx"><small>${T.NOME_GRUPO[e.g]}</small><b>${esc(e.nome)}</b></span></button></li>`).join("")}</ul>` : `<p class="rc-nota">Não há outro para este músculo com o que você tem. Em "Mudar o treino", toque em "Dias, tempo ou lugar" e conte se tem halter ou elástico.</p>`}`, volta);
     cada("[data-vusa]", (b) => { const e = T.exercicio(b.dataset.vusa), v = T.volume(o.perfil), novo = e.conta === "m" ? { id: e.id, series: 1, min: 8, max: 10 } : e.conta === "s" ? { id: e.id, series: v.series, min: 20, max: 40 } : { id: e.id, series: v.series, min: v.min, max: v.max };
       tira(atual ? "Exercício trocado." : "Exercício posto.", () => mudaDia(i, (y) => { if (atual) y.ex[j] = novo; else y.ex.push(novo); }), volta); });
   }
@@ -308,47 +357,56 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
     const min = Math.min(240, Math.max(1, Math.round((Date.now() - a.ini) / 60000))), f = { id: String(a.ini), data: hoje(), i: a.i, nome: d.nome, min, ex }, subiu = ex.filter((x) => { const u = T.ultimaVez(o.feitos, x.id); return u && Math.max(...x.s.map((s) => s[0])) > Math.max(...u.map((s) => s[0])); }).length;
     grava({ feitos: [...o.feitos, f], andando: null }); const n = T.naSemana(le().feitos, hoje()).length, nSer = ex.reduce((t, x) => t + x.s.length, 0);
     tela(`<div class="rc-capa vd-festa"><i class="emo" aria-hidden="true">💪</i></div><h3>Treino feito</h3><div class="rc-conta"><div><b>${min}</b><small>${min === 1 ? "minuto" : "minutos"}</small></div><div><b>${nSer}</b><small>${nSer === 1 ? "série" : "séries"}</small></div><div><b>${n}/${o.plano.dias.length}</b><small>na semana</small></div></div>
-      ${subiu ? `<p class="rc-info">Você subiu a carga em ${subiu} ${subiu === 1 ? "exercício" : "exercícios"}.</p>` : ""}<button class="btn primary" type="button" id="vdFim">Pronto</button><button class="btn" type="button" id="vdPosta">Postar o meu treino</button><button class="btn vd-apaga" type="button" id="vdNao">Foi teste: apagar</button>`, inicio);
-    $("vdPosta").onclick = () => postar({ rotulo: "Treino feito", emoji: "💪", numero: String(min), unidade: min === 1 ? "minuto" : "minutos", titulo: d.foco, frase: subiu ? "E hoje eu subi a carga." : "Mais um para a conta.", numeros: [[String(ex.length), ex.length === 1 ? "exercício" : "exercícios"], [String(nSer), nSer === 1 ? "série" : "séries"], [`${n}/${o.plano.dias.length}`, "na semana"]] }, inicio);
+      ${subiu ? `<p class="rc-info">Você subiu a carga em ${subiu} ${subiu === 1 ? "exercício" : "exercícios"}.</p>` : ""}<button class="btn primary" type="button" id="vdFim">Pronto</button>${quem() ? "" : `<button class="btn" type="button" id="vdPosta">Postar o meu treino</button>`}<button class="btn vd-apaga" type="button" id="vdNao">Foi teste: apagar</button>`, inicio);
+    if ($("vdPosta")) $("vdPosta").onclick = () => postar({ rotulo: "Treino feito", emoji: "💪", numero: String(min), unidade: min === 1 ? "minuto" : "minutos", titulo: d.foco, frase: subiu ? "E hoje eu subi a carga." : "Mais um para a conta.", numeros: [[String(ex.length), ex.length === 1 ? "exercício" : "exercícios"], [String(nSer), nSer === 1 ? "série" : "séries"], [`${n}/${o.plano.dias.length}`, "na semana"]] }, inicio);
     $("vdFim").onclick = inicio; $("vdNao").onclick = () => tira("Treino apagado.", () => grava({ feitos: le().feitos.filter((y) => y.id !== f.id) }));
   }
 
-  /* As perguntas: três, e as duas primeiras são um toque. O resto (dias, tempo, nível, foco) já vem com um bom começo e muda em Ajustar. `soMeta` = veio das receitas: só o que muda a comida. */
-  let cuidaAberto = false;
-  function perguntas(depois = null) { soMeta = depois; passo = 0; cuidaAberto = false; rasc = { ...le().perfil }; pergunta(); }
+  /* As perguntas: uma coisa por tela, e nas duas primeiras um toque já leva adiante. O que falta aparece ao lado do campo. `soMeta` = veio das receitas: só o que muda a comida. */
+  let voltaP = null;
+  const CUIDADO_DELA = { gestante: "Grávida ou amamentando", doenca: "Doença do coração, rim, diabetes ou pressão alta", transtorno: "Já teve transtorno alimentar" };
+  function perguntas(depois = null, volta = null) { soMeta = depois; voltaP = volta; passo = 0; rasc = { ...le().perfil }; pergunta(); }
   function pergunta() {
-    const p = rasc, campo = (id, rot, v, un) => `<label class="f">${rot}<span class="vd-un"><input class="in" id="${id}" inputmode="decimal" value="${v ? f1(v) : ""}"><i>${un}</i></span></label>`;
-    const cartao = (attr, k, rot, dica, des, on) => `<button type="button" class="vd-cartao" ${attr}="${k}" aria-pressed="${Boolean(on)}"><i class="emo" aria-hidden="true">${des}</i><b>${rot}</b><small>${dica}</small></button>`, sabe = le().temPerfil, cuida = p.dores.length;
-    const onde = () => `<h3>Onde você vai treinar?</h3><div class="vd-cartoes">${cartao("data-plocal", "casa", "Em casa", "Sem precisar de aparelho", "🏠", sabe && p.local === "casa")}${cartao("data-plocal", "academia", "Na academia", "Com máquinas e pesos", "🏋️", sabe && p.local === "academia")}</div>`;
-    const quer = () => `<h3>O que você quer?</h3><div class="vd-cartoes um">${SA.OBJETIVOS.map(([k, n]) => cartao("data-pobj", k, n, { perder: "Queimar mais, sem perder força", ganhar: "Ficar mais forte e maior", manter: "Ter disposição todo dia" }[k], { perder: "🔥", ganhar: "💪", manter: "❤️" }[k], sabe && p.objetivo === k)).join("")}</div>`;
-    const voce = () => `<h3>Sobre você</h3><div class="rc-chips grande vd-dois">${chip("data-psexo", "f", "Mulher", p.sexo === "f")}${chip("data-psexo", "m", "Homem", p.sexo === "m")}</div><div class="vd-tres">${campo("pIdade", "Idade", p.idade, "anos")}${campo("pPeso", "Peso", p.peso, "kg")}${campo("pAltura", "Altura", p.altura, "cm")}</div>
-        <h4>Como é o seu dia?</h4>${chips("data-prot", SA.ROTINAS, (k) => p.rotina === k)}
-        ${soMeta && !le().plano ? `<h4>Quantos dias você treina?</h4>${chips("data-pdias", [[1, "Quase nada"], [3, "3 dias"], [4, "4 ou 5"], [6, "6 ou mais"]], (k) => (k === 1 ? p.dias <= 1 : k === 3 ? p.dias === 2 || p.dias === 3 : k === 4 ? p.dias === 4 || p.dias === 5 : p.dias >= 6))}` : ""}
-        <h4>Algum destes é o seu caso?</h4><div class="rc-chips">${SA.CUIDADOS.map(([k, n]) => chip("data-pcui", k, n, p.cuidados.includes(k))).join("")}${chip("data-pcui", "", "Nenhum", !p.cuidados.length)}</div>
-        ${p.objetivo === "manter" ? "" : `<h4>Com quanto quer ficar?</h4>${campo("pAlvo", "Se tiver um peso em mente", p.alvo, "kg")}`}
-        <h4>Pretende usar suplemento?</h4><div class="rc-chips">${SA.SUPLEMENTOS.map(([k, n]) => chip("data-pusa", k, n, p.usa.includes(k))).join("")}${chip("data-pusa", "", "Não", p.suplemento === "nao")}</div>${p.usa.includes("creatina") ? `<p class="hint">Quem tem problema no rim não deve usar creatina.</p>` : ""}
-        ${soMeta ? "" : `<h4>Você já treina?</h4>${chips("data-pnivel", SA.NIVEIS, (k) => p.nivel === k)}`}
-        ${soMeta ? "" : `<details class="vd-hist" id="pCuida"${cuida || cuidaAberto ? " open" : ""}><summary>Sente dor em algum lugar?</summary>${chips("data-pdor", SA.DORES, (k) => p.dores.includes(k))}</details>`}
+    const p = rasc, dela = nomeDela(), nome = esc(dela), campo = (id, rot, v, un) => `<label class="f">${rot}<span class="vd-un"><input class="in" id="${id}" inputmode="decimal" enterkeyhint="next" value="${v ? f1(v) : ""}"><i>${un}</i></span></label>`;
+    const cartao = (attr, k, rot, dica, des, on) => `<button type="button" class="vd-cartao" ${attr}="${k}" aria-pressed="${Boolean(on)}"><i class="emo" aria-hidden="true">${des}</i><b>${rot}</b><small>${dica}</small></button>`, sabe = le().temPerfil;
+    const onde = () => `<h3>Onde ${dela ? nome : "você"} vai treinar?</h3><div class="vd-cartoes">${cartao("data-plocal", "casa", "Em casa", "Sem precisar de aparelho", "🏠", sabe && p.local === "casa")}${cartao("data-plocal", "academia", "Na academia", "Com máquinas e pesos", "🏋️", sabe && p.local === "academia")}</div>`;
+    const quer = () => `<h3>O que ${dela ? nome : "você"} quer?</h3><div class="vd-cartoes um">${SA.OBJETIVOS.map(([k, n]) => cartao("data-pobj", k, n, { perder: "Queimar mais, sem perder força", ganhar: "Ficar mais forte e maior", manter: "Ter disposição todo dia" }[k], { perder: "🔥", ganhar: "💪", manter: "❤️" }[k], sabe && p.objetivo === k)).join("")}</div>`;
+    const corpoDela = () => `<h3>Sobre ${dela ? nome : "você"}</h3><div class="rc-chips grande vd-dois" id="pSexo">${chip("data-psexo", "f", "Mulher", p.sexo === "f")}${chip("data-psexo", "m", "Homem", p.sexo === "m")}</div><div class="vd-tres" id="pCampos">${campo("pIdade", "Idade", p.idade, "anos")}${campo("pPeso", "Peso", p.peso, "kg")}${campo("pAltura", "Altura", p.altura, "cm")}</div>`;
+    const jeito = () => `<h3>${dela ? `A semana de ${nome}` : "Sua semana"}</h3>
+        ${soMeta ? (le().plano ? "" : `<h4>Quantos dias você treina?</h4>${chips("data-pdias", [[1, "Quase nada"], [3, "3 dias"], [4, "4 ou 5"], [6, "6 ou mais"]], (k) => (k === 1 ? p.dias <= 1 : k === 3 ? p.dias === 2 || p.dias === 3 : k === 4 ? p.dias === 4 || p.dias === 5 : p.dias >= 6))}`) : `<h4>Treinar quantos dias?</h4><div class="rc-chips">${[1, 2, 3, 4, 5, 6].map((n) => chip("data-pdias", n, n, p.dias === n)).join("")}</div><h4>Já treina?</h4>${chips("data-pnivel", SA.NIVEIS.map(([k, n]) => [k, { medio: "Há 6 meses", forte: "Há 2 anos", atleta: "É atleta" }[k] || n]), (k) => p.nivel === k)}`}
+        ${dela ? "" : `<h4>Como é o seu dia?</h4>${chips("data-prot", SA.ROTINAS, (k) => p.rotina === k)}`}`;
+    const cuida = () => `<h3>Para ser seguro</h3><h4>Algum destes é o caso?</h4><div class="rc-chips">${SA.CUIDADOS.map(([k, n]) => chip("data-pcui", k, dela ? CUIDADO_DELA[k] || n : n, p.cuidados.includes(k))).join("")}${chip("data-pcui", "", "Nenhum", !p.cuidados.length)}</div>
+        ${soMeta ? "" : `<h4>Sente dor em algum lugar?</h4><div class="rc-chips">${SA.DORES.map(([k, n]) => chip("data-pdor", k, n, p.dores.includes(k))).join("")}${chip("data-pdor", "", "Não", !p.dores.length)}</div>`}
+        ${dela ? "" : `${p.objetivo === "manter" ? "" : `<h4>Com quanto quer ficar?</h4>${campo("pAlvo", "Se quiser, escreva o peso", p.alvo, "kg")}`}
+        <h4>Vai usar suplemento?</h4><div class="rc-chips">${SA.SUPLEMENTOS.map(([k, n]) => chip("data-pusa", k, n, p.usa.includes(k))).join("")}${chip("data-pusa", "", "Não", p.suplemento === "nao")}</div>${p.usa.includes("creatina") ? `<p class="hint">Quem tem problema no rim não deve usar creatina.</p>` : ""}`}
         <p class="hint">${seguro} Ao continuar, você deixa o app guardar aqui para fazer as contas.</p>`;
-    const telas = soMeta ? [quer, voce] : [onde, quer, voce], n = telas.length;
-    const guardaCampos = () => { if (!$("pPeso")) return; const l = SA.limpaPerfil({ ...rasc, idade: $("pIdade").value, peso: $("pPeso").value, altura: Number($("pAltura").value.replace(",", ".")) < 3 ? Number($("pAltura").value.replace(",", ".")) * 100 : $("pAltura").value, ...($("pAlvo") ? { alvo: $("pAlvo").value } : {}) }); rasc = l; };
-    tela(`<div class="rc-prog vd-prog" role="img" aria-label="Pergunta ${passo + 1} de ${n}">${Array.from({ length: n }, (_, i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div>${telas[passo]()}${passo < n - 1 ? "" : `<div class="rc-pe"><button class="btn primary" type="button" id="pSegue">${soMeta ? "Ver minha meta" : "Montar o treino"}</button></div>`}`, () => { guardaCampos(); if (passo) { passo--; pergunta(); } else if (soMeta) soMeta(false); else inicio(); });
-    const de = (attr, fn) => cada(`[${attr}]`, (b) => { guardaCampos(); fn(b.getAttribute(attr)); fica(pergunta); }), alt = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
-    de("data-prot", (v) => { rasc.rotina = v; }); de("data-pdias", (v) => { rasc.dias = Number(v); }); de("data-psexo", (v) => { rasc.sexo = v; }); de("data-pnivel", (v) => { rasc.nivel = v; }); de("data-pusa", (v) => { rasc.usa = v ? alt(rasc.usa, v) : []; rasc.suplemento = v ? (rasc.usa.length ? "sim" : "") : "nao"; }); de("data-pcui", (v) => { rasc.cuidados = v ? alt(rasc.cuidados, v) : []; }); de("data-pdor", (v) => { rasc.dores = alt(rasc.dores, v); });
-    // Nas duas primeiras, escolher já leva para a próxima.
+    const telas = soMeta ? [quer, corpoDela, jeito, cuida] : [onde, quer, corpoDela, jeito, cuida], n = telas.length, agora = telas[passo], fim = passo === n - 1;
+    const num = (id) => Number(String($(id)?.value || "").replace(",", "."));
+    const guardaCampos = () => { const m = {}; if ($("pPeso")) Object.assign(m, { idade: $("pIdade").value, peso: $("pPeso").value, altura: num("pAltura") > 0 && num("pAltura") < 3 ? num("pAltura") * 100 : $("pAltura").value }); if ($("pAlvo")) m.alvo = $("pAlvo").value; rasc = SA.limpaPerfil({ ...rasc, ...m }); };
+    tela(`<div class="vd-passo"><small>Passo ${passo + 1} de ${n}</small><div class="rc-prog vd-prog" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div></div>${agora()}${agora === onde || agora === quer ? "" : `<div class="rc-pe"><button class="btn primary" type="button" id="pSegue">${!fim ? "Continuar" : soMeta ? "Ver minha meta" : "Montar o treino"}</button></div>`}`, () => { guardaCampos(); if (passo) { passo--; pergunta(); } else if (soMeta) soMeta(false); else if (voltaP) voltaP(); else inicio(); });
+    const de = (attr, fn) => cada(`[${attr}]`, (b) => { guardaCampos(); fn(b.getAttribute(attr)); fica(pergunta); $("dlgBody").querySelector(`[${attr}="${b.getAttribute(attr)}"]`)?.focus({ preventScroll: true }); }), alt = (l, x) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
+    de("data-prot", (v) => { rasc.rotina = v; }); de("data-pdias", (v) => { rasc.dias = Number(v); }); de("data-pnivel", (v) => { rasc.nivel = v; }); de("data-pusa", (v) => { rasc.usa = v ? alt(rasc.usa, v) : []; rasc.suplemento = v ? (rasc.usa.length ? "sim" : "") : "nao"; }); de("data-pcui", (v) => { rasc.cuidados = v ? alt(rasc.cuidados, v) : []; }); de("data-pdor", (v) => { rasc.dores = v ? alt(rasc.dores, v) : []; });
+    // Marca sem redesenhar: o que já foi digitado fica como está.
+    cada("[data-psexo]", (b) => { rasc.sexo = b.dataset.psexo; $("dlgBody").querySelectorAll("[data-psexo]").forEach((x) => x.setAttribute("aria-pressed", x === b)); $("pSexo").nextElementSibling?.matches(".vd-erro") && $("pSexo").nextElementSibling.remove(); });
     cada("[data-plocal]", (b) => { rasc.local = b.dataset.plocal; passo++; pergunta(); }); cada("[data-pobj]", (b) => { rasc.objetivo = b.dataset.pobj; passo++; pergunta(); });
-    if ($("pCuida")) $("pCuida").ontoggle = (ev) => { cuidaAberto = ev.target.open; };
     if (!$("pSegue")) return;
+    const campos = [...$("dlgBody").querySelectorAll(".vd-un input")]; campos.forEach((c, i) => { c.oninput = () => c.removeAttribute("aria-invalid"); c.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); campos[i + 1] ? campos[i + 1].focus() : $("pSegue").click(); } }; });
     $("pSegue").onclick = () => {
       guardaCampos();
-      if (!SA.perfilCompleto(rasc)) return toast(!rasc.sexo ? "Escolha mulher ou homem: muda a conta." : !rasc.idade ? "Digite a sua idade, de 12 a 100." : !rasc.peso ? "Digite o seu peso, em kg." : "Digite a sua altura, em centímetros.");
+      if (agora === corpoDela) {
+        if (!rasc.sexo) return erra($("pSexo"), "Toque em Mulher ou Homem.");
+        const ruim = [["pIdade", rasc.idade, "a idade, de 12 a 100 anos"], ["pPeso", rasc.peso, "o peso, em kg"], ["pAltura", rasc.altura, "a altura, em centímetros"]].filter((x) => !x[1]); campos.forEach((c) => c.toggleAttribute("aria-invalid", false));
+        if (ruim.length) { ruim.forEach((x) => $(x[0]).setAttribute("aria-invalid", "true")); return erra($("pCampos"), ruim.length > 1 ? "Preencha os campos marcados." : `Confira ${ruim[0][2]}.`); }
+      }
+      if (!fim) { passo++; return pergunta(); }
+      if (!SA.perfilCompleto(rasc)) { passo = telas.indexOf(corpoDela); pergunta(); return $("pSegue").click(); }
       const o = le(), medidas = o.medidas.some((m) => m.data === hoje()) || o.medidas[o.medidas.length - 1]?.peso === rasc.peso ? o.medidas : [...o.medidas, SA.limpaMedida({ data: hoje(), peso: rasc.peso })];
-      const quero = rasc.objetivo === "manter" ? 0 : rasc.alvo, lim = PL.limitesDoAlvo(rasc); if (quero && lim && (quero < lim[0] || quero > lim[1])) { $("pAlvo")?.focus(); return toast(`Para a sua altura, escolha de ${f1(lim[0])} a ${f1(lim[1])} kg.`); }
+      const quero = rasc.objetivo === "manter" ? 0 : rasc.alvo, lim = PL.limitesDoAlvo(rasc); if (quero && lim && (quero < lim[0] || quero > lim[1])) { $("pAlvo")?.setAttribute("aria-invalid", "true"); return erra($("pAlvo")?.closest("label"), `Para esta altura, escolha de ${f1(lim[0])} a ${f1(lim[1])} kg.`); }
       { const y = o.perfil; rasc = PL.comAlvo({ ...rasc, alvo: y.alvo, alvoDe: y.alvoDe }, quero); }
       if (rasc.objetivo !== o.perfil.objetivo) rasc.kcalSua = 0;   // mudou o objetivo: o número antigo não serve mais
-      if (!soMeta && SA.precisaDeProfissional(rasc) === "gestante") return tira(SA.avisoDeSaude(rasc), () => grava({ perfil: rasc, medidas, plano: null, andando: null }), () => { aba = "corpo"; inicio(); });
+      if (!soMeta && SA.precisaDeProfissional(rasc) === "gestante") return tira(SA.avisoDeSaude(rasc), () => grava({ perfil: rasc, medidas, plano: null, andando: null }), () => { if (!quem()) aba = "corpo"; inicio(); });
       if (soMeta) { grava({ perfil: rasc, medidas }); const f = soMeta; soMeta = null; return f(true); }
-      tira(o.plano ? "Treino novo montado." : "Treino montado.", () => grava({ perfil: rasc, medidas, plano: { ...T.montaTreino(rasc), desde: hoje() }, andando: null }), () => { if (o.plano) { aba = "treino"; inicio(); } else meuPlano(); });
+      fora = false; tira(o.plano ? "Treino novo montado." : "Treino montado.", () => grava({ perfil: rasc, medidas, plano: { ...T.montaTreino(rasc), desde: hoje() }, andando: null }), () => { if (o.plano || quem()) { aba = "treino"; inicio(); } else meuPlano(); });
       const av = SA.avisoDeSaude(rasc); if (av) toast(av);
     };
   }
@@ -422,13 +480,13 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   }
 
   return {
-    deFora: (fn) => { fora = true; fn(); }, fechou: () => { fora = false; },
-    abrir: (qual = "") => { fora = false; if (qual) aba = qual; inicio(); },
+    deFora: (fn) => { fora = true; fn(); }, fechou: () => { fora = false; pessoa = ""; },
+    abrir: (qual = "") => { fora = false; pessoa = ""; if (qual) aba = qual; inicio(); },
     meta: () => { const o = le(); return o.temPerfil ? SA.metaDoDia(o.perfil) : null; },
     pedeMeta: (depois) => perguntas(depois), usaSuplemento: () => SA.usaSupl(le().perfil, "whey"),
     /** Para o Início: o treino marcado para hoje (ou parado no meio) e a semana cumprida que a pessoa ainda não viu. */
     hoje: () => { const o = le(), p = o.plano, fez = o.feitos.some((f) => f.data === hoje()), marcado = marcadoHoje(o), r = situacao(); return { treino: o.andando ? (() => { const d = p.dias[o.andando.i], k = Math.max(0, faltaNele(d, o.andando)); return { nome: `${k + 1} de ${d.ex.length}: ${T.exercicio(d.ex[k].id).nome}`, andando: true }; })() : marcado && !fez ? { nome: p.dias[T.treinoDaVez(p, o.feitos)].foco, andando: false } : null, vitoria: r.completa && r.vit.visto !== r.semana, semana: r.semana, diaCompleto: doDia().completo }; },
-    comi: () => comi(), comiFalado: (txt) => { const y = C.entendeComida(txt, C.minhasComidas(le().comeu)); confereComida(y.itens, y.sobrou); }, mexi: () => mexi(), medir: () => { aba = "corpo"; medir(); }, plano: () => meuPlano(), monta: () => { aba = "treino"; if (le().plano) { rasc = { ...le().perfil }; ajustar(); } else perguntas(); }, temPlano: () => Boolean(le().plano), temMeta: () => Boolean(le().temPerfil), treinoDia: () => treinoDeHoje(le()), peso: () => le().medidas.slice(-1)[0] || null, feitos: () => le().feitos.length, contaCalorias: () => numerosDoDia().r.conta,
+    comi: () => comi(), comiFalado: (txt) => { const y = C.entendeComida(txt, C.minhasComidas(le().comeu)); confereComida(y.itens, y.sobrou); }, mexi: () => mexi(), medir: () => { aba = "corpo"; medir(); }, plano: () => meuPlano(), monta: () => { aba = "treino"; mudar(); }, pessoas: () => { aba = "treino"; pessoas(); }, temPlano: () => Boolean(le().plano), temMeta: () => Boolean(le().temPerfil), treinoDia: () => treinoDeHoje(le()), peso: () => le().medidas.slice(-1)[0] || null, feitos: () => le().feitos.length, contaCalorias: () => numerosDoDia().r.conta,
     /** Quanto ainda cabe hoje, para o tamanho do prato nas receitas. null = sem conta de calorias. */
     resta: () => { const { r } = numerosDoDia(); return r.conta ? { kcal: r.alvo, resta: r.falta } : null; },
     pratoFeito, comeuReceita: (x) => { const id = anota(x); return () => semEssa(id); },

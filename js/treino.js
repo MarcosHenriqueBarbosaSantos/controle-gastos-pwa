@@ -1,6 +1,6 @@
 /* ---------- Treino em casa e na academia (contas puras; testes em tests/v395-treino.test.mjs) ----------
    Monta a semana pelo tempo, pelos dias, pelo que a pessoa tem e pelo que dói. A carga começa leve e sobe quando ela completa as repetições. */
-import { precisaDeProfissional } from "./saude.js";
+import { precisaDeProfissional, limpaPerfil } from "./saude.js";
 
 /* id, nome, grupo, onde (c casa, a academia), o que precisa, tipo de contagem (r repetições, s segundos, m minutos), dói em, carga inicial como parte do peso [homem, mulher], desenho, passos */
 const E = (id, nome, g, onde, eq, conta, dor, carga, des, como) => ({ id, nome, g, onde, eq, conta, dor: dor ? dor.split(" ") : [], carga, des, como });
@@ -87,6 +87,21 @@ export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou
   });
   return { dias, descanso: v.descanso };
 }
+/** O que dá para treinar num dia, quando a pessoa quer mudar só aquele. */
+export const TIPOS_DE_DIA = [["cima", "Peito, costas e braços"], ["baixo", "Pernas e glúteos"], ["todo", "Corpo todo"]];
+/** Monta só um dia. `antes` = os exercícios que saem: o app escolhe outros enquanto houver. */
+export function montaDia(p, tipo, antes = []) {
+  const velhos = new Set(antes.map((x) => x.id)), v = volume(p), q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, gs = { cima: CIMA, baixo: BAIXO, todo: CORPO }[tipo]?.[0] || CORPO[0], usados = new Set(), ex = [];
+  for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q) break; const l = opcoesDe(g, p).filter((x) => !usados.has(x.id)), e = l.find((x) => !velhos.has(x.id)) || l[0]; if (e) { usados.add(e.id); ex.push(e); } }
+  return { foco: (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[2])[1], ex: ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) })) };
+}
+/** Treinos montados para outras pessoas: cada uma com o seu perfil, o seu plano e o que já fez. */
+export function limpaOutros(l) {
+  return (Array.isArray(l) ? l : []).filter((x) => x && x.id && String(x.nome || "").trim()).slice(0, 20).map((x) => ({ id: String(x.id).slice(0, 60), nome: String(x.nome).trim().slice(0, 30), perfil: limpaPerfil(x.perfil), medidas: Array.isArray(x.medidas) ? x.medidas.slice(-60) : [], ...limpaTreinos(x) }));
+}
+const DIA_TXT = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+/** O treino em texto, para mandar por mensagem. `alvo(x)` escreve as séries. */
+export const textoDoTreino = (plano, nome, alvo) => [`Treino${nome ? ` de ${nome}` : ""}`, ...plano.dias.map((d) => `${DIA_TXT[d.dia]}: ${d.foco}\n${d.ex.map((x, i) => `${i + 1}. ${exercicio(x.id).nome}: ${alvo(x)}`).join("\n")}`), "Feito no Meus Gastos: meugastos.com.br"].join("\n\n");
 /** Quanto tempo leva, em minutos: 40 s por série, mais o descanso e 5 minutos de aquecimento. */
 export const minutosDo = (dia, descanso) => 5 + Math.round(dia.ex.reduce((t, x) => t + (exercicio(x.id)?.conta === "m" ? x.max * 60 : x.series * (40 + descanso)), 0) / 60);
 const passoDaCarga = (e) => (e.eq.includes("halter") ? 1 : e.g === "agacha" ? 5 : 2.5);

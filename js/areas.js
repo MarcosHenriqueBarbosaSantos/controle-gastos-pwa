@@ -14,7 +14,6 @@ export function areaAoAbrir({ sessao = null, preferida = "", jornada = false }) 
 }
 
 const emo = (d) => `<i class="emo" aria-hidden="true">${d}</i>`;
-const SETA = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
 /** A tela inicial: quatro blocos. `vivo` = { fin, comida, treino, mot }: a frase de agora de cada um (HTML já seguro). */
 export function htmlHub({ oi, nome, vivo, hoje = "" }) {
@@ -27,11 +26,11 @@ export function htmlHub({ oi, nome, vivo, hoje = "" }) {
 }
 
 /** Uma área por dentro: o que importa agora no alto, o filtro e os grupos. grupos = [{ id, nome, itens: [[acao, desenho, nome, dica]] }] */
-export function htmlArea({ titulo, topo, grupos, filtro = "" }) {
-  const f = grupos.some((g) => g.id === filtro) ? filtro : "", item = ([ac, des, nome, dica]) => `<button type="button" class="ar-item" data-ar="${ac}">${emo(des)}<span class="tx"><b>${esc(nome)}</b><small>${esc(dica)}</small></span>${SETA}</button>`;
+export function htmlArea({ titulo, topo, grupos, filtro = "" }) {   // em "Tudo", todas as funções à vista, com ícone e nome; no filtro, cada uma com a explicação. O quinto valor do item (1) = frase de agora, que aparece sempre
+  const f = grupos.some((g) => g.id === filtro) ? filtro : "", item = ([ac, des, nome, dica, vivo]) => `<button type="button" class="ar-item" data-ar="${ac}">${emo(des)}<span class="tx"><b>${esc(nome)}</b>${f || vivo ? `<small>${esc(dica)}</small>` : `<span class="so-leitor">${esc(dica)}</span>`}</span></button>`;
   return `<h1 class="so-leitor">${esc(titulo)}</h1>${topo}
     <div class="rc-chips ar-filtro" role="group" aria-label="Mostrar">${[["", "Tudo"], ...grupos.map((g) => [g.id, g.nome])].map(([k, n]) => `<button type="button" class="rc-chip" data-arf="${k}" aria-pressed="${k === f}">${n}</button>`).join("")}</div>
-    ${grupos.filter((g) => !f || g.id === f).map((g) => `<section class="ar-grupo"><h2>${g.nome}</h2><div class="ar-itens">${g.itens.filter(Boolean).map(item).join("")}</div></section>`).join("")}`;
+    ${grupos.filter((g) => !f || g.id === f).map((g) => `<section class="ar-grupo"><h2>${g.nome}</h2><div class="ar-itens${f ? " com-dica" : ""}">${g.itens.filter(Boolean).map(item).join("")}</div></section>`).join("")}`;
 }
 /** O cartão do alto da área: uma coisa só para fazer agora. */
 export const htmlTopo = ({ peq, nome, dica = "", des = "", acao, botao }) => `<div class="rc-heroi ar-topo">${des ? emo(des) : ""}<small>${esc(peq)}</small><b>${esc(nome)}</b>${dica ? `<p>${esc(dica)}</p>` : ""}<button type="button" class="btn primary" data-ar="${acao}">${esc(botao)}</button></div>`;

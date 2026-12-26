@@ -138,19 +138,21 @@ export function criaCardapio({ $, esc, brl, ico, openDlg, voltaPasso, toast, toa
    * Antes de aprovar: tudo o que vai ser comprado, com a embalagem e o preço, quanto dela é usado e quanto sobra para depois. Só daqui a compra vai para a lista.
    * Tocar num item tira (ou devolve): "já tenho em casa". O total muda na hora.
    */
+  let jaTemAberto = false;
   function confere(ids, volta, semana) {
     const c = le(), d = compraDetalhada(ids, opcoesDaConta(c)), n = d.compra.length, m = mercados(), seus = new Set([...precosDaPessoa(m.atual, m.base), ...Object.keys(precosDigitados(daLista()))]), nomeM = m.lista.find((x) => x.id === m.atual)?.nome || "";
     const pct = d.total > 0 ? Math.round((d.usado / d.total) * 100) : 0, periodo = semana ? "na semana" : "nesta receita";
     const linha = (x) => `<li><button type="button" class="rc-item" role="checkbox" aria-checked="${!x.tem}" data-tem="${x.ing}"><span class="rc-ck" aria-hidden="true">${ico("ok")}</span>${emo(desenhoDaCompra(x.nome))}
-        <span class="rc-tx"><b>${x.un !== "kg" && x.qtd > 1 ? `${x.qtd} × ` : ""}${esc(x.nome)}${x.un === "kg" ? `, ${String(x.qtd).replace(".", ",")} kg` : ""}</b><small>${x.daDespensa ? "Sobrou da última compra" : x.tem ? "Você já tem: fora da conta" : esc(fraseDoUso(x))}</small>${x.tem ? "" : `<span class="rc-uso" aria-hidden="true"><i style="width:${Math.max(4, Math.round(x.parte * 100))}%"></i></span>`}</span>
+        <span class="rc-tx"><b>${x.un !== "kg" && x.qtd > 1 ? `${x.qtd} × ` : ""}${esc(x.nome)}${x.un === "kg" ? `, ${String(x.qtd).replace(".", ",")} kg` : ""}</b><small>${x.daDespensa ? "Sobrou da última compra" : x.tem ? "Você já tem" : esc(fraseDoUso(x))}</small>${x.tem ? "" : `<span class="rc-uso" aria-hidden="true"><i style="width:${Math.max(4, Math.round(x.parte * 100))}%"></i></span>`}</span>
         <span class="rc-preco"><b>${brl(x.centavos / 100)}</b>${seus.has(x.ing) && !x.tem ? "<small>seu preço</small>" : ""}</span></button></li>`;
     tela(`<h3>O que você vai comprar</h3>
       <div class="rc-heroi"><small>${n} ${n === 1 ? "item" : "itens"}${nomeM ? ` no ${esc(nomeM)}` : ""}, preço estimado</small><b class="rc-num">${brl(d.total)}</b>
         <div class="rc-divide" aria-hidden="true"><i style="width:${pct}%"></i></div>
         <div class="rc-divide-leg"><span><b>${brl(d.usado)}</b>você usa ${periodo}</span><span><b>${brl(d.sobra)}</b>sobra em casa</span></div></div>
-      <p class="rc-info">Toque no que você já tem para tirar da conta.</p>
-      <ul class="rc-compra">${d.itens.map(linha).join("")}</ul>
+      ${n ? `<p class="rc-info">Já tem algum? Toque para tirar.</p><ul class="rc-compra">${d.itens.filter((x) => !x.tem).map(linha).join("")}</ul>` : ""}
+      ${n < d.itens.length ? `<details class="rc-mais" id="rcJaTem"${jaTemAberto ? " open" : ""}><summary><span><b>Você já tem (${d.itens.length - n})</b><small>Fora da conta. Toque para pôr de volta.</small></span></summary><ul class="rc-compra">${d.itens.filter((x) => x.tem).map(linha).join("")}</ul></details>` : ""}
       <div class="rc-pe"><button class="btn primary" type="button" id="rcAprova"${n ? "" : " disabled"}>${n ? `Aprovar e pôr na lista · ${brl(d.total)}` : "Você já tem tudo"}</button></div>`, volta);
+    if ($("rcJaTem")) $("rcJaTem").ontoggle = (ev) => { jaTemAberto = ev.target.open; };
     cada("[data-tem]", (b) => { const y = $("dlg").scrollTop, k = b.dataset.tem; if (d.itens.find((x) => x.ing === k)?.daDespensa && !le().casa.includes(k)) { const y2 = despensa(); delete y2[k]; gravaDesp(y2); } else grava({ casa: alterna(le().casa, k) }); confere(ids, volta, semana); $("dlg").scrollTop = y; $("dlgBody").querySelector(`[data-tem="${k}"]`)?.focus({ preventScroll: true }); });
     $("rcAprova").onclick = () => {
       const antes = le().aprovada, foi = poeNaLista(semana ? itensDaCompra(ids, porcoes(c), c.casa, quantoTem(despensa())) : compraDoPratoAMais(c.aprovada && naLista() > 0 ? porFazer(c) : [], ids, porcoes(c), c.casa, quantoTem(despensa())), semana ? c.orcamento : 0, () => { if (semana) grava({ aprovada: antes }); }, !semana);

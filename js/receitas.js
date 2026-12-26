@@ -481,7 +481,7 @@ export function compraDetalhada(ids, { pessoas = 1, casa = [], precos = PRECOS_R
 /** "Usa 250 g em 2 pratos · sobra 750 g" */
 export function fraseDoUso(x) {
   const onde = `em ${x.pratos} ${x.pratos === 1 ? "prato" : "pratos"}`;
-  return x.sobra < x.vem * 0.03 ? `Usa tudo, ${onde}` : `Usa ${textoDaMedida(x.ing, x.usa)} ${onde} · sobra ${textoDaMedida(x.ing, x.sobra)}`;
+  return x.sobra < x.vem * 0.03 ? `Usa tudo, ${onde}` : `Usa ${textoDaMedida(x.ing, x.usa)} de ${textoDaMedida(x.ing, x.vem)}`;
 }
 /** O que muda quando a compra muda: serve para saber se a que está na lista ainda é esta. */
 export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sort().join(" ");
