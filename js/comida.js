@@ -63,10 +63,15 @@ const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036
 const MEDIDA = "(?:pratos?|copos?|xicaras?|fatias?|pedacos?|unidades?|colher(?:es)?(?: de sopa)?|conchas?|potes?|potinhos?|latas?|files?|doses?|taças?|tacas?|bolas?|porcao|porcoes|scoops?)";
 const ENCHE = new Set("eu comi bebi tomei almocei jantei lanchei hoje no na de da do das dos com sem mais tambem um uma uns umas o a os as e foi depois muito pouco cafe manha almoco janta jantar lanche tarde noite grelhado frito cozido assado pequeno pequena grande medio media acucar".split(" "));
 /** "comi 2 ovos, arroz e feijão e um refri" → { itens: [{ id, nome, des, kcal, prot, q }], sobrou: ["o que não conheço"] }. `q` = quantas porções. */
-export function entendeComida(txt) {
+export function entendeComida(txt, minhas = []) {
   let t = ` ${semAcento(txt).replace(/(\d),(\d)/g, "$1.$2").replace(/[^a-z0-9. ,;+/\n-]+/g, " ").replace(/-/g, " ").replace(/\.(?!\d)/g, ",").replace(/[;+/\n,]/g, " , ").replace(/(\d)(g|gr|gramas|ml|kg)\b/g, "$1 $2").replace(/\s+/g, " ")} `;
   t = t.replace(/ (?:(?:no|de|para o|pro) )?(?:cafe da manha|cafe da tarde|lanche da tarde|lanche da manha)(?= )| (?:no|de|para o|pro) (?:almoco|jantar|lanche)(?= )| (?:na|da) (?:janta|ceia)(?= )/g, " ,").replace(/ meia pizza(?= )/g, " 4 fatias de pizza").replace(/ (?:uma |1 )?pizza inteira(?= )/g, " 8 fatias de pizza");
   const achados = [];
+  // As que a pessoa já ensinou vêm antes de tudo: "açaí da esquina" é a dela, não o açaí comum.
+  for (const c of [...minhas].sort((a, b) => b.nome.length - a.nome.length)) {
+    const nome = semAcento(c.nome).replace(/[^a-z0-9]+/g, " ").trim(); if (nome.length < 3) continue;
+    t = t.replace(new RegExp(` (?:(\\d+(?:\\.\\d+)?|um|uma|dois|duas|tres|quatro|cinco) )?${nome}(?= )`, "g"), (tudo, n, pos) => { achados.push({ pos, id: "minha", nome: c.nome, des: c.des, porcao: "porção", q: Math.min(20, Math.max(0.5, n ? NUMERO[n] ?? Number(n) : 1)), kcal: c.kcal, prot: c.prot, base: { kcal: c.kcal, prot: c.prot } }); return ` ${"#".repeat(Math.max(1, tudo.length - 1))}`; });
+  }
   for (const [re, id, un = 1] of FALA) {
     const m = new RegExp(` (?:(\\d+(?:\\.\\d+)?|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|meio|meia) )?(?:(kg|quilos?|g|gr|gramas|ml) )?(?:(${MEDIDA}) )?(?:de |do |da )?(?:${re.source})(?= )`, "g");
     t = t.replace(m, (tudo, n, peso, med, pos) => {
@@ -78,6 +83,23 @@ export function entendeComida(txt) {
   const itens = achados.sort((a, b) => a.pos - b.pos).map(({ pos, ...x }) => ({ ...x, kcal: Math.round((x.kcal * x.q) / 5) * 5, prot: Math.round(x.prot * x.q) }));
   const sobrou = t.replace(/#+/g, ",").split(/,| e /).map((p) => p.trim().split(" ").filter((w) => w && !ENCHE.has(w) && !/^[\d.]+$/.test(w) && w.length > 2).join(" ")).filter(Boolean).slice(0, 3);
   return { itens, sobrou };
+}
+/** As comidas que a pessoa pôs pelo nome, com calorias: da mais recente para a mais antiga. Ela ensina uma vez e o app lembra. */
+export function minhasComidas(comeu) {
+  const sabe = new Set([...COMIDAS, ...MAIS_COMIDAS].map((c) => semAcento(c.nome))), m = new Map();
+  for (const x of [...comeu].reverse()) { const k = semAcento(x.nome).trim(); if (!x.prato && x.des === "🍽️" && x.kcal && !sabe.has(k) && !/ × |\(/.test(x.nome) && !m.has(k)) m.set(k, { nome: x.nome, des: x.des, kcal: x.kcal, prot: x.prot }); }
+  return [...m.values()].slice(0, 12);
+}
+/** "Comi 2 ovos e pão", dito no Lançar. Com preço na frase, é gasto; sem comida conhecida, também não é daqui. */
+export function ehComidaFalada(txt) {
+  const t = ` ${semAcento(txt).replace(/[^a-z0-9$ ]+/g, " ").replace(/\s+/g, " ").trim()} `;
+  if (!/^ (?:eu )?(?:ja |hoje )*(?:eu )?(?:comi|bebi|tomei|almocei|jantei|lanchei) /.test(t) || / (reais|real|centavos|pix|debito|credito|cartao|gast\w+|pag\w+|custou|paguei) |r\$/.test(t) || /\d+[.,]\d{2}(?!\d)/.test(String(txt)) || / \d+ $/.test(t)) return false;
+  return entendeComida(txt).itens.length > 0;
+}
+/** Os últimos 7 dias, para ver a semana de uma vez. alvo(data) = a meta daquele dia. Dia sem nada anotado não conta como falha. */
+export function semanaDaDieta(comeu, hoje, alvo) {
+  const dias = Array.from({ length: 7 }, (_, i) => { const data = new Date(Date.parse(hoje + "T12:00:00Z") - (6 - i) * 864e5).toISOString().slice(0, 10), kcal = comeu.filter((x) => x.data === data).reduce((t, x) => t + x.kcal, 0), a = alvo(data); return { data, kcal, pct: a > 0 ? Math.min(130, Math.round((kcal / a) * 100)) : 0, estado: !kcal ? "vazio" : kcal > a * 1.05 ? "passou" : "dentro" }; });
+  const tem = dias.filter((d) => d.estado !== "vazio"); return { dias, n: tem.length, dentro: tem.filter((d) => d.estado === "dentro").length };
 }
 /** "Ovos", "3 × Pizza", "Arroz (meia porção)". */
 export const nomeComQtd = (x) => (UNIDADES[x.id] && x.q !== 1 ? `${x.nome} (${Math.max(1, Math.round(x.q * UNIDADES[x.id]))})` : x.q === 1 ? x.nome : x.q === 0.5 ? `${x.nome} (meia porção)` : `${String(Math.round(x.q * 10) / 10).replace(".", ",")} × ${x.nome}`);

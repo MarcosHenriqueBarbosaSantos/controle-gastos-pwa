@@ -2684,6 +2684,13 @@ await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#d
   const [d] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.locator("#poBaixa").click()]); confere(/\.jpg$/.test(d.suggestedFilename()), "não baixou");
 });
 
+await teste("v401 dieta: a comida que a pessoa ensina vira botão, e a semana aparece em barras", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem("cg-saude-demo")), d = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }; o.comeu = [{ id: "a", data: d(2), nome: "Bolo de pote", des: "🍽️", kcal: 380, prot: 5 }, { id: "b", data: d(1), nome: "Pizza", des: "🍕", kcal: 5000, prot: 30 }]; localStorage.setItem("cg-saude-demo", JSON.stringify(o)); });
+  await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="comi"]'); await w(400); confere(/Bolo de pote/.test(limpa(await texto("[data-minha]"))), "não lembrou da comida");
+  await pg.locator("#diaTxt").fill("2 bolo de pote e um café"); await clica("#diaVai"); await w(300); confere(/800 kcal/.test(limpa(await texto("#dlgBody .rc-heroi"))), "soma: " + limpa(await texto("#dlgBody .rc-heroi"))); await clica("#cfOk"); await w(500);
+  await clica('[data-ar="meudia"]'); await w(400); confere(/2 de 3 dias dentro da dieta/.test(limpa(await texto(".dia-sem"))), "semana: " + limpa(await texto(".dia-sem")));
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

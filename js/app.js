@@ -36,6 +36,7 @@ import { criaSalas } from "./salas.js";
 import { criaRecibo } from "./recibo.js";
 import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
 import { criaVida } from "./vida.js";
+import { ehComidaFalada } from "./comida.js";
 import { criaPostar, cartaoDaConquista } from "./postal.js";
 import { mapaNaTela } from "./mapa3d.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
@@ -10288,6 +10289,7 @@ function aplicaFala(txt) {
   uso("voz");
   const cmd = entendeComando(txt, hoje());
   if (cmd) { uso("voz_comando", { a: cmd.acao }); return executaComando(cmd); }
+  if (ehComidaFalada(txt)) { uso("voz_comi"); return vida.deFora(() => vida.comiFalado(txt)); }
   if (ehPedidoDeCozinha(txt)) { uso("voz_cozinha"); return cardapio.agora(txt); }
   const cx = S.loaded ? entendeCaixinha(txt, [...new Set([...cats("Reserva"), ...Object.keys(metasDe())])], hoje()) : null;
   if (cx) return confirmaCaixinhaFalada(cx);

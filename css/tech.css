@@ -1272,3 +1272,9 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .dia-qt{display:flex;align-self:center;gap:6px;padding-right:8px;flex:none} .dia-qt button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:var(--f4);font-weight:700;cursor:pointer}
 .rc-seu p,.rc-seu small{margin:0;font-size:var(--f3)} .rc-seu small{font-size:var(--f2);color:var(--ink-2)}
 @media (max-width:350px){.dia-conf{flex-wrap:wrap} .dia-conf .rc-abre{flex:1 1 100%} .dia-qt{margin-left:auto;padding-bottom:8px} .po-chips{grid-template-columns:1fr}}
+
+/* v401: a semana da dieta em barras. A linha fica em 100% da meta (o topo é 130%). */
+.dia-sem{display:grid;gap:10px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)} .dia-sem p{margin:0} .dia-sem p b{font-size:var(--f5)} .dia-sem>small{color:var(--ink-2);font-size:var(--f2)}
+.dia-barras{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center} .dia-barras i{position:relative;display:block;height:90px;border-radius:8px;background:var(--sunk);overflow:hidden} .dia-barras i::after{content:"";position:absolute;left:0;right:0;bottom:77%;height:2px;background:var(--ink-2);opacity:.55}
+.dia-barras em{position:absolute;left:0;right:0;bottom:0;background:var(--series);border-radius:8px 8px 0 0} .dia-barras .passou em{background:var(--ink-2)} .dia-barras small{font-size:var(--f1);color:var(--ink-2)} .dia-barras .hj small{color:var(--ink);font-weight:700}
+.vd-hb{display:flex;gap:14px;flex:none}
