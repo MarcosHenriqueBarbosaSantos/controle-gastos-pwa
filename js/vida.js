@@ -113,12 +113,12 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   function linhaDoPlano(o) {
     const c = PL.caminho(o.perfil, hoje()), pesar = PL.horaDePesar(o.medidas, hoje()), rv = PL.revisao(o.perfil, o.medidas, hoje());
     const dica = pesar ? "Hora de se pesar" : rv && rv.tipo !== "bom" ? "Tem uma sugestão para você" : c ? (c.chegou ? "Você chegou lá" : `Faltam ${f1(c.falta)} kg`) : "Comida e treino no mesmo lugar";
-    return `<button class="vd-ajuste dia-plano" type="button" id="diaPlano"><span><b>${c ? `Meu plano: ${f1(c.alvo)} kg` : "Meu plano"}</b><small>${dica}</small></span>${ico("chev")}</button>`;
+    return `<button class="vd-ajuste dia-plano" type="button" id="diaPlano"><span><b>${c ? `Minha meta de peso: ${f1(c.alvo)} kg` : "Minha meta de peso"}</b><small>${dica}</small></span>${ico("chev")}</button>`;
   }
   function meuPlano() {
     const o = le(), p = o.perfil, m = SA.metaDoDia(p), c = PL.caminho(p, hoje()), pesar = PL.horaDePesar(o.medidas, hoje()), rv = pesar && !c?.chegou ? null : PL.revisao(p, o.medidas, hoje()), l = PL.limitesDoAlvo(p), av = SA.avisoDeSaude(p), prox = dados().slots.filter((s) => s.data >= hoje());
     const variar = o.plano && !o.andando && PL.diasDesde(o.plano.desde, hoje()) >= 28, bt = (id, b, s, i = "chev") => `<button class="vd-ajuste" type="button" id="${id}"><span><b>${esc(b)}</b><small>${esc(s)}</small></span>${ico(i)}</button>`;
-    tela(`<h3>Meu plano</h3>
+    tela(`<h3>Minha meta de peso</h3>
       ${c ? `<div class="rc-heroi"><small>De ${f1(c.de)} para ${f1(c.alvo)} kg</small><b class="rc-num">${c.chegou ? "Você chegou!" : `Faltam ${f1(c.falta)} kg`}</b><span class="dia-barra" role="img" aria-label="${c.pct}% do caminho"><i style="width:${c.pct}%"></i></span>${c.data && rv?.tipo !== "parado" ? `<p>Sem pressa: por volta de ${ddmm(c.data)}${c.data.slice(0, 4) !== hoje().slice(0, 4) ? `/${c.data.slice(0, 4)}` : ""}</p>` : ""}<div class="tre-par">${sinal("tre-plano", { muda: false })}<button class="link" type="button" id="plAlvo">Mudar o peso que eu quero</button></div></div>`
         : l ? `<div class="rc-heroi"><b>Com quanto quer ficar?</b><p>Diga o peso, e a comida e o treino vão na mesma direção.</p><button class="btn primary" type="button" id="plAlvo">Escolher o peso</button></div>` : av ? `<p class="rc-nota">${esc(av)}</p>` : ""}
       ${pesar ? `<div class="rc-acaba"><span><b>Peso da semana</b><small>Sempre no mesmo dia, de manhã</small></span><button type="button" class="btn sm" id="plPesa">Anotar</button></div>` : ""}

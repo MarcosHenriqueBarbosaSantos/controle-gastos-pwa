@@ -102,10 +102,10 @@ export function cartaoDaConquista(c) {
 
 const DICA = "Sem valores em dinheiro, peso ou calorias. A foto não sai do seu aparelho até você postar.";
 /** A tela: escolhe o jeito, vê a imagem e posta. O arquivo já fica pronto antes do toque: o iPhone só deixa compartilhar na hora do toque. */
-export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = () => {} }) {
+export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = () => {}, praOGrupo = null }) {
   let foto = null, formato = "story";
-  return function postar(c, volta = null) {
-    let estilo = c.estilo || "noite", arq = null, vez = 0; foto = null;
+  return function postar(c, volta = null, antes = null) {
+    let estilo = c.estilo || "noite", arq = null, vez = 0; foto = antes?.foto || null; if (antes) estilo = antes.estilo;
     const sai = () => { foto = null; if (volta) volta(); else $("dlg").close(); };
     const chip = (attr, k, n, on) => `<button type="button" class="rc-chip" ${attr}="${k}" aria-pressed="${on}">${n}</button>`;
     const pinta = async () => {
@@ -117,13 +117,13 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
       arq = new File([blob], png ? "meu-adesivo.png" : "minha-conquista.jpg", { type: blob.type }); const antes = $("poImg").src; $("poImg").src = URL.createObjectURL(blob); if (antes.startsWith("blob:")) URL.revokeObjectURL(antes);
       $("poImg").dataset.formato = png ? "adesivo" : formato; $("poVai").disabled = $("poBaixa").disabled = false;
     };
-    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); const pede = Boolean(c.pedeFoto) && !foto; $("poCamBt").textContent = foto ? "📷 Tirar outra" : "📷 Tirar foto"; $("poCamBt").classList.toggle("primary", pede); $("poVai").classList.toggle("primary", !pede); $("poVai").textContent = pede ? "Postar sem foto" : "Postar"; const ad = estilo === "adesivo"; $("poFotos").hidden = $("poForm").hidden = ad; if (ad) { $("poVai").textContent = "Copiar o adesivo"; $("poVai").classList.add("primary"); } $("poBaixa").textContent = ad ? "Baixar o adesivo" : "Baixar imagem"; $("poDica").textContent = ad ? "Abra a sua foto no Stories e cole por cima. Se não colar, baixe e ponha como figurinha." : DICA; };
+    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); const pede = Boolean(c.pedeFoto) && !foto; $("poCamBt").textContent = foto ? "📷 Tirar outra" : "📷 Tirar foto"; $("poCamBt").classList.toggle("primary", pede); $("poVai").classList.toggle("primary", !pede); $("poVai").textContent = pede ? "Postar sem foto" : "Postar"; const ad = estilo === "adesivo"; $("poFotos").hidden = $("poForm").hidden = ad; if ($("poGrupo")) $("poGrupo").hidden = ad; if (ad) { $("poVai").textContent = "Copiar o adesivo"; $("poVai").classList.add("primary"); } $("poBaixa").textContent = ad ? "Baixar o adesivo" : "Baixar imagem"; $("poDica").textContent = ad ? "Abra a sua foto no Stories e cole por cima. Se não colar, baixe e ponha como figurinha." : DICA; };
     openDlg(`<div id="poRoot" class="rcx po-root"><button type="button" class="link rc-volta" id="poVolta">‹ Voltar</button><h3>Postar</h3>
       <img id="poImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="po-img" data-formato="${formato}" alt="Prévia: ${esc(c.rotulo)}. ${esc(c.titulo)}">
       <div class="rc-chips po-chips" role="group" aria-label="Visual">${ESTILOS.map(([k, n]) => chip("data-poe", k, n, k === estilo)).join("")}</div>
       <div class="po-fotos" id="poFotos"><button class="btn" type="button" id="poCamBt">📷 Tirar foto</button><button class="btn" type="button" id="poFotoBt">🖼️ Da galeria</button></div><input type="file" id="poFoto" accept="image/*" hidden><input type="file" id="poCam" accept="image/*" capture="environment" hidden>
       <div class="rc-chips po-chips dois" id="poForm" role="group" aria-label="Tamanho">${chip("data-pof", "story", "Stories", formato === "story")}${chip("data-pof", "post", "Post", formato === "post")}</div>
-      <div class="rc-pe po-pe"><button class="btn primary" type="button" id="poVai" disabled>Postar</button><button class="btn" type="button" id="poBaixa" disabled>Baixar imagem</button></div>
+      <div class="rc-pe po-pe"><button class="btn primary" type="button" id="poVai" disabled>Postar</button><button class="btn" type="button" id="poBaixa" disabled>Baixar imagem</button></div>${praOGrupo ? `<button class="btn" type="button" id="poGrupo">👥 Mandar para o meu grupo</button>` : ""}
       <p class="hint" id="poDica">${DICA}</p></div>`);
     voltaPasso(volta ? sai : null); $("dlg").scrollTop = 0; marcaChips(); pinta();
     $("poVolta").onclick = sai;
@@ -132,6 +132,7 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
     $("poFotoBt").onclick = $("poImg").onclick = () => $("poFoto").click(); $("poCamBt").onclick = () => $("poCam").click();   // dois botões: em muitos Androids a galeria não oferece a câmera
     $("poFoto").onchange = $("poCam").onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { foto = im; if (estilo !== "app") estilo = "foto"; URL.revokeObjectURL(u); if ($("poRoot")) { marcaChips(); pinta(); } }; im.onerror = () => { URL.revokeObjectURL(u); toast("Não consegui abrir essa foto. Tente outra."); }; im.src = u; };
     const salva = () => { baixa(arq.name, arq); };
+    if ($("poGrupo")) $("poGrupo").onclick = () => { if (arq) { const era = { foto, estilo }; praOGrupo(arq, () => postar(c, volta, era)); }; };
     $("poBaixa").onclick = () => { if (!arq) return; salva(); toast("Imagem baixada."); };
     $("poVai").onclick = async () => {
       if (!arq) return; uso("postou_conquista");

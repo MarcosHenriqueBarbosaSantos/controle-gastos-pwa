@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Meus Gastos — Comunidade: salas de conversa dos motoristas (texto e áudio curto)
 -- Rode este arquivo UMA vez no Supabase: SQL Editor → New query → cole tudo → Run.
+-- Se rodar este de novo, rode depois supabase/momentos.sql, que muda a função sala_msgs para respeitar bloqueios.
 -- Pode rodar de novo sem problema. Não depende dos arquivos de desafios.
 --
 -- Como funciona:

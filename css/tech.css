@@ -1410,3 +1410,16 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .gp-placar .gp-hoje{display:block;font-size:var(--f4);margin-bottom:10px} .gp .chat-m p b,.gp .chat-m p small{display:block} .gp .chat-m p small{color:var(--muted);font-size:var(--f2);margin-top:2px}
 .po-fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px} .po-fotos .btn{padding-inline:6px} @media (max-width:350px){html[data-letra] .po-fotos{grid-template-columns:1fr}}
 .po-img[data-formato="adesivo"]{aspect-ratio:auto;height:auto;width:100%;max-height:44vh;padding:28px 20px;background:linear-gradient(135deg,var(--series),var(--series-soft))} #poRoot [hidden]{display:none}
+
+/* Momentos do grupo: a fila de fotos no alto e a foto aberta */
+.mo[hidden],.mo-foto[hidden],#moEspera[hidden]{display:none} .gp{grid-template-columns:minmax(0,1fr)} .mo{min-width:0} .gp [data-mo-b]{flex:none;width:auto;margin:6px} .mo-fila{display:flex;gap:12px;overflow-x:auto;padding:8px 2px;scrollbar-width:none;overscroll-behavior-x:contain} .mo .hint{margin:4px 0 0}
+.mo-p{flex:0 0 auto;width:76px;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--f1);cursor:pointer} .mo-p span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mo-p i{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--series-soft) center/cover no-repeat;color:var(--series);font-style:normal;font-weight:700;font-size:var(--f5);box-shadow:0 0 0 2px var(--border)} .mo-p.novo i{box-shadow:0 0 0 2px var(--surface),0 0 0 5px var(--series)} .mo-mais i{border:2px dashed var(--series);box-shadow:none;box-sizing:border-box}
+.mo-quadro{display:grid;place-items:center;min-height:220px;border-radius:20px;background:var(--sunk);overflow:hidden} .mo-foto{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:20px;background:var(--sunk)} .mo-leg{margin:0;font-size:var(--f3);font-weight:600;overflow-wrap:anywhere}
+.mo-reacoes,.mo-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px} .mo-reacoes .btn,.mo-nav .btn{margin:0;min-height:48px;padding-inline:6px} .mo-r[aria-pressed="true"]{background:var(--series-soft);border-color:var(--series)} .mo-motivos{display:grid;gap:10px} .mo-motivos .btn{margin:0;min-height:52px}
+@media (max-width:700px){#dlg:has(.gp,.po-root):not(:has(.rc-pe:not(.po-pe)))>.toast{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}   /* no grupo e em Postar o aviso fica embaixo: não cobre o título */
+.hero-nota:has(.hn-rot){display:flex;align-items:center;gap:8px;width:auto} .hn-rot{font-size:var(--f2);font-weight:600}
+/* Só a primeira conta tem o botão cheio: três iguais disputavam a atenção */
+.cta:has(.cta-pagar)~.cta .cta-pagar,.atras-lista li~li .atras-acoes>.btn.primary{background:var(--series-soft);color:var(--ink);box-shadow:none}
+.ds-acoes~.ds-op:not([open]){display:none}   /* os botões do alto já abrem estas duas */
+@media (max-width:350px){.meses-chips{gap:6px} .meses-chips button{padding-inline:9px}}

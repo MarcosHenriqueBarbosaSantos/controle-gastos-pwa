@@ -653,7 +653,7 @@ function demoMotorista() {
         const t0 = new Date(); t0.setDate(t0.getDate() - k); t0.setHours(h, 0, 0, 0);
         const ini = t0.getTime(), dia = isoLocal(ini), ganho = round2(uber + n99);
         const linha = (descricao, tipo, categoria, forma, valor) => { const l = { id: uuid(), data: dia, descricao, tipo, categoria, forma, valor, import_key: null, cartao_id: null, parcelas: 1 }; d.lancamentos.push(l); return l.id; };
-        const rid = linha("Corridas: Uber + 99", "Receita", "Renda extra", "", ganho), cids = [linha("Combustível do turno", "Despesa", "Transporte", "Pix", comb)];
+        const rid = linha("Corridas: Uber + 99", "Receita", "Renda extra", "", ganho), cids = [linha("Combustível", "Despesa", "Transporte", "Pix", comb)];
         if (pedagio) cids.push(linha("Pedágio do turno", "Despesa", "Transporte", "Pix", pedagio));
         const v99 = Math.round((viagens * n99) / ganho);
         turnos.push({ id: uuid(), ini, fim: ini + dur * 3600000, apps: { uber, "99": n99 }, viagensApp: { uber: viagens - v99, "99": v99 }, gastos: { comb, ...(pedagio ? { pedagio } : {}) }, viagens, km, kmPass: Math.round(km * 0.64), comb: round2(comb + pedagio), rid, cids });
@@ -1688,7 +1688,7 @@ function renderKpis(c) {
     ${atualM && !comDia ? htmlHojeNoHero(c) : ""}
     ${comDia || !S.loaded ? "" : sinal("ini-mes")}
     ${fraseNoCartao(S.mes)}
-    ${frN || fraseDoMes || notaIni || rotaN?.pontos.length ? `<div class="hero-estado">${(() => { const fr = frN ? frN.frase : fraseDoMes, vai = Boolean(rotaN?.pontos.length), t = fr || (vai ? "Ver o mês dia a dia" : ""); return !t ? "<span></span>" : vai ? `<button type="button" class="hero-aviso hero-aviso-bt ocultavel" id="heroRota"><span>${t}</span>${ico("chev")}</button>` : `<p class="hero-aviso ocultavel">${t}</p>`; })()}${notaIni ? `<button type="button" class="hero-nota n-${notaIni.nivel}" id="heroNota" aria-label="Saúde do dinheiro: ${notaIni.nota} de 100, ${notaIni.rotulo}. Ver o que conta"><span class="hn-num ocultavel">${notaIni.nota}</span></button>` : ""}</div>` : ""}
+    ${frN || fraseDoMes || notaIni || rotaN?.pontos.length ? `<div class="hero-estado">${(() => { const fr = frN ? frN.frase : fraseDoMes, vai = Boolean(rotaN?.pontos.length), t = fr || (vai ? "Ver o mês dia a dia" : ""); return !t ? "<span></span>" : vai ? `<button type="button" class="hero-aviso hero-aviso-bt ocultavel" id="heroRota"><span>${t}</span>${ico("chev")}</button>` : `<p class="hero-aviso ocultavel">${t}</p>`; })()}${notaIni ? `<button type="button" class="hero-nota n-${notaIni.nivel}" id="heroNota" aria-label="Saúde do dinheiro: ${notaIni.nota} de 100, ${notaIni.rotulo}. Ver o que conta"><span class="hn-rot" aria-hidden="true">Nota</span><span class="hn-num ocultavel">${notaIni.nota}</span></button>` : ""}</div>` : ""}
     ${ficou}
     <button type="button" class="hero-ver" id="heroVer">Ver meu mês</button>
   </div>`}
@@ -3589,7 +3589,7 @@ function areaTreino() {
     topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }).replace(/<\/div>$/, `${sinal("tre-semana")}</div>`) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em poucos toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
     grupos: [
       { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios", n > 0] : null, tem ? ["monta", "🔄", "Mudar o treino", "Um dia ou tudo"] : null, ["grupo", "👥", "Meu grupo", "Treine e coma bem junto", 1], ["outra", "📤", "Treino para alguém", "Monte e envie"], ["vitorias", "🏆", "Vitórias", "Metas e recompensa"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi mais", "Caminhada, futebol, faxina"] : null, ["postar", "📸", "Postar", "Seu treino no Instagram"]] },
-      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Meta e medidas", "Quanto comer, medidas e whey"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
+      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Minha meta de peso", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Meta e medidas", "Quanto comer, medidas e whey"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
       { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Com proteína", "Na medida do treino"]] },
     ] });
 }
@@ -6535,7 +6535,7 @@ function qtdDoNome(texto) {
   return { nome: unico, qtd: q };
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
-const postar = criaPostar({ $, esc, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), baixa: (n, b) => baixaArquivo(n, b), uso: (n) => uso(n) });
+const postar = criaPostar({ $, esc, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), baixa: (n, b) => baixaArquivo(n, b), uso: (n) => uso(n), praOGrupo: (arq, volta) => grupo.mandarFoto(arq, volta) });
 /** Um lugar só para postar qualquer coisa: o treino, um prato, o dia, uma conquista ou uma frase da pessoa. Só aparece o que ela já tem. */
 function postarAlgo() {
   const t = vida.feitoHoje(), com = vida.comidasDeHoje(), n = vida.naSemana(), conq = dadosDeConquistas().filter((x) => x.feita).length, linha = (id, des, a, b) => `<li class="rc-prato"><button type="button" class="rc-abre" data-pol="${id}"><i class="emo" aria-hidden="true">${des}</i><span class="rc-tx"><b>${a}</b><small>${esc(b)}</small></span>${ico("chev")}</button></li>`;
@@ -11087,6 +11087,15 @@ $("dlg").addEventListener("close", () => {
 const TIPOS = [["Despesa", "Gasto"], ["Receita", "Entrada"], ["Reserva", "Guardado"]];
 /** Lançamentos que acabaram de ser feitos e ainda estão indo para o banco: id → promessa do envio. */
 const envios = new Map();
+/** Sair sem salvar depois de mudar algo pede um segundo toque, em toda tela de editar: a correção não se perde sem querer. */
+function seguraMudanca(oque) {
+  const foto = () => [...$("edForm").elements].map((c) => (c.type === "checkbox" ? c.checked : c.value)).join("|"), inicial = foto(); let avisou = false;
+  S.seguraFechar = () => {
+    if (avisou || !$("edForm") || foto() === inicial) return false;
+    avisou = true; $("edMsg").textContent = `Você mudou ${oque}. Toque de novo para sair sem salvar.`; $("edMsg").scrollIntoView({ block: "center" });
+    return true;
+  };
+}
 function editarLancamento(id) {
   if (envios.has(id)) { toast("Terminando de salvar esse lançamento…"); return void envios.get(id).then((ok) => { if (ok) editarLancamento(id); }); }
   const x = S.data.lancamentos.find((z) => z.id === id); if (!x) return;
@@ -11174,14 +11183,7 @@ function editarLancamento(id) {
   };
   $("eCat").addEventListener("change", enchMeta); $("eMetaValor").addEventListener("input", contaMeta); $("eMetaAte").onchange = contaMeta;
   sync(x.forma); enchMeta();
-  // Sair sem salvar depois de mudar algo pede um segundo toque, para a correção não se perder sem querer.
-  const fotoDoForm = () => [...$("edForm").elements].map((c) => (c.type === "checkbox" ? c.checked : c.value)).join("|"), fotoInicial = fotoDoForm();
-  let avisouSaida = false;
-  S.seguraFechar = () => {
-    if (avisouSaida || fotoDoForm() === fotoInicial) return false;
-    avisouSaida = true; $("edMsg").textContent = "Você mudou este lançamento. Toque de novo para sair sem salvar."; $("edMsg").scrollIntoView({ block: "center" });
-    return true;
-  };
+  seguraMudanca("este lançamento");
   $("edForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const v = parseMoney($("eValor").value);
@@ -11224,6 +11226,7 @@ function editarFatura(x) {
       <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button>${botaoFora}<button class="btn perigo" type="button" id="eApagaF">${ico("lixo")}Apagar fatura</button></div></form>`);
     $("eFora").onclick = foraDaFatura;
     armDelete($("eApagaF"), async () => { $("dlg").close(); await apagaFatura(f.id); }, "Toque de novo para apagar");
+    seguraMudanca("esta fatura");
     $("edForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const v = parseMoney($("eValor").value);
@@ -11418,6 +11421,7 @@ function editarCartao(id, focaLimite = false) {
     <p class="auth-msg err wide" id="edMsg"></p>
     <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn perigo" type="button" id="eApagaK">${ico("lixo")}Apagar cartão</button></div></form>`);
   $("eApagaK").onclick = () => apagarCartao(id);
+  seguraMudanca("este cartão");
   $("edForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const dia = (el) => Math.min(31, Math.max(1, Math.round(Number($(el).value)) || 1)), nome = $("eNome").value.trim();
@@ -11495,6 +11499,7 @@ function editarFixo(id) {
   if ($("eSemFoto")) $("eSemFoto").onclick = () => tiraFoto("fixo", f.descricao, () => editarFixo(id));
   const noCartao = () => !ent && $("eForma").value === CARTAO && S.data.cartoes.length > 0;
   if (!ent) { const sync = () => { $("eCartaoWrap").hidden = !noCartao(); }; $("eForma").onchange = sync; sync(); }
+  seguraMudanca("esta conta");
   $("edForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const v = parseMoney($("eValor").value);
