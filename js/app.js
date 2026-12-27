@@ -41,6 +41,7 @@ import { criaPostar, cartaoDaConquista } from "./postal.js";
 import { mapaNaTela } from "./mapa3d.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
+import { saudeParaCopia, juntaSaude } from "./copia-saude.js";
 import { faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
@@ -1429,10 +1430,7 @@ const ASSUNTOS = {
   estudos: { nome: "Estudos", ic: "capelo", cats: ["Educação"], diz: "Faculdade, cursos, material" },
   dividas: { nome: "Parcelas e dívidas", ic: "cartao", cats: ["Parcelas e financiamentos"], diz: "Financiamentos, empréstimos e parcelas" },
 };
-/** Os 7 assuntos viraram um grupo fechado do Mais (saíram do Início): cada linha abre a tela do assunto. */
-function htmlAssuntosMais() {
-  return `<details class="mais-grupo"><summary>Gastos por assunto</summary><div class="mais-lista">${Object.entries(ASSUNTOS).map(([k, a]) => `<button class="mais-item" type="button" data-assunto="${k}"><span class="ava">${ico(a.ic)}</span><span class="tx"><b>${a.nome}</b></span>${ico("chev")}</button>`).join("")}</div></details>`;
-}
+document.addEventListener("click", (e) => { if (e.target.closest?.("[data-tudo]")) { maisFiltro = ""; abreMaisCompleto(); } });
 document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-assunto]"); if (b) assuntoTela(b.dataset.assunto); });
 /** Tudo de um assunto no mês: quanto foi, comparado ao mês passado, as contas fixas (pagas ou não), as categorias e os últimos gastos. */
 function assuntoTela(k, mes = S.mes) {
@@ -1687,6 +1685,7 @@ function renderKpis(c) {
   ${atualM && dMot && jornadasSemGanho().length ? (() => { const t = jornadasSemGanho()[0], d = diaT(t), qd = d === hojeMot() ? "de hoje" : d === diaMAntes(1) ? "de ontem" : "de " + ddmm(d); return `<button type="button" class="ganho-falta" data-ganho-falta="${esc(t.id)}"><span class="tx"><b>Faltam os ganhos ${qd}</b><span>Jornada de ${horasCurtas(duracaoMs(t))}. Lance quanto cada app pagou.</span></span><span class="ir" aria-hidden="true">›</span></button>`; })() : ""}
   ${atualM && dMot ? htmlQuadradosMot() : ""}
   ${atualM && !semEnt || atualM && dMot ? htmlFuncoesIni(dMot) : ""}
+  <button type="button" class="ini-tudo" data-tudo>${ico("pontos")}<span>Ver todas as funções</span>${ico("chev")}</button>
   ${atualM && dMot ? (() => { const mm = motDados(), sd = saudeDoCarro(painelAtual(mm.painel, mm.turnos)?.odo, mm.painel, mm.ficha.combustivel), o = sd.itens.filter((x) => x.nivel === "passou" || x.nivel === "perto").sort((x, y) => x.falta - y.falta)[0]; const pn0 = painelAtual(mm.painel, mm.turnos), dSem = diasSemKmDoPainel(pn0); const cada = S.prefs.lembraOdoDias ?? 3; if (!o && pn0 && cada > 0 && dSem >= cada) return `<button type="button" class="ganho-falta" data-odo-velho><span class="tx"><b>Atualize o km do painel</b><span>A última anotação foi há ${dSem} dias. O app soma os km das jornadas, mas vale conferir com o painel. Dá para ler pela foto.</span></span><span class="ir" aria-hidden="true">›</span></button>`; return o ? `<button type="button" class="ganho-falta" data-oleo="${o.id}"><span class="tx"><b>${o.nivel === "passou" ? `Passou da troca: ${esc(o.nome.toLowerCase())}` : `Troca chegando: ${esc(o.nome.toLowerCase())}`}${sd.atencao > 1 ? ` e mais ${sd.atencao - 1}` : ""}</b><span>${o.nivel === "passou" ? `Já passou ${odoTxt(-o.falta)} km. Trocou? Toque para registrar.` : `Faltam ${odoTxt(o.falta)} km pelo painel.`}</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""; })() : ""}
   ${""/* os cartões "Meta de hoje / Meus planos" saíram: o topo e os blocos de funções já levam até lá */}
   ${""/* Compartilhar a semana: fica em Jornada › Ganhos (Início mais curto) */}
@@ -3495,14 +3494,14 @@ function areaTreino() {
     topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em poucos toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
     grupos: [
       { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios", n > 0] : null, tem ? ["monta", "🔄", "Mudar o treino", "Um dia ou tudo"] : null, ["outra", "👥", "Treino para alguém", "Monte e envie"], ["vitorias", "🏆", "Vitórias", "Metas e recompensa"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi mais", "Caminhada, futebol, faxina"] : null, ["conquistas", "📸", "Postar conquistas", "Imagem pronta para o Instagram"]] },
-      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Medidas e whey", "Meta, medidas, whey e creatina"]] },
+      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Medidas e whey", "Meta, medidas, whey e creatina"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
       { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Com proteína", "Na medida do treino"]] },
     ] });
 }
 const ACOES_AREA = {
   lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), mais: () => previaDoMais($("arMais")),
   agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
-  especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
+  copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => paraOndeFoiTela(mKey(hoje())),
   meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
 };
@@ -4849,8 +4848,8 @@ function previaDoMais(ancora) {
   ancora.dataset.previa = "1"; ancora.setAttribute("aria-expanded", "true");
   p.querySelectorAll("button").forEach((b) => (b.onclick = () => {
     const id = b.dataset.p; fechaPreviaDoMais();
-    if (id === "tudo") { S.maisAberto = true; return abreMaisCompleto(); }
-    contaUsoDoMais(id); vaiPara(id);
+    if (id === "tudo") { maisFiltro = ""; return abreMaisCompleto(); }
+    vaiPara(id);
   }));
   p.tabIndex = -1; p.focus({ preventScroll: true });   // o foco entra no balão (leitor de tela lê as opções); o anel só aparece ao navegar com Tab
   const fora = (e) => { if (!p.isConnected) return removeEventListener("pointerdown", fora, true); if (!p.contains(e.target) && !ancora.contains(e.target)) { fechaPreviaDoMais(); removeEventListener("pointerdown", fora, true); } };
@@ -4993,14 +4992,9 @@ const HUBS = {
   ajuda: { ico: "ajuda", t: "Ajuda", s: "Como usar, o que mudou e como falar com a gente", k: "ajuda duvida tutorial suporte novidades versao sugestao feedback problema",
     intro: "Dúvidas, novidades e sugestões.", itens: ["btnAjuda", "novidades", "btnSugerir"] },
 };
-const GRUPOS_MAIS = [
-  { titulo: "Seu dia a dia", ids: ["motorista", "mercado", "receitas", "meudia", "treino", "vitorias", "salas"] },
-  { titulo: "Meu mês", ids: ["analise", "conferir", "escanear", "msg"] },
-  { titulo: "Ferramentas", ids: ["calc", "share", "baixar"], fechado: true },
-];
 /** Quem disse que não é motorista não vê o modo motorista nem a Comunidade (muda em Ajustes, em "Seu trabalho"). */
 const naoEMotorista = () => S.prefs?.trabalho === "nao";
-const FERR_DE_MOTORISTA = new Set(["motorista", "salas"]);
+const FERR_DE_MOTORISTA = new Set(["motorista", "salas", "recibo", "prints", "anual"]);
 const TODAS_FERR = () => [...GRUPOS_FERR.flatMap((g) => g.itens), ...Object.entries(HUBS).map(([id, h]) => ({ id, ...h }))].filter((x) => !(naoEMotorista() && FERR_DE_MOTORISTA.has(x.id)));
 function hubTela(id) {
   const h = HUBS[id]; if (!h) return;
@@ -5092,6 +5086,8 @@ function vaiPara(k) {
   if (k === "reservas") { motoristaTela(); return motEntra("reservas"); }
   if (k === "leitor") { motoristaTela(); return setTimeout(leitorTela, 150); }
   if (k === "lancardia") return lancarDiaMot();
+  if (["recibo", "prints", "anual", "ganhos", "jornadas", "mapa"].includes(k)) { motoristaTela(); return motEntra(k); }
+  if (k === "vale") return corridaValeTela();
   const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
@@ -5130,67 +5126,42 @@ document.addEventListener("keydown", (e) => {   // "/" abre a busca, como nos si
  * Tela "Mais" do celular: o que não cabe na barra de baixo, em grupos. Cada linha diz em poucas palavras o que tem lá dentro.
  * No computador ela não existe: os mesmos botões ficam no topo e nas abas.
  */
-/** O que a pessoa mais abre em Mais, guardado neste aparelho: vira atalho no topo depois de abrir o mesmo item 2 vezes. */
-const USO_MAIS = "cg-mais-uso", FORA_DOS_ATALHOS = new Set(["btnAjustes", "btnInstall", "btnSair", "ajuda"]);
-const usoDoMais = () => { try { return JSON.parse(localStorage.getItem(USO_MAIS)) || {}; } catch { return {}; } };
-function contaUsoDoMais(id) {
-  if (FORA_DOS_ATALHOS.has(id)) return;
-  try { const u = usoDoMais(); u[id] = (u[id] || 0) + 1; localStorage.setItem(USO_MAIS, JSON.stringify(u)); } catch { /* sem armazenamento: some o atalho, o resto segue */ }
+let maisFiltro = "";
+/** Tudo o que o app faz, por assunto, com ícone e nome curto. No filtro, cada função ganha a explicação. */
+function gruposDoMais() {
+  const todas = [...DESTINOS, ...TODAS_FERR()], mot = !naoEMotorista(), usa = mot && Boolean(S.prefs.motorista?.usa), convite = S.casal?.situacao === "convidado";
+  const n = (q, um, varios) => (q ? `${q} ${q === 1 ? um : varios}` : "");
+  const caixinhas = new Set([...guardadoPorDestino(S.data, mKey(hoje())).map((x) => x[0]), ...Object.keys(metasDe())]).size, vence = proximosVencimentos(S.data, hoje(), 7).filter((x) => x.dias >= 0 && x.valor > 0).length;
+  const f = (id, nome, icone, vivo = "") => { const x = todas.find((y) => y.id === id) || {}; return { id, nome, ico: icone || x.ico || "lupa", dica: x.s || "", vivo }; };
+  const x = (id, nome, icone, dica) => ({ id, nome, ico: icone, dica, vivo: "" });
+  const casal = { ...f("casal", "Conta de casal", "casal", S.casal?.situacao === "ativo" ? nomeDoOutro() : ["convidei", "convidado"].includes(S.casal?.situacao) ? resumoDoCasal() : ""), aviso: convite };
+  const contas = { id: "contas", nome: "Contas", itens: [convite ? casal : null, f("l", "Extrato", "lista"), f("f", "Contas fixas", "fixo", n(calcMes(S.data, S.mes, hoje()).fx.filter((o) => o.forma !== CARTAO).length, "conta", "contas")), f("c", "Cartões", "cartao", n((S.data.cartoes || []).filter((k) => k.ativo !== false).length, "cartão", "cartões")), f("cal", "Calendário", "agenda", vence ? `${n(vence, "vence", "vencem")} em 7 dias` : ""), f("escanear", "Escanear", "camera"), f("msg", "Mensagem do banco"), f("arrumar", "Arrumar extrato"), f("revisar", "Para revisar", "ok", n(paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }).total, "para revisar", "para revisar")), convite ? null : casal] };
+  const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Modo motorista")] : [f("motorista", "Jornada"), x("vale", "Essa corrida vale?", "raio", "Veja na hora se compensa"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
+  const g = [contas,
+    { id: "mes", nome: "Meu mês", itens: [f("graficos", "Gráficos"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
+    { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("calc", "Calculadoras"), f("hora", "Minha hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
+    motorista,
+    { id: "vida", nome: "Comida e treino", itens: [f("mercado", "Mercado"), f("receitas", "Receitas"), f("meudia", "Meu dia"), f("treino", "Treino"), f("vitorias", "Vitórias"), f("conq", "Conquistas")] },
+    { id: "assunto", nome: "Gastos por assunto", curto: "Por assunto", itens: Object.entries(ASSUNTOS).map(([k, a]) => ({ assunto: k, nome: a.nome, ico: a.ic, dica: a.diz, vivo: "" })) },
+    { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
+  if (emMot()) g.unshift(...g.splice(3, 1));   // no lado Motorista, o carro vem primeiro
+  return g.map((y) => ({ ...y, itens: y.itens.filter(Boolean) })).filter((y) => y.itens.length);
 }
-/** O que se usa toda semana, sempre no mesmo lugar: a mão decora. */
-function essenciaisDoMais() {
-  const b = emMot() ? ["l", "f", "c", "m", naoEMotorista() ? "escanear" : "salas", "mercado", "receitas", "meudia", "treino"] : ["l", "f", "c", "cal", "escanear", "mercado", "receitas", "meudia", "treino"];
-  return S.casal?.situacao === "convidado" ? ["casal", ...b.slice(0, 8)] : b;
-}
-function atalhosDoMais() {
-  const todas = [...TODAS_FERR(), ...DESTINOS], icoDe = { f: "fixo", c: "cartao", cal: "agenda", casal: "casal", m: "alvo", l: "lista" };
-  const top = Object.entries(usoDoMais()).filter(([id, n]) => n >= 2 && !FORA_DOS_ATALHOS.has(id) && !essenciaisDoMais().includes(id)).sort((a, b) => b[1] - a[1]).map(([id]) => todas.find((x) => x.id === id)).filter(Boolean).slice(0, 4);
-  return top.length ? `<div class="mais-grupo"><h2>Os que você mais abre</h2><div class="mais-atalhos">${top.map((x) => `<button class="mais-atalho" type="button" data-mais="${x.id}"><span class="ava">${ico(x.ico || icoDe[x.id] || "lupa")}</span><b>${esc(x.t)}</b></button>`).join("")}</div></div>` : "";
-}
-function renderMais(c) {
+function renderMais() {
   const host = $("mais");
   if (S.view !== "mais" || !S.loaded) { host.innerHTML = ""; return; }
-  const naDemo = S.store?.kind === "local" && !S.semLogin, quem = $("whoName").textContent || "", n = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
-  const contas = c.fx.filter((o) => o.forma !== CARTAO), cartoes = (S.data.cartoes || []).filter((k) => k.ativo !== false);
-  // Cada linha tem o ícone, o nome e, quando existe, só um número (sem frase de apoio).
-  const nCaixinhas = new Set([...guardadoPorDestino(S.data, mKey(hoje())).map((x) => x[0]), ...Object.keys(metasDe())]).size;
-  const nVence = proximosVencimentos(S.data, hoje(), 7).filter((x) => x.dias >= 0 && x.valor > 0).length, venceLogo = nVence ? n(nVence, "vence", "vencem") : "";
-  const nRevisar = paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }).total;
-  const linha = (id, icone, titulo, sub = "", cls = "") => `<button class="mais-item" type="button" data-mais="${id}"><span class="ava ${cls}">${ico(icone)}</span><span class="tx"><b>${titulo}</b>${sub ? `<span>${sub}</span>` : ""}</span>${ico("chev")}</button>`;
-  const contasL = {
-    l: ["lista", "Extrato"],
-    f: ["fixo", "Contas fixas", contas.length || c.fr.length ? [contas.length ? n(contas.length, "conta", "contas") : "", c.fr.length ? n(c.fr.length, "entrada", "entradas") : ""].filter(Boolean).join(" · ") : ""],
-    c: ["cartao", "Cartões e faturas", cartoes.length ? n(cartoes.length, "cartão", "cartões") : "", "card"],
-    ...(emMot() ? { m: ["alvo", "Planejar", nCaixinhas ? n(nCaixinhas, "caixinha", "caixinhas") : ""] } : {}),
-    cal: ["agenda", "Calendário de vencimentos", venceLogo ? `${venceLogo} em 7 dias` : ""],   // as contas saíram da Jornada: o motorista também tem o calendário aqui
-    casal: ["casal", "Conta de casal", S.casal?.situacao === "ativo" ? esc(nomeDoOutro()) : ["convidei", "convidado"].includes(S.casal?.situacao) ? esc(resumoDoCasal()) : "", S.casal?.situacao === "convidado" ? "aviso" : ""],
-  };
-  // Nove à vista (três de contas, três do dia, três de comida e treino); o resto em "Ver tudo". Convite de casal esperando resposta sobe para cá.
-  const ess = essenciaisDoMais(), curto = { c: "Cartões", cal: "Calendário", casal: "Conta de casal", mercado: "Mercado", escanear: "Escanear", salas: "Comunidade", receitas: "Receitas", treino: "Treino", vitorias: "Vitórias" };
-  const tile = (id) => { const x = contasL[id] || (() => { const t = TODAS_FERR().find((y) => y.id === id); return [t.ico, t.t]; })(); return `<button class="mais-tile" type="button" data-mais="${id}"><span class="ava ${x[3] || ""}">${ico(x[0])}</span><b>${curto[id] || x[1]}</b>${x[2] ? `<small>${x[2]}</small>` : ""}</button>`; };
-  const grupo = (titulo, linhas, fechado = false) => !linhas.filter(Boolean).length ? "" : fechado ? `<details class="mais-grupo"><summary>${titulo}</summary><div class="mais-lista">${linhas.filter(Boolean).join("")}</div></details>` : `<div class="mais-grupo"><h2>${titulo}</h2><div class="mais-lista">${linhas.filter(Boolean).join("")}</div></div>`;
+  const naDemo = S.store?.kind === "local" && !S.semLogin, quem = $("whoName").textContent || "", grupos = gruposDoMais(), so = grupos.some((g) => g.id === maisFiltro) ? maisFiltro : "";
+  const tile = (i) => `<button class="mais-tile" type="button" ${i.assunto ? `data-assunto="${i.assunto}"` : `data-mais="${i.id}"`}><span class="ava${i.aviso ? " aviso" : ""}">${ico(i.ico)}</span><span class="tx"><b>${esc(i.nome)}</b>${i.vivo || so ? `<small>${esc(i.vivo || i.dica)}</small>` : `<span class="so-leitor">${esc(i.dica)}</span>`}</span></button>`;
   host.innerHTML = `<div class="mais-quem"><span class="ava">${naDemo ? ico("pessoa") : esc(quem.trim().charAt(0).toUpperCase() || "?")}</span>
       <div class="tx"><b>${esc(naDemo ? "Demonstração" : quem)}</b><span>${naDemo ? "Dados de exemplo, guardados só neste aparelho." : esc(textoDoAcesso())}</span></div>
       <button class="iconbtn" type="button" data-mais="btnAjustes" aria-label="Ajustes e categorias">${ico("ajustes")}</button></div>
     ${htmlCorDoApp()}
-    ${atalhosDoMais()}
-    <div class="mais-essenciais">${ess.map((id) => tile(id)).join("")}</div>
-    <details class="mais-tudo" id="maisTudo"${S.maisAberto ? " open" : ""}><summary>Ver tudo</summary>
-    ${grupo("Contas e cartões", Object.keys(contasL).filter((id) => !ess.includes(id)).map((id) => linha(id, ...contasL[id])))}
-    ${GRUPOS_MAIS.map((g) => grupo(g.titulo, g.ids.filter((id) => !ess.includes(id) && !(id === "motorista" && S.prefs.motorista?.usa) && !(id === "salas" && !S.prefs.motorista?.usa)).map((id) => TODAS_FERR().find((x) => x.id === id)).filter(Boolean).map((i) => linha(i.id, i.ico, i.t, i.id === "conferir" && nRevisar ? n(nRevisar, "para revisar", "para revisar") : "")))).join("")}
-    ${htmlAssuntosMais()}</details>
-    ${grupo("Ajustes e ajuda", [
-      appInstalado() ? "" : linha("btnInstall", "instalar", "Instalar o app no celular"),
-      linha("btnAjustes", "ajustes", "Ajustes e categorias"),
-      linha("ajuda", "ajuda", "Ajuda", `versão ${APP_VERSAO}`),
-      linha("btnSair", "sair", esc($("btnSair").textContent))], true)}`;
-  host.querySelectorAll("[data-cor]").forEach((b) => (b.onclick = () => { window.cgCor.aplica(b.dataset.cor, true); corDaBarra(); try { localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } renderMais(c); }));
+    <div class="rcx mais-filtro"><div class="rc-chips ar-filtro" role="group" aria-label="Mostrar">${[["", "Tudo"], ...grupos.map((g) => [g.id, g.curto || g.nome])].map(([k, n]) => `<button type="button" class="rc-chip" data-mfiltro="${k}" aria-pressed="${k === so}">${n}</button>`).join("")}</div></div>
+    ${grupos.filter((g) => !so || g.id === so).map((g) => `<section class="mais-grupo"><h2>${g.nome}</h2><div class="mais-essenciais${so ? " com-dica" : ""}">${g.itens.map(tile).join("")}</div></section>`).join("")}`;
+  host.querySelectorAll("[data-cor]").forEach((b) => (b.onclick = () => { window.cgCor.aplica(b.dataset.cor, true); corDaBarra(); try { localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } renderMais(); }));
   host.querySelector(".mais-cor").addEventListener("toggle", (e) => { S.corAberta = e.target.open; });
-  if ($("maisTudo")) $("maisTudo").addEventListener("toggle", (e) => { S.maisAberto = e.target.open; });
-  host.querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => {
-    contaUsoDoMais(b.dataset.mais);
-    vaiPara(b.dataset.mais);
-  }));
+  host.querySelectorAll("[data-mfiltro]").forEach((b) => (b.onclick = () => { maisFiltro = b.dataset.mfiltro; renderMais(); host.querySelector(`[data-mfiltro="${maisFiltro}"]`)?.focus({ preventScroll: true }); }));
+  host.querySelectorAll("[data-mais]").forEach((b) => (b.onclick = () => vaiPara(b.dataset.mais)));
 }
 /* ================= conta de casal =================
    Duas pessoas, cada uma com o seu login, nas mesmas contas (supabase/casal.sql). Cada linha continua sendo de quem lançou. */
@@ -5570,7 +5541,7 @@ const AJUDA = [
   ["E se eu estiver sem internet?", `Pode lançar normalmente. O gasto fica guardado no aparelho, aparece como <b>aguardando internet</b> e é enviado sozinho quando a conexão voltar. Alterar ou excluir o que já estava salvo precisa de conexão.`],
   ["O que é o resumo da semana e o lembrete das 20h?", `No <b>domingo à noite</b> o app manda um resumo: quanto você gastou na semana, onde pesou mais e as contas dos próximos 7 dias. O <b>lembrete das 20h</b> é uma notificação que só aparece nos dias em que você não anotou nada. Os dois se ligam e desligam em <b>Ajustes</b>, na parte Resumo e lembrete.`],
   ["Dá para usar a dois?", `Dá, com a <b>Conta de casal</b> (no celular, em <b>Mais</b>; no computador, em <b>Ajustes</b>). Você convida a outra pessoa pelo e-mail e ela aceita dentro do app, entrando com esse e-mail. Cada um continua com a sua senha. Os dois veem e lançam nas mesmas contas, e o app mostra quem lançou cada gasto. Qualquer um dos dois pode encerrar quando quiser: cada um fica com o que lançou.`],
-  ["Onde ficam as contas fixas, os cartões e os ajustes no celular?", `Na barra de baixo: <b>Início</b>, o <b>+</b> para lançar, <b>Mercado</b> (a lista de compras) e <b>Mais</b>, onde ficam também as calculadoras, o carro, a casa e as outras ferramentas. No Início, a faixa <b>Ir para</b> leva ao <b>Lançamentos</b>, ao <b>Planejar</b> (limites e metas), aos <b>Cartões</b>, às <b>Contas fixas</b> e ao <b>Calendário</b>. Em Mais ficam as contas e entradas fixas (numa tela só), os cartões, o calendário, a conta de casal, o escanear e importar, o relatório, os ajustes e esta ajuda. No fim do Início, <b>Organizar o início</b> escolhe quais quadros aparecem.`],
+  ["Onde ficam as contas fixas, os cartões e os ajustes no celular?", `Em <b>Mais</b>, na barra de baixo: ali estão todas as funções, separadas por assunto. Toque em um assunto no alto para ver para que serve cada uma, ou use a lupa.`],
   ["Como recebo avisos e instalo no celular?", `Em <b>Ajustes</b> você liga os avisos por e-mail e a notificação no aparelho. Para instalar, use <b>Instalar app</b> (no celular, em <b>Mais</b>); no iPhone, abra pelo Safari, toque em Compartilhar e em Adicionar à Tela de Início.`],
   ["Como colo a mensagem do banco, uso outra moeda ou crio uma subcategoria?", `<b>Mensagem do banco:</b> em <b>Mais → Colar mensagem do banco</b>, cole a notificação ou o SMS e o lançamento vem preenchido para você conferir. <b>Outra moeda:</b> na tela de lançar, toque em <b>Gastei em outra moeda</b>, digite o valor e a cotação, e o app põe o valor em reais. <b>Subcategoria:</b> ao criar uma categoria, escolha <b>Dentro de</b> (por exemplo, Feira dentro de Mercado). No resumo do ano, as subcategorias somam na categoria de cima.`],
   ["Como funcionam o desafio de economia, as calculadoras e o resumo do ano?", `Estão em <b>Mais</b>. No <b>desafio de economia</b> você escolhe uma caixinha e um valor por semana; a cada semana, toque em <b>Guardei</b> e o valor entra na caixinha. As <b>calculadoras</b> mostram rendimento, parcelas com juros, férias e 13º (valores brutos). O <b>resumo do ano</b> mostra mês a mês e para onde foi o dinheiro, e dá para baixar em PDF.`],
@@ -9695,13 +9666,15 @@ function copiaDeSeguranca() {
   const real = S.store?.kind === "supabase";
   const ult = S.prefs.ultimaCopia, diasCopia = ult ? Math.max(0, Math.round((new Date(hoje()) - new Date(ult)) / 86400000)) : null;
   const quando = ult ? (diasCopia === 0 ? "Última cópia baixada: hoje." : `Última cópia baixada: há ${diasCopia} ${diasCopia === 1 ? "dia" : "dias"}${diasCopia > 30 ? ". Vale baixar uma nova" : ""}.`) : "Você ainda não baixou nenhuma cópia neste aparelho.";
-  openDlg(`<h3>Cópia de segurança</h3><p class="hint" style="margin:0 0 6px">Um arquivo com tudo o que você tem aqui. Guarde no seu celular, no computador ou no e-mail. Se algo se perder, dá para trazer de volta.</p><p class="hint" style="margin:0 0 12px"><b>${quando}</b></p>
-    <div class="caixa-mais">${opFerr("cpBaixar", "baixar", "Baixar a cópia", "Lançamentos, contas fixas, cartões, faturas e ajustes")}
+  openDlg(`<h3>Cópia de segurança</h3><p class="hint" style="margin:0 0 6px">Um arquivo com o seu dinheiro, treino e dieta. Baixe aqui, guarde e restaure no outro celular. Ele tem dados pessoais: não mande para ninguém.</p><p class="hint" style="margin:0 0 12px"><b>${quando}</b></p>
+    <div class="caixa-mais">${opFerr("cpBaixar", "baixar", "Baixar a cópia", "Dinheiro, ajustes, treino, dieta e medidas")}
       ${real ? opFerr("cpRest", "subir", "Restaurar de um arquivo", "Traz de volta só o que está faltando. Nada é apagado nem repetido") : ""}</div>
     ${real ? "" : `<p class="hint">Restaurar só funciona na sua conta. Na demonstração, os dados ficam só neste aparelho.</p>`}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("cpBaixar").onclick = () => {
     const b = montaBackup(S.data, S.prefs, APP_VERSAO, new Date().toISOString());
+    let saude = null; try { saude = saudeParaCopia(JSON.parse(localStorage.getItem(chaveVida()))); } catch { /* nada guardado */ }
+    if (saude) b.saude = saude;   // o que fica só neste aparelho: vai para o arquivo da pessoa, nunca para a nuvem
     baixaArquivo(`meus-gastos-copia-${hoje()}.json`, new Blob([JSON.stringify(b)], { type: "application/json" }));
     S.prefs.ultimaCopia = hoje(); salvaPrefs();
     toast("Cópia baixada. Guarde o arquivo num lugar seguro.");
@@ -9717,14 +9690,15 @@ async function restauraCopia(arquivo) {
   if (arquivo.size > 30e6) return openDlg(`<h3>Arquivo grande demais</h3><p class="hint">Esse arquivo não parece ser uma cópia do Meus Gastos.</p><div class="actions">${fecha}</div>`);
   const texto = await arquivo.text(), lido = leBackup(texto);
   if (!lido.ok) return openDlg(`<h3>Não deu para ler</h3><p class="hint">${esc(lido.erro)}</p><div class="actions">${fecha}</div>`);
-  let prefsGuardadas = {}; try { prefsGuardadas = JSON.parse(texto).prefs || {}; } catch { /* sem ajustes no arquivo */ }
+  let prefsGuardadas = {}, saudeGuardada = null; try { const j = JSON.parse(texto); prefsGuardadas = j.prefs || {}; saudeGuardada = j.saude || null; } catch { /* sem ajustes no arquivo */ }
+  const noAparelho = () => { try { return JSON.parse(localStorage.getItem(chaveVida())); } catch { return null; } }, nSaude = saudeGuardada ? juntaSaude(saudeGuardada, noAparelho()).n : 0;
   const falta = faltaRestaurar(lido.dados, S.data, S.prefs.chavesLigadas || []), ajustes = ajustesRestauraveis(prefsGuardadas, S.prefs);
   const n = (k) => falta[k].length, tot = n("cartoes") + n("fixos") + n("lancamentos") + n("faturas") + n("pagos"), nAj = Object.keys(ajustes).length;
-  if (!tot && !nAj) return openDlg(`<h3>Está tudo aqui</h3><p class="hint">Tudo o que está nesse arquivo${lido.criadoEm ? ` (de ${ddmmaaaa(lido.criadoEm)})` : ""} já existe na sua conta. Nada a restaurar.</p><div class="actions">${fecha}</div>`);
+  if (!tot && !nAj && !nSaude) return openDlg(`<h3>Está tudo aqui</h3><p class="hint">Tudo o que está nesse arquivo${lido.criadoEm ? ` (de ${ddmmaaaa(lido.criadoEm)})` : ""} já existe na sua conta. Nada a restaurar.</p><div class="actions">${fecha}</div>`);
   const li = (q, s, p) => (q ? `<li><b>${q}</b> ${q === 1 ? s : p}</li>` : "");
   openDlg(`<h3>Restaurar a cópia${lido.criadoEm ? ` de ${ddmmaaaa(lido.criadoEm)}` : ""}?</h3>
     <p class="hint" style="margin:0 0 6px">Vai voltar só o que está no arquivo e não está na sua conta:</p>
-    <ul class="casal-pontos">${li(n("lancamentos"), "lançamento", "lançamentos")}${li(n("fixos"), "conta ou entrada fixa", "contas e entradas fixas")}${li(n("cartoes"), "cartão", "cartões")}${li(n("faturas"), "fatura", "faturas")}${li(n("pagos"), "marcação de pago", "marcações de pago")}${nAj ? `<li><b>${nAj}</b> ${nAj === 1 ? "ajuste" : "ajustes"} (categorias, limites, metas) que você ainda não tem</li>` : ""}</ul>
+    <ul class="casal-pontos">${li(n("lancamentos"), "lançamento", "lançamentos")}${li(n("fixos"), "conta ou entrada fixa", "contas e entradas fixas")}${li(n("cartoes"), "cartão", "cartões")}${li(n("faturas"), "fatura", "faturas")}${li(n("pagos"), "marcação de pago", "marcações de pago")}${nAj ? `<li><b>${nAj}</b> ${nAj === 1 ? "ajuste" : "ajustes"} (categorias, limites, metas) que você ainda não tem</li>` : ""}${li(nSaude, "item de treino, dieta e medidas", "itens de treino, dieta e medidas")}</ul>
     ${lido.descartados ? `<p class="hint">${lido.descartados} ${lido.descartados === 1 ? "item do arquivo foi ignorado" : "itens do arquivo foram ignorados"} por estarem incompletos.</p>` : ""}
     <p class="hint">O que já existe não muda e nada é apagado.</p><p class="auth-msg err" id="rsMsg" role="alert"></p>
     <div class="actions"><button class="btn primary" type="button" id="rsSim" style="margin-left:0">Restaurar</button><button class="btn" type="button" data-close>Cancelar</button></div>`);
@@ -9741,6 +9715,7 @@ async function restauraCopia(arquivo) {
     for (const x of falta.faturas) await tenta(async () => { const r = await S.store.addFatura(x); S.data.faturas.push(r); });
     for (const x of falta.pagos) await tenta(async () => { await S.store.setPago(x.fixo_id, x.mes, true); S.data.pagos.push({ fixo_id: x.fixo_id, mes: x.mes }); });
     if (nAj) { Object.assign(S.prefs, ajustes); await salvaPrefs(); }
+    if (nSaude) { try { const j = juntaSaude(saudeGuardada, noAparelho()); localStorage.setItem(chaveVida(), JSON.stringify(j.dados)); feitos += j.n; } catch { falhas++; } }
     render();
     openDlg(`<h3>${falhas ? "Restaurei quase tudo" : "Pronto!"}</h3><p class="hint">${feitos} ${feitos === 1 ? "item voltou" : "itens voltaram"} para a sua conta.${falhas ? ` ${falhas} não ${falhas === 1 ? "pôde ser restaurado" : "puderam ser restaurados"}. Tente de novo mais tarde: o que já voltou não se repete.` : ""}</p><div class="actions">${fecha}</div>`);
   };

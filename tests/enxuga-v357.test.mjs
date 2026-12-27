@@ -17,7 +17,7 @@ test("Barra de baixo: Início, Contas, Lançar, Jornada/Planejar e Mais; Mercado
 
 test("Contas da barra abre as contas do mês; Extrato e Mercado moram no Mais", () => {
   assert.match(app, /if \(n === "contas"\) return abrirContas\(\)/);
-  assert.match(app, /l: \["lista", "Extrato"\]/);
+  assert.match(app, /f\("l", "Extrato", "lista"\)/);
   assert.match(app, /id: "mercado"|"mercado"/);
 });
 

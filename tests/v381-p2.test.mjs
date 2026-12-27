@@ -96,7 +96,7 @@ test("17) Planejar: a aba de baixo acesa é Planejar; com categoria acima do lim
 });
 
 test("18) as duas 'Contas' têm nomes diferentes e a do Motorista diz que é só do carro", () => {
-  assert.match(app, /f: \["fixo", "Contas fixas"/);
+  assert.match(app, /f\("f", "Contas fixas", "fixo"/);
   assert.match(html, /data-tab="f">Contas fixas<\/button>/);
   assert.match(app, /Só as contas do carro\. As da casa ficam em Finanças\./);
 });

@@ -9,12 +9,14 @@ test("a letra do app sai de sete tamanhos (--f1 a --f7): nenhum px ou rem solto"
     assert.deepEqual(soltos, [], f);
   }
 });
-test("Mais: nove botões à vista e nada se perde (o que não está neles está em Ver tudo)", () => {
-  assert.match(app, /<details class="mais-tudo" id="maisTudo"/);
-  const m = app.slice(app.indexOf("function essenciaisDoMais"), app.indexOf("function atalhosDoMais"));
-  assert.match(m, /"l", "f", "c", "cal", "escanear", "mercado", "receitas", "meudia", "treino"/);
-  assert.match(app, /Object\.keys\(contasL\)\.filter\(\(id\) => !ess\.includes\(id\)\)/);
-  assert.match(app, /g\.ids\.filter\(\(id\) => !ess\.includes\(id\)/);
+test("Mais: todas as funções à vista, nenhuma recolhida e nenhuma perdida", () => {
+  const m = app.slice(app.indexOf("function gruposDoMais"), app.indexOf("function renderMais")), r = app.slice(app.indexOf("function renderMais"), app.indexOf("/* ================= conta de casal"));
+  assert.ok(!/<details/.test(r), "sobrou grupo recolhido no Mais");
+  const f = app.slice(app.indexOf("const GRUPOS_FERR"), app.indexOf("const HUBS")), d = app.slice(app.indexOf("const DESTINOS"), app.indexOf("/** Abre uma tela ou ferramenta pelo id"));
+  const ids = [...(f + d).matchAll(/\{ id: "(\w+)"/g)].map((x) => x[1]); assert.ok(ids.length > 40);
+  for (const id of ids) assert.ok(m.includes(`f("${id}"`), "função fora do Mais: " + id);
+  const v = app.slice(app.indexOf("function vaiPara"), app.indexOf("const destinosDaBusca"));
+  for (const id of ids.filter((x) => !/^btn/.test(x))) assert.ok(new RegExp(`\\b${id}\\b`).test(v), "função que não abre: " + id);
 });
 test("Início: quanto dá para gastar hoje mora no cartão azul", () => {
   assert.match(app, /\$\{atualM \? htmlHojeNoHero\(c\) : ""\}/);

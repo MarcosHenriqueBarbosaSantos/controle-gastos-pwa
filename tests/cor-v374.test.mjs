@@ -94,7 +94,7 @@ test("verde e vermelho só para bom e ruim: o destaque dos três temas é azul (
 /* ---------- onde a escolha aparece ---------- */
 test("Mais começa com o atalho Cor do app; Ajustes tem a lista e as horas; a versão subiu", () => {
   const app = le("js/app.js");
-  assert.match(app, /\$\{htmlCorDoApp\(\)\}\s*\n\s*\$\{atalhosDoMais\(\)\}/, "o atalho tem de vir antes de todo o resto do Mais");
+  assert.match(app, /\$\{htmlCorDoApp\(\)\}\s*\n\s*<div class="rcx mais-filtro">/, "o atalho tem de vir antes de todo o resto do Mais");
   for (const t of ["Automático", "Claro marinho", "Azul-noite", "Preto e azul"]) assert.ok(app.includes(t) || le("js/tema-cedo.js").includes(t), "falta o nome " + t);
   assert.match(app, /id="ajHoraClaro"/); assert.match(app, /id="ajHoraNoite"/);
   const v = le("js/config.js").match(/APP_VERSAO = "(\d+)"/)[1];

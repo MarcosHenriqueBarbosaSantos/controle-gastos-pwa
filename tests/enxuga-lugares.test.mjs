@@ -34,7 +34,7 @@ test("Início: sem o botão grande Lançar gasto (o botão do meio da barra faz 
   // O Escanear e importar (que só abria pelo Início) agora está nas ferramentas do Mais e na busca.
   assert.match(app, /id: "escanear"[^}]*t: "Escanear e importar"/);
   assert.match(app, /escanear: escanearEImportar/);
-  assert.match(app, /ids: \["analise", "conferir", "escanear", "msg"\]/);
+  assert.match(app, /f\("escanear", "Escanear"/);
 });
 
 test("Meta: o ícone leva à tela Minhas metas e não sobrou outra tela de meta", () => {
@@ -58,7 +58,7 @@ test("Km do painel: o campo mora só em Carro (o Hoje não repete o atalho)", ()
 });
 
 test("Calendário: o motorista e quem não é motorista têm no Mais (as contas saíram da Jornada)", () => {
-  assert.match(app, /cal: \["agenda", "Calendário de vencimentos"/);
+  assert.match(app, /f\("cal", "Calendário", "agenda"/);
   assert.ok(!/emMot\(\) \? \{\} : \{ cal:/.test(app), "o motorista ficou sem o Calendário no Mais");
   assert.ok(!app.includes('id="mabCal"'), "sobrou o ícone de calendário da antiga aba Finanças");
   assert.match(app, /k === "cal"\) calendario/, "a busca perdeu o caminho do calendário");
@@ -79,8 +79,8 @@ test("Fixas: uma tela só, com a lista de contas, a de entradas e um cadastro co
 
 test("Mais, Hoje e Planejar: sem frase de apoio (ícone e número)", () => {
   // As frases saíram das telas (algumas continuam em buscas e em explicações, que são outro lugar).
-  const renderMais = app.slice(app.indexOf("function renderMais"), app.indexOf("function resumoDoCasal"));
+  const renderMais = app.slice(app.indexOf("function gruposDoMais"), app.indexOf("function resumoDoCasal"));
   for (const f of ["O que vence e o que entra em cada dia", "Cadastre o cartão e a fatura se monta sozinha", "Aluguel, internet, salário e o que se repete todo mês", "Limites, metas e caixinhas"]) assert.ok(!renderMais.includes(f), `o Mais ainda tem: ${f}`);
-  assert.ok(renderMais.includes("venceLogo") && renderMais.includes("nCaixinhas") && renderMais.includes("nRevisar"), "o Mais perdeu os números");
+  assert.ok(renderMais.includes("em 7 dias") && renderMais.includes('"caixinhas"') && renderMais.includes("para revisar"), "o Mais perdeu os números");
   for (const f of ["Dizer o máximo que você quer gastar faz o app avisar antes de estourar", "Dinheiro separado para um objetivo", "Se foi uma compra grande de uma vez", "para o dinheiro durar até o dia"]) assert.ok(!app.includes(f), `sobrou a frase: ${f}`);
 });

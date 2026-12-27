@@ -115,12 +115,12 @@ await teste("Cor do app: Claro marinho é o padrão, e o Início não tem botão
   confere(await pg.evaluate(() => document.documentElement.dataset.tema) === "claro", "o app não abriu no Claro marinho");
   confere(!(await pg.locator(".acoes-ini").count()), "o Início não devia ter fileira de ações");
 });
-await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tudo abre o Mais com Ferramentas", "#demo", async ({ pg, w }) => {
+await teste("Três pontinhos (no topo): prévia no lugar, sem tela cheia; Ver tudo abre o Mais com todas as funções", "#demo", async ({ pg, w }) => {
   await pg.locator("#app .hero-mais-bt").first().click({ timeout: 5000 }); await w(500);
   confere(await pg.locator("#maisPrevia button").count() === 8, "a prévia não mostrou as 8 opções");
   confere(await pg.evaluate(() => document.getElementById("app").dataset.view) === "inicio", "a prévia abriu outra tela");
   await pg.locator('#maisPrevia [data-p="tudo"]').click({ timeout: 5000 }); await w(800);
-  confere(/Ferramentas/.test(await pg.locator("#mais").innerText()), "sem o grupo Ferramentas");
+  confere(/Calculadoras/.test(await pg.locator("#mais").innerText()), "o Mais não mostrou as funções");
 });
 await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e Mais, sem três pontinhos nas abas da Jornada; o Mercado está no Mais", "#motorista", async ({ pg, w, clica }) => {
   const nomes = await pg.evaluate(() => [...document.querySelectorAll("#bnav button")].map((b) => ({ b, r: b.getBoundingClientRect() })).filter((x) => x.r.width > 0).sort((x, y) => x.r.left - y.r.left).map((x) => x.b.innerText.trim()));   // na ordem em que aparecem na tela
@@ -141,8 +141,6 @@ await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cart�
   const mais = limpa(await pg.locator("#mais").innerText());
   confere(/Gastos por assunto/.test(await pg.locator("#mais").textContent()) && /Calendário/.test(mais) && /Calendários?|Lista de mercado/.test(mais), "o Mais perdeu o Gastos por assunto, o Calendário ou o Mercado");
   confere(!/R\$ ?[\d.]+,\d{2}/.test(limpa(await pg.locator('#mais [data-mais="f"]').innerText())), "o Mais ainda mostra o total das contas (ele mora no Extrato)");
-  await pg.locator("#maisTudo > summary").click(); await w(200);
-  await pg.locator("#mais details.mais-grupo summary", { hasText: "Gastos por assunto" }).click(); await w(300);
   await clica('#mais [data-assunto="carro"]'); await w(900);
   confere(/Meu carro/.test(await pg.locator("#dlg").innerText()), "a tela do assunto não abriu pelo Mais");
 });
@@ -756,7 +754,7 @@ await teste("Calendário: no motorista também fica no Mais (a Jornada não tem 
 await teste("Calendário no Mais do geral e sem frase de apoio nas linhas do Mais", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
   confere(await pg.locator('#mais [data-mais="cal"]').count() === 1, "o Calendário sumiu do Mais do geral");
-  const mais = limpa(await pg.locator("#mais").innerText());
+  const mais = limpa((await pg.locator("#mais .mais-tile .tx > :not(.so-leitor)").allInnerTexts()).join(" "));   // a explicação existe só para o leitor de tela
   for (const frase of ["O que vence e o que entra em cada dia", "Divida as contas com outra pessoa", "Anote o que comprar", "Revisão, para onde foi", "A notificação ou o SMS", "Categorias, tema e saldo", "Como usar, novidades"])
     confere(!mais.includes(frase), `o Mais ainda tem a frase de apoio: ${frase}`);
   confere(/\d+ vencem? em 7 dias/.test(mais) && /\d+ contas?/.test(mais), "faltou o número no lugar da frase (vencem em 7 dias, contas)");
@@ -776,7 +774,7 @@ await teste("Barra de cima (tablet, a partir da v378 com menu lateral): só Busc
   await clica('#bnav [data-nav="menu"]'); await w(700);
   await pg.evaluate(() => document.querySelectorAll("#mais details").forEach((d) => (d.open = true))); await w(300);
   const itens = limpa(await pg.locator("#mais").innerText());
-  confere(/Exportar e cópia de segurança/.test(itens) && /Ajustes e categorias/.test(itens) && /Ferramentas/.test(itens) && /Ajuda/.test(itens), "o Mais do tablet perdeu Exportar, Ajustes, Ferramentas ou Ajuda: " + itens.slice(0, 200));
+  confere(["Exportar", "Cópia de segurança", "Ajustes", "Calculadoras", "Como usar"].every((x) => itens.includes(x)), "o Mais do tablet perdeu Exportar, Cópia, Ajustes, Calculadoras ou Como usar: " + itens.slice(0, 200));
   await clica('#mais [data-mais="btnAjustes"]'); await w(800);
   confere(/Ajustes/.test(limpa(await pg.locator("#dlg").innerText())), "Ajustes não abriu pelo Mais");
 });
@@ -2361,6 +2359,22 @@ await teste("v372 jornada de ontem aberta: avisa ao abrir o app, Encerrar às HH
   await pg.screenshot({ path: "/tmp/v372/6-pergunta-depois-de-encerrar-ontem.png" });
 }, "2026-11-15T09:00:00");
 
+// ---------- v403: todas as funções à vista em Finanças e Motorista. SO="v403" npm run telas ----------
+for (const modo of ["#demo", "#motorista"]) for (const parte of [0, 1, 2]) await teste(`v403: cada função do Mais abre (${modo}, parte ${parte + 1})`, modo, async ({ pg, w, clica }) => {
+  const abreMais = async () => { await pg.evaluate(() => { const d = document.getElementById("dlg"); if (d.open) d.close(); }); await w(150); await pg.evaluate(() => document.querySelector('#bnav [data-nav="menu"]').click()); await w(300); };
+  await clica('#bnav [data-nav="inicio"]'); await w(400); await pg.locator("[data-tudo]").click(); await w(500);
+  const ids = await pg.locator("#mais .mais-tile").evaluateAll((l) => l.map((b) => (b.dataset.mais ? `[data-mais="${b.dataset.mais}"]` : `[data-assunto="${b.dataset.assunto}"]`)));
+  confere(ids.length >= 45 && new Set(ids).size === ids.length, "faltam funções ou alguma está repetida: " + ids.length);
+  for (const id of ids.filter((x, i) => i % 3 === parte && !/btnSair|btnInstall/.test(x))) {
+    await abreMais(); await pg.evaluate((q) => document.querySelector("#mais .mais-tile" + q).click(), id); await w(300);
+    confere(await pg.evaluate(() => document.getElementById("app").dataset.view !== "mais" || document.getElementById("dlg").open), "não abriu: " + id);
+  }
+});
+await teste("v403: o filtro do Mais explica cada função e nada passa da largura", "#motorista", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mfiltro="mot"]'); await w(300);
+  confere(await pg.locator("#mais .mais-grupo").count() === 1 && await pg.locator("#mais .mais-tile small").count() === await pg.locator("#mais .mais-tile").count(), "no filtro, faltou a explicação");
+  confere(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "a tela balança para os lados");
+});
 // ---------- v374: Cor do app (Claro marinho, Azul-noite, Preto e azul, Automático). SO="v374" npm run telas ----------
 await teste("v374: Mais começa com Cor do app; tocar numa bolinha troca a cor na hora e guarda a escolha", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
