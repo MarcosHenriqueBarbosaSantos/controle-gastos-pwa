@@ -18,8 +18,8 @@ test("o lado escolhido fica só no aparelho, sem salvar no banco", () => {
   assert.ok(!/salvaPrefs|S\.store\./.test(f), "trocar de lado não pode gravar no banco");
 });
 
-test("o interruptor e o perfil estão no topo do app", () => {
-  assert.match(html, /id="modoTroca"[\s\S]*data-modo="fin"[\s\S]*data-modo="mot"/);
+test("o botão das áreas e o perfil estão no topo do app; a chave Finanças | Motorista saiu", () => {
+  assert.match(html, /id="modoAreas"/); assert.ok(!html.includes("modoTroca"));
   assert.match(html, /id="modoPerfil"/);
 });
 

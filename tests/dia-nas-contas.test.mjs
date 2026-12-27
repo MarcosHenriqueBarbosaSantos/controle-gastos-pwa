@@ -37,7 +37,9 @@ test("jornada de 22h às 02h: o Uber das 02:00 de terça conta segunda e o 99 co
 test("ganho por hora não é inflado por dia que só tem dinheiro e nenhuma hora", () => {
   const j = t({ ini: L(2026, 11, 9, 22), fim: L(2026, 11, 10, 2), apps: { uber: 100, 99: 60 } });
   const r = resumoTurnos([j], seg, ter);
-  assert.equal(r.ganhoPorHora, 100 / 4); assert.equal(r.semHoras, 1);   // só o dia que tem horas entra na conta da hora
+  assert.equal(r.ganhoPorHora, 160 / 4); assert.equal(r.semHoras, 0);   // a mesma jornada, virando a noite: as 4 horas renderam os dois valores
+  assert.equal(resumoTurnos([j], seg, seg).ganhoPorHora, 100 / 4); assert.equal(resumoTurnos([j], ter, ter).ganhoPorHora, null);   // sozinho, o dia sem horas não vira ganho por hora
+  const solto = { id: "s", ini: L(2026, 11, 10, 9), fim: L(2026, 11, 10, 9), apps: { uber: 500 } }; assert.equal(resumoTurnos([j, solto], seg, ter).ganhoPorHora, 40); assert.equal(resumoTurnos([j, solto], seg, ter).semHoras, 1);
 });
 
 test("dois turnos no mesmo dia de trabalho (jornada reiniciada) somam como um dia só", () => {

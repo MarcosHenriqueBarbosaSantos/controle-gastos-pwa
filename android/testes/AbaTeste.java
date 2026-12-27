@@ -69,6 +69,13 @@ public class AbaTeste {
         igual("cartao alto demais vai para o topo", Aba.cartaoY(500, 2000, H, d), 0);
         igual("cartao com detalhes abertos sobe junto", Aba.cartaoY((int) (36 * d), (int) (900 * d), H, d), Math.max(0, (int) (H * 0.70f) - (int) (900 * d)));
 
+        // ---- o dia de ganhos virou?
+        java.util.TimeZone sp = java.util.TimeZone.getTimeZone("America/Sao_Paulo"); long h = 3600000L, noite = 1798340400000L - 0;   // 27/12/2026 00:00 em Sao Paulo
+        sim("23:50 para 00:20 virou", Aba.virouODia(noite - h / 6, noite + h / 3, sp));
+        sim("01:00 para 04:30 virou (dia que fecha as 4)", Aba.virouODia(noite + h, noite + 4 * h + h / 2, sp));
+        nao("10:00 para 22:00 e o mesmo dia", Aba.virouODia(noite + 10 * h, noite + 22 * h, sp));
+        nao("sem leitura antes", Aba.virouODia(0, noite, sp));
+
         System.out.println(total - falhas + " de " + total + " passaram");
         if (falhas > 0) System.exit(1);
     }

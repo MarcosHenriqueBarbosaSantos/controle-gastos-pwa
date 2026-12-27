@@ -21,10 +21,13 @@ android {
     buildTypes {
         release { minifyEnabled false; signingConfig System.getenv("LOJA_KEYSTORE") ? signingConfigs.loja : null }
     }
+    testOptions { unitTests { includeAndroidResources = true; all { maxHeapSize = "2g" } } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
 dependencies {
+    testImplementation "org.robolectric:robolectric:4.14.1"   // desenha as telas do Android sem celular (só nos testes)
+    testImplementation "junit:junit:4.13.2"
     implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
     implementation "androidx.core:core:1.13.1"
     implementation "com.google.mlkit:text-recognition:16.0.1"   // lê o texto da tela no próprio celular (sem internet)

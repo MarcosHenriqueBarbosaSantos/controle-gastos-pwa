@@ -20,7 +20,7 @@ test("preferência não passa por cima do dia sem carne nem do que a pessoa evit
 });
 test("prato especial só no dia escolhido, e só um", () => {
   for (const semente of [2, 9, 77]) { const e = (o) => R.montaSemana({ orcamento: 900, pessoas: 3, semente, ...o }).slots.filter((s) => R.ehEspecial(R.receitaDe(s.id))); assert.equal(e({}).length, 0); assert.deepEqual(e({ especiais: [4] }).map((s) => [s.dia, s.ref]), [[4, "a"]]); assert.equal(e({ especiais: [4], panelas: [] }).length, 1); }
-  assert.deepEqual(limpaCardapio({}).especiais, [0]); assert.deepEqual(limpaCardapio({ especiais: [] }).especiais, []); assert.equal(limpaCardapio({ prefere: "xx" }).prefere, "");
+  assert.deepEqual(limpaCardapio({}).especiais, [0]); assert.deepEqual(limpaCardapio({ especiais: [] }).especiais, []); assert.deepEqual(limpaCardapio({ prefere: "xx" }).gosta, []); assert.deepEqual(limpaCardapio({ prefere: "frango" }).gosta, ["frango"]);
 });
 test("o prato na dieta: segue a meta, não passa do que resta e nunca some", () => {
   const l = R.receitaDe("lasanha-carne"), n = R.nutre(l).kcal, p = (o) => R.porcaoNaDieta(l, { ref: "a", ...o });

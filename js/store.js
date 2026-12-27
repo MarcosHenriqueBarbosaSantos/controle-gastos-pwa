@@ -153,6 +153,16 @@ export function createSupabaseStore(client) {
     async salaAudioEnviar(id, audio, dur) { return ok(await client.rpc("sala_audio_enviar", { s: id, a: audio, dur })); },
     async salaAudio(msgId) { return ok(await client.rpc("sala_audio", { m: msgId })); },
     async salaMsgApagar(msgId) { ok(await client.rpc("sala_msg_apagar", { m: msgId })); },
+    // Momentos do grupo: fotos de 24 horas (supabase/momentos.sql).
+    async momentosLista(id) { return ok(await client.rpc("momentos_lista", { s: id })) || []; },
+    async momentoFoto(m) { return ok(await client.rpc("momento_foto", { m })); },
+    async momentoPostar(id, foto, legenda) { return ok(await client.rpc("momento_postar", { s: id, f: foto, l: legenda })); },
+    async momentoReagir(m, r) { ok(await client.rpc("momento_reagir", { m, r })); },
+    async momentoApagar(m) { ok(await client.rpc("momento_apagar", { m })); },
+    async momentoDenunciar(m, motivo) { ok(await client.rpc("momento_denunciar", { m, motivo })); },
+    async momentoBloquear(m) { ok(await client.rpc("momento_bloquear", { m })); },
+    async bloqueiosLista() { return ok(await client.rpc("bloqueios_lista")) || []; },
+    async bloqueioTirar(b) { ok(await client.rpc("bloqueio_tirar", { b })); },
     async rankingGeral(criterio, categoria = "", periodo = "semana") { return ok(await client.rpc("ranking_geral", { crit: criterio, cat: categoria, periodo })); },
     async rankingEntrar({ apelido, carro, categoria }) { ok(await client.rpc("ranking_entrar", { a: apelido, c: carro, k: categoria })); },
     async rankingSair() { ok(await client.rpc("ranking_sair")); },
@@ -396,6 +406,19 @@ export function createLocalStore(key, seedFn) {
           audios.set(`${id}:${m.id}`, audio); s.msgs.push(m); persist(); return structuredClone(m);
         },
         async salaAudio(msgId) { for (const [k, v] of audios) if (k.endsWith(`:${msgId}`)) return v; throw new Error("audio_sumiu"); },
+        // Momentos na demonstração: só na memória, com dois exemplos desenhados na hora.
+        ...(() => {
+          const l = [], bl = [], quem = { Bia: 1, "Léo": 2 };
+          const desenho = (e) => { const c = document.createElement("canvas"), v = getComputedStyle(document.documentElement); c.width = 720; c.height = 900; const g = c.getContext("2d"); g.fillStyle = "white"; g.fillRect(0, 0, 720, 900); g.fillStyle = v.getPropertyValue("--series-soft") || "white"; g.fillRect(0, 0, 720, 900); g.fillStyle = "black"; g.font = "340px sans-serif"; g.textAlign = "center"; g.fillText(e, 360, 560); return c.toDataURL("image/jpeg", 0.8); };
+          const da = (id) => { if (!l.some((m) => m.sala === id)) [["Bia", "🏋️", "Perna feita", 95], ["Bia", "🥗", "Almoço da semana", 40], ["Léo", "🍳", "Cuscuz com ovo", 20]].forEach(([ap, e, legenda, min]) => l.push({ sala: id, id: total(), quem: quem[ap], apelido: ap, legenda, e, criado: new Date(Date.now() - min * 60000).toISOString(), eu: false, pode_apagar: Boolean(acha(id)?.dono), forca: 1, palmas: 0, minha: null })); return l.filter((m) => m.sala === id && !m.fora && !bl.some((b) => b.apelido === m.apelido)); };
+          const um = (id) => { const m = l.find((x) => x.id === id && !x.fora); if (!m) throw new Error("momento_sumiu"); return m; };
+          return {
+            async momentosLista(id) { return structuredClone(da(id)); }, async momentoFoto(id) { const m = um(id); return (m.foto ||= desenho(m.e)); },
+            async momentoPostar(id, foto, legenda) { da(id); if (l.filter((m) => m.eu).length >= 6) throw new Error("momentos_demais"); const m = { sala: id, id: total(), quem: 9, apelido: eu(), legenda, foto, criado: new Date().toISOString(), eu: true, pode_apagar: true, forca: 0, palmas: 0, minha: null }; l.push(m); return { id: m.id, criado: m.criado }; },
+            async momentoReagir(id, r) { const m = um(id); if (m.minha) m[m.minha]--; if (r) m[r]++; m.minha = r || null; }, async momentoApagar(id) { const i = l.findIndex((m) => m.id === id); if (i >= 0) l.splice(i, 1); }, async momentoDenunciar(id) { um(id).fora = true; },
+            async momentoBloquear(id) { const m = um(id); if (!bl.some((b) => b.apelido === m.apelido)) bl.push({ id: total(), apelido: m.apelido }); }, async bloqueiosLista() { return structuredClone(bl); }, async bloqueioTirar(b) { const i = bl.findIndex((x) => x.id === b); if (i >= 0) bl.splice(i, 1); },
+          };
+        })(),
         async salaMsgApagar(msgId) { for (const s of semente()) { const i = s.msgs.findIndex((m) => m.id === msgId); if (i >= 0) { s.msgs.splice(i, 1); break; } } persist(); },
       };
     })(),

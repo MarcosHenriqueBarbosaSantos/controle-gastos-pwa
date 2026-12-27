@@ -540,14 +540,22 @@ export function combustivelPorKm(d) {
   const n = (k) => { const v = num(d?.[k]); return Number.isFinite(v) && v > 0 ? v : 0; };
   const porKm = (consumo, litro) => (consumo > 0 && litro > 0 ? litro / consumo : null);
   const alcool = porKm(n("consumo"), n("precoLitro")), gasolina = porKm(n("consumoGas"), n("precoGas"));
-  const melhor = alcool === null ? (gasolina === null ? null : "gasolina") : gasolina === null || alcool <= gasolina ? "alcool" : "gasolina";
+  const usa = d?.usa === "alc" && alcool !== null ? "alcool" : d?.usa === "gas" && gasolina !== null ? "gasolina" : null;   // o que a pessoa disse que põe no tanque
+  const melhor = usa || (alcool === null ? (gasolina === null ? null : "gasolina") : gasolina === null || alcool <= gasolina ? "alcool" : "gasolina");
   return { alcool, gasolina, melhor, porKm: melhor ? (melhor === "alcool" ? alcool : gasolina) : null };
 }
 /** @returns {null | {partes:{k:string,nome:string,valor:number,pct:number,bolso:boolean}[], bolso:number, desval:number, total:number, porKm:number|null, porKmBolso:number|null, porDia:number, porAno:number, faltaFinanciamento:number}} */
 export function custoDoVeiculo(d) {
   const n = (k) => { const v = num(d?.[k]); return Number.isFinite(v) && v > 0 ? v : 0; };
   const km = n("kmMes");
-  const lista = [
+  // Carro alugado: entra o aluguel (por semana) e o km que passa do limite; IPVA, seguro, revisão, parcela e desvalorização são da locadora.
+  const alugado = d?.posse === "alugado", limite = (n("limiteSem") * 52) / 12;
+  const lista = (alugado ? [
+    ["comb", "Combustível", km * (combustivelPorKm(d).porKm || 0), true],
+    ["aluguel", "Aluguel", (n("aluguelSem") * 52) / 12, true],
+    ["passou", "Km acima do limite", limite > 0 ? Math.max(0, km - limite) * n("kmExtra") : 0, true],
+    ["outros", "Estacionamento, pedágio e lavagem", n("outrosMes"), true],
+  ] : [
     ["comb", "Combustível", km * (combustivelPorKm(d).porKm || 0), true],
     ["manut", "Manutenção e pneus", n("manutAno") / 12, true],
     ["ipva", "IPVA", n("ipvaAno") / 12, true],
@@ -556,13 +564,13 @@ export function custoDoVeiculo(d) {
     ["outros", "Estacionamento, pedágio e lavagem", n("outrosMes"), true],
     ["parcela", "Parcela do financiamento", n("parcela"), true],
     ["desval", "Desvalorização (perde de valor)", (n("valor") * Math.min(n("desvalPct"), 100)) / 100 / 12, false],
-  ].map(([k, nome, v, bolso]) => ({ k, nome, valor: round2(v), bolso })).filter((p) => p.valor > 0);
+  ]).map(([k, nome, v, bolso]) => ({ k, nome, valor: round2(v), bolso })).filter((p) => p.valor > 0);
   const total = round2(lista.reduce((t, p) => t + p.valor, 0));
   if (!(total > 0)) return null;
   const bolso = round2(lista.filter((p) => p.bolso).reduce((t, p) => t + p.valor, 0)), desval = round2(total - bolso);
   return { partes: lista.map((p) => ({ ...p, pct: Math.round((p.valor / total) * 100) })), bolso, desval, total,
     porKm: km > 0 ? round2(total / km) : null, porKmBolso: km > 0 ? round2(bolso / km) : null, porDia: round2(total / 30.4), porAno: round2(total * 12),
-    faltaFinanciamento: round2(n("parcela") * Math.round(n("restantes"))) };
+    faltaFinanciamento: alugado ? 0 : round2(n("parcela") * Math.round(n("restantes"))) };
 }
 
 /* ======================= mercado (lista de compras) ======================= */
@@ -717,11 +725,11 @@ export function juntaLista(a, b, agora = Date.now()) {
 /* ---- corredores, repetir a última compra e variação de preço ---- */
 /** Corredores na ordem em que quase todo mercado é percorrido; cada um com as palavras que o reconhecem no nome do item. */
 export const CORREDORES = [
-  ["Hortifruti", ["banana", "maca", "laranja", "limao", "tomate", "cebola", "alho", "batata", "cenoura", "alface", "abacate", "mamao", "melancia", "abobrinha", "pepino", "pimentao", "couve", "brocolis", "fruta", "verdura", "legume", "manga", "uva", "mandioca"]],
+  ["Hortifruti", ["banana", "maca", "laranja", "limao", "tomate", "cebola", "alho", "batata", "cenoura", "alface", "abacate", "mamao", "melancia", "abobrinha", "pepino", "pimentao", "couve", "brocolis", "fruta", "verdura", "legume", "manga", "uva", "mandioca", "abobora", "berinjela", "chuchu", "repolho", "vagem", "quiabo", "espinafre", "beterraba"]],
   ["Padaria", ["pao", "paes", "bolo", "biscoito", "bolacha", "torrada", "broa"]],
   ["Açougue e peixaria", ["carne", "frango", "peixe", "linguica", "bife", "costela", "file", "coxa", "peito", "moida", "acem", "patinho", "tilapia", "salmao", "camarao", "salsicha"]],
   ["Frios e laticínios", ["leite", "queijo", "presunto", "mussarela", "iogurte", "manteiga", "margarina", "requeijao", "creme de leite", "mortadela", "nata", "ovo", "ovos"]],
-  ["Mercearia", ["arroz", "feijao", "macarrao", "farinha", "acucar", "sal", "oleo", "azeite", "cafe", "molho", "extrato", "milho", "aveia", "cereal", "fuba", "tempero", "vinagre", "lentilha", "sardinha", "atum", "achocolatado", "gelatina", "maionese", "ketchup"]],
+  ["Mercearia", ["molho de tomate", "extrato de tomate", "leite de coco", "farinha de mandioca", "proteina de soja", "arroz", "feijao", "macarrao", "farinha", "acucar", "sal", "oleo", "azeite", "cafe", "molho", "extrato", "milho", "aveia", "cereal", "fuba", "tempero", "vinagre", "lentilha", "sardinha", "atum", "achocolatado", "gelatina", "maionese", "ketchup"]],
   ["Bebidas", ["agua", "suco", "refrigerante", "cerveja", "vinho", "refri", "cha", "energetico"]],
   ["Limpeza", ["detergente", "sabao", "amaciante", "desinfetante", "agua sanitaria", "esponja", "multiuso", "limpa", "saco de lixo", "lixo", "vassoura", "alvejante", "papel aluminio", "guardanapo"]],
   ["Higiene", ["shampoo", "xampu", "condicionador", "sabonete", "creme dental", "pasta de dente", "escova", "papel higienico", "desodorante", "absorvente", "fralda", "algodao", "fio dental", "lenco"]],
@@ -732,7 +740,7 @@ export function corredorDoItem(nome) {
   const palavras = k.split(" ");
   for (const [corredor, chaves] of CORREDORES) if (chaves.some((c) => c.includes(" ") && k.includes(c))) return corredor;   // "água sanitária" antes de "água"
   for (const [corredor, chaves] of CORREDORES) {
-    if (chaves.some((c) => (c.includes(" ") ? false : palavras.some((p) => p === c || (c.length >= 4 && p.startsWith(c)) || (p.length >= 4 && c.startsWith(p) && c.length - p.length <= 2))))) return corredor;
+    if (chaves.some((c) => (c.includes(" ") ? false : palavras.some((p) => p === c || (c.length >= 4 && p.startsWith(c) && p.length - c.length <= 3) || (p.length >= 4 && c.startsWith(p) && c.length - p.length <= 2))))) return corredor;
   }
   return "Outros";
 }

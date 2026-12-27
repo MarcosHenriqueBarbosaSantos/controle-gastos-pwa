@@ -1,6 +1,7 @@
 /* ---------- Corpo e metas (contas puras; testes em tests/v395-treino.test.mjs) ----------
    Estimativas de uso geral. Fontes: Mifflin-St Jeor e Katch-McArdle (gasto em repouso); ISSN 2017 (proteína de 1,4 a 2,0 g por kg para quem treina; creatina de 3 a 5 g por dia);
    OMS 2020 (150 minutos por semana e força em 2 dias ou mais). Não é consulta: gestante, menor de 18, quem tem doença ou está abaixo do peso não recebe meta de emagrecer. */
+import { APARELHOS } from "./trocas.js";
 const num = (v, min, max) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : 0; };
 const um = (v, l, padrao) => (l.includes(v) ? v : padrao);
 const varios = (v, l) => (Array.isArray(v) ? [...new Set(v.filter((x) => l.includes(x)))] : []);
@@ -21,7 +22,7 @@ export function limpaPerfil(p) {
     sexo: um(o.sexo, ["f", "m"], ""), idade: Math.round(num(o.idade, 12, 100)), altura: Math.round(num(o.altura, 120, 230)), peso: num(o.peso, 30, 300), gordura: num(o.gordura, 3, 65),
     objetivo: um(o.objetivo, OBJETIVOS.map((x) => x[0]), "manter"), rotina, ativo: rotina !== "sentado", cuidados: varios(o.cuidados, CUIDADOS.map((x) => x[0])),
     local: um(o.local, ["casa", "academia"], "casa"), nivel: um(o.nivel, NIVEIS.map((x) => x[0]), "novo"), dias: Math.min(6, Math.max(1, Math.round(Number(o.dias) || 3))), tempo: um(Number(o.tempo), [20, 40, 60], 40),
-    foco: um(o.foco, FOCOS.map((x) => x[0]), "geral"), dores: varios(o.dores, DORES.map((x) => x[0])), equipos: varios(o.equipos, EQUIPOS.map((x) => x[0])), suplemento: um(o.suplemento, ["sim", "nao"], ""), usa: o.suplemento === "sim" ? varios(o.usa, SUPLEMENTOS.map((x) => x[0])) : [],
+    foco: um(o.foco, FOCOS.map((x) => x[0]), "geral"), dores: varios(o.dores, DORES.map((x) => x[0])), equipos: varios(o.equipos, EQUIPOS.map((x) => x[0])), semAp: varios(o.semAp, APARELHOS), suplemento: um(o.suplemento, ["sim", "nao"], ""), usa: o.suplemento === "sim" ? varios(o.usa, SUPLEMENTOS.map((x) => x[0])) : [],
     kcalSua: Math.round(num(o.kcalSua, 800, 7000)), protSua: Math.round(num(o.protSua, 20, 400)),
     alvo: num(o.alvo, 30, 300), alvoDe: num(o.alvoDe, 30, 300), ajuste: Math.max(-300, Math.min(400, Math.round(Number(o.ajuste) || 0))), ajusteEm: /^\d{4}-\d{2}-\d{2}$/.test(o.ajusteEm || "") ? o.ajusteEm : "",
   };

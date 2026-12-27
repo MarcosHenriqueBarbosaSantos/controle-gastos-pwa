@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="marinho">#000000</color>
+    <color name="marinho">#12305a</color>
     <color name="fundo">#f2f5fa</color>
-    <color name="destaque">#1a8f62</color>
-    <color name="ic_launcher_background">#05070a</color>
+    <color name="destaque">#1f5fbf</color>
+    <color name="ic_launcher_background">#12305a</color>
 </resources>

@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => {
 });
 await new Promise((ok) => srv.listen(0, ok));
 const BASE = `http://localhost:${srv.address().port}/index.html`;
-let nav; try { nav = await chromium.launch({ channel: "msedge" }); } catch { nav = await chromium.launch(); }
+let nav; if (process.env.CHROME) nav = await chromium.launch({ executablePath: process.env.CHROME }); else try { nav = await chromium.launch({ channel: "msedge" }); } catch { nav = await chromium.launch(); }
 
 /** Abre a demonstração, faz o caminho da tela e fotografa. */
 async function foto(nome, hash, caminho, { arquivo = `tela-${nome}.png`, largura = 390, altura = 844, escala = 2, celular = true, area = "fin", dia = "2026-11-14" } = {}) {
@@ -43,6 +43,7 @@ async function foto(nome, hash, caminho, { arquivo = `tela-${nome}.png`, largura
 const topo = (s, folga = 12) => async ({ pg, w }) => { await pg.evaluate(([s, folga]) => { const el = document.querySelector(s); if (!el) return; el.scrollIntoView({ block: "start" }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { p.scrollTop -= folga; break; } p = p.parentElement; } window.scrollBy(0, -folga); }, [s, folga]); await w(300); };
 
 const FOTOS = {
+  areas: () => foto("areas", "#demo", async () => {}, { area: "nenhuma" }),
   inicio: () => foto("inicio", "#demo", async () => {}),
   vencimentos: () => foto("vencimentos", "#demo", async (t) => { await t.pg.evaluate(() => document.querySelector('#bnav [data-nav="contas"]').click()); await t.w(900); await t.pg.evaluate(() => { const el = document.querySelector(".venc-tit")?.closest("section"); el?.scrollIntoView({ block: "start" }); window.scrollBy(0, -20); }); await t.w(300); }),
   lancar: () => foto("lancar", "#demo", async ({ pg, w, clica }) => { await clica('#bnav [data-nav="mais"]'); await w(700); await pg.evaluate(() => { for (const [id, v] of [["fValor", "32,90"], ["fDesc", "mercado"]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }); await pg.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach((e) => { e.scrollTop = 0; }); }); await w(500); }),
@@ -52,12 +53,12 @@ const FOTOS = {
   fatura: () => foto("fatura", "#demo", async ({ pg, w }) => { await pg.evaluate(() => document.getElementById("fIrCartoes")?.click()); await w(900); }),
   extrato: () => foto("extrato", "#demo", async ({ w, clica }) => { await clica('#bnav [data-nav="l"]'); await w(900); }),
   motorista: () => foto("motorista", "#motorista", async ({ pg, w, clica }) => { await clica('#bnav [data-nav="inicio"]'); await w(900); await pg.evaluate(() => window.scrollTo(0, 0)); }, { arquivo: "tela-motorista.jpg" }),
-  comida: () => foto("comida", "#demo", async ({ w, clica }) => { await clica('#hub [data-ar="semana"]'); await w(600); for (let i = 0; i < 3; i++) { await clica("#rcSegue"); await w(800); } await clica('#hub [data-ar="receitas"]'); await w(600); }, { area: "comida", dia: "2026-11-16" }),
+  comida: () => foto("comida", "#demo", async ({ pg, w, clica }) => { await clica('#hub [data-ar="semana"]'); await w(600); for (let i = 0; i < 6; i++) { if (!(await pg.locator("#rcSegue").count())) break; await clica("#rcSegue"); await w(1200); } await pg.evaluate(() => { document.getElementById("dlg").close(); scrollTo(0, 0); }); await w(700); }, { area: "comida", dia: "2026-11-16" }),
   treino: () => foto("treino", "#demo", async ({ pg, w, clica }) => {
     await clica('#hub [data-ar="monta"]'); await w(600); for (const s of ['[data-plocal="academia"]', '[data-pobj="ganhar"]', '[data-psexo="m"]']) { await clica(s); await w(300); }
     for (const [id, v] of [["pIdade", "28"], ["pPeso", "74"], ["pAltura", "178"]]) await pg.fill("#" + id, v);
     await clica("#pSegue"); await w(500); await clica('[data-pdias="4"]'); await w(300); await clica("#pSegue"); await w(500); await pg.fill("#pAlvo", "80"); await clica("#pSegue"); await w(700);
-    await pg.evaluate(() => document.getElementById("dlg").close()); await w(600); await clica('#hub [data-ar="treino"]'); await w(600);
+    await pg.evaluate(() => { document.getElementById("dlg").close(); scrollTo(0, 0); }); await w(700);
   }, { area: "treino", dia: "2026-11-16" }),
   computador: () => foto("computador", "#demo", async () => {}, { largura: 1280, altura: 800, escala: 1, celular: false }),
 };

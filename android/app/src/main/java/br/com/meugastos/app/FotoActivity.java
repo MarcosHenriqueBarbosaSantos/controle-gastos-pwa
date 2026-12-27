@@ -36,7 +36,7 @@ public class FotoActivity extends Activity {
     private void monta() {
         float d = getResources().getDisplayMetrics().density;
         long t = getIntent().getLongExtra("t", 0L);   // só número: nunca vira outro caminho de arquivo
-        int claro = Color.parseColor("#f2f3f5"), cinza = Color.parseColor("#a1a4ab"), menta = Color.parseColor("#3dd5f3");
+        int claro = Color.parseColor("#f2f3f5"), cinza = Color.parseColor("#a1a4ab"), menta = Color.parseColor("#a9c8ff");
 
         LinearLayout tela = new LinearLayout(this);
         tela.setOrientation(LinearLayout.VERTICAL);
@@ -55,7 +55,7 @@ public class FotoActivity extends Activity {
         topo.addView(titulo, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView fechar = new TextView(this);
         fechar.setText("Fechar");
-        fechar.setTextColor(Color.parseColor("#031820"));
+        fechar.setTextColor(Color.parseColor("#0a1424"));
         fechar.setTextSize(15);
         fechar.setTypeface(null, android.graphics.Typeface.BOLD);
         fechar.setGravity(Gravity.CENTER);
@@ -105,7 +105,7 @@ public class FotoActivity extends Activity {
             final long hora = t;
             LinearLayout botoes = new LinearLayout(this);
             if (foto != null) {
-                TextView salvar = botao("Salvar foto", Color.parseColor("#031820"), menta, d);
+                TextView salvar = botao("Salvar foto", Color.parseColor("#0a1424"), menta, d);
                 salvar.setContentDescription("Salvar a foto desta corrida na galeria");
                 salvar.setOnClickListener(v -> { try { android.widget.Toast.makeText(this, CorridaGuarda.aviso(CorridaGuarda.salvaFoto(this, hora)), android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable e) { Registro.erro(this, "FotoActivity.salvar", e); } });
                 LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(0, (int) (48 * d), 1f); ps.rightMargin = (int) (8 * d);

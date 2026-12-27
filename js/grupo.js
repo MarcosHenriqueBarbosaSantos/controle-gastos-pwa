@@ -4,7 +4,8 @@
    Nada vai sozinho: cada treino, dia de dieta ou receita só aparece no grupo quando a pessoa toca para mandar. */
 import { juntaMsgs } from "./chat.js";
 import { codigoLimpo, erroDaSala, ehGrupo, MARCA_GRUPO } from "./salas.js";
-import { EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
+import { criaMomentos, erroDoMomento, reduzFoto } from "./momentos.js";
+import { TODOS as EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
 
 export const nomeDoGrupo = (s) => String(s?.nome || "").replace(MARCA_GRUPO, "").trim() || "Meu grupo";
 const listaEx = (ex, cabe) => { let t = ""; for (let i = 0; i < ex.length; i++) { const p = `${i ? "; " : ""}${exercicio(ex[i].id)?.nome || ex[i].id} ${ex[i].series}x${ex[i].max}`; if (t.length + p.length > cabe) return `${t}; e mais ${ex.length - i}`; t += p; } return t; };
@@ -49,6 +50,8 @@ export function criaGrupo(app) {
   const tela = (html, volta = null) => { para(); openDlg(`<div id="gpRoot" class="rcx vdx gp">${volta ? `<button type="button" class="link rc-volta" id="gpVolta">‹ Voltar</button>` : ""}${html}</div>`); voltaPasso(volta); if ($("gpVolta")) $("gpVolta").onclick = volta; $("dlg").scrollTop = 0; };
   const erro = (e) => { const m = String(e?.message ?? e), t = m.includes("salas_demais") ? "Você já criou 5 grupos. Saia de um para criar outro." : m.includes("sala_cheia") ? "Esse grupo já tem 30 pessoas." : erroDaSala(e).replace("nesta sala", "neste grupo").replace("da sala", "do grupo").replace("Essa sala", "Esse grupo").replace("As salas ainda não foram ligadas", "Os grupos ainda não foram ligados"); if ($("gpMsg")) $("gpMsg").textContent = t; else toast(t); };
 
+  const momentos = criaMomentos({ $, esc, toast, toastDesfazer, armDelete, uso, store: () => app.store(), tela: (h, v) => tela(h, v) });
+
   async function abrir() {
     if (!app.temConta()) return semConta();
     const eu = ++vez; tela(`<h3>Meu grupo</h3><p class="rc-info">Abrindo o seu grupo…</p>`);
@@ -84,6 +87,7 @@ export function criaGrupo(app) {
   function dentro() {
     lembra(atual.id); msgs = [];
     tela(`<h3>${esc(nomeDoGrupo(atual))}</h3>${grupos.length > 1 ? `<div class="rc-chips">${grupos.map((g) => `<button type="button" class="rc-chip" data-gp-id="${esc(g.id)}" aria-pressed="${g.id === atual.id}">${esc(nomeDoGrupo(g))}</button>`).join("")}</div>` : ""}
+      ${momentos.html()}
       <section class="gp-placar" id="gpPlacar" aria-live="polite"><p class="rc-info">Carregando…</p></section>
       <div class="gp-feitos"><button type="button" class="btn primary" id="gpTreinei">🏋️ Treinei hoje</button><button type="button" class="btn primary" id="gpComi">🥗 Comi bem hoje</button></div>
       <button type="button" class="btn" id="gpConvida">Convidar gente · ${esc(atual.codigo || "")}</button>
@@ -91,7 +95,7 @@ export function criaGrupo(app) {
       <h4>Conversa</h4><ul class="chat-lista gp-lista" id="gpLista" aria-live="polite"></ul>
       <form class="ag-form" id="gpForm" autocomplete="off"><input class="in" id="gpTxt" maxlength="280" placeholder="Escreva para o grupo" aria-label="Mensagem para o grupo" enterkeyhint="send"><button class="btn primary" type="submit">Enviar</button></form>
       <div class="rc-dois"><button type="button" id="gpMandaT"><span>📋 Mandar meu treino</span></button><button type="button" id="gpMandaR"><span>🍽️ Mandar receita</span></button></div>
-      <div class="gp-fim"><button type="button" class="link" id="gpOutro">Criar ou entrar em outro</button><button type="button" class="link" id="gpSai">Sair do grupo</button></div>`);
+      <div class="gp-fim"><button type="button" class="link" id="gpOutro">Criar ou entrar em outro</button><button type="button" class="link" id="gpBloq" hidden>Pessoas bloqueadas</button><button type="button" class="link" id="gpSai">Sair do grupo</button></div>`);
     $("dlgBody").querySelectorAll("[data-gp-id]").forEach((b) => (b.onclick = () => { atual = grupos.find((g) => g.id === b.dataset.gpId); dentro(); }));
     $("gpTreinei").onclick = () => feito("treino"); $("gpComi").onclick = () => feito("dieta");
     $("gpForm").addEventListener("submit", async (ev) => { ev.preventDefault(); const t = $("gpTxt").value.trim(); if (!t) return $("gpTxt").focus(); if (await envia(t)) $("gpTxt").value = ""; });
@@ -99,7 +103,8 @@ export function criaGrupo(app) {
     $("gpConvida").onclick = async () => { const t = conviteDoGrupo(nomeDoGrupo(atual), atual.codigo); try { if (navigator.share) return await navigator.share({ text: t }); } catch { return; } try { await navigator.clipboard.writeText(t); toast("Convite copiado. Cole no WhatsApp."); } catch { toast(`Código: ${atual.codigo}`); } };
     $("gpOutro").onclick = () => entrada(true);
     armDelete($("gpSai"), async () => { try { await app.store().salaSair(atual.id); lembra(""); abrir(); } catch (e) { erro(e); } }, "Toque de novo para sair");
-    busca(true); timer = setInterval(() => busca(false), 6000);
+    momentos.bloqueados($("gpBloq"), dentro); momentos.carrega(atual.id, dentro); let volta = 0;
+    busca(true); timer = setInterval(() => { busca(false); if (++volta % 10 === 0 && !document.hidden && $("moFaixa")) momentos.carrega(atual.id, dentro); }, 6000);
   }
   async function busca(primeira) {
     if (!$("gpLista") || !$("dlg").open) return para(); if (document.hidden) return;
@@ -150,5 +155,13 @@ export function criaGrupo(app) {
       return mandar(textoDoFeito("treino", Math.min(7, Math.max((eu?.treino || 0) + 1, app.feitosNaSemana())), app.treinoDeHoje()));
     } catch (e) { toast(erroDaSala(e)); return false; }
   }
-  return { abrir, mandar, mandarTreino, receita: (nome) => mandar(textoDaReceita(nome)), fechou: () => { vez++; para(); } };
+  /** Uma imagem pronta (a tela Postar) vai para os momentos do grupo, depois de a pessoa conferir. */
+  async function mandarFoto(arq, volta) {
+    if (!app.temConta()) return semConta();
+    try {
+      const l = (await app.store().salasLista()).filter(ehGrupo); if (!l.length) { grupos = []; return entrada(false); }
+      grupos = l; atual = l.find((x) => x.id === lembrado()) || l[0]; momentos.confirma(atual.id, await reduzFoto(arq), "", dentro, volta);
+    } catch (e) { toast(erroDoMomento(e)); }
+  }
+  return { abrir, mandar, mandarTreino, mandarFoto, receita: (nome) => mandar(textoDaReceita(nome)), fechou: () => { vez++; para(); } };
 }

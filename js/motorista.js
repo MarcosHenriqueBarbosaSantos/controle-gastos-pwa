@@ -3,7 +3,7 @@
  * ini e fim em milissegundos; rid e cid são os lançamentos que o turno criou (entrada e combustível).
  * km é tudo o que o carro andou, com ou sem passageiro: é sobre ele que o custo do carro incide.
  * kmPass é a parte com passageiro, quando a pessoa informa. kmEst marca o km total que o app estimou. */
-import { custoDoVeiculo } from "./extras.js";
+import { custoDoVeiculo, combustivelPorKm } from "./extras.js";
 import { diaDoTurno, diasDoTurno, fatiaTurnos, fatiasDoTurno, diaDeTrabalho, diaDoApp, diaDoGanhoDoApp, partesDoApp, corteDoApp } from "./dia.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -88,9 +88,11 @@ export function custoVariavelPorKm(veic) {
   return v > 0 ? Math.round((v / km) * 10000) / 10000 : null;
 }
 
-/** Custo total de cada km (com seguro, IPVA, parcela e desvalorização), sem arredondar para o lucro não ficar torto. */
+/** Custo total de cada km (com seguro, IPVA, parcela e desvalorização), sem arredondar para o lucro não ficar torto.
+ * No alugado só entra o que gasta rodando: o aluguel é cobrado com ou sem corrida, então vira conta da semana e não derruba a nota de cada corrida. */
 export function custoTotalPorKm(veic) {
   const km = Number(veic?.kmMes), r = custoDoVeiculo(veic);
+  if (veic?.posse === "alugado") return custoLancavelPorKm(veic) || combustivelPorKm(veic).porKm || null;
   return r && km > 0 ? r.total / km : null;
 }
 
@@ -145,7 +147,7 @@ export function resumoTurnos(turnos, de, ate, veic) {
     kmBase, kmPass, kmVazio, pctVazio: kmBase > 0 ? Math.round((kmVazio / kmBase) * 100) : null, custoVazio: porKm ? r2(kmVazio * porKm) : null,
     ganhoPorKmPass: kmPass > 0 ? r2(ganhoBase / kmPass) : null, kmEstimado: lista.some((t) => t.kmEst),
     // por hora: só os dias que têm horas (um dia lançado sem horas não pode fazer a hora parecer valer mais)
-    ...(() => { const ch = lista.filter((t) => duracaoMs(t) > 0), g = ch.reduce((s, t) => s + ganhoDoTurno(t), 0), k = ch.reduce((s, t) => s + (Number(t.km) || 0), 0);
+    ...(() => { const ch = lista.filter((t) => duracaoMs(t._de || t) > 0), g = ch.reduce((s, t) => s + ganhoDoTurno(t), 0), k = ch.reduce((s, t) => s + (Number(t.km) || 0), 0);
       const c = porKm && k > 0 ? k * porKm : ch.reduce((s, t) => s + (Number(t.comb) || 0), 0);
       return { ganhoPorHora: horas > 0 ? r2(g / horas) : null, lucroPorHora: horas > 0 ? r2((g - c) / horas) : null, semHoras: lista.length - ch.length }; })(),
     ganhoPorKm: km > 0 ? r2(ganho / km) : null, lucroPorKm: km > 0 ? r2(lucro / km) : null,
@@ -447,6 +449,32 @@ export function reservasDoMotorista(veic, { diasSemana = 6, lucroMes = 0, veicul
 
 /** A caixinha única da reserva do carro, e as partes que entram nela. O combustível fica de fora: sai do bolso a cada abastecimento. */
 export const NOME_RESERVA_CARRO = "Reserva do carro";
+/** Uma semana de carro alugado: o ganho, menos combustível e gastos do km, contra o aluguel inteiro da semana (rodando ou não, ele é cobrado). */
+function semanaAlugada(turnos, de, ate, veic, mais = {}) {
+  const r = resumoTurnos(turnos, de, ate, veic), aluguel = r2(Number(veic.aluguelSem) || 0), ganho = r2(r.ganho + (Number(mais.ganho) || 0)), km = r.km + (Number(mais.km) || 0);
+  const porKm = custoLancavelPorKm(veic) || combustivelPorKm(veic).porKm || 0, semKm = r2(fatiaTurnos(turnos).filter((t) => t.fim && diaDoTurno(t) >= de && diaDoTurno(t) <= ate && !(Number(t.km) > 0)).reduce((s, t) => s + (Number(t.comb) || 0), 0)), rodar = porKm && km > 0 ? r2(km * porKm + semKm) : r.comb, lim = Number(veic.limiteSem) || 0, passou = lim > 0 ? r2(Math.max(0, km - lim) * (Number(veic.kmExtra) || 0)) : 0;
+  const paraOCarro = r2(ganho - rodar - passou), sobra = r2(paraOCarro - aluguel), horas = r.ms / 36e5;
+  return { de, ate, n: r.n, ganho, km: r2(km), rodar, passou, aluguel, sobra, falta: r2(Math.max(0, -sobra)), pago: sobra >= 0, pct: Math.min(100, Math.max(0, Math.round((paraOCarro / aluguel) * 100))), porHora: horas > 0 ? r2(sobra / horas) : null, kmLivre: lim > 0 ? r2(Math.max(0, lim - km)) : null };
+}
+/**
+ * O carro alugado se paga? `agora` = a semana de hoje; `antes` = a média das últimas quatro semanas fechadas em que a pessoa rodou.
+ * @returns {null|{agora:object, antes:null|{semanas:number, ganho:number, rodar:number, passou:number, aluguel:number, sobra:number, porHora:number|null, nivel:"sim"|"pouco"|"nao"}}}
+ */
+export function contaDoAlugado(veic, turnos, hoje, mais = {}) {
+  if (veic?.posse !== "alugado" || !(Number(veic.aluguelSem) > 0)) return null;
+  const sem = (iso, m) => { const { de, ate } = periodoDe("semana", iso); return semanaAlugada(turnos, de, ate, veic, m); };
+  const primeiro = fatiaTurnos(turnos).filter((t) => t.fim).map(diaDoTurno).sort()[0];
+  const fechadas = [7, 14, 21, 28].map((d) => sem(andaPeriodo("dia", hoje, -d))).filter((s) => primeiro && primeiro <= andaPeriodo("dia", s.de, 1)), n = fechadas.length, media = (k) => r2(fechadas.reduce((t, s) => t + s[k], 0) / n);
+  if (!n) return { agora: sem(hoje, mais), antes: null };
+  const ganho = media("ganho"), sobra = media("sobra"), ch = fechadas.filter((s) => s.porHora !== null), horas = ch.reduce((t, s) => t + (s.porHora ? s.sobra / s.porHora : 0), 0);
+  return { agora: sem(hoje, mais), antes: { semanas: n, ganho, rodar: media("rodar"), passou: media("passou"), aluguel: media("aluguel"), sobra, porHora: horas > 0 ? r2(ch.reduce((t, s) => t + s.sobra, 0) / horas) : null, nivel: sobra <= 0 ? "nao" : sobra < ganho * 0.15 ? "pouco" : "sim" } };
+}
+/** Próprio ou alugado, lado a lado, por mês. Só compara quando os dois lados têm os números que os diferenciam. */
+export function proprioOuAlugado(veic) {
+  const v = veic || {}, tem = (k) => Number(v[k]) > 0; if (!tem("aluguelSem") || !["parcela", "ipvaAno", "seguroAno"].some(tem)) return null;
+  const alugado = custoDoVeiculo({ ...v, posse: "alugado" })?.total || 0, proprio = custoDoVeiculo({ ...v, posse: "" })?.total || 0;
+  return { alugado, proprio, melhor: alugado < proprio ? "alugado" : "proprio", dif: r2(Math.abs(alugado - proprio)) };
+}
 export const PARTES_DO_CARRO = ["manut", "docs", "seguro", "troca", "ferias", "decimo"];
 /** Quais partes ligam sozinhas: as do carro. Férias e 13º a pessoa liga se quiser. */
 export const PARTES_PADRAO = { manut: true, docs: true, seguro: true, troca: true, ferias: false, decimo: false };
@@ -462,7 +490,7 @@ export const NOMES_ANTIGOS = ["Manutenção do carro", "Manutenção da moto", "
 export function reservaDoCarro(veic, { turnos = [], lancamentos = [], hoje, diasSemana = 6, veiculo = "carro", ativas = {}, partes = null, lucroMes = 0 } = {}) {
   const d = reservasDoMotorista(veic, { diasSemana, veiculo, lucroMes }), todas = d.itens.filter((x) => PARTES_DO_CARRO.includes(x.k));
   const flags = { ...PARTES_PADRAO, ...(partes || {}) }, itens = todas.filter((x) => flags[x.k]);
-  if (!d.temVeiculo || !todas.length) return null;
+  if (!d.temVeiculo || !todas.length || (veic?.posse === "alugado" && !itens.length)) return null;
   const mes = hoje.slice(0, 7), nomes = new Set([NOME_RESERVA_CARRO, ...(ativas.carro ? [] : todas.map((x) => x.nome))]);
   const porMes = r2(itens.reduce((t, x) => t + x.porMes, 0)), porDia = r2(porMes / d.diasMes);
   const diasRodados = new Set(fatiaTurnos(turnos).filter((t) => t.fim && rodouNoDia(t) && diaDoTurno(t).slice(0, 7) === mes && diaDoTurno(t) <= hoje).map((t) => diaDoTurno(t))).size;
@@ -1144,6 +1172,7 @@ export function custoPorDiaDeTrabalho({ contasMes = 0, diasNoMes = 30, diasSeman
 export function combustivelUsado(veic = {}) {
   const op = [["Álcool", Number(veic.precoLitro), Number(veic.consumo)], ["Gasolina", Number(veic.precoGas), Number(veic.consumoGas)]]
     .filter(([, l, k]) => l > 0 && k > 0).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
+  const usa = op.find(([n]) => n === { alc: "Álcool", gas: "Gasolina" }[veic.usa]); if (usa) op.unshift(usa);   // o que a pessoa põe vale mais que o mais barato
   return op.length ? { nome: op[0][0], litro: op[0][1], kml: op[0][2] } : null;
 }
 
@@ -1274,7 +1303,7 @@ export function avisoDaJornada(t) {
 }
 /** A última vez que a pessoa mexeu na jornada aberta (anotou ganho ou km): serve de hora provável do fim de quem esqueceu de encerrar. Null se nunca. */
 export function ultimaAtividade(a, agora = Date.now()) {
-  const c = [a?.parcialEm, a?.kmAgoraEm].map(Number).filter((n) => n > Number(a?.ini) && n <= agora);
+  const c = [a?.parcialEm, a?.kmAgoraEm, a?.gastoEm].map(Number).filter((n) => n > Number(a?.ini) && n <= agora);
   return c.length ? Math.max(...c) : null;
 }
 /** A pausa guardada não pode passar do tempo que sobrou depois de mudar começo e fim de uma jornada. */
@@ -1328,8 +1357,9 @@ export function fimProvavel(a, agora = Date.now()) {
   return { fim: ult, hora, botao: `Encerrar às ${hora}`, texto: `A última vez que você anotou ganho ou km foi ${quando}às ${hora}.` };
 }
 /** O turno que nasce ao encerrar a jornada, sem ganho lançado ainda. O km que a pessoa anotou durante a jornada vai junto (antes sumia). */
-export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0 } = {}) {
+export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0, gids = [] } = {}) {
   const t = { id, categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb, rid: null, cids: [], semGanho: true };
+  if (gids.length) t.gids = gids;
   if (a.parcial > 0) t.parcial = a.parcial;
   if (Object.keys(a.parcialApps || {}).length) t.parcialApps = a.parcialApps;
   if (a.parcialBolha && t.parcialApps) t.bolha = true;
@@ -1565,3 +1595,22 @@ function diasTxt(d) {
 }
 /** "seg a qui às 07:00 · sex a dom às 09:00" para o cartão resumo. */
 export function agendaEmTexto(faixas) { return (faixas || []).map((f) => `${diasTxt(f.dias)} às ${f.hora}`).join(" · "); }
+
+/** Pausa ou continua a jornada, mexendo em `ativo`. Com `quer` ("pausar" ou "continuar"), vale o pedido: repetir não faz o contrário. Sem ele, alterna. Devolve true se ficou pausada. */
+export function pausaPedida(ativo, quer, em, agora) {
+  const t = em > agora - 12 * 3600000 && em <= agora && em >= Math.max(Number(ativo.ini) || 0, Number(ativo.pausaIni) || 0) ? em : agora;
+  const pausar = quer === "pausar" ? true : quer === "continuar" ? false : !ativo.pausaIni;
+  if (pausar && !ativo.pausaIni) ativo.pausaIni = t;
+  else if (!pausar && ativo.pausaIni) { ativo.pausado = (Number(ativo.pausado) || 0) + t - ativo.pausaIni; ativo.pausaIni = null; }
+  return pausar;
+}
+/** As marcas feitas na aba lateral em corridas que o app já tinha: aceita, cancelada (deixa de contar como aceita) ou desmarcada. Devolve true se algo mudou. */
+export function marcasDaAba(ofertas, vindas) {
+  const por = new Map(vindas.map((o) => [Number(o.t), o])); let mudou = false;
+  for (const o of ofertas) {
+    const v = por.get(Number(o.t)); if (!v) continue;
+    const aceita = v.ac === true && v.canc !== true;
+    if (aceita && !o.ac) { o.ac = true; mudou = true; } else if (o.ac && (v.ac === false || v.canc === true)) { delete o.ac; mudou = true; }
+  }
+  return mudou;
+}

@@ -183,6 +183,8 @@
   --hero:#12305a; --hero-ink:#fff; --hero-borda:transparent; --hero-sombra:0 14px 34px rgba(18,48,90,.28);
   --btn:#12305a; --on-btn:#fff; --nav:#fff; --glass:rgba(255,255,255,.96); --glow:transparent;
   --shadow:0 12px 30px rgba(15,39,66,.10); --shadow-sm:0 1px 2px rgba(15,39,66,.05),0 4px 14px rgba(15,39,66,.06);
+  /* as quatro áreas (e as quatro partes da marca): cor do bloco e do texto em cima dela */
+  --a-fin:#12305a; --a-comida:#2a5599; --a-treino:#1f5fbf; --a-mot:#cfe0ff; --a-tinta:#fff; --a-mot-tinta:#12305a; --m1:#12305a; --m2:#2a5599; --m3:#1f5fbf; --m4:#4d8dff;
   color-scheme:light;
 }
 /* tema 2: AZUL-NOITE */
@@ -195,6 +197,7 @@
   --hero:linear-gradient(135deg,#17335f 0%,#10244a 100%); --hero-ink:#fff; --hero-borda:rgba(120,165,255,.22); --hero-sombra:0 14px 34px rgba(0,0,0,.45);
   --btn:#4d8dff; --on-btn:#06142b; --nav:#0d1a2e; --glass:rgba(13,26,46,.94); --glow:transparent;
   --shadow:0 14px 34px rgba(0,0,0,.4); --shadow-sm:0 2px 10px rgba(0,0,0,.28);
+  --a-fin:#17335f; --a-comida:#244a85; --a-treino:#1f5fbf; --a-mot:#a9c8ff; --a-tinta:#fff; --a-mot-tinta:#06142b; --m1:#fff; --m2:#cfe0ff; --m3:#4d8dff; --m4:#a9c8ff;
   color-scheme:dark;
 }
 /* tema 3: PRETO E AZUL (teste): azul-céu suave sobre preto; nada de ciano nem de azul forte, que some no preto */
@@ -207,6 +210,7 @@
   --hero:#0d1117; --hero-ink:#fff; --hero-borda:rgba(122,184,255,.3); --hero-sombra:0 14px 34px rgba(0,0,0,.6);
   --btn:#7ab8ff; --on-btn:#04111f; --nav:#080b10; --glass:rgba(5,7,10,.94); --glow:transparent;
   --shadow:0 14px 34px rgba(0,0,0,.55); --shadow-sm:0 2px 10px rgba(0,0,0,.4);
+  --a-fin:#12243d; --a-comida:#1b3a63; --a-treino:#1f5fbf; --a-mot:#a9c8ff; --a-tinta:#fff; --a-mot-tinta:#04111f; --m1:#fff; --m2:#cfe0ff; --m3:#4d8dff; --m4:#a9c8ff;
   color-scheme:dark;
 }
 /* nomes antigos: continuam valendo, apontando para o destaque do tema */
@@ -918,7 +922,7 @@ input.in.cod::placeholder{color:var(--axis)}
 /* aviso com "Desfazer" (Já paguei): também no computador */
 .toast.com-acao{display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:min(460px,calc(100% - 32px));
   background:var(--ink);color:var(--bg);padding:8px 8px 8px 15px;border-radius:12px;font-size:var(--f2);font-weight:500;box-shadow:var(--shadow);animation:surge .2s ease-out}
-.toast-acao{flex:none;border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:9px 10px;border-radius:12px;text-decoration:underline;text-underline-offset:3px;min-height:40px}
+.toast-acao{flex:none;border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:9px 10px;border-radius:12px;text-decoration:underline;text-underline-offset:3px;min-height:44px;min-width:44px}
 @media (hover:hover) and (pointer:fine){.toast-acao:hover{background:color-mix(in srgb,var(--bg) 14%,transparent)}}
 .fora{display:none!important}
 .organiza{margin:0;display:flex;justify-content:center}
@@ -1097,7 +1101,7 @@ input.in.cod::placeholder{color:var(--axis)}
   .bnav svg{padding:0;width:23px;height:23px}
   .bnav button>svg{margin-block:4.5px}   /* mesma altura do quadrado do Lançar: os nomes ficam na mesma linha */
   .bnav button[aria-current="page"] svg{background:none;color:currentColor}
-  .bnav button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
+  .bnav button[aria-current="page"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;border-radius:0 0 3px 3px;background:var(--series)}
   .bnav .mais{color:var(--ink);font-weight:700}
   .bnav .mais span{width:42px;height:32px;border-radius:12px;margin-top:0;background:var(--btn);color:var(--branco);box-shadow:none}
   .bnav .mais svg{width:20px;height:20px}
@@ -3659,11 +3663,6 @@ input[data-roda][readonly]{cursor:pointer;caret-color:transparent}
 /* Modo do app: dois lados no mesmo app (Finanças e Motorista), sempre à vista no topo, com o perfil ao lado */
 #app{--modo-h:60px}
 .modo-barra{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;display:flex;align-items:center;gap:10px;height:var(--modo-h);margin-inline:-16px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--border)}
-.modo-troca{display:flex;flex:1;max-width:320px;margin-inline:auto;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
-.modo-troca button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);font-weight:600;font-size:var(--f2);cursor:pointer;position:relative}
-.modo-troca button[aria-pressed="true"]{background:var(--series);color:var(--on-series)}
-.modo-troca.discreto{max-width:220px;opacity:.8} .modo-troca.discreto button{min-height:44px;font-size:var(--f2);font-weight:500}
-.modo-troca button .ponto{position:absolute;top:5px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
 .modo-perfil{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2) center/cover no-repeat;color:var(--ink);font-weight:700;font-size:var(--f2);cursor:pointer;display:grid;place-items:center;padding:0}
 .modo-barra::after{content:"";flex:none;width:34px}
 body.lancando .modo-barra{display:none}
@@ -4092,7 +4091,7 @@ html[data-letra="maior"] .mlx .ml-barra #mlOk,html[data-letra="grande"] .mlx .ml
 .lc-teclado .cv-tecla{min-height:50px;font-size:var(--f5)}
 
 /* v391: receitas dentro do Mercado */
-.rcx{display:grid;gap:12px;padding-bottom:8px} .rcx h3{margin:0;font-size:var(--f5)} .rcx h4{margin:8px 0 0;font-size:var(--f3)} .rcx .hint{margin:0;font-size:var(--f2)}
+.rcx{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:8px} .rcx h3{margin:0;font-size:var(--f5)} .rcx h4{margin:8px 0 0;font-size:var(--f3)} .rcx .hint{margin:0;font-size:var(--f2)}
 .rc-abas{margin:4px 0 8px} .rc-abas button{min-height:46px;font-size:var(--f3)}
 .rc-heroi{display:grid;gap:8px;padding:18px;border-radius:20px;background:var(--series-soft)} .rc-heroi b{font-size:var(--f5)} .rc-heroi p{margin:0;font-size:var(--f3);color:var(--ink-2)} .rc-heroi p.neg{color:var(--bad)} .rc-heroi small{font-size:var(--f2);color:var(--ink-2)}
 .rcx .rc-num{font-size:var(--f7);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}

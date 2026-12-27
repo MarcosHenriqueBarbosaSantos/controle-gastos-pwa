@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "405", PRAZO = 6000;
+  var VERSAO = "406", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -149,7 +149,7 @@ window.cgSupabase = new Promise(function (ok) {
   <div class="auth-card">
     <div class="auth-marca">
       <img src="icons/icon-192.png" alt="" width="48" height="48" class="auth-logo">
-      <div><h1>Meus Gastos</h1><p class="auth-sub">Veja quanto sobra no seu mês.</p></div>
+      <div><h1>Meus Gastos</h1><p class="auth-sub">Finanças, comida, treino e motorista.</p></div>
     </div>
 
     <!-- Entrar ou criar conta -->
@@ -218,9 +218,8 @@ window.cgSupabase = new Promise(function (ok) {
 <div id="app" class="wrap" role="main" aria-label="Meus Gastos" hidden>
   <div class="modo-barra" id="modoBarra">
     <button class="modo-perfil" id="modoPerfil" type="button" aria-label="Seu perfil: nome e foto"></button>
-    <button class="modo-areas" id="modoAreas" type="button" aria-label="Voltar para a escolha das áreas" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Áreas</span></button>
-    <b class="modo-titulo" id="modoTitulo" hidden></b>
-    <div class="modo-troca" id="modoTroca" role="group" aria-label="Modo do app"><button type="button" data-modo="fin">Finanças</button><button type="button" data-modo="mot">Motorista</button></div>
+    <button class="modo-areas" id="modoAreas" type="button" aria-label="Áreas: trocar de área" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Áreas</span></button>
+    <b class="modo-titulo" id="modoTitulo"></b>
     <button class="modo-nivel" id="modoNivel" type="button" aria-label="Conquistas e nível"></button>
   </div>
   <div class="top">

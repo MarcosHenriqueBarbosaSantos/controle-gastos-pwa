@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Meus Gastos",
   "short_name": "Meus Gastos",
-  "description": "Lance seus gastos no dia a dia e veja quanto o mês vai custar.",
+  "description": "Finanças, comida, treino e motorista em um app só.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

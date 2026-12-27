@@ -46,8 +46,7 @@ test("9) Lançar o dia: o km com passageiro e o painel ficam em 'Mais opções d
   assert.doesNotMatch(app, /Sem o km com passageiro, o app estima a parte rodada vazio/);
 });
 
-test("10) alvos de toque de 44 px: seletor Finanças/Motorista, perfil, saudação e faixa da jornada", () => {
-  assert.match(css, /\.modo-troca button\{flex:1;min-height:44px/);
+test("10) alvos de toque de 44 px: perfil, saudação e faixa da jornada", () => {
   assert.match(css, /\.modo-perfil\{flex:none;width:44px;height:44px/);
   assert.match(tech, /button\.saudacao\{[^}]*min-height:44px\}/);
 });

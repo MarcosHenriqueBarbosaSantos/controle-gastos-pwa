@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capas do site: site/img/og.jpg (1200x630, pré-visualização em WhatsApp e redes) e site/img/video-capa.jpg (720x1280, capa do vídeo).
 
-Tema Claro marinho (mesmas cores de css/style.css) e o logo M novo (site/img/icone.png).
+Tema Claro marinho (mesmas cores de css/style.css) e o logo do Meus Gastos (site/img/icone.png).
 Usa a foto da tela do app (site/img/tela-inicio.png): rode antes scripts/fotos-site.py quando o app mudar.
 Precisa de: pip install playwright pillow  e  /usr/bin/google-chrome (ou CHROME=...).
 Uso: python3 scripts/capas-site.py
@@ -37,9 +37,9 @@ p{{position:absolute;left:84px;top:488px;font-size:30px;color:var(--navy-mute);f
 .fone{{position:absolute;left:812px;top:70px;width:300px;height:640px}}
 </style><body>
 <div class="marca"><img src="{ICONE}">Meus Gastos</div>
-<h1>Dinheiro, comida e treino <em>em um só app.</em></h1>
+<h1>As quatro partes da sua vida, alinhadas.</h1>
 <p>7 dias grátis, sem cartão</p>
-<div class="fone"><img src="{b64('tela-inicio.png', 600)}"></div></body></html>"""
+<div class="fone"><img src="{b64('tela-areas.png', 600)}"></div></body></html>"""
 
 CAPA = f"""<html><style>{VARS}
 body{{width:720px;height:1280px;overflow:hidden;position:relative;background:var(--bg);color:var(--ink)}}
@@ -49,8 +49,8 @@ h1{{position:absolute;left:48px;top:150px;width:620px;font-size:60px;line-height
 .fone{{position:absolute;left:150px;top:350px;width:420px;height:1000px}}
 </style><body>
 <div class="marca"><img src="{ICONE}">Meus Gastos</div>
-<h1>Veja quanto sobra no mês.</h1>
-<div class="fone"><img src="{b64('tela-inicio.png', 800)}"></div></body></html>"""
+<h1>As quatro partes da sua vida, alinhadas.</h1>
+<div class="fone"><img src="{b64('tela-areas.png', 800)}"></div></body></html>"""
 
 with sync_playwright() as p:
     nav = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])

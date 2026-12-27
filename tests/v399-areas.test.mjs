@@ -10,7 +10,7 @@ const le = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 test("abrir o app: quatro áreas, a menos que a pessoa escolha outra ou esteja rodando", () => {
   assert.equal(areaAoAbrir({}), "hub");
-  assert.equal(areaAoAbrir({ preferida: "fin" }), "");
+  assert.equal(areaAoAbrir({ preferida: "fin" }), ""); assert.equal(areaAoAbrir({ preferida: "mot" }), "");
   assert.equal(areaAoAbrir({ preferida: "comida" }), "comida");
   assert.equal(areaAoAbrir({ jornada: true, preferida: "treino" }), "");
   assert.equal(areaAoAbrir({ sessao: "treino" }), "treino", "recarregar volta onde estava");

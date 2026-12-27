@@ -73,4 +73,11 @@ final class Aba {
     /** Parada por este tempo, a aba fica discreta (um pouco mais fraca, ainda sólida); nunca some de todo. */
     static final long RECOLHE_MS = 6000L;
     static final float ALFA_RECOLHIDA = 0.8f;
+
+    /** O dia de ganhos virou entre as duas leituras? Vale a meia-noite e também as 4 da manhã (cada app de corrida fecha o dia numa hora). */
+    static boolean virouODia(long antes, long agora, java.util.TimeZone z) {
+        if (antes <= 0 || agora <= antes) return false;
+        long a = antes + z.getOffset(antes), b = agora + z.getOffset(agora), dia = 86400000L, quatro = 4 * 3600000L;
+        return Math.floorDiv(a, dia) != Math.floorDiv(b, dia) || Math.floorDiv(a - quatro, dia) != Math.floorDiv(b - quatro, dia);
+    }
 }

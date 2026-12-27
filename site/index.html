@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Meus Gastos: finanças, receitas da semana, lista de compra, treino e modo motorista em um só app. Veja quanto dá para gastar, o que comer e o que treinar hoje.">
 <link rel="canonical" href="https://meugastos.com.br/site/">
-<meta property="og:title" content="Meus Gastos: dinheiro, comida e treino em um só app">
+<meta property="og:title" content="Meus Gastos: as quatro partes da sua vida, alinhadas">
 <meta property="og:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meugastos.com.br/site/">
@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tela inicial do Meus Gastos mostrando quanto está livre para gastar no mês">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Meus Gastos: dinheiro, comida e treino em um só app">
+<meta name="twitter:title" content="Meus Gastos: as quatro partes da sua vida, alinhadas">
 <meta name="twitter:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta name="twitter:image" content="https://meugastos.com.br/site/img/og.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"69.00","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meus Gastos">
-<title>Meus Gastos: dinheiro, comida e treino em um só app</title>
+<title>Meus Gastos: as quatro partes da sua vida, alinhadas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -38,7 +38,7 @@
   --branco:#fff; --preto:#000;
   --bg:#f2f5fa; --surface:#fff; --sunk:#ebf0f7; --line:#d9e1ec;
   --ink:#0f2742; --ink-2:#2e3d51; --muted:#4a5768;
-  --destaque:#1f5fbf; --on-destaque:#fff; --navy:#12305a; --navy-2:#1b4079; --navy-3:#2a5599;
+  --destaque:#1f5fbf; --on-destaque:#fff; --navy:#12305a; --navy-2:#1b4079; --navy-3:#2a5599; --gelo:#cfe0ff;
   --good:#157347; --good-soft:#e7f4ec; --bad:#b42318; --bad-soft:#fdecea; --warn:#9a4a06; --warn-soft:#fdf0e3;
   /* sobre o fundo azul-marinho (faixas, cartão de saldo): azul do logo, texto claro, verde e vermelho claros do app */
   --luz:#7ab8ff; --navy-mute:#c3d2e6; --f-bom-claro:#6dffa0; --f-ruim-claro:#ff8a80; --f-medio-claro:#ffd166;
@@ -82,7 +82,7 @@ a.lk-inst,.faq a,.plat a,footer a,.paraquem a,.casal-tx a:not(.btn),p a{color:va
 /* barra de leitura e menu fixo */
 .prog{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--luz);z-index:60}
 .topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--band) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--band-ink);border-bottom:1px solid color-mix(in srgb,var(--branco) 8%,transparent)}
-.topo .col{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+.topo .col{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
 .marca{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:1.1rem;text-decoration:none}
 .marca img{width:32px;height:32px;border-radius:8px}
 .topo nav{display:flex;align-items:center;gap:6px;font-size:.92rem}
@@ -385,6 +385,12 @@ footer button.lk-cookies{border:0;background:none;padding:0;color:inherit;text-d
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* como usar: cinco passos com as telas de verdade, e a barra de baixo do app explicada */
+.marca-sec{display:grid;grid-template-columns:minmax(200px,360px) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center} .marca-sec p{max-width:56ch;margin-top:12px;color:var(--ink-2);font-size:1.1rem}
+.coracao{width:100%;height:auto} .coracao .fundo{fill:var(--c);stroke:var(--c);stroke-width:12;stroke-linejoin:round} .coracao .traco{fill:none;stroke:var(--t);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.p-fin{--c:var(--navy);--t:var(--branco)} .p-comida{--c:var(--navy-3);--t:var(--branco)} .p-treino{--c:var(--destaque);--t:var(--branco)} .p-mot{--c:var(--gelo);--t:var(--navy)}
+.partes-lista{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0} .partes-lista li{padding:8px 16px;border-radius:12px;background:var(--c);color:var(--t);font-weight:700}
+@media (max-width:700px){.marca-sec{grid-template-columns:minmax(0,1fr)} .coracao{width:min(62vw,240px)}}
+@media (prefers-reduced-motion:no-preference){.coracao .parte{animation:junta .7s cubic-bezier(.2,.8,.2,1) backwards;animation-timeline:view();animation-range:entry 10% entry 90%} .coracao .p-fin{--de:-34px,-34px} .coracao .p-comida{--de:34px,-34px} .coracao .p-treino{--de:-34px,34px} .coracao .p-mot{--de:34px,34px} @keyframes junta{from{transform:translate(var(--de));opacity:.2}}}
 .areas-lista{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .areas-lista .tela{margin:0 0 14px;border:7px solid var(--frame);border-bottom:0;border-radius:28px 28px 0 0;overflow:hidden;aspect-ratio:585/800;background:var(--frame);box-shadow:var(--shadow)}
 .areas-lista img{width:100%;height:100%;object-fit:cover;object-position:top}
@@ -449,7 +455,7 @@ footer button.lk-cookies{border:0;background:none;padding:0;color:inherit;text-d
   .abre .nota{order:6;margin-top:16px;text-align:center;max-width:none}
   .selos{order:7;justify-content:center;margin-top:12px}
   .chips button{padding:11px 15px;font-size:.9rem}
-  .mini{padding:8px 12px;font-size:.82rem}
+  .mini{padding:8px 12px;font-size:.82rem;min-height:44px}
   /* o problema: cartões compactos */
   .dor ul{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:20px}
   .dor li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 12px;padding:16px}
@@ -539,9 +545,8 @@ picture{display:contents}
 <main id="inicio">
 <div class="abre"><div class="col">
   <div>
-    <span class="rot">Organize a sua vida pelo celular</span>
-    <h1>Dinheiro, comida e treino <em>em um só app.</em></h1>
-    <p class="lead">Veja quanto dá para gastar, o que comer e o que treinar hoje.</p>
+    <h1>As quatro partes da sua vida, alinhadas.</h1>
+    <p class="lead">Dinheiro, comida, treino e motorista em um só app.</p>
     <div class="acoes" id="acoesTopo">
       <a class="btn pri" data-cta data-app="#demo" href="https://meugastos.com.br/#demo" target="_blank" rel="noopener">Experimentar a demonstração</a>
       <a class="btn sec" href="#instalar">Instalar no celular</a>
@@ -589,8 +594,9 @@ picture{display:contents}
 
 <!-- As quatro áreas do app, como na tela inicial, e o vídeo de 30 segundos (v404). -->
 <section class="areas-sec" id="areas"><div class="col">
-  <span class="rot">Quatro áreas, uma conta</span>
-  <h2 class="sobe" style="margin-top:10px">Escolha por onde começar.</h2>
+  <div class="marca-sec"><svg class="coracao" viewBox="50 76 412 372" role="img" aria-label="A marca do Meus Gastos: um coração com quatro partes, uma para finanças, uma para comida, uma para treino e uma para motorista"><g class="parte p-fin"><path class="fundo" d="M245 241H72C67.9 226.1 66 211.1 66 196A104 104 0 0 1 245 124Z"/><path class="traco" transform="translate(114 127) scale(4.083)" d="M12 3.5v17M16.2 7.40c-.8-1.2-2.3-1.9-4.2-1.9-2.4 0-4.2 1.2-4.2 3.1 0 4.2 8.6 2.2 8.6 6.6 0 2-1.9 3.3-4.4 3.3-2.1 0-3.8-.8-4.6-2.2"/></g><g class="parte p-comida"><path class="fundo" d="M267 241H440C444.1 226.1 446 211.1 446 196A104 104 0 0 0 267 124Z"/><path class="traco" transform="translate(300 127) scale(4.083)" d="M7 3v7M4.3 3v4.3a2.7 2.7 0 0 0 5.4 0V3M7 10v11M17.5 21V3c-2.5 1.5-3.5 4.2-3.5 7.5V14h3.5"/></g><g class="parte p-treino"><path class="fundo" d="M245 263V432.8C154.1 372.4 102 317.6 79.5 263Z"/><path class="traco" transform="translate(146 269) scale(3.500)" d="M3 9.5v5M6.5 6.5v11M17.5 6.5v11M21 9.5v5M6.5 12h11"/></g><g class="parte p-mot"><path class="fundo" d="M267 263V432.8C357.9 372.4 410 317.6 432.5 263Z"/><path class="traco" transform="translate(282 269) scale(3.333)" d="M4 17v2.5M20 17v2.5M3 16.5h18v-4l-2.2-5.5H5.2L3 12.5zM3.5 12h17"/></g></svg><div><h2 class="sobe">Quatro partes, um coração.</h2>
+  <p class="sobe">Uma ajuda a outra: o treino diz quanto comer, a comida monta a compra e a compra entra nas finanças.</p>
+  <ul class="partes-lista"><li class="p-fin">Finanças</li><li class="p-comida">Comida</li><li class="p-treino">Treino</li><li class="p-mot">Motorista</li></ul></div></div>
   <ul class="areas-lista">
     <li class="sobe"><figure class="tela"><img src="img/tela-inicio.png" alt="Finanças: quanto está livre para gastar no mês" loading="lazy" width="585" height="1266"></figure><h3>Finanças</h3><p>Quanto dá para gastar hoje e o que vence.</p></li>
     <li class="sobe d1"><figure class="tela"><img src="img/tela-comida.png" alt="Comida: a semana de receitas e o valor estimado da compra" loading="lazy" width="585" height="1266"></figure><h3>Comida</h3><p>A semana de receitas, com a lista de compra.</p></li>
@@ -662,7 +668,7 @@ picture{display:contents}
   <div class="mot-abre">
     <span class="rot">Para quem vive de rodar</span>
     <h2 class="sobe" style="margin-top:10px">Quanto você ganha por hora, depois do carro?</h2>
-    <p class="sobe">Para quem roda de aplicativo: quanto sobra de verdade e se a corrida compensa.</p>
+    <p class="sobe">Carro seu ou alugado: veja quanto sobra de verdade e se a corrida compensa.</p>
   </div>
 
   <form class="corrida sobe" id="corrida" aria-labelledby="corridaT" onsubmit="return false">
@@ -752,7 +758,7 @@ picture{display:contents}
         <li>O gráfico da sobra mostra o mês dia a dia, como nos apps de investimento.</li>
         <li>Toque em qualquer número para ver o que compõe aquele valor. O olho esconde os valores.</li>
       </ul>
-      <div class="so-fone"><div class="fone"><picture><img src="img/tela-inicio.png" alt="Tela inicial do app com a frase do mês e o valor livre" loading="lazy" width="585" height="1266"></picture></div></div>
+      <div class="so-fone"><div class="fone"><picture><img src="img/tela-areas.png" alt="Tela inicial do app: Finanças, Comida, Treino e Motorista" loading="lazy" width="585" height="1266"></picture></div></div>
     </article>
     <article class="passo" data-tela="1">
       <span class="rot">Limites de gasto</span>

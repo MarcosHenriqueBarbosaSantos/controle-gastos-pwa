@@ -8,6 +8,7 @@
  * As contas (enquadramento, quadros, km, bairro, formato) ficam em js/mapa.js, com testes em tests/mapa-video.test.mjs.
  */
 import { criaFundo3D } from "./mapa3d.js";
+import { coracao } from "./postal.js";
 import { enquadraTrilha, tilesDoQuadro, quadrosDaTrilha, kmAcumulado, bairroDaVez, fraseDoBairro, faseDoFilme, formatoDoVideo, NEON, camadasNeon } from "./mapa.js";
 
 export const DURACAO_DO_VIDEO = 15;   // segundos
@@ -162,7 +163,7 @@ export function desenhaQuadro(ctx, prep, fundo, seg, opc = {}) {
   // a marca, pequena no canto
   ctx.textAlign = "right"; ctx.font = `800 ${22 * u}px ${FONTE}`; ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillText("Meus Gastos", w - m, h - 26 * u);
   const lw = ctx.measureText("Meus Gastos").width;
-  ctx.beginPath(); ctx.arc(w - m - lw - 12 * u, h - 33 * u, 6 * u, 0, Math.PI * 2); ctx.fillStyle = CIANO; ctx.fill();
+  ctx.textAlign = "left"; coracao(ctx, w - m - lw - 32 * u, h - 26 * u, 22 * u, true);
 }
 
 /** Um canvas do tamanho do elemento, nítido na tela do celular. */

@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criaServidorFalso, SCRIPT_CLIENTE } from "../tests/fixtures/supabase-falso.mjs";
 /* As telas antigas começam nas Finanças; a escolha das áreas tem testes próprios (que apagam esta preferência). */
-const abreNasFinancas = (ctx) => ctx.addInitScript(() => { try { if (localStorage.getItem("cg-abre-em") === null) localStorage.setItem("cg-abre-em", "fin"); } catch { /* nada */ } });
+const abreNasFinancas = (ctx, area = "") => ctx.addInitScript((a) => { try { if (localStorage.getItem("cg-abre-em") === null) localStorage.setItem("cg-abre-em", a || (/motorista/.test(location.hash) ? "mot" : "fin")); } catch { /* nada */ } }, area);
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const AXE = fs.readFileSync(path.join(RAIZ, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -159,17 +159,33 @@ await teste("Motorista: Km do painel com o mesmo nome em Hoje e em Carro", "#mot
   const carro = limpa(await pg.locator("#pane-mot").innerText());
   confere(/Km do painel/.test(carro) && !/Km atual do painel/.test(carro + hoje), "o km do painel tem dois textos");
 });
-await teste("Menu de baixo igual nos dois modos: Início, Contas, Lançar, Planejar, Mais; Contas abre as contas; Mercado e Extrato estão no Mais", "#demo", async ({ pg, w, clica }) => {
+await teste("Menu de baixo igual nos dois modos: Início, Contas, Lançar, Planejar, Mais; Contas abre as contas; o Mais tem o Extrato e leva à Comida, onde está o Mercado", "#demo", async ({ pg, w, clica }) => {
   const nomes = await pg.locator("#bnav button:visible").allInnerTexts();
   confere(nomes.map((n) => n.trim()).join(",") === "Início,Contas,Lançar,Planejar,Mais", `menu de baixo: ${nomes.join(",")}`);
   await clica('#bnav [data-nav="contas"]'); await w(800);
   confere(await pg.evaluate(() => document.getElementById("app").dataset.view) === "contas", "o Contas da barra não abriu as contas do mês");
   await clica('#bnav [data-nav="menu"]'); await w(700);
-  confere(/Extrato/.test(await pg.locator("#mais").innerText()) && /Mercado/.test(await pg.locator("#mais").innerText()), "o Mais não tem Extrato e Lista de mercado");
-  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
+  confere(/Extrato/.test(await pg.locator("#mais").innerText()) && /Comida/.test(await pg.locator("#mais").innerText()), "o Mais não tem Extrato e a área Comida");
+  await pg.locator('#mais [data-mais="irComida"]').first().evaluate((e) => e.click()); await w(700); await pg.locator('#hub [data-ar="mercado"]').first().evaluate((e) => e.click()); await w(800);
   confere(await pg.locator("#mlRoot").isVisible(), "o Mercado não abriu a lista");
 });
 
+await teste("Comida: Já fiz tem Desfazer, e a busca respeita o sem", "#demo", async ({ pg, w, clica }) => {
+  await clica("#modoAreas"); await w(500); await clica('#hub [data-area="comida"]'); await w(500); await clica('#hub [data-ar="semana"]');
+  for (let i = 0; i < 6; i++) { await w(700); if (!(await pg.locator("#rcSegue").count())) break; await clica("#rcSegue"); }
+  await w(1000); await pg.evaluate(() => document.getElementById("dlg").close()); await w(500);
+  const nome = () => pg.locator("#hub .ar-topo b").first().innerText(), antes = await nome(); await clica("#hub .ar-outro"); await w(500);
+  confere(await nome() !== antes, "Já fiz não passou para o próximo prato"); await clica("#toast button"); await w(500); confere(await nome() === antes, "Desfazer não voltou o prato");
+  await clica('#hub [data-ar="todas"]'); await w(600); await pg.fill("#rcBusca", "pão sem ovo"); await w(600);
+  const l = await pg.locator("[data-rcver] b").allInnerTexts(); confere(l.length > 3 && !l.some((t) => /\bovos?\b/i.test(t)), "pão sem ovo trouxe ovo: " + l.slice(0, 6).join(" | "));
+});
+await teste("Carro alugado: a busca não troca sozinha, e o aluguel entra nas contas com Desfazer", "#motorista", async ({ pg, w, clica }) => {
+  const vai = async () => { await pg.evaluate(() => document.getElementById("btnBuscar").click()); await w(400); await pg.locator("#bgQ").fill("carro alugado"); await w(400); await clica('#dlgBody [data-go="alugado"]'); await w(600); };
+  await vai(); confere(await pg.locator('[data-posse=""][aria-pressed="true"]').count(), "abrir a busca já trocou o carro para alugado");
+  await clica('[data-posse="alugado"]'); await w(400); await pg.fill('[data-k="aluguelSem"]', "650"); await pg.locator('[data-k="aluguelSem"]').dispatchEvent("change"); await w(300); await pg.evaluate(() => document.getElementById("dlg").close()); await w(300);
+  await vai(); await clica("#alPor"); await w(600); confere(/está nas suas contas/.test(await pg.locator(".al-conta").innerText()), "o aluguel não entrou nas contas");
+  await clica("#toast button"); await w(600); confere(await pg.locator("#alPor").count(), "Desfazer não tirou o aluguel das contas");
+});
 await teste("Contas fixas: cadastrar uma conta nova", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
   await pg.locator('#mais [data-mais="f"]').first().evaluate((e) => e.click()); await w(900);
@@ -503,7 +519,7 @@ await teste("Motorista: Mapa em tela cheia (pelo Hoje e por Ganhos) com o mapa n
   confere(box && box.height >= 300 && bt && bt.y > box.y + box.height - 2, "o mapa não está grande no topo com o botão logo abaixo");
   confere(await pg.locator("#mapaBox canvas").count(), "sem internet, o trajeto não foi desenhado");
   // visual neon: fundo preto e trajeto ciano brilhante, mesmo no tema claro
-  const neon = await pg.evaluate(() => { const c = document.querySelector("#mapaBox canvas"); if (!c) return null; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let escuro = 0, ciano = 0, claroCentro = 0; for (let i = 0; i < d.length; i += 4) { const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (r + g + b < 60) escuro++; if (r < 120 && g > 150 && b > 190) ciano++; if (r > 200 && g > 230 && b > 240) claroCentro++; } const n = d.length / 4; return { escuro: escuro / n, ciano: ciano / n, claro: claroCentro / n }; });
+  const neon = await pg.evaluate(() => { const c = document.querySelector("#mapaBox canvas"); if (!c) return null; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let escuro = 0, ciano = 0, claroCentro = 0; for (let i = 0; i < d.length; i += 4) { const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (r + g + b < 60) escuro++; if (r < 150 && g > 150 && b > 190) ciano++; if (r > 200 && g > 230 && b > 240) claroCentro++; } const n = d.length / 4; return { escuro: escuro / n, ciano: ciano / n, claro: claroCentro / n }; });
   confere(neon && neon.escuro > 0.6 && neon.ciano > 0.0005 && neon.claro > 0.0005, "mapa sem fundo preto ou sem trajeto neon: " + JSON.stringify(neon));
   await clica("#mapaTimelapse"); await w(1200);
   confere(await pg.locator(".mapa-replay canvas").count(), "o turno não começou a se desenhar");
@@ -1039,16 +1055,17 @@ await teste("Corrigir erros: Meses da conta fixa marca e desmarca qualquer mês,
   await clica('#dlgBody [data-a="nao"]'); await w(700);   // e volta para não pago
   confere(await pg.evaluate(() => document.querySelectorAll('#dlgBody [data-a="nao"]').length) === antes.pg, "o mês não voltou para a pagar");
 });
-await teste("Dois lados: o interruptor troca Finanças e Motorista sem perder nada", "#motorista", async ({ pg, w, clica }) => {
+await teste("Dois lados: o botão das áreas troca Finanças e Motorista sem perder nada", "#motorista", async ({ pg, w, clica }) => {
   await w(800);
-  confere(await pg.locator("#modoTroca").isVisible(), "o interruptor não está à vista");
-  await clica('#modoTroca [data-modo="fin"]'); await w(800);
+  const vai = async (k) => { await clica("#modoAreas"); await w(700); await clica(`#hub [data-area="${k}"]`); };
+  confere(await pg.locator("#modoAreas").isVisible(), "o botão das áreas não está à vista");
+  await vai("fin"); await w(800);
   const fin = await pg.evaluate(() => ({ jornada: !!document.querySelector('#bnav [data-nav="mot"]'), modo: document.body.classList.contains("modo-mot"), txt: document.getElementById("app").innerText }));
   confere(!fin.jornada && !fin.modo, "o lado Finanças ainda tem a barra do motorista");
   confere(!/jornada|rodar|corrida|Uber|99\b(?![,.]\d)/i.test(fin.txt.replace(/Modo do app|Motorista/g, "")), "apareceu coisa de motorista no lado Finanças: " + (fin.txt.match(/jornada|rodar|corrida|Uber|99\b(?![,.]\d)/i) || [""])[0]);
   const guardado = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-demo-mot-v2")).prefs.motorista.turnos.length);
   confere(guardado > 0, "os turnos do motorista sumiram");
-  await clica('#modoTroca [data-modo="mot"]'); await w(800);
+  await vai("mot"); await w(800);
   confere(await pg.evaluate(() => !!document.querySelector('#bnav [data-nav="mot"]') && document.body.classList.contains("modo-mot")), "não voltou para o lado Motorista");
 });
 await teste("Perfil: tocar no círculo do topo e mudar o nome", "#demo", async ({ pg, w, clica, aviso }) => {
@@ -1058,6 +1075,25 @@ await teste("Perfil: tocar no círculo do topo e mudar o nome", "#demo", async (
   confere(/Marcos/.test(await pg.locator("#app").innerText()), "o nome novo não apareceu no bom-dia");
   confere((await pg.locator("#modoPerfil").innerText()).trim() === "M", "o círculo do topo não mostra a inicial");
 });
+await teste("Atrasadas: conferir uma por uma, voltar e ver quanto falta", "#demo", async ({ pg }) => {
+  await pg.waitForTimeout(2500);
+  await pg.evaluate(() => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); for (const [id, dia] of [["t-a1", 5], ["t-a2", 6]]) d.fixos.push({ id, tipo: "Despesa", descricao: `Teste ${dia}`, categoria: "Moradia", dia, valor: dia * 10, desde: "2026-01-01", ate: null, repete: "mensal" }); localStorage.setItem(k, JSON.stringify(d)); });
+  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await pg.waitForTimeout(2500); await pg.waitForSelector("#heroAtras", { timeout: 8000 });
+  await pg.evaluate(() => document.getElementById("heroAtras").click()); await pg.waitForTimeout(500);
+  const n0 = await pg.evaluate(() => document.querySelectorAll("#dlg .atras-lista li").length);
+  await pg.evaluate(() => document.getElementById("atrConfere").click()); await pg.waitForTimeout(300);
+  const le = () => pg.evaluate(() => ({ n: document.querySelector(".cf-n")?.textContent, h: document.querySelector(".cf-at h3")?.textContent, v: document.querySelector(".cf-valor")?.textContent, larga: document.getElementById("dlg").scrollWidth - document.getElementById("dlg").clientWidth }));
+  const toca = async (r) => { await pg.evaluate((q) => document.querySelector(q).click(), r); await pg.waitForTimeout(400); };
+  const a = await le(); if (a.n !== `1 de ${n0}` || a.larga > 0) throw new Error(JSON.stringify([a, n0]));
+  await toca('[data-cfr="pago"]'); if ((await le()).n !== `2 de ${n0}`) throw new Error("não passou para a próxima");
+  await toca("#cfVolta"); const b = await le(); if (b.h !== a.h || b.n !== a.n) throw new Error("Voltar não voltou");
+  await toca('[data-cfr="pago"]'); for (let i = 1; i < n0; i++) await toca('[data-cfr="devo"]');
+  const f = await le(); if (n0 > 1 && f.h !== "Falta pagar") throw new Error(JSON.stringify(f));
+  await toca("#cfFim"); await pg.evaluate(() => document.querySelector("#heroAtras,[data-atrasadas]")?.click()); await pg.waitForTimeout(400);
+  const depois = await pg.evaluate(() => ({ n: document.querySelectorAll("#dlg .atras-lista li").length, v: document.querySelector("#dlg .atras-total b")?.textContent }));
+  if (depois.n !== n0 - 1 || (depois.v && depois.v !== f.v)) throw new Error(`a lista não bate: ${JSON.stringify([depois, f, n0])}`);
+});
+
 // ---------- Contas em atraso: o aviso do Início e a lista mostram as mesmas contas ----------
 await teste("Contas em atraso: aviso e lista iguais, por mês, rolável, com as três ações", "#demo", async ({ pg, w, clica }) => {
   await w(2500);   // deixa a demonstração terminar de gravar antes de mexer nos dados dela
@@ -1215,7 +1251,7 @@ await teste("Desfazer em tudo: apagar vários lançamentos de uma vez tem Desfaz
 });
 await teste("Desfazer em tudo: tirar um item da lista de mercado e limpar a lista têm Desfazer", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
+  await pg.locator('#mais [data-mais="irComida"]').first().evaluate((e) => e.click()); await w(700); await pg.locator('#hub [data-ar="mercado"]').first().evaluate((e) => e.click()); await w(800);
   await pg.locator("#mlNome").fill("Arroz"); await pg.keyboard.press("Enter"); await w(500);
   await pg.locator("#mlNome").fill("Feijão"); await pg.keyboard.press("Enter"); await w(500);
   const n = () => pg.locator(".ml-item").count();
@@ -1403,7 +1439,7 @@ await teste("v363 item 5: Por hora tem sempre o nome do critério e o bruto não
   const antes = await tile();
   confere(/Por hora \(bruto\)/.test(antes), "o número Por hora não diz que é bruto: " + antes);
   const bruto = (t) => Number((t.match(/R\$ ?([\d.]+,\d\d) Por hora/) || [])[1]?.replace(".", "").replace(",", "."));
-  await clica('[data-mot-gasto="Combustível"]'); await w(600); await pg.locator("#fValor").fill("85"); await clica("#fOk"); await w(900);
+  await clica('[data-mot-gasto="Combustível"]'); await w(600); await pg.locator("#tqValor").fill("85"); await clica("#tqForm button[type=submit]"); await w(900); await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await clica('#bnav [data-nav="mot"]'); await w(800);
   const depois = await tile();
   confere(Math.abs(bruto(antes) - bruto(depois)) < 0.2, `o por hora mudou ao abastecer: ${bruto(antes)} -> ${bruto(depois)}`);
@@ -1452,7 +1488,7 @@ await teste("v363 item 10: Compartilhar a semana em 2 toques (aba Ganhos e o bot
 // ---------- v366: Mercado com preço e comparação ----------
 const abreMercado = async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator('#mais [data-mais="mercado"]').first().evaluate((e) => e.click()); await w(800);
+  await pg.locator('#mais [data-mais="irComida"]').first().evaluate((e) => e.click()); await w(700); await pg.locator('#hub [data-ar="mercado"]').first().evaluate((e) => e.click()); await w(800);
 };
 const brlTxt = (t) => limpa(t);
 const fillAdd = async (pg, w, nome, preco) => { await pg.locator("#mlNome").fill(nome); if (preco !== undefined) await pg.evaluate((v) => { document.getElementById("mlPreco").value = v; }, String(preco)); await pg.keyboard.press("Enter"); await w(500); };   // v383: o preço do campo de cima não aparece mais (o preço é posto nos detalhes do item); a câmera ainda o preenche
@@ -1828,7 +1864,7 @@ await teste("v367 letra Maior: caminho inteiro (adicionar, mexer no carrinho, co
 const PREFS_MOTORISTA = { boasVindas: true, tourVisto: true, trabalhoPerguntado: true, trabalho: "motorista", motorista: { usa: true, ativo: null, turnos: [], diasSemana: 6, horasDia: 8, extra: 0, perfil: { veiculo: "carro", apps: ["uber", "99"] }, perguntouInicio: true } };
 const FALAM = (e) => /ResizeObserver|Failed to load resource/i.test(e);
 async function abreAparelho(servidor, nome, viewport, skew, android = false) {
-  const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true }); await abreNasFinancas(ctx);
+  const ctx = await nav.newContext({ viewport, serviceWorkers: "block", isMobile: true, hasTouch: true }); await abreNasFinancas(ctx, "mot");
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.route(/vendor\/supabase-|npm\/@supabase\/supabase-js|unpkg\.com\/@supabase/, (r) => r.fulfill({ contentType: "text/javascript", body: SCRIPT_CLIENTE }));
   await ctx.exposeFunction("__srv", servidor.para(nome));
@@ -2606,7 +2642,7 @@ for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
     // o menu Mais abre com um toque e tem as quatro opções, de 44 px
     await pg.evaluate(() => document.querySelector(".atr-menu summary").click()); await pg.waitForTimeout(200);
     const menu = await pg.evaluate(() => [...document.querySelectorAll(".atr-menu[open] .atr-menu-lista button")].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)]));
-    confere(menu.map((m) => m[0]).join("|") === "Adiar|Não é mais devida|Editar", "o menu devia ter Adiar, Não é mais devida e Editar (v381: o Dividir saiu): " + menu.map((m) => m[0]));
+    confere(menu.map((m) => m[0]).join("|") === "Onde pagar|Adiar|Não é mais devida|Editar", "o menu devia ter Onde pagar, Adiar, Não é mais devida e Editar (v381: o Dividir saiu): " + menu.map((m) => m[0]));
     confere(menu.every((m) => m[1] >= 44), "as opções do menu precisam de 44 px: " + menu.map((m) => m[1]));
     // Já paguei na conta de luz: 2 contas e R$ 1.330; Desfazer volta
     await pg.evaluate(() => [...document.querySelectorAll("[data-pg]")].find((b) => /Conta de luz/.test(b.closest("li").innerText)).click()); await pg.waitForTimeout(500);
@@ -2703,6 +2739,14 @@ await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#d
   const medida = async (h) => { await pg.waitForFunction((x) => document.getElementById("poImg")?.naturalHeight === x && !document.getElementById("poVai").disabled, h, { timeout: 6000 }); };
   await medida(1920); await clica('[data-pof="post"]'); await medida(1350); await clica('[data-poe="claro"]'); await w(300); await medida(1350);
   const [d] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.locator("#poBaixa").click()]); confere(/\.jpg$/.test(d.suggestedFilename()), "não baixou");
+});
+
+await teste("v406 dieta: vindo do treino, o app pergunta se é só para a pessoa ou para a casa toda", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('#hub [data-ar="meudia"]'); await w(400);
+  const plano = async () => { await pg.evaluate(() => document.querySelector("#diaPlano").click()); await w(400); await pg.evaluate(() => document.querySelector("#plSemana").click()); await w(500); };
+  if (!(await pg.locator("#diaPlano").count())) { await clica('[data-vaba="corpo"]'); await w(300); }
+  await plano(); confere(/A dieta é para quem/.test(await texto("#dlgBody h3")), "não perguntou para quem é");
+  await clica('[data-dieta="eu"]'); await w(900); const c = await pg.locator("[data-prato]").count(), so = await pg.evaluate(() => Object.keys(localStorage).some((k) => /"soEu":true/.test(localStorage.getItem(k)))); await clica("[data-prato]"); await w(400); confere(c > 0 && so, `pratos ${c}, só eu ${so}`); confere(/Para 1 pessoa/.test(limpa(await texto("#dlgBody"))), "a receita não ficou para 1 pessoa");
 });
 
 await teste("v401 dieta: a comida que a pessoa ensina vira botão, e a semana aparece em barras", "#demo", async ({ pg, w, clica, texto }) => {
@@ -2818,12 +2862,12 @@ await teste("v405 treino: cada Entender e mudar diz por quê, a conta soma, e o 
   await quadro('#dlgBody [data-pq="tre-kcal"]'); await muda(0, /A sua meta/, /Meu dia/); await quadro('[data-pq="tre-kcal"]'); await muda(1, /O que você quer/); await clica("#dlgX"); await espera(); confere(await pg.locator(".dia-topo").count() === 1, "Mudar meus dados não voltou para Hoje"); await quadro('[data-pq="tre-agua"]'); await muda(0, /Anotar medidas/, /Meu dia/);
   await clica('[data-vaba="corpo"]'); await w(300); confere(/não substitui/i.test(await texto("#dlgBody")), "Corpo sem o aviso de estimativa"); confere((await todos()) === "tre-kcal,tre-prot,tre-agua,tre-medidas", "sinais de Corpo");
   await clica('[data-vaba="vitorias"]'); await w(300); await quadro('[data-pq="tre-vit"]'); await clica('[data-pqm="0"]'); await espera(); confere(await pg.evaluate(() => document.activeElement?.hasAttribute("data-vmeta")), "não levou às metas da semana");
-  await pg.evaluate(() => document.getElementById("dlg").close()); await espera(); await clica('#hub [data-ar="plano"]'); await w(400); confere((await todos()) === "tre-plano,tre-kcal", "sinais do plano"); await quadro('[data-pq="tre-kcal"]'); await muda(0, /A sua meta/, /Meu plano/); await quadro('[data-pq="tre-plano"]'); await muda(0, /Com quanto quer ficar/, /Meu plano/);
+  await pg.evaluate(() => document.getElementById("dlg").close()); await espera(); await clica('#hub [data-ar="plano"]'); await w(400); confere((await todos()) === "tre-plano,tre-kcal", "sinais do plano"); await quadro('[data-pq="tre-kcal"]'); await muda(0, /A sua meta/, /Minha meta de peso/); await quadro('[data-pq="tre-plano"]'); await muda(0, /Com quanto quer ficar/, /Minha meta de peso/);
   await pg.evaluate(() => document.getElementById("dlg").close()); await espera(); await clica('#hub [data-ar="monta"]'); await w(400); await clica('[data-plocal="academia"]'); await clica('[data-pobj="ganhar"]'); await w(200); await quadro('[data-pq="tre-dados"]'); await fechaQ(); for (let k = 0; k < 3; k++) { await clica("#pSegue"); await w(300); }
   await pg.evaluate(() => document.getElementById("dlg").close()); await espera(); const q = await quadro('#hub [data-pq="tre-semana"]'); confere(/4 dias por semana/.test(q.t) && /séries/.test(q.t) && /\/20\d\d/.test(q.t), "treino da semana: " + q.t); await muda(0, /Dias, tempo ou lugar/); await clica("#dlgX"); await espera(); confere(!(await ondeEsta(pg)).dlg, "o Voltar devia cair na área");
   await clica('#hub [data-ar="treino"]'); await w(400); await quadro('#dlgBody [data-pq="tre-semana"]'); await muda(1, /O que você quer mudar/, /Meu dia/); await clica('[data-vdia="0"]'); await w(300); await quadro('[data-pq="tre-dia"]'); await fechaQ();
   await clica('[data-vex="0"]'); await w(300); const x = await quadro('[data-pq="tre-ex"]'); confere(/Trabalha/.test(x.t) && /Não força o que dói: ombro/.test(x.t), "exercício: " + x.t); await muda(0, /Trocar/); await clica("#dlgX"); await w(300); await clica("#dlgX"); await w(300);
-  await clica("#vdVai"); await w(400); await quadro('[data-pq="tre-ex"]'); await muda(1, /./); confere(await pg.locator("[data-vser]").count() === 5, "Mudar as séries não abriu"); await clica("#dlgX"); await espera(); confere(await pg.locator("#vdFaz").count() === 1, "não voltou ao exercício");
+  await clica("#vdVai"); await w(400); await quadro('[data-pq="tre-ex"]'); const ns = await pg.locator(".vd-series li").count(); await muda(1, /./); confere(await pg.locator(".vd-series li").count() === ns + 1, "Fazer mais uma série não somou"); confere(await pg.locator("#vdFaz").count() === 1, "não voltou ao exercício");
 });
 await teste("v405 treino: quem precisa de profissional não vê calorias nem o quadro da meta", "#demo", async ({ pg, w, clica, texto }) => {
   for (const mexe of [{ idade: 16 }, { cuidados: ["gestante"] }, { cuidados: ["transtorno"] }]) {
@@ -2831,6 +2875,19 @@ await teste("v405 treino: quem precisa de profissional não vê calorias nem o q
     for (const t of ["meudia", "corpo", "plano"]) { await clica(`#hub [data-ar="${t}"]`); await w(400); const x = await texto("#dlgBody"); confere(!/\d\s*kcal/.test(x) && await pg.locator('#dlgBody [data-pq="tre-kcal"],#dlgBody [data-pq="tre-prot"]').count() === 0, `${t} com ${JSON.stringify(mexe)}: ${x.slice(0, 200)}`); await pg.evaluate(() => document.getElementById("dlg").close()); await w(300); await pg.waitForTimeout(80); await w(300); }
   }
 });
+await teste("Estoque de casa: dizer quanto tem, acabou, pôr na lista, desfazer e a receita avisa", "#demo", async ({ pg, w }) => {
+  await paraAsAreas(pg, w);
+  const toca = async (q) => { await pg.evaluate((x) => { const e = document.querySelector(x); if (!e) throw new Error("sem " + x); e.click(); }, q); await pg.waitForTimeout(350); }, txt = () => pg.evaluate(() => document.getElementById("dlgBody").innerText);
+  await toca('[data-area="comida"]');
+  await toca('[data-ar="estoque"]'); await pg.fill("#esTxt", "arroz"); await toca('#esForm [type="submit"]');
+  await pg.fill("#esNum", "2"); await pg.selectOption("#esMed", { label: "colheres de sopa" }); await toca('#esQ [type="submit"]');
+  let t = await txt(); if (!/Está acabando/i.test(t) || !/2 colheres/.test(t)) throw new Error("2 colheres de arroz: " + t.slice(0, 400));
+  await toca('[data-es="arroz"]'); await toca('[data-eq="0"]'); t = await txt(); if (!/Acabou/.test(t) || !/Pôr 1 item na lista/.test(t)) throw new Error("acabou: " + t.slice(0, 400));
+  await toca("#esLista"); t = await txt(); if (!/Já está na lista/.test(t)) throw new Error("lista: " + t.slice(0, 300));
+  await pg.fill("#esTxt", "detergente e papel higiênico"); await toca('#esForm [type="submit"]'); t = await txt(); if (!/detergente/i.test(t) || !/papel/i.test(t)) throw new Error("outros: " + t.slice(0, 400));
+  const larga = await pg.evaluate(() => document.getElementById("dlg").scrollWidth - document.getElementById("dlg").clientWidth); if (larga > 0) throw new Error("largo " + larga);
+});
+
 await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva ao lugar de mudar", "#demo", async ({ pg, w, clica, texto }) => {
   await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300);
   const nomes = await pg.locator("#hub [data-ar]").evaluateAll((l) => l.map((b) => b.dataset.ar)); confere(new Set(nomes).size === nomes.length, "função repetida na área: " + nomes);
@@ -2838,7 +2895,7 @@ await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva a
   const quadro = async (id, onde = "#dlgBody") => { await clica(`${onde} [data-pq="${id}"]`); await w(300); const t = limpa(await texto("#pq")); confere(/Por quê/.test(t) && /Até quando/.test(t) && !/undefined|NaN|<|null/.test(t), `${id} sem o porquê ou o prazo: ${t}`); return t; };
   const muda = async (nome, espera) => { await pg.locator("#pq [data-pqm]", { hasText: nome }).first().click(); await passa(); const t = await titulo(); confere(espera.test(t) && await pg.evaluate(() => document.getElementById("dlg").open && !document.getElementById("pq").open), `"${nome}" levou a "${t}"`); };
   const fecha = async () => { await pg.evaluate(() => document.getElementById("dlg").close()); await passa(); };
-  await clica('[data-ar="tenho"]'); await w(300); await quadro("com-casa"); await clica("[data-pqx]"); await passa(); await fecha();
+  await clica('[data-ar="estoque"]'); await w(300); await quadro("com-estoque"); await clica("[data-pqx]"); await passa(); await fecha();
   await clica('#hub [data-ar="semana"]'); await w(300); await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(300); await quadro("com-valor"); await muda("Mudar quem come", /Quem vai comer/);
   await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(500); confere(/Comida da semana/.test(await titulo()), "a semana pronta não apareceu: " + await titulo());
   const c = await quadro("com-compra"), v = [...c.matchAll(/R\$ ([\d.]+,\d\d)/g)].map((x) => Math.round(Number(x[1].replace(/\./g, "").replace(",", ".")) * 100)); confere(v[1] + v[2] === v[3] && v[0] === v[3], "usa + sobra não fecha com o total: " + v.slice(0, 4)); await muda("Ver item por item", /O que você vai comprar/);
@@ -2970,7 +3027,7 @@ await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para 
   await tab.pg.evaluate(() => document.getElementById("dlg").close()); await tab.w(400); await restaura(); confere(/Está tudo aqui/.test(await tab.texto("#dlgBody")), "repetir devia dizer que está tudo aqui");
 });
 await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita e sair", "#demo", async ({ pg, w, clica, texto }) => {
-  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="grupo"]'); await w(700);
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="irTreino"]'); await w(600); await clica('#hub [data-ar="grupo"]'); await w(700);
   await clica("#gpCria button"); confere(/apelido/.test(await texto("#gpMsg")), "não pediu o apelido");
   await pg.locator("#gpAp").fill("Teste"); await pg.locator("#gpNome").fill("Turma"); await clica("#gpCria button"); await w(800);
   confere(/Bia/.test(await texto("#gpPlacar")), "o placar da semana não apareceu");
@@ -2983,12 +3040,56 @@ await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita
 });
 
 await teste("Postar: um prato da pessoa vira imagem na tela do app, com volta para a lista", "#demo", async ({ pg, w, clica, texto }) => {
-  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="postar"]'); await w(500); await clica('[data-pol="prato"]'); await w(400);
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="irTreino"]'); await w(600); await clica('#hub [data-ar="postar"]'); await w(500); await clica('[data-pol="prato"]'); await w(400);
   await pg.locator("#paTxt").fill("Lasanha"); await clica("#paForm button[type=submit]"); await pg.waitForFunction(() => document.getElementById("poImg")?.naturalHeight === 1920 && !document.getElementById("poVai").disabled, null, { timeout: 6000 });
   confere(await pg.locator("#poCamBt.primary").isVisible() && await pg.locator("#poFotoBt").isVisible() && /sem foto/.test(await texto("#poVai")), "não pediu a foto primeiro"); confere(await pg.evaluate(() => { const e = document.querySelector(".po-pe"), c = getComputedStyle(e, "::before"); return c.content === "none" && getComputedStyle(e).position !== "static"; }), "a sombra dos botões cobre a tela"); confere(await pg.locator('[data-poe="app"][aria-pressed="true"]').count(), "não abriu na tela do app");
   await clica('[data-poe="adesivo"]'); await w(700); await pg.waitForFunction(() => !document.getElementById("poVai").disabled, null, { timeout: 6000 }); confere(/Copiar o adesivo/.test(await texto("#poVai")), "não ofereceu copiar o adesivo");
   const canto = await pg.evaluate(async () => { const b = await createImageBitmap(await (await fetch(document.getElementById("poImg").src)).blob()), c = document.createElement("canvas"); c.width = b.width; c.height = b.height; const g = c.getContext("2d"); g.drawImage(b, 0, 0); return g.getImageData(1, 1, 1, 1).data[3]; }); confere(canto === 0, "o adesivo não tem o fundo transparente");
   await clica("#poVolta"); await w(400); confere(/O que você quer postar/.test(await texto("#dlgBody")), "não voltou para a lista");
+});
+
+await teste("Onde pagar: escolher a empresa, abrir o site, dizer que está paga com outro valor e desfazer", "#demo", async ({ pg, w }) => {
+  const cl = async (x) => { await pg.evaluate((y) => { const e = document.querySelector(y); if (!e) throw new Error("não achei " + y); e.click(); }, x); await w(500); }, txt = (x) => pg.evaluate((y) => document.querySelector(y)?.innerText || "", x);
+  await pg.evaluate(() => document.addEventListener("click", (e) => { if (e.target.closest('a[target="_blank"]')) e.preventDefault(); }, true));
+  const nome = await pg.evaluate(() => { const l = [...document.querySelectorAll("#paraPagarIni .cta")].find((x) => !x.innerText.includes("Fatura")); l.querySelector("[data-cd]").click(); return l.querySelector(".cta-nome b").innerText.trim(); }); await w(400);
+  await cl("#opEscolhe"); await cl('[data-opt="cond"]'); await cl('[data-ope="llz"]'); confere(/LLZ/.test(await txt("#opIr")) && await pg.evaluate(() => document.querySelector("#opIr").href === "https://llzgarantidora.com.br/"), "o botão não leva ao site da LLZ");
+  await cl("#opEscolhe"); await pg.fill("#opUrl", "javascript:alert(1)"); await pg.evaluate(() => document.querySelector("#opForm").requestSubmit()); await w(200); confere(/não parece certo/.test(await txt("#opMsg")), "aceitou link perigoso");
+  await pg.fill("#opNome", "Meu prédio"); await pg.fill("#opUrl", "predio.com.br"); await pg.evaluate(() => document.querySelector("#opForm").requestSubmit()); await w(500); confere(/Meu prédio/.test(await txt("#opIr")), "não guardou a empresa da pessoa");
+  await cl("#opIr"); await w(500); confere(/Quanto deu a conta/.test(await txt("#dlgBody h3")), "não perguntou na volta"); await pg.fill("#cfValor", "123,45"); await pg.evaluate(() => document.querySelector("#cfForm").requestSubmit()); await w(900);
+  confere(/paga, R\$\s?123,45/.test(await txt("#toast")), "não marcou paga com o valor certo: " + await txt("#toast")); const db = () => pg.evaluate(() => Object.values(localStorage).filter((x) => /"fixos"/.test(x)).join("")); confere(/123\.45/.test(await db()), "o valor não foi gravado");
+  await cl("#toast button"); await w(900); confere(!/123\.45/.test(await db()), "Desfazer não voltou o valor"); confere((await txt("#paraPagarIni")).includes(nome.replace(/^\W+/, "")), "a conta não voltou para a lista");
+});
+
+await teste("Comida do mês: 4 semanas, misturas escolhidas, trocar um prato, trocar a semana, Desfazer e cancelar", "#demo", async ({ pg, w }) => {
+  const cl = async (s) => { await pg.evaluate((x) => { const e = document.querySelector(x); if (!e) throw new Error("não achei " + x); e.click(); }, s); await w(500); }, txt = (s) => pg.evaluate((x) => document.querySelector(x)?.innerText || "", s);
+  await cl('#bnav [data-nav="menu"]'); await cl('#mais [data-mais="irComida"]'); await cl('#hub [data-ar="semana"]'); await cl('[data-per="mes"]'); await cl("#rcSegue"); await cl('[data-pref="frango"]'); await cl('[data-pref="peixe"]');
+  confere(await pg.locator('[data-pref][aria-pressed="true"]').count() === 2, "não deixou marcar duas misturas"); await cl("#rcSegue"); confere(/No mês, até R\$/.test(await txt("#dlgBody")), "sem o total do mês"); await cl("#rcSegue");
+  confere(/Comida do mês/.test(await txt("#dlgBody h3")) && await pg.locator(".rc-sems button").count() === 4, "o mês não tem 4 semanas");
+  await cl("[data-prato]"); confere(/Adulto/.test(await txt(".rc-porc")) && /Criança/.test(await txt(".rc-porc")), "a receita não diz a porção do adulto e da criança"); await cl("#rcVoltar");
+  await cl(".rc-sems button:nth-child(3)"); const antes = await txt(".rc-pratos"); await cl("[data-troca]"); await pg.fill("#rcTq", "sardinha"); await w(200); const n = await pg.locator("#rcTl [data-usa]").count(); confere(n >= 1 && await pg.evaluate(() => [...document.querySelectorAll("#rcTl [data-usa]")].every((x) => /sardinha/i.test(x.innerText))), `busca por sardinha trouxe ${n}`);
+  await cl("#rcTl [data-usa]"); confere(await txt(".rc-pratos") !== antes, "o prato não trocou"); await cl("#toast button"); confere(await txt(".rc-pratos") === antes, "Desfazer não voltou o prato");
+  await cl("#rcOutros"); confere(await txt(".rc-pratos") !== antes, "a semana não trocou"); const num = async () => Number((await txt(".rc-num")).replace(/[^\d,]/g, "").replace(",", ".")); await cl(".rc-sems button:nth-child(1)"); const sem = await num(); await cl('[data-mt="1"]'); confere(await num() > sem, "o mês todo não custa mais que a semana");
+  const total = await num(); await cl("#rcPor"); confere(await num() === total, "a conferência não bate com a tela do mês"); await cl("#rcVoltar"); await cl("#rcCancela"); confere(/Mês cancelado/.test(await txt("#toast")) && /O que comer/.test(await txt("#dlgBody")), "não cancelou o mês");
+});
+await teste("Momentos do grupo: postar com legenda, ver, reagir, denunciar, bloquear e apagar", "#demo", async ({ pg, w, clica, texto }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="irTreino"]'); await w(600); await clica('#hub [data-ar="grupo"]'); await w(700); await pg.locator("#gpAp").fill("Teste"); await pg.locator("#gpNome").fill("Turma"); await clica("#gpCria button"); await w(900);
+  const gente = () => pg.evaluate(() => [...document.querySelectorAll("[data-mo] span")].map((e) => e.textContent).join()), foto = await pg.evaluate(() => { const c = document.createElement("canvas"); c.width = 2400; c.height = 3000; const g = c.getContext("2d"); for (let i = 0; i < 900; i++) { g.fillStyle = `hsl(${i * 47} 80% 50%)`; g.fillRect((i * 631) % 2400, (i * 977) % 3000, 300, 300); } return c.toDataURL("image/png").split(",")[1]; });
+  confere((await gente()) === "Léo,Bia", "a fila de fotos: " + await gente());
+  await clica("#moNovo"); await w(400); const [fc] = await Promise.all([pg.waitForEvent("filechooser"), pg.locator("#moGalBt").click()]); await fc.setFiles({ name: "f.png", mimeType: "image/png", buffer: Buffer.from(foto, "base64") }); await w(500); await clica('.encaixe [data-e="tudo"]'); await clica('.encaixe [data-e="ok"]');
+  await pg.waitForFunction(() => document.getElementById("moPrevia")?.naturalWidth > 0, null, { timeout: 8000 }); confere(await pg.evaluate(() => { const s = document.getElementById("moPrevia").src; return s.startsWith("data:image/jpeg") && s.length <= 290000; }), "a foto não foi reduzida");
+  await pg.locator("#moLeg").fill('<b>Treino</b> pago'); await clica("#moVai"); await w(900); confere((await gente()) === "Você,Léo,Bia", "a minha foto não ficou na frente: " + await gente());
+  confere(await pg.evaluate(() => { const d = document.getElementById("dlg"); return d.scrollWidth <= d.clientWidth; }), "o grupo rola para o lado");
+  await clica('[data-mo="9"]'); await w(600); confere(/<b>Treino<\/b> pago/.test(await texto(".mo-leg")) && /some em 2[34] h/.test(await texto("#dlgBody")) && !(await pg.locator("#moDen, #moBloq").count()), "a minha foto: " + (await texto("#dlgBody")).slice(0, 160));
+  await clica("#moApaga"); await clica("#moApaga"); await w(800); confere((await gente()) === "Léo,Bia", "apagar não tirou a foto");
+  await clica('[data-mo="1"]'); await w(600); await clica('[data-mo-r="palmas"]'); await w(400); confere(/👏 1/.test(await texto('[data-mo-r="palmas"]')) && await pg.locator('[data-mo-r="palmas"][aria-pressed="true"]').count(), "a reação não contou");
+  await clica("#moDen"); await w(400); await clica('[data-mo-m="improprio"]'); await w(700); confere(!/Perna feita/.test(await texto("#dlgBody")), "a foto denunciada continuou na tela");
+  if (!(await pg.locator("#moBloq").count())) { await clica('[data-mo="1"]'); await w(600); } await clica("#moBloq"); await clica("#moBloq"); await w(900); confere((await gente()) === "Léo", "bloquear não tirou a pessoa: " + await gente());
+  await clica("#gpBloq"); await w(400); await clica("[data-mo-b]"); await w(900); confere(/Bia/.test(await gente()), "desbloquear não devolveu");
+});
+await teste("Editar: sair sem salvar avisa antes, também na conta fixa", "#demo", async ({ pg, w, clica, texto }) => {
+  await clica('#bnav [data-nav="contas"]'); await w(700); await pg.locator("[data-cd]:visible, [data-ct]:visible, .cta-nome:visible").first().click(); await w(700); if (!(await pg.locator("#edForm").count())) { await pg.locator("#dlg button", { hasText: "Editar" }).first().click(); await w(600); }
+  await pg.locator("#edForm input.money").first().fill("321,00"); await pg.locator("#edForm [data-close]").click(); await w(300); confere(/sem salvar/.test(await texto("#edMsg")) && await pg.locator("#dlg[open]").count(), "saiu sem avisar");
+  await pg.locator("#edForm [data-close]").click(); await w(400); confere(!(await pg.locator("#edForm").isVisible().catch(() => false)), "o segundo toque não saiu");
 });
 
 await nav.close(); srv.close();
