@@ -2699,7 +2699,7 @@ await teste("v404 receitas: acha pelo nome e pela dificuldade, passo a passo mar
   confere((await pg.locator("#rcBusca").inputValue()) === "camarao", "a busca se perdeu ao voltar"); await pg.locator("#rcBusca").fill("xyzabc"); await w(200); confere(/Não achei aqui/.test(limpa(await texto("#rcAchei"))) && (await pg.locator("#rcAchei .rc-web").count()) === 1, "sem saída quando não acha");
 });
 await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#demo", async ({ pg, w, clica }) => {
-  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="conquistas"]'); await w(400); await clica("[data-posta]");
+  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="postar"]'); await w(400); await clica('[data-pol="conq"]'); await w(400); await clica("[data-posta]");
   const medida = async (h) => { await pg.waitForFunction((x) => document.getElementById("poImg")?.naturalHeight === x && !document.getElementById("poVai").disabled, h, { timeout: 6000 }); };
   await medida(1920); await clica('[data-pof="post"]'); await medida(1350); await clica('[data-poe="claro"]'); await w(300); await medida(1350);
   const [d] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.locator("#poBaixa").click()]); confere(/\.jpg$/.test(d.suggestedFilename()), "não baixou");
@@ -2976,8 +2976,17 @@ await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita
   confere(/Bia/.test(await texto("#gpPlacar")), "o placar da semana não apareceu");
   await clica("#gpTreinei"); await w(700); confere(/Você/.test(await texto("#gpPlacar")) && await pg.locator("#gpTreinei").isDisabled(), "o treino não contou, ou contaria duas vezes");
   await pg.locator("button", { hasText: "Desfazer" }).first().click(); await w(600); confere(!/Você/.test(await texto("#gpPlacar")), "o Desfazer não tirou do placar");
+  confere(/Hoje treinou Bia/.test(await texto("#gpPlacar")), "não disse quem treinou hoje");
+  await clica("[data-gp-t]"); await w(600); confere(/Treino de Bia/.test(await texto("#dlgBody")) && await pg.locator("#vdRec, [data-vrec]").count(), "não deu para usar o treino da amiga"); await clica("#vdVoltar"); await w(700);
   await clica("[data-gp-r]"); await w(700); await clica("#rcGrupo"); await w(700); confere(/Mandada/.test(await texto("#rcGrupo")), "a receita não foi para o grupo");
   await clica(".rc-volta"); await w(600); await clica("#gpSai"); await clica("#gpSai"); await w(800); confere(await pg.locator("#gpCria").count(), "sair não voltou para a entrada");
+});
+
+await teste("Postar: um prato da pessoa vira imagem na tela do app, com volta para a lista", "#demo", async ({ pg, w, clica, texto }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="postar"]'); await w(500); await clica('[data-pol="prato"]'); await w(400);
+  await pg.locator("#paTxt").fill("Lasanha"); await clica("#paForm button[type=submit]"); await pg.waitForFunction(() => document.getElementById("poImg")?.naturalHeight === 1920 && !document.getElementById("poVai").disabled, null, { timeout: 6000 });
+  confere(await pg.locator("#poFotoBt").isVisible(), "o botão da foto não está à vista"); confere(await pg.evaluate(() => { const e = document.querySelector(".po-pe"), c = getComputedStyle(e, "::before"); return c.content === "none" && getComputedStyle(e).position !== "static"; }), "a sombra dos botões cobre a tela"); confere(await pg.locator('[data-poe="app"][aria-pressed="true"]').count(), "não abriu na tela do app");
+  await clica("#poVolta"); await w(400); confere(/O que você quer postar/.test(await texto("#dlgBody")), "não voltou para a lista");
 });
 
 await nav.close(); srv.close();

@@ -71,6 +71,11 @@ export function volume(p) {
   const mais = p.nivel === "atleta" && !leve && p.tempo > 20 ? 1 : 0;   // atleta: uma série a mais em cada, com um exercício a menos para caber no tempo
   return { series: (leve ? 2 : p.tempo === 20 ? 2 : p.tempo === 60 && p.dias <= 4 ? 4 : 3) + mais, mais, min: p.objetivo === "ganhar" && !leve ? 8 : 10, max: p.objetivo === "ganhar" && !leve ? 12 : 15, descanso: p.objetivo === "ganhar" ? 90 : 60 };
 }
+/** O tempo que a pessoa pediu vale: sai o último exercício até caber, sempre com 3 ou mais. O de fôlego, que fecha o treino, fica, e a perna também. */
+function cabeNoTempo(ex, descanso, tempo) {
+  const l = [...ex]; while (l.length > 3 && minutosDo({ ex: l }, descanso) > tempo) { const g = (x) => exercicio(x.id).g, perna = (x) => ["agacha", "posterior", "perna1"].includes(g(x)), so = l.filter(perna).length < 2; l.splice(l.lastIndexOf(l.filter((x) => g(x) !== "folego" && !(so && perna(x))).pop()), 1); }
+  return l;
+}
 /** O plano da semana: { dias: [{ dia, nome, ex: [{ id, series, min, max }] }], descanso }. Sem sorteio: a mesma resposta dá sempre o mesmo plano, e a pessoa troca o que quiser. */
 export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou: o próximo troca os exercícios que puder
   const velhos = new Set((antes?.dias || []).flatMap((d) => d.ex.map((x) => x.id))), escolhe = (l) => l.find((e) => !velhos.has(e.id)) || l[0];
@@ -83,7 +88,7 @@ export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou
     const usados = new Set(), ex = [];
     for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q - (folego ? 1 : 0)) break; const e = escolhe(opcoesDe(g, p).filter((x) => !usados.has(x.id))); if (e) { usados.add(e.id); ex.push(e); } }
     if (folego) { const f = opcoesDe("folego", p)[0]; if (f) ex.push(f); }
-    return { dia: DIAS_BONS[n][i], nome: `Treino ${letras[i]}`, foco: nome, ex: ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: p.tempo === 20 ? 5 : 8, max: p.tempo === 60 ? 15 : 10 } : { series: v.series, min: v.min, max: v.max }) })) };
+    return { dia: DIAS_BONS[n][i], nome: `Treino ${letras[i]}`, foco: nome, ex: cabeNoTempo(ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: p.tempo === 20 ? 3 : 8, max: p.tempo === 60 ? 15 : p.tempo === 20 ? 5 : 10 } : { series: v.series, min: v.min, max: v.max }) })), v.descanso, p.tempo) };
   });
   return { dias, descanso: v.descanso };
 }
@@ -93,7 +98,13 @@ export const TIPOS_DE_DIA = [["cima", "Peito, costas e braços"], ["baixo", "Per
 export function montaDia(p, tipo, antes = []) {
   const velhos = new Set(antes.map((x) => x.id)), v = volume(p), q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, gs = { cima: CIMA, baixo: BAIXO, todo: CORPO }[tipo]?.[0] || CORPO[0], usados = new Set(), ex = [];
   for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q) break; const l = opcoesDe(g, p).filter((x) => !usados.has(x.id)), e = l.find((x) => !velhos.has(x.id)) || l[0]; if (e) { usados.add(e.id); ex.push(e); } }
-  return { foco: (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[2])[1], ex: ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) })) };
+  return { foco: (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[2])[1], ex: cabeNoTempo(ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) })), v.descanso, p.tempo) };
+}
+/** Treino que veio de outra pessoa: fica o que serve no lugar, nos aparelhos e nas dores de quem recebeu; o resto é trocado. As séries são as do nível de quem recebeu. */
+export function adaptaTreino(ids, p) {
+  const v = volume(p), usados = new Set(), ex = []; let trocados = 0;
+  for (const id of ids) { const e = exercicio(id); if (!e || usados.has(id)) continue; const l = opcoesDe(e.g, p).filter((x) => !usados.has(x.id)), y = l.find((x) => x.id === id) || l.find((x) => !ids.includes(x.id)); if (y?.id !== id) trocados++; if (y) { usados.add(y.id); ex.push({ id: y.id, ...(y.conta === "s" ? { series: v.series, min: 20, max: 40 } : y.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) }); } }
+  return { ex, trocados };
 }
 /** Treinos montados para outras pessoas: cada uma com o seu perfil, o seu plano e o que já fez. */
 export function limpaOutros(l) {

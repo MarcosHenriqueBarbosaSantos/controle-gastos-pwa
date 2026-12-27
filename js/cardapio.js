@@ -339,7 +339,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     $("rcMenosG").onclick = () => denovo(Math.max(1, gente - 1)); $("rcMaisG").onclick = () => denovo(gente + 1); cada("[data-igual]", (b) => { igual = Boolean(b.dataset.igual); denovo(); });
     cada("[data-passo]", (b) => { const x = Number(b.dataset.passo), on = !jaFez.passos.has(x); if (on) jaFez.passos.add(x); else jaFez.passos.delete(x); b.setAttribute("aria-pressed", String(on)); });
     $("rcGrupo").onclick = async () => { const b = $("rcGrupo"); b.disabled = true; const foi = await praOGrupo(r.nome); if (!b.isConnected) return; b.disabled = foi; if (foi) b.textContent = "✓ Mandada para o grupo"; };
-    $("rcPosta").onclick = () => postar({ rotulo: "Feito em casa", emoji: desenhoDaReceita(r.nome), titulo: r.nome, frase: "Receita simples, feita por mim.", numeros: [[`${r.min}`, "minutos"], [String(passos.length), "passos"], ...(gente > 1 ? [[String(gente), "pessoas"]] : [])], estilo: "foto" }, () => receita(id, i, volta, quantos));
+    $("rcPosta").onclick = () => postar({ rotulo: "Feito em casa", emoji: desenhoDaReceita(r.nome), titulo: r.nome, frase: "Receita simples, feita por mim.", numeros: [[`${r.min}`, "minutos"], [String(passos.length), "passos"], ...(gente > 1 ? [[String(gente), "pessoas"]] : [])], estilo: "app" }, () => receita(id, i, volta, quantos));
     if ($("rcFeito")) $("rcFeito").onclick = () => {
       marca(i, quantos ? tanto : 0, dieta ? { kcal: kc, prot: pr } : null); igual = false; volta();
     };

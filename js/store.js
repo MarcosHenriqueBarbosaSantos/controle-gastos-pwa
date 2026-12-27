@@ -374,7 +374,7 @@ export function createLocalStore(key, seedFn) {
         async salaCriar(nome, apelido) {
           const l = semente(); if (l.filter((s) => s.tipo === "privada").length >= 5) throw new Error("salas_demais");
           const s = { id: `p${Date.now()}`, nome, tipo: "privada", ordem: 100, codigo: Math.random().toString(36).slice(2, 8).toUpperCase(), dono: true, entrei: true, pessoas: 1, msgs: [] };
-          if (nome.startsWith("💪")) { s.pessoas = 3; [["Bia", "🏋️ Treinei: Corpo todo · 2º treino da semana", 50], ["Léo", "🥗 Comi bem hoje · 1º dia da semana", 40], ["Bia", "🍽️ Receita: Cuscuz com ovo", 30], ["Léo", "Bora fechar a semana!", 20]].forEach(([ap, texto, min]) => s.msgs.push({ id: total(), apelido: ap, tipo: "texto", texto, duracao: null, criado: new Date(Date.now() - min * 60000).toISOString(), eu: false, pode_apagar: true })); }   // na demonstração o grupo já nasce com gente de exemplo
+          if (nome.startsWith("💪")) { s.pessoas = 3; [["Bia", "🏋️ Treinei: Corpo todo · 42 min · Agachamento livre 3x12; Leg press 3x12; Costas no chão, braços em Y 2x12 · 2º treino da semana", 50], ["Léo", "🥗 Comi bem hoje · 1º dia da semana", 40], ["Bia", "🍽️ Receita: Cuscuz com ovo", 30], ["Léo", "Bora fechar a semana!", 20]].forEach(([ap, texto, min]) => s.msgs.push({ id: total(), apelido: ap, tipo: "texto", texto, duracao: null, criado: new Date(Date.now() - min * 60000).toISOString(), eu: false, pode_apagar: true })); }   // na demonstração o grupo já nasce com gente de exemplo
           l.push(s); db.salaApelido = apelido; persist(); return { id: s.id, nome: s.nome, tipo: s.tipo, codigo: s.codigo };
         },
         async salaEntrarCodigo(codigo, apelido) {

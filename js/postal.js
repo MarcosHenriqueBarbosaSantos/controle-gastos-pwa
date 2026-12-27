@@ -1,8 +1,8 @@
 /* ---------- Postal: a imagem de uma conquista para postar (Stories 1080 × 1920 ou post 1080 × 1350) ----------
    Desenhada no aparelho. Nunca leva valor em dinheiro nem peso do corpo: só o que a pessoa fez.
-   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]] } */
+   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]], lista?: [textos] } */
 export const FORMATOS = { story: [1080, 1920], post: [1080, 1350] };
-export const ESTILOS = [["noite", "Medalha"], ["claro", "Claro"], ["foto", "Minha foto"]];
+export const ESTILOS = [["noite", "Medalha"], ["claro", "Claro"], ["foto", "Foto inteira"], ["app", "Tela do app"]];
 const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", tinta: "#0f2747", tinta2: "#41556f" };
 const fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
 
@@ -37,6 +37,18 @@ export function desenhaPostal(c, { formato = "story", estilo = "noite", foto = n
     l.forEach((t, i) => texto(t, M, y0 + i * 118, 800, 112, COR.branco));
     if (temN) conta(base + 130, COR.branco, "rgba(255,255,255,.8)");
     marca("rgba(255,255,255,.85)", M, pe + 20, "left"); return cv;
+  }
+  if (estilo === "app") {   // a telinha do app: cabeçalho, a foto (se houver) e um cartão com o que foi feito
+    g.fillStyle = COR.papel; g.fillRect(0, 0, W, H); g.fillStyle = COR.marinho; g.fillRect(0, 0, W, topo + 40); texto("Meus Gastos", M, topo - 14, 800, 60, COR.branco);
+    let y = topo + 90; const x = 60, L = W - 2 * x, itens = c.lista || [];
+    if (foto) { const h = story ? 600 : 440, e = Math.max(L / foto.width, h / foto.height), w2 = foto.width * e, h2 = foto.height * e; g.save(); g.beginPath(); g.roundRect(x, y, L, h, 44); g.clip(); g.drawImage(foto, x + (L - w2) / 2, y + (h - h2) / 2, w2, h2); g.restore(); y += h + 36; }
+    const fim = pe - 60; g.fillStyle = COR.branco; g.beginPath(); g.roundRect(x, y, L, fim - y, 44); g.fill();
+    texto(`${c.emoji} ${c.rotulo}`, x + 50, y + 88, 700, 42, COR.azul); let z = linhas(c.titulo, x + 50, y + 192, 800, foto ? 76 : 92, COR.tinta, "left", L - 100, 2);
+    if (c.numeros?.length) { conta(z + 34, COR.azul, COR.tinta2, x + 50, L - 100); z += 150; } else if (c.frase && !itens.length) z = linhas(c.frase, x + 50, z, 500, 46, COR.tinta2, "left", L - 100, 3, 1.3);
+    const passo = 72, cabem = Math.max(0, Math.floor((fim - z - 20) / passo)), mostra = itens.length > cabem ? itens.slice(0, Math.max(0, cabem - 1)) : itens;
+    g.font = fonte(600, 42); mostra.forEach((t, i) => { const [l] = emLinhas(t, L - 190, (s) => g.measureText(s).width, 1), yy = z + 40 + i * passo; g.fillStyle = COR.azul; g.beginPath(); g.arc(x + 74, yy - 14, 24, 0, Math.PI * 2); g.fill(); g.strokeStyle = COR.branco; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(x + 63, yy - 14); g.lineTo(x + 71, yy - 5); g.lineTo(x + 86, yy - 23); g.stroke(); texto(l, x + 120, yy, 600, 42, COR.tinta); });
+    if (itens.length > mostra.length && cabem) texto(`e mais ${itens.length - mostra.length}`, x + 120, z + 40 + mostra.length * passo, 500, 40, COR.tinta2);
+    marca(COR.azul, W / 2, pe + 20, "center"); return cv;
   }
   if (estilo === "claro") {
     g.fillStyle = COR.papel; g.fillRect(0, 0, W, H);
@@ -88,11 +100,11 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
       arq = new File([blob], "minha-conquista.jpg", { type: "image/jpeg" }); const antes = $("poImg").src; $("poImg").src = URL.createObjectURL(blob); if (antes.startsWith("blob:")) URL.revokeObjectURL(antes);
       $("poImg").dataset.formato = formato; $("poVai").disabled = $("poBaixa").disabled = false;
     };
-    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); $("poFotoBt").hidden = estilo !== "foto"; $("poFotoBt").textContent = foto ? "Trocar a foto" : "Escolher a foto"; };
+    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); $("poFotoBt").textContent = foto ? "Trocar a foto" : "Pôr uma foto minha"; };
     openDlg(`<div id="poRoot" class="rcx po-root"><button type="button" class="link rc-volta" id="poVolta">‹ Voltar</button><h3>Postar</h3>
-      <img id="poImg" class="po-img" data-formato="${formato}" alt="Prévia: ${esc(c.rotulo)}. ${esc(c.titulo)}">
+      <img id="poImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="po-img" data-formato="${formato}" alt="Prévia: ${esc(c.rotulo)}. ${esc(c.titulo)}">
       <div class="rc-chips po-chips" role="group" aria-label="Visual">${ESTILOS.map(([k, n]) => chip("data-poe", k, n, k === estilo)).join("")}</div>
-      <button class="btn" type="button" id="poFotoBt" hidden>Escolher a foto</button><input type="file" id="poFoto" accept="image/*" hidden>
+      <button class="btn" type="button" id="poFotoBt">Pôr uma foto minha</button><input type="file" id="poFoto" accept="image/*" hidden>
       <div class="rc-chips po-chips dois" role="group" aria-label="Tamanho">${chip("data-pof", "story", "Stories", formato === "story")}${chip("data-pof", "post", "Post", formato === "post")}</div>
       <div class="rc-pe po-pe"><button class="btn primary" type="button" id="poVai" disabled>Postar</button><button class="btn" type="button" id="poBaixa" disabled>Baixar imagem</button></div>
       <p class="hint">Sem valores em dinheiro, peso ou calorias. A foto não sai do seu aparelho até você postar.</p></div>`);
@@ -101,7 +113,7 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
     document.querySelectorAll("#poRoot [data-poe]").forEach((b) => (b.onclick = () => { estilo = b.dataset.poe; marcaChips(); pinta(); }));
     document.querySelectorAll("#poRoot [data-pof]").forEach((b) => (b.onclick = () => { formato = b.dataset.pof; marcaChips(); pinta(); }));
     $("poFotoBt").onclick = () => $("poFoto").click();
-    $("poFoto").onchange = () => { const f = $("poFoto").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { foto = im; URL.revokeObjectURL(u); if ($("poRoot")) { marcaChips(); pinta(); } }; im.onerror = () => { URL.revokeObjectURL(u); toast("Não consegui abrir essa foto. Tente outra."); }; im.src = u; };
+    $("poFoto").onchange = () => { const f = $("poFoto").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { foto = im; if (estilo !== "app") estilo = "foto"; URL.revokeObjectURL(u); if ($("poRoot")) { marcaChips(); pinta(); } }; im.onerror = () => { URL.revokeObjectURL(u); toast("Não consegui abrir essa foto. Tente outra."); }; im.src = u; };
     const salva = () => { baixa(arq.name, arq); };
     $("poBaixa").onclick = () => { if (!arq) return; salva(); toast("Imagem baixada."); };
     $("poVai").onclick = async () => {

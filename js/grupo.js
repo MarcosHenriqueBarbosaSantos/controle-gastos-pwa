@@ -4,11 +4,12 @@
    Nada vai sozinho: cada treino, dia de dieta ou receita só aparece no grupo quando a pessoa toca para mandar. */
 import { juntaMsgs } from "./chat.js";
 import { codigoLimpo, erroDaSala, ehGrupo, MARCA_GRUPO } from "./salas.js";
-import { inicioDaSemana, exercicio } from "./treino.js";
+import { EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
 
 export const nomeDoGrupo = (s) => String(s?.nome || "").replace(MARCA_GRUPO, "").trim() || "Meu grupo";
-/** "treino" ou "dieta" viram uma mensagem comum, que também se lê em qualquer versão do app. */
-export const textoDoFeito = (tipo, n, nome = "") => (tipo === "treino" ? `🏋️ Treinei${nome ? `: ${String(nome).slice(0, 60)}` : ""} · ${n}º treino da semana` : `🥗 Comi bem hoje · ${n}º dia da semana`);
+const listaEx = (ex, cabe) => { let t = ""; for (let i = 0; i < ex.length; i++) { const p = `${i ? "; " : ""}${exercicio(ex[i].id)?.nome || ex[i].id} ${ex[i].series}x${ex[i].max}`; if (t.length + p.length > cabe) return `${t}; e mais ${ex.length - i}`; t += p; } return t; };
+/** "treino" ou "dieta" viram uma mensagem comum, que também se lê em qualquer versão do app. `f` = o treino feito e marcado no app: { foco, min, ex }. Sem ele, a pessoa só tocou no botão. */
+export const textoDoFeito = (tipo, n, f = null) => (tipo === "treino" ? `🏋️ Treinei${f ? `: ${f.foco} · ${f.min || 1} min · ${listaEx(f.ex, 175)}` : ""} · ${n}º treino da semana` : `🥗 Comi bem hoje · ${n}º dia da semana`);
 /** Lê a mensagem de volta: { tipo, n } ou null. O número vem na própria mensagem, então o placar vale mesmo com a conversa longa. */
 export function leFeito(txt) {
   const m = /^(🏋️|🥗) .*?(\d)º (?:treino|dia) da semana$/u.exec(String(txt || "")); if (!m) return null;
@@ -17,11 +18,16 @@ export function leFeito(txt) {
 export const textoDaReceita = (nome) => `🍽️ Receita: ${nome}`;
 export const leReceita = (txt) => /^🍽️ Receita: (.+)$/u.exec(String(txt || ""))?.[1] || "";
 /** Um dia do treino em até 280 letras, o limite da mensagem. O que não couber vira "e mais N". */
-export function textoDoDiaDeTreino(d) {
-  const l = d.ex.map((x) => `${exercicio(x.id)?.nome || x.id} ${x.series}x${x.max}`); let t = `📋 Treino ${d.foco}: `;
-  for (let i = 0; i < l.length; i++) { const p = (i ? ", " : "") + l[i]; if (t.length + p.length > 262) return `${t} e mais ${l.length - i}`; t += p; }
-  return t;
+export const textoDoDiaDeTreino = (d) => `📋 Treino: ${d.foco} · ${listaEx(d.ex, 215)}`;
+/** Lê de volta um treino feito ou mandado: { foco, min, ex }. null quando não há exercícios que o app conheça. */
+export function leTreino(txt) {
+  const m = /^(?:🏋️ Treinei|📋 Treino): (.+?) · (?:(\d+) min · )?(.+?)(?: · \dº treino da semana)?$/u.exec(String(txt || "")); if (!m) return null;
+  const ex = m[3].split("; ").map((p) => { const y = /^(.+) (\d+)x(\d+(?:\.\d+)?)$/.exec(p), e = y && EXERCICIOS.find((k) => k.nome === y[1]); return e ? { id: e.id, series: Number(y[2]), max: Number(y[3]) } : null; }).filter(Boolean);
+  return ex.length ? { foco: m[1].slice(0, 40), min: Number(m[2]) || 0, ex } : null;
 }
+const juntaNomes = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l.at(-1)}`);
+/** "Hoje treinaram Bia e você": quem foi treinar hoje, em uma frase. */
+export function quemFoiHoje(p) { const l = p.filter((x) => x.hoje.treino), n = [...l.filter((x) => !x.eu).map((x) => x.apelido), ...(l.some((x) => x.eu) ? ["você"] : [])]; return n.length ? `Hoje ${n.length === 1 ? "treinou" : "treinaram"} ${juntaNomes(n.length > 4 ? [...n.slice(0, 3), `mais ${n.length - 3}`] : n)}` : "Ninguém treinou hoje ainda"; }
 /** O placar da semana: uma linha por pessoa, só com o que cada uma mandou desde segunda-feira. `diaDe(iso)` = a data no aparelho. */
 export function placarDaSemana(msgs, hoje, diaDe) {
   const ini = inicioDaSemana(hoje), p = new Map();
@@ -102,11 +108,12 @@ export function criaGrupo(app) {
   }
   function desenha(rolar) {
     const ul = $("gpLista"); if (!ul) return; const p = placarDaSemana(msgs, hoje(), diaDe), eu = minha(), perto = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 80;
-    $("gpPlacar").innerHTML = p.length ? `<h4>Esta semana</h4><ol>${p.map((x) => `<li${x.eu ? ' class="eu"' : ""}><b>${x.eu ? "Você" : esc(x.apelido)}</b><span aria-label="${x.treino} ${x.treino === 1 ? "treino" : "treinos"}">🏋️ ${x.treino}</span><span aria-label="${x.dieta} ${x.dieta === 1 ? "dia" : "dias"} comendo bem">🥗 ${x.dieta}</span></li>`).join("")}</ol>` : `<p class="gp-zero"><b>Quem começa a semana?</b> Toque embaixo quando treinar ou comer bem.</p>`;
+    $("gpPlacar").innerHTML = p.length ? `<b class="gp-hoje">${esc(quemFoiHoje(p))}</b><h4>Na semana</h4><ol>${p.map((x) => `<li${x.eu ? ' class="eu"' : ""}><b>${x.eu ? "Você" : esc(x.apelido)}</b><span aria-label="${x.treino} ${x.treino === 1 ? "treino" : "treinos"}">🏋️ ${x.treino}</span><span aria-label="${x.dieta} ${x.dieta === 1 ? "dia" : "dias"} comendo bem">🥗 ${x.dieta}</span></li>`).join("")}</ol>` : `<p class="gp-zero"><b>Quem começa a semana?</b> Toque embaixo quando treinar ou comer bem.</p>`;
     [["gpTreinei", "treino", "🏋️ Treinei hoje", "✓ Treino contado"], ["gpComi", "dieta", "🥗 Comi bem hoje", "✓ Dia contado"]].forEach(([id, k, a, b]) => { $(id).disabled = Boolean(eu.hoje[k]); $(id).textContent = eu.hoje[k] ? b : a; });
-    ul.innerHTML = msgs.length ? msgs.map((m) => { const r = m.tipo === "texto" ? leReceita(m.texto) : ""; return `<li class="chat-m${m.eu ? " eu" : ""}"><span class="quem">${m.eu ? "Você" : esc(m.apelido)} · ${quando(m.criado)}</span><p>${m.tipo === "texto" ? esc(m.texto) : "Mandou um áudio. Ouça em Comunidade."}</p>${r && app.temReceita(r) ? `<button type="button" class="link" data-gp-r="${esc(r)}">Ver a receita</button>` : ""}${m.pode_apagar ? `<button type="button" class="chat-x" data-gp-x="${m.id}" aria-label="Apagar a mensagem">Apagar</button>` : ""}</li>`; }).join("") : `<li class="chat-vazio">Ninguém escreveu ainda. Convide a turma e mande um oi.</li>`;
+    ul.innerHTML = msgs.length ? msgs.map((m) => { const r = m.tipo === "texto" ? leReceita(m.texto) : "", t = m.tipo === "texto" ? leTreino(m.texto) : null; return `<li class="chat-m${m.eu ? " eu" : ""}"><span class="quem">${m.eu ? "Você" : esc(m.apelido)} · ${quando(m.criado)}</span><p>${m.tipo !== "texto" ? "Mandou um áudio. Ouça em Comunidade." : t ? `<b>${m.texto.startsWith("📋") ? "📋 Treino" : "🏋️ Treinei"}: ${esc(t.foco)}</b><small>${t.min ? `${t.min} min · marcado no app` : m.texto.startsWith("📋") ? "Para quem quiser fazer" : ""}</small><small>${t.ex.map((x) => esc(exercicio(x.id).nome)).join(", ")}</small>` : esc(m.texto)}</p>${t && !m.eu ? `<button type="button" class="link" data-gp-t="${m.id}">Fazer este treino</button>` : ""}${r && app.temReceita(r) ? `<button type="button" class="link" data-gp-r="${esc(r)}">Ver a receita</button>` : ""}${m.pode_apagar ? `<button type="button" class="chat-x" data-gp-x="${m.id}" aria-label="Apagar a mensagem">Apagar</button>` : ""}</li>`; }).join("") : `<li class="chat-vazio">Ninguém escreveu ainda. Convide a turma e mande um oi.</li>`;
     if (rolar || perto) ul.scrollTop = ul.scrollHeight;
     ul.querySelectorAll("[data-gp-r]").forEach((b) => (b.onclick = () => { para(); app.abreReceita(b.dataset.gpR, dentro); }));
+    ul.querySelectorAll("[data-gp-t]").forEach((b) => (b.onclick = () => { const m = msgs.find((x) => x.id === Number(b.dataset.gpT)); para(); app.recebeTreino(leTreino(m.texto), m.apelido, dentro); }));
     ul.querySelectorAll("[data-gp-x]").forEach((b) => armDelete(b, () => apaga(Number(b.dataset.gpX)), "Toque de novo"));
   }
   async function apaga(id) { try { await app.store().salaMsgApagar(id); msgs = msgs.filter((m) => m.id !== id); desenha(); } catch (e) { erro(e); } }
@@ -116,7 +123,7 @@ export function criaGrupo(app) {
   async function feito(tipo) {
     const eu = minha(); if (eu.hoje[tipo]) return;
     const n = Math.min(7, Math.max(eu[tipo] + 1, tipo === "treino" ? app.feitosNaSemana() : 0)), b = $(tipo === "treino" ? "gpTreinei" : "gpComi"); b.disabled = true;
-    const m = await envia(textoDoFeito(tipo, n, tipo === "treino" ? app.treinoDeHoje() : "")); if (!m) { if (b.isConnected) b.disabled = false; return; }
+    const m = await envia(textoDoFeito(tipo, n, tipo === "treino" ? app.treinoDeHoje() : null)); if (!m) { if (b.isConnected) b.disabled = false; return; }
     toastDesfazer(tipo === "treino" ? "Treino contado no grupo." : "Dia contado no grupo.", () => apaga(m.id));
   }
   function mandaTreino() {
@@ -134,13 +141,13 @@ export function criaGrupo(app) {
     } catch (e) { toast(erroDaSala(e)); return false; }
   }
   /** O treino que acabou de terminar vai para o placar, uma vez por dia. */
-  async function mandarTreino(nome) {
+  async function mandarTreino() {
     if (!app.temConta()) { semConta(); return false; }
     try {
       const l = (await app.store().salasLista()).filter(ehGrupo); if (!l.length) { grupos = []; entrada(false); return false; }
       const g = l.find((x) => x.id === lembrado()) || l[0], eu = placarDaSemana(await app.store().salaMsgs(g.id, 0), hoje(), diaDe).find((x) => x.eu);
       if (eu?.hoje.treino) { toast("O treino de hoje já está contado no grupo."); return true; }
-      return mandar(textoDoFeito("treino", Math.min(7, Math.max((eu?.treino || 0) + 1, app.feitosNaSemana())), nome));
+      return mandar(textoDoFeito("treino", Math.min(7, Math.max((eu?.treino || 0) + 1, app.feitosNaSemana())), app.treinoDeHoje()));
     } catch (e) { toast(erroDaSala(e)); return false; }
   }
   return { abrir, mandar, mandarTreino, receita: (nome) => mandar(textoDaReceita(nome)), fechou: () => { vez++; para(); } };

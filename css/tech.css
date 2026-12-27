@@ -1268,7 +1268,7 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 
 /* v400: postar, a dieta do dia e anotar por texto */
 .po-root{justify-items:stretch} .po-img{display:block;box-shadow:0 0 0 1px var(--border);width:auto;max-width:100%;height:min(44vh,460px);margin:0 auto;border-radius:16px;background:var(--sunk);aspect-ratio:9/16;object-fit:contain} .po-img[data-formato="post"]{aspect-ratio:4/5}
-.po-root .po-pe{position:static;padding:0;background:none} .po-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))} .po-chips.dois{grid-template-columns:1fr 1fr} .po-chips .rc-chip{padding:0 6px;font-size:var(--f2)} .po-root .btn{width:100%;margin:0} .po-pe{display:grid;gap:10px}
+#dlg .po-pe::before{content:none} .po-root .po-pe{position:relative;bottom:auto;padding:0;background:none} .po-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} .po-chips.dois{grid-template-columns:1fr 1fr} .po-chips .rc-chip{padding:0 6px;font-size:var(--f2)} .po-root .btn{width:100%;margin:0} .po-pe{display:grid;gap:10px}
 .selo-posta{min-height:44px;padding:0 14px;border:0;background:none;color:var(--series);font:inherit;font-size:var(--f2);font-weight:700;cursor:pointer}
 .dia-sit{display:flex;align-items:center;gap:6px;margin:0;font-weight:700} .dia-sit .ic{flex:none;width:20px;height:20px} .dia-sit.ok{color:var(--good)}
 .dia-qt{display:flex;align-self:center;gap:6px;padding-right:8px;flex:none} .dia-qt button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:var(--f4);font-weight:700;cursor:pointer}
@@ -1407,3 +1407,4 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .gp #gpForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px} .gp #gpForm .btn{width:auto;margin:0;padding-inline:18px} .gp .chat-m .link{margin-right:16px} .gp #gpConvida{margin:0}
 .gp .gp-lista{max-height:42vh;flex:none} .gp-fim{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px} .gp .link{min-height:44px} .gp .chat-x{min-height:44px}
 @media (max-width:350px){html[data-letra] .gp-feitos{grid-template-columns:1fr}}
+.gp-placar .gp-hoje{display:block;font-size:var(--f4);margin-bottom:10px} .gp .chat-m p b,.gp .chat-m p small{display:block} .gp .chat-m p small{color:var(--muted);font-size:var(--f2);margin-top:2px}

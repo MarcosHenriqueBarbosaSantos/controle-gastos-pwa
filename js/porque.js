@@ -1,6 +1,6 @@
 /* ---------- "Entender e mudar": um quadro curto, igual no app inteiro ----------
    A tela mostra só o número. Quem quer saber mais toca, e o quadro responde três coisas: por que existe, até quando vale e como mudar.
-   Uso: `ensina("meta-dia", () => ({ titulo, valor, por, conta, ate, mudar, nota }))` uma vez, e `sinal("meta-dia")` (ou data-pq="meta-dia") no HTML da tela. */
+   Uso: `ensina("meta-dia", () => ({ titulo, valor, por, conta, base, ate, mudar, nota }))` uma vez, e `sinal("meta-dia")` (ou data-pq="meta-dia") no HTML da tela. */
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const temas = new Map();
 /** Guarda quem responde por um número. A função roda na hora do toque (dados de agora) e pode devolver null: nada abre. */
@@ -15,6 +15,7 @@ export function htmlPorque(t) {
   const li = ([n, v], i, l) => `<li${i === l.length - 1 ? ' class="total"' : ""}><span>${frase(n)}</span><b>${esc(v)}</b></li>`;
   return `<h3 id="pqTitulo" tabindex="-1" autofocus>${esc(t.titulo)}</h3>${t.valor ? `<p class="pq-valor">${esc(t.valor)}</p>` : ""}
     <h4>Por quê</h4><p>${frase(t.por)}</p>${t.conta?.length ? `<ul class="pq-conta">${t.conta.map(li).join("")}</ul>` : ""}
+    ${t.base ? `<h4>De onde vem</h4><p>${frase(t.base)}</p>` : ""}
     ${t.ate ? `<h4>Até quando</h4><p>${frase(t.ate)}</p>` : ""}
     ${t.mudar?.length ? `<h4>Mudar</h4><div class="pq-mudar">${t.mudar.map((m, i) => `<button type="button" class="btn${i ? "" : " primary"}" data-pqm="${i}">${esc(m.nome)}</button>`).join("")}</div>` : ""}
     ${t.nota ? `<p class="pq-nota">${frase(t.nota)}</p>` : ""}`;
