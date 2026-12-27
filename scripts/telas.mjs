@@ -463,7 +463,7 @@ await teste("Motorista: abas Hoje, Ganhos e Carro; painel Hoje/Semana/Mês bate 
   await clica('#bnav [data-nav="mot"]'); await w(800);
   const abas = await pg.evaluate(() => [...document.querySelectorAll("[data-mot-aba]")].map((b) => b.firstChild.textContent.trim()));
   confere(abas.join(",") === "Hoje,Ganhos,Carro", "abas da Jornada: " + abas.join(","));
-  confere(/Feito hoje/.test(await pg.locator(".jn-nums").first().innerText()) && /Por hora/.test(await pg.locator(".jn-nums").first().innerText()), "faltaram os números que importam à vista (feito hoje, por hora, por km, meta)");
+  confere(/Faltam para a meta de hoje/.test(await pg.locator("#pane-mot .jor-num").innerText()) && !(await pg.locator("#pane-mot .jn-nums").count()), "antes da primeira jornada do dia, o Hoje mostra só quanto falta (v405: sem a faixa de zeros)");
   confere(!(await pg.locator("#pnTopo").count()), "o seletor Hoje, semana e mês ainda está no Hoje (ele mora em Ganhos)");
   await clica('[data-mot-aba="resumo"]'); await w(700);
   await clica(".jn-periodo summary"); await w(300);   // o detalhe de hoje, semana e mês fica a um toque, em Ganhos
@@ -518,7 +518,7 @@ await teste("Motorista: jornada rodando com relógio, faturamento, gastos e lucr
   await inicia(pg, w, "84120");
   confere(await pg.locator(".pn-relogio #motCirc").count() && await pg.locator("#motParar:visible").count(), "Pausar e Encerrar não estão à vista");
   let v = limpa(await pg.locator("#motVivo").innerText());
-  confere(/Feito hoje/.test(v) && /Por hora/.test(v) && /Por km/.test(v) && /Meta/.test(v), "o quadro da jornada não mostra feito hoje, por hora, por km e meta à vista: " + v.slice(0, 160));
+  confere(/Feito hoje/.test(v) && /Por hora/.test(v) && /Por km/.test(v) && /Faltam para a meta de hoje R\$/.test(limpa(await pg.locator("#pane-mot .jor-num").innerText())), "o quadro da jornada não mostra feito hoje, por hora, por km e meta à vista: " + v.slice(0, 160));
   await clica(".jn-mais summary"); await w(1500);   // o resto fica a um toque e continua aberto quando o quadro se refaz
   v = limpa(await pg.locator("#motVivo").innerText());
   confere(/Faturamento nesta jornada/i.test(v) && /Gastos/i.test(v) && /Lucro/i.test(v), "'Mais números' não mostra faturamento, gastos e lucro: " + v.slice(0, 160));
@@ -1387,7 +1387,7 @@ await teste("v363 item 4: o botão Lançar do motorista começa pelo ganho, e na
   confere(/ganho/i.test(await pg.locator("#fJornada").innerText()), "o primeiro botão não fala de ganho: " + await pg.locator("#fJornada").innerText());
   confere(!(await pg.evaluate(() => document.activeElement?.id === "fValor")), "o teclado do gasto abriu primeiro");
   await clica("#fJornada"); await w(900);
-  confere(/Lançar o dia|Ganho e km/.test(limpa(await pg.locator("#pane-mot").innerText())), "o botão de ganho não abriu a tela de ganho");
+  confere(/Lançar o dia|Quanto fiz até agora/.test(await pg.locator("#listaTitulo").innerText()) && await pg.locator("#mdForm:visible, #motGanho:visible").count(), "o botão de ganho não abriu a tela de ganho");
 });
 await teste("v363 item 4: nas Finanças o Lançar abre pelo gasto, sem o caminho do ganho do motorista", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="mais"]'); await w(800);
@@ -2719,6 +2719,28 @@ await teste("v402 treino: o que falta aparece ao lado do campo, e dá para mudar
   const guardado = () => pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo"))); confere((await guardado()).plano?.dias.length === 4, "não montou"); await pg.evaluate(() => document.getElementById("dlg").close()); await w(400);
   const antes = (await guardado()).plano.dias; await clica('#hub [data-ar="monta"]'); await w(400); await clica("#muDia"); await w(200); await clica('[data-vdia="1"]'); await w(200); await clica('[data-vtipo="todo"]'); await w(300);
   const d = (await guardado()).plano.dias; confere(d[1].foco === "Corpo todo" && JSON.stringify(d[0]) === JSON.stringify(antes[0]), "devia mudar só um dia");
+});
+await teste("v405 jornada: quanto falta hoje em um olhar; cada Entender e mudar diz por quê e o botão leva ao lugar certo", "#motorista", async ({ pg, w, clica, fecha }) => {
+  const abreQ = async (s) => { await pg.locator(s).first().click(); await w(500); confere(await pg.locator("#pq[open]").count(), "o quadro não abriu em " + s); const t = limpa(await pg.locator("#pq").innerText()); confere(/Por quê .{30,}/.test(t) && /Até quando/.test(t) && await pg.locator("#pq [data-pqm]").count(), "quadro sem por quê, prazo ou botão de mudar: " + t.slice(0, 160)); return t; };
+  const muda = async (nome) => { await pg.locator("#pq [data-pqm]", { hasText: nome }).click(); await w(500); await w(500); confere(!(await pg.locator("#pq[open]").count()), "o quadro não fechou ao tocar em " + nome); };
+  const aba = async (k) => { await clica('#bnav [data-nav="inicio"]'); await w(600); await clica('#bnav [data-nav="mot"]'); await w(700); await clica(`[data-mot-aba="${k}"]`); await w(600); };
+  await clica('#bnav [data-nav="inicio"]'); await w(800);
+  confere(await pg.locator('.hero-mot [data-pq="jor-meta"]').count() === 1, "o Início do motorista ficou sem o Entender e mudar da meta");
+  await aba("agora");
+  const falta = dinheiro(await pg.locator("#pane-mot .jor-num b").innerText());
+  let t = await abreQ("#pane-mot .jor-falta [data-pq]");
+  confere(t.includes(falta) && /4 da manhã/.test(t), `o quadro não repete a meta (${falta}) ou não diz quando ela acaba: ` + t.slice(0, 200));
+  const linhas = await pg.evaluate(() => [...document.querySelectorAll("#pq .pq-conta b")].map((b) => Math.round(Number(b.textContent.replace(/[^\d,−-]/g, "").replace("−", "-").replace(",", ".")) * 100)));
+  confere(linhas.length > 1 && linhas.slice(0, -1).reduce((a, b) => a + b, 0) === linhas.at(-1), "a conta da meta não soma: " + linhas.join(" + "));
+  await muda("Mudar a meta"); confere(await pg.locator("#mmCard").isVisible() && await pg.evaluate(() => document.activeElement.id === "mmDia"), "Mudar a meta não levou ao campo da meta por dia");
+  for (const [per, campo] of [["semana", "mmSem"], ["mes", "mmMes"]]) { await clica(`[data-mm-per="${per}"]`); await w(300); await abreQ("#mmCard [data-pq]"); await muda("Mudar a meta"); confere(await pg.evaluate(() => document.activeElement.id) === campo, `a meta (${per}) não levou ao campo dela`); }
+  await aba("resumo"); await abreQ('#pane-mot [data-pq="jor-ritmo"]'); await muda("Mudar os meus mínimos"); confere(/Botão flutuante/.test(await pg.locator("#dlg[open]").innerText()), "Mudar os meus mínimos não abriu o ajuste"); await fecha(); await w(500);
+  await aba("resumo"); await clica("#motGanhos"); await w(700); await clica('[data-per="mes"]'); await w(600);
+  t = await abreQ('[data-pq="jor-sobra"]'); confere(t.includes(dinheiro(await pg.locator(".jor-sobra b").innerText())), "o quadro mostra outro valor de Sobrou: " + t.slice(0, 160)); await pg.locator("#pq [data-pqx]").click(); await w(500);
+  await aba("resumo"); await clica('[data-mot-sub="metaconta"]'); await w(600); await abreQ('[data-pq="jor-contas"]'); await muda("Mudar os dias que eu trabalho"); confere(await pg.locator("#mmDias").isVisible(), "não levou aos dias de trabalho");
+  await aba("agora"); await inicia(pg, w); const alvo = limpa(await pg.locator("#pane-mot .jor-num span").innerText());
+  confere(alvo.includes(falta), "rodando, a meta de hoje mudou: " + alvo); await abreQ("#pane-mot .jor-falta [data-pq]"); await muda("Ver as contas do mês"); confere(await pg.locator("#dlg[open]").count(), "Ver as contas do mês não abriu"); await fecha(); await w(400);
+  await clica(".jn-mais summary"); await w(400); await abreQ('#motVivo [data-pq="jor-ritmo"]');
 });
 await teste("v402 treino para outra pessoa não mexe no meu", "#demo", async ({ pg, w, clica, texto }) => {
   await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="outra"]'); await w(400); await pg.locator("#vpNome").fill("Ana"); await clica("#vpF button"); await w(300);
