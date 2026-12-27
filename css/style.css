@@ -3497,7 +3497,7 @@ body.tc-aberta{overflow:hidden}
 .as-v{display:grid;justify-items:end;gap:2px}.as-v em{font-style:normal;font-size:var(--f1);font-weight:700;padding:2px 8px;border-radius:99px}
 .as-v em.ap{background:rgba(229,72,77,.15);color:var(--p-e5484d)}.as-v em.pg{background:rgba(48,164,108,.15);color:var(--p-30a46c)}
 .as-cats{list-style:none;margin:0;padding:0;display:grid;gap:10px}.as-cats li{display:grid;grid-template-columns:1fr auto;gap:4px}.as-cats i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--series)}
-.as-num .falta{color:var(--p-f0b429);font-weight:700}
+.as-num .falta{color:inherit;font-weight:700}
 /* v303: roda para escolher o número */
 .roda-fundo{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,8,18,.55)}
 .roda{width:100%;max-width:460px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--surface);color:var(--ink);box-shadow:0 -10px 30px rgba(0,0,0,.35)}

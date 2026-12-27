@@ -55,10 +55,11 @@ export function paraOndeFoi(st, m, hoje, { teto = 0 } = {}) {
   const leituras = [], passos = [];
   const outros = todas.find((x) => x.nome === "Outros"), maiorAlta = todas.filter((x) => x.nome !== "Outros" && x.dif >= 50 && x.difPct !== null && x.difPct >= 15).sort((x, y) => y.dif - x.dif)[0];
   const maiorQueda = todas.filter((x) => x.dif <= -50 && x.difPct !== null && x.difPct <= -15).sort((x, y) => x.dif - y.dif)[0];
+  const livre = round2(sobra - c.res), guardou = c.res > 0 ? ` Você guardou ${reais(c.res)}.` : "";   // a mesma sobra do Início: o guardado já saiu
   const fixosPct = entra > 0 ? Math.round((c.fxT / entra) * 100) : 0, nomeAnt = nomeDoMes(ant);
 
-  if (sobra < 0 && entra > 0) leituras.push({ tom: "erro", titulo: `${atual ? "O mês deve fechar" : "Você gastou"} ${reais(sobra)} ${atual ? "no vermelho" : "a mais do que entrou"}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.` });
-  else if (entra > 0 && sobra >= 0) leituras.push({ tom: "ok", titulo: `${atual ? "Deve sobrar" : "Sobrou"} ${reais(sobra)}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.` });
+  if (livre < 0 && entra > 0) leituras.push({ tom: "erro", titulo: `${atual ? "O mês deve fechar" : "Você gastou"} ${reais(livre)} ${atual ? "no vermelho" : "a mais do que entrou"}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.${guardou}` });
+  else if (entra > 0 && livre >= 0) leituras.push({ tom: "ok", titulo: `${atual ? "Deve sobrar" : "Sobrou"} ${reais(livre)}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.${guardou}` });
   if (maiorAlta) leituras.push({ tom: "erro", titulo: `${maiorAlta.nome} subiu ${reais(maiorAlta.dif)}`, texto: `Foram ${reais(maiorAlta.valor)} contra ${reais(maiorAlta.ant)} em ${nomeAnt} (${maiorAlta.difPct}% a mais).` });
   if (outros && outros.valor >= 50 && outros.pct >= 15) leituras.push({ tom: "erro", titulo: `${reais(outros.valor)} ficaram sem categoria`, texto: `${outros.pct}% do que você gastou está em "Outros": assim não dá para saber para onde o dinheiro foi.` });
   if (fixosPct >= 50) leituras.push({ tom: "erro", titulo: `As contas fixas levam ${fixosPct}% do que entra`, texto: `São ${reais(c.fxT)} por mês antes de gastar com qualquer outra coisa. É aqui que mais pesa.` });
@@ -84,7 +85,7 @@ export function paraOndeFoi(st, m, hoje, { teto = 0 } = {}) {
   else if (!(teto > 0) && !maiorAlta) passos.push({ id: "teto", titulo: "Defina um limite para o mês", texto: "Com um limite, o app avisa antes de você passar.", acao: "Definir o limite" });
   if (!passos.length) passos.push({ id: "manter", titulo: "Continue assim", texto: "Nada pesou fora do normal. Guarde um pouco do que sobrou para uma caixinha.", acao: "Ver caixinhas" });
 
-  return { meta, m, anterior: ant, temAnterior, fase: c.fase, gasto: c.custo, previsto: c.proj, base, antes, dif, difPct, entra, sobra, categorias, meses,
+  return { meta, livre, m, anterior: ant, temAnterior, fase: c.fase, gasto: c.custo, previsto: c.proj, base, antes, dif, difPct, entra, sobra, categorias, meses,
     leituras: leituras.sort((x, y) => ({ erro: 0, info: 1, ok: 2 })[x.tom] - ({ erro: 0, info: 1, ok: 2 })[y.tom]).slice(0, 4), passos: passos.slice(0, 3), primeiro: primeiroMes(st) };
 }
 

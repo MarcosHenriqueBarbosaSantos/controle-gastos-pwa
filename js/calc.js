@@ -751,7 +751,7 @@ export function atrasoExplicado(at, hoje, soMes = "") {
   const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   let resumo = "";
   if (itens.length) resumo = mesesAnteriores && atrasoDoMes ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores e ${plural(atrasoDoMes, "conta", "contas")} deste mês, sem pagamento marcado.`
-    : mesesAnteriores ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores sem pagamento marcado.` : `${plural(atrasoDoMes, "conta", "contas")} deste mês que já venceu sem pagamento marcado.`;
+    : mesesAnteriores ? `${plural(mesesAnteriores, "conta", "contas")} de meses anteriores sem pagamento marcado.` : `${plural(atrasoDoMes, "conta", "contas")} deste mês ${atrasoDoMes === 1 ? "venceu" : "venceram"} sem pagamento marcado.`;
   return { n: itens.length, total: round2(itens.reduce((t, x) => t + x.valor, 0)), itens, grupos, mesesAnteriores, atrasoDoMes, repetidas, resumo };
 }
 

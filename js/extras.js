@@ -53,7 +53,7 @@ export function desempenhoDoMes(st, m, hoje) {
       if (x.agora === 0) return out.push({ tom: "good", texto: `Você ainda não gastou com ${cat} neste mês. Em ${nomeDoMes(cmp.mes)}${ate}, foram ${moeda(x.antes)}.` });
       out.push(x.dif < 0
         ? { tom: "good", texto: `Você gastou ${p}% menos com ${cat} do que em ${nomeDoMes(cmp.mes)}${ate}: ${moeda(-x.dif)} a menos.` }
-        : { tom: "warn", texto: `Você gastou ${p}% mais com ${cat} do que em ${nomeDoMes(cmp.mes)}${ate}: ${moeda(x.dif)} a mais.` });
+        : { tom: "warn", texto: `Você gastou ${p > 200 ? `${moeda(x.dif)} a` : `${p}%`} mais com ${cat} do que em ${nomeDoMes(cmp.mes)}${ate}${p > 200 ? "" : `: ${moeda(x.dif)} a mais`}.` });
     });
   }
   // 3. A sobra contra a média dos meses anteriores.
@@ -62,7 +62,7 @@ export function desempenhoDoMes(st, m, hoje) {
     const media = round2(antes.reduce((t, x) => t + x.sobra, 0) / antes.length);
     const sobra = c.fase === "atual" ? round2(c.rec + (c.entraPrevisto || 0) - c.proj - Math.max(0, c.res)) : c.saldo, dif = round2(sobra - media);
     if (Math.abs(dif) >= 1) out.push({ tom: dif > 0 ? "good" : "warn",
-      texto: `${c.fase === "atual" ? "A sobra prevista para o mês" : "A sobra do mês"} (${moeda(sobra)}) ${c.fase === "atual" ? "fica" : "ficou"} ${moeda(Math.abs(dif))} ${dif > 0 ? "acima" : "abaixo"} da média dos últimos ${antes.length} meses (${moeda(media)}).` });
+      texto: `${sobra < 0 ? `${c.fase === "atual" ? "Devem faltar" : "Faltaram"} ${moeda(-sobra)} no mês. Isso` : `${c.fase === "atual" ? "A sobra prevista para o mês" : "A sobra do mês"} (${moeda(sobra)})`} ${c.fase === "atual" ? "fica" : "ficou"} ${moeda(Math.abs(dif))} ${sobra < 0 ? (dif > 0 ? "melhor que" : "pior que") : dif > 0 ? "acima d" : "abaixo d"}${sobra < 0 ? " " : ""}a média dos últimos ${antes.length} meses (${moeda(media)}).` });
   }
   // 4. Meses seguidos fechando no azul.
   let seguidos = 0;
@@ -130,7 +130,7 @@ export function quantoGuardarPorMes({ alvo, meses, inicial = 0, taxaAnual = 0 })
  */
 export function planosSugeridos({ custoMes = 0, rendaMes = 0, sobraMes = 0 } = {}) {
   const plano = (nome, sub, alvo, meses) => { const q = quantoGuardarPorMes({ alvo, meses }); return q && { nome, sub, alvo: round2(alvo), meses, porMes: q.porMes, porDia: round2(q.porMes / 30), cabe: q.porMes <= sobraMes }; };
-  return [custoMes > 0 && plano("Reserva de emergência", "6 meses das suas contas, para qualquer imprevisto", custoMes * 6, 24), rendaMes > 0 && plano("Férias", "Um mês de renda para descansar sem dívida", rendaMes, 12)].filter(Boolean);
+  return [custoMes > 0 && plano("Reserva de emergência", "O ideal: 6 meses das suas contas. Comece por 3", custoMes * 6, 24), rendaMes > 0 && plano("Férias", "Um mês de renda para descansar sem dívida", rendaMes, 12)].filter(Boolean);
 }
 /** Código de parceiro válido: o final do hotlink da Hotmart. */
 export const parceiroValido = (c) => /^[A-Za-z0-9]{4,24}$/.test(String(c ?? ""));
@@ -615,7 +615,7 @@ export const DICAS = [
   ["A regra das 24 horas", "Quer algo que não é urgente? Espere um dia antes de comprar. Boa parte dos desejos passa sozinha.", ""],
   ["Vá ao mercado com lista", "Compra sem lista costuma custar mais. Monte o carrinho no app e veja o total antes de chegar ao caixa.", "mercado"],
   ["Compare o preço por quilo", "A embalagem maior nem sempre é a mais barata. Olhe o preço por kg ou por litro na etiqueta.", ""],
-  ["Reserva de emergência primeiro", "Antes de investir, junte o equivalente a 3 meses de gastos. É o que evita dívida quando o imprevisto chega.", "caixa"],
+  ["Reserva de emergência primeiro", "Antes de investir, junte 3 meses de gastos; o ideal são 6. É o que evita dívida quando o imprevisto chega.", "caixa"],
   ["Conheça o custo da sua casa", "Somar aluguel, luz, água, gás e internet mostra para onde vai o maior pedaço da sua renda.", "casa"],
   ["Quanto custa o seu carro de verdade", "Combustível é só uma parte. Some IPVA, seguro, manutenção e desvalorização para ver o custo real por mês.", "veiculo"],
   ["Cuidado com o parcelado", "Parcela pequena esconde o total. Antes de parcelar, multiplique pelo número de parcelas e veja se ainda vale.", "calc"],

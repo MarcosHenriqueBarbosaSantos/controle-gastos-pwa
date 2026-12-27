@@ -1443,18 +1443,19 @@ function assuntoTela(k, mes = S.mes) {
   const doMes = (m) => S.data.lancamentos.filter((l) => l.tipo === "Despesa" && mKey(l.data) === m && daqui(l.categoria));
   const lis = doMes(mes).sort((x, y) => (y.data > x.data ? 1 : -1)), tot = round2(lis.reduce((t, l) => t + Number(l.valor), 0));
   const ant = round2(doMes(addM(mes, -1)).reduce((t, l) => t + Number(l.valor), 0)), dif = ant > 0 ? Math.round(((tot - ant) / ant) * 100) : null;
-  const fixos = fixosDoMes(S.data.fixos, mes).filter((f) => daqui(f.categoria));
-  const aPagar = new Set((S.loaded ? proximosVencimentos(S.data, hoje(), 62) : []).filter((v) => v.tipo === "fixo").map((v) => v.id));
+  const cm = calcMes(S.data, mes, hoje()), porConta = new Map();   // só as contas do mês mostrado; a que repete soma todas as vezes dele
+  cm.fx.filter((o) => daqui(o.categoria)).forEach((o) => { const y = porConta.get(o.id) || { ...o, valor: 0, falta: 0, vezes: 0 }; y.valor = round2(y.valor + Number(o.valor || 0)); y.vezes++; if (o.forma !== CARTAO && !cm.pagosSet.has(o.id + "|" + o.chave)) y.falta = round2(y.falta + Number(o.valor || 0)); porConta.set(o.id, y); });
+  const fixos = [...porConta.values()], quandoVence = (f) => (f.repete === "semanal" ? `${[0, 6].includes(Number(f.dia_semana)) ? "Todo" : "Toda"} ${DIAS_SEMANA[Number(f.dia_semana)]}, ${f.vezes} ${f.vezes === 1 ? "vez" : "vezes"} no mês` : f.repete === "diario" ? "Todo dia" : f.dia ? `Vence dia ${f.dia}` : "Todo mês");
   const porCat = new Map(); lis.forEach((l) => porCat.set(l.categoria, round2((porCat.get(l.categoria) || 0) + Number(l.valor))));
   const maxC = Math.max(1, ...porCat.values());
   const fixosTot = round2(fixos.reduce((t, f) => t + Number(f.valor || 0), 0));
-  const ehAtual = mes === mKey(hoje()), falta = ehAtual ? round2(fixos.filter((f) => aPagar.has(f.id)).reduce((t, f) => t + Number(f.valor || 0), 0)) : 0;
+  const ehAtual = mes === mKey(hoje()), falta = round2(fixos.reduce((t, f) => t + f.falta, 0));
   const totMes = round2(tot + fixosTot - falta);   // o que já saiu: gastos lançados + contas fixas pagas
   openDlg(`<div class="as-topo"><span class="as-ic">${ico(a.ic)}</span><div><h3>${a.nome}</h3><small>${a.diz}</small></div></div>
     <div class="as-mes"><button type="button" class="ct-seta" id="asAnt" aria-label="Mês anterior">${ico("esq")}</button><b>${nomeMes(mes)}</b><button type="button" class="ct-seta" id="asProx" aria-label="Próximo mês">${ico("chev")}</button></div>
-    <div class="as-num"><small>Já saiu em ${nomeMes(mes)}</small><b class="ocultavel">${brl(totMes)}</b>${falta > 0 ? `<span class="falta ocultavel">Contas daqui a pagar: ${brl(falta)}</span>` : ""}${dif !== null ? `<span class="${dif > 0 ? "sobe" : "desce"}">${dif > 0 ? `${dif}% a mais` : dif < 0 ? `${-dif}% a menos` : "igual"} que ${nomeMes(addM(mes, -1))}</span>` : ""}</div>
+    <div class="as-num"><small>Já saiu em ${nomeMes(mes)}</small><b class="ocultavel">${brl(totMes)}</b>${falta > 0 ? `<span class="falta ocultavel">Ainda a pagar: ${brl(falta)}</span>` : ""}${dif !== null ? `<span class="${dif > 0 ? "sobe" : "desce"}">${dif > 0 ? `${dif}% a mais` : dif < 0 ? `${-dif}% a menos` : "igual"} que ${nomeMes(addM(mes, -1))}</span>` : ""}</div>
     <div class="as-bts"><button type="button" class="btn primary" id="asLanca">${ico("mais")} Lançar gasto aqui</button><button type="button" class="btn" id="asFixo">${ico("fixo")} Conta fixa</button></div>
-    ${fixos.length ? `<p class="as-sec">Contas fixas <span class="ocultavel">${brl(fixosTot)} por mês</span></p><ul class="as-lista">${fixos.map((f) => `<li><span><b>${esc(f.descricao || f.categoria)}</b><small>${f.dia ? `Vence dia ${f.dia}` : "Todo mês"}</small></span><span class="as-v"><b class="ocultavel">${brl(f.valor)}</b><em class="${aPagar.has(f.id) ? "ap" : "pg"}">${aPagar.has(f.id) ? "A pagar" : "Paga"}</em></span></li>`).join("")}</ul>` : ""}
+    ${fixos.length ? `<p class="as-sec">Contas fixas <span class="ocultavel">${brl(fixosTot)} por mês</span></p><ul class="as-lista">${fixos.map((f) => `<li><span><b>${esc(f.descricao || f.categoria)}</b><small>${quandoVence(f)}</small></span><span class="as-v"><b class="ocultavel">${brl(f.valor)}</b><em class="${f.falta > 0 ? "ap" : "pg"}">${f.falta > 0 ? (f.falta < f.valor ? `Falta ${brl(f.falta)}` : "A pagar") : f.forma === CARTAO ? "No cartão" : "Paga"}</em></span></li>`).join("")}</ul>` : ""}
     ${porCat.size > 1 ? `<p class="as-sec">Por categoria</p><ul class="as-cats">${[...porCat].sort((x, y) => y[1] - x[1]).map(([c, v]) => `<li><span>${esc(c)}</span><b class="ocultavel">${brl(v)}</b><i style="width:${Math.round((v / maxC) * 100)}%"></i></li>`).join("")}</ul>` : ""}
     <p class="as-sec">Gastos de ${nomeMes(mes)}</p>
     ${lis.length ? `<ul class="as-lista">${lis.slice(0, 30).map((l) => `<li class="toca" data-as-edit="${esc(l.id)}"><span><b>${esc(l.descricao || l.categoria)}</b><small>${esc(ddmm(l.data))} · ${esc(l.categoria)}</small></span><b class="ocultavel">${brl(l.valor)}</b></li>`).join("")}</ul>${lis.length > 30 ? `<p class="hint">E mais ${lis.length - 30} no Extrato.</p>` : ""}`
@@ -1553,7 +1554,7 @@ function htmlFicouParaTras(c, rx, dMot) {
   if (!l.length) return "";
   const nContas = `${l.length} ${l.length === 1 ? "conta" : "contas"}`;
   const perg = passado ? "" : htmlPerguntaFixa(contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde));
-  if (passado) return `<button type="button" class="hero-atras" id="heroAtras" data-mes="${escopo}"><span class="t"><small>Ainda sem pagar</small><b class="ocultavel">${brl(ex.total)} em ${nContas}</b><span>Toque para ver quais são, marcar como paga ou tirar do mês.</span></span>${ico("chev")}</button>`;
+  if (passado) return `<button type="button" class="hero-atras" id="heroAtras" data-mes="${escopo}"><span class="t"><small>Contas atrasadas, de todos os meses</small><b class="ocultavel">${brl(ex.total)} em ${nContas}</b><span>Toque para ver quais são, marcar como paga ou tirar do mês.</span></span>${ico("chev")}</button>`;
   const total = ex.total, meses = ex.grupos.map((g) => g.mes);
   const de = "Contas atrasadas";
   let plano;
@@ -1586,7 +1587,7 @@ function htmlPassosDoMes({ c, dMot, rota, sb, est, mesNome }) {
       : pg("3. Por isso, quanto fazer por dia", `<span>O que você tem cobre as contas das próximas datas. Para o mês fechar, a meta de hoje é <b class="ocultavel">${brl(m.brutoDia)}</b>.</span>`);
   } else {
     const restam = Math.max(1, c.n - c.dias + 1), livre = Math.max(0, round2(sb.livre - sb.usado));
-    p3 = pg("3. Por isso, quanto cabe por dia", sb.livre > 0 ? `<span>Depois das contas ainda ficam livres <b class="ocultavel">${brl(livre)}</b>. Pelos ${restam} dias que faltam, cabem cerca de <b class="ocultavel">${brl(round2(livre / restam))} por dia</b>.</span>` : "<span>As contas já passam do que entra neste mês. Cada gasto novo aumenta o que falta.</span>");
+    p3 = pg("3. Por isso, quanto cabe por dia", sb.livre > 0 ? `<span>Depois das contas ainda ficam livres <b class="ocultavel">${brl(livre)}</b>. ${restam === 1 ? "No último dia" : `Pelos ${restam} dias que faltam`}, cabem cerca de <b class="ocultavel">${brl(round2(livre / restam))} por dia</b>.</span>` : "<span>As contas já passam do que entra neste mês. Cada gasto novo aumenta o que falta.</span>");
   }
   const p4 = dMot ? (dMot.meta.coberto ? pg("4. O que sobra para você", "<span>As contas estão cobertas: o que você ganhar a mais é sobra.</span>") : "")
     : pg("4. Onde o mês deve fechar", `<span>${fechamentoDoMes(S.data, S.mes, hoje()).frase}</span>`);
@@ -2292,7 +2293,7 @@ function htmlSobra(c) {
     ${s.guardado ? linha("− Guardado", "", "− " + brl(s.guardado)) : ""}
     ${metasMes > 0 ? `<li class="opc${contaMetas ? "" : " desligada"}"><span><b>${contaMetas ? "− " : ""}Metas das caixinhas</b>
       <label class="check sm"><input type="checkbox" id="sobraMetas" ${contaMetas ? "checked" : ""}> Contar na conta do mês</label></span><b class="v">${contaMetas ? "− " : ""}${brl(contaMetas ? metasNaConta : metasMes)}</b></li>` : ""}
-    ${s.livre < 0 ? linha(`= Falta cobrir em ${mes}`, "", brl(-s.livre), "tot warn") : linha(`= Sobra antes do dia a dia`, "", brl(s.livre), "tot" + (s.livre <= 0 ? " neg" : ""))}${s.usado > 0 && s.livre > 0 ? `${linha("− Dia a dia já gasto", "", "− " + brl(s.usado))}${linha("= Livre para gastar", "", brl(s.resta), "tot" + (s.resta < 0 ? " neg" : ""))}` : ""}</ul>`;
+    ${s.livre < 0 ? `${s.usado > 0 ? linha("− Dia a dia já gasto", "", "− " + brl(s.usado)) : ""}${linha(`= Falta para fechar ${mes}`, "", brl(-s.resta), "tot warn")}` : linha(`= Sobra antes do dia a dia`, "", brl(s.livre), "tot" + (s.livre <= 0 ? " neg" : ""))}${s.usado > 0 && s.livre > 0 ? `${linha("− Dia a dia já gasto", "", "− " + brl(s.usado))}${linha("= Livre para gastar", "", brl(s.resta), "tot" + (s.resta < 0 ? " neg" : ""))}` : ""}</ul>`;
   if (s.livre <= 0 && !mot) return `<section class="sobra-pl"><div class="tela-frase"><h2 class="so-leitor ocultavel">Faltam ${brl(Math.abs(s.resta))} em ${mes}.</h2>
       <p class="sobra-rot" aria-hidden="true">${s.resta < 0 ? `Falta em ${mes}` : `Livre para gastar em ${mes}`}</p><b class="sobra-valor ocultavel${s.resta < 0 ? " neg" : ""}" aria-hidden="true">${brl(Math.abs(s.resta))}</b></div>
       <p class="sobra-aviso bad"><b>Este mês não sobra nada para o dia a dia</b></p>${sinal("plan-livre")}</section>`;   // v405: a conta linha a linha mora no "Entender e mudar", com o mesmo número do Início
@@ -4661,7 +4662,7 @@ function emHoras(valor, complemento = "") {
 function mostraHoras() {
   const el = $("fHoras"); if (!el) return;
   const v = valorDoCampo(), vh = S.tipo === "Despesa" && v > 0 && v <= VALOR_MAX ? minhaHora() : null, t = vh ? horasDeTrabalho(v, vh.valor) : null;
-  el.hidden = !t; el.textContent = t ? `Isso é ${t} do seu trabalho (sua hora vale ${brl(vh.valor)})` : "";
+  el.hidden = !t; el.textContent = t ? `Isso é ${t} do seu trabalho (sua hora vale ${brl(vh.valor)}${vh.origem === "turnos" ? ", já sem os custos" : ""})` : "";
 }
 /** Contas do mês que este gasto deixa sem cobrir (a conta só vale para gasto à vista, no mês de hoje). */
 function contasSemCobrirDoForm() {
@@ -4886,9 +4887,17 @@ $("fOkOutro").onclick = () => { S.manter = true; $("formLanc").requestSubmit(); 
 const SUBS = ["f", "c", "m", "mot"];   // telas de uma função: abrem por cima, com Voltar no alto e sem a barra de baixo
 // Botão Voltar do celular: fecha a tela de lançar; em uma tela aberta a partir de Mais, volta para Mais.
 /** O quadro "Entender e mudar" abre por cima de qualquer tela. O Voltar do celular fecha só ele; a mudança escolhida abre depois de o histórico voltar. */
+const telasDeAntes = [];   // de onde a pessoa saiu por um botão do quadro: o Voltar devolve para lá
+/** Entrada no histórico de uma tela aberta por cima. Vindo do quadro "Entender e mudar", guarda também a tela de antes (`antes`). */
+function entraNoHistorico(antes) {
+  const st = history.state, guarda = S.deUmQuadro && !st?.dlg && (st?.sub || st?.aba) && ["listas", "contas", "analise"].includes(antes.view) && (antes.view !== S.view || (S.view === "listas" && antes.tab !== S.tab));
+  try { if (guarda || !st?.sub) history.pushState({ sub: true }, ""); if (guarda) telasDeAntes.push(antes); } catch { /* sem histórico: o botão Voltar da tela resolve */ }
+}
+const telaDeAgora = () => ({ view: S.view, tab: S.tab, origem: S.origem, analiseDe: S.analiseDe });
 const porque = ligaPorque($("pq"), {
   entra() { try { history.pushState({ ...(history.state || {}), pq: true }, ""); } catch { /* sem histórico: o X resolve */ } },
-  sai(depois) {
+  sai(fn) {
+    const depois = fn && (() => { S.deUmQuadro = true; try { fn(); } finally { S.deUmQuadro = false; } });
     if (!history.state?.pq) return depois?.();
     S.ignoraPop = true; if (depois) addEventListener("popstate", () => setTimeout(depois), { once: true });
     try { history.back(); } catch { S.ignoraPop = false; depois?.(); }
@@ -4906,8 +4915,10 @@ addEventListener("popstate", (e) => {
   if ($("dlg").open && S.voltaPasso) { S.voltaPasso(); try { history.pushState({ ...(history.state || {}), dlg: true }, ""); S.dlgNoHist = true; } catch { /* nada */ } return; }
   if ($("dlg").open) { S.dlgPeloVoltar = true; S.dlgNoHist = false; return $("dlg").close(); }
   if (document.body.classList.contains("lancando")) return fecharLancar(true);
-  if (S.paraHub) { if (e.state?.aba || e.state?.sub || e.state?.area) return history.back(); S.paraHub = false; return mostraHub(); }
+  if (S.paraHub) { telasDeAntes.length = 0; if (e.state?.aba || e.state?.sub || e.state?.area) return history.back(); S.paraHub = false; return mostraHub(); }
   if (!S.paraInicio && S.view === "listas" && S.tab === "mot" && (motSub || motFechando)) { motSub = String(motSub).startsWith("edit-") ? "ganhos" : null; motFechando = false; render(); scrollTo(0, 0); return; }   // Voltar do celular dentro de uma subtela da jornada
+  if (S.paraInicio || S.paraHub) telasDeAntes.length = 0;
+  else if (telasDeAntes.length && S.view !== "mais") { Object.assign(S, telasDeAntes.pop()); render(); scrollTo(0, 0); return; }
   // Toque em Início com telas abertas por cima: volta o histórico até o começo, uma entrada por vez.
   if (S.paraInicio) { if (e.state?.aba || e.state?.sub) return history.back(); S.paraInicio = false; motSub = null; motFechando = false; S.view = "inicio"; render(); scrollTo(0, 0); return; }
   if (S.view === "listas" && S.tab === "mot" && !usouMotorista() && e.state?.area) return irArea("hub");   // só espiou o Motorista a partir das áreas: volta para elas
@@ -5004,15 +5015,13 @@ $("bnav").addEventListener("click", (e) => {
 });
 /** Celular: abre a tela Análise do mês (a partir do Início ou do Planejar); o Voltar devolve para onde a pessoa estava. */
 function abrirAnalise() {
-  S.analiseDe = S.view === "listas" && S.tab === "m" ? "m" : S.view === "mais" ? "mais" : "inicio";
-  S.view = "analise";
-  try { if (!history.state?.sub) history.pushState({ sub: true }, ""); } catch { /* sem histórico: o botão Voltar da tela resolve */ }
+  const antes = telaDeAgora(); S.analiseDe = S.view === "listas" && S.tab === "m" ? "m" : S.view === "mais" ? "mais" : "inicio";
+  S.view = "analise"; entraNoHistorico(antes);
   render(); scrollTo(0, 0);
 }
 /** Celular: as contas que vencem, os cartões, o casal e o resto do mês ficam numa tela só, e o Início fica limpo. No computador, só rola até elas. */
 function abrirContas() {
-  S.view = "contas"; contasFiltro = "";   // v379: cada vez que abre, a aba é escolhida de novo (Atrasadas, se houver; senão A pagar)
-  try { if (!history.state?.sub) history.pushState({ sub: true }, ""); } catch { /* sem histórico: o botão Voltar da tela resolve */ }
+  const antes = telaDeAgora(); S.view = "contas"; entraNoHistorico(antes); contasFiltro = "";   // v379: cada vez que abre, a aba é escolhida de novo (Atrasadas, se houver; senão A pagar)
   render(); scrollTo(0, 0);
 }
 function sairDasContas() { S.view = "inicio"; render(); scrollTo(0, 0); }
@@ -5026,9 +5035,8 @@ $("contasVoltar").onclick = () => { if (history.state?.sub) history.back(); else
 $("pane-m").addEventListener("click", (e) => { if (e.target.closest("[data-analise]")) abrirAnalise(); if (e.target.closest("[data-planos]")) planosTela(); });
 function abrirSub(tab) {
   if (tab === "r") { tab = "f"; fixoNovo = "Receita"; }
-  if (S.view !== "listas") S.origem = S.view === "mais" ? "mais" : "inicio";   // o Voltar leva de volta para onde a pessoa estava
-  S.view = "listas"; S.tab = tab;
-  try { if (!history.state?.sub) history.pushState({ sub: true }, ""); } catch { /* sem histórico: o botão Mais da tela volta */ }
+  const antes = telaDeAgora(); if (S.view !== "listas") S.origem = S.view === "mais" ? "mais" : "inicio";   // o Voltar leva de volta para onde a pessoa estava
+  S.view = "listas"; S.tab = tab; entraNoHistorico(antes);
   render(); scrollTo(0, 0);
 }
 $("listaVoltar").onclick = () => { if (S.tab === "mot" && (motSub || motFechando)) return motSai(); if (history.state?.sub) history.back(); else { S.view = S.origem === "mais" ? "mais" : "inicio"; render(); scrollTo(0, 0); } };
@@ -5037,10 +5045,10 @@ $("listaVoltar").onclick = () => { if (S.tab === "mot" && (motSub || motFechando
 const GRUPOS_FERR = [
   { titulo: "No dia a dia", itens: [
     { id: "planos", k: "plano sonho ferias casa carro viagem reserva emergencia independencia liberdade guardar", ico: "sol", t: "Meus planos", s: "Férias, casa, carro: quanto guardar por mês" },
-    { id: "motorista", k: "uber 99 indrive motorista aplicativo corrida turno rodar renda extra", ico: "carro", t: "Modo motorista", s: "Inicie o turno, veja o lucro do dia e quanto rodar para fechar o mês" },
+    { id: "motorista", k: "uber 99 indrive motorista aplicativo corrida turno rodar renda extra", ico: "carro", t: "Modo motorista", s: "Inicie a jornada, veja o lucro do dia e quanto rodar para fechar o mês" },
     { id: "salas", k: "comunidade salas conversa chat radio audio amigos motoristas tietê congonhas guarulhos", ico: "balao", t: "Comunidade", s: "Salas por ponto de demanda e com amigos, com texto e áudio curto" },
     { id: "recibo", k: "recibo nota comprovante cliente particular corrida empresa whatsapp", ico: "clipe", t: "Recibo de corrida", s: "Para a corrida particular: o recibo com a conta, pronto para o WhatsApp" },
-    { id: "prints", k: "print captura tela ganhos uber 99 indrive varios dias lancar semana tablet", ico: "imagem", t: "Lançar por prints", s: "Os prints da tela de ganhos de cada app viram os ganhos de cada dia" },
+    { id: "prints", k: "print captura tela ganhos uber 99 indrive varios dias lancar semana tablet", ico: "imagem", t: "Ler prints", s: "Os prints da tela de ganhos de cada app viram os ganhos de cada dia" },
     { id: "anual", k: "imposto de renda ir mei contador declaracao resumo ano anual relatorio carne leao", ico: "baixar", t: "Resumo do ano (IR e MEI)", s: "Ganhos por app e gastos do carro no ano, em PDF para o contador" },
     { id: "mercado", k: "supermercado compras feira carrinho comprar receita receitas cardapio almoco jantar comida cozinhar", ico: "carrinho", t: "Lista de mercado", s: "Anote, compare preços e finalize a compra" },
     { id: "receitas", k: "receita receitas cardapio almoco jantar cafe lanche comida cozinhar marmita fit dieta vegano vegetariano sobremesa proteina caloria nutricao despensa", ico: "talher", t: "Receitas da semana", s: "O que cozinhar, quanto gastar e o que comprar" },
@@ -5671,7 +5679,7 @@ $("btnOrganizar").onclick = () => {
 
 /* ---------- Como usar: respostas curtas para as dúvidas mais comuns, sempre no menu ---------- */
 const AJUDA = [
-  ["O que é o número grande do início?", `É quanto você pode gastar hoje: o que está livre no mês dividido pelos dias que faltam, contando hoje. Cada gasto que você anota muda esse valor. Toque em <b>Entender e mudar</b> para ver a conta.`],
+  ["O que é o número grande do início?", `É quanto você pode gastar hoje: o que está livre no mês dividido pelos dias que faltam, contando hoje. Cada gasto fora do cartão muda esse valor na hora; a compra no cartão pesa quando a fatura vence. Toque em <b>Entender e mudar</b> para ver a conta.`],
   ["O que é “Entender e mudar”?", `É o botão que explica o número da tela: por que ele existe, a conta, até quando vale e onde mudar.`],
   ["O que é o custo do mês?", `É a soma do que sai no mês: contas fixas, gastos do dia a dia e as faturas de cartão que vencem nele. Dinheiro guardado fica separado e não entra no custo.`],
   ["Por que a compra no cartão não aparece neste mês?", `Porque ela só pesa no mês em que a fatura vence, como no seu bolso. A compra fica em <b>Cartões</b>, dentro da fatura. Se foi parcelada, cada parcela cai na fatura do mês dela. O app sabe a fatura certa pelo dia em que ela fecha e pelo dia em que vence, que você informa ao cadastrar o cartão.`],
@@ -5823,7 +5831,7 @@ function paraOndeFoiTela(m) {
   const colunas = r.meses.map((x) => `<button type="button" class="pof-col${x.atual ? " sel" : ""}" data-m="${x.m}" aria-label="${nomeDoMes(x.m)}: gastou ${brl(x.custo)}, entrou ${brl(x.rec)}${x.atual ? " (mês aberto)" : ""}" aria-pressed="${x.atual}">
       <span class="pof-barras"><i class="ent" style="height:${Math.max(3, Math.round((x.rec / maxMes) * 100))}%"></i><i class="gas ${x.custo > x.rec ? "acima" : ""}" style="height:${Math.max(3, Math.round((x.custo / maxMes) * 100))}%"></i></span><span class="pof-mes">${nomeDoMes(x.m).slice(0, 3)}</span></button>`).join("");
   const maxCat = Math.max(...r.categorias.map((x) => x.valor), 1);
-  const linhaCat = (x) => `<li><span class="pof-nome">${x.nome === "Demais" ? "" : `<button type="button" class="pof-ic" data-ic="${esc(x.nome)}" aria-label="Trocar o desenho de ${esc(x.nome)}">${ava(x.nome)}</button>`}${esc(x.nome)}${x.junta ? ` <small>(${x.junta} categorias)</small>` : ""}</span>
+  const linhaCat = (x) => `<li><span class="pof-nome">${x.nome === "Demais" ? "" : `<button type="button" class="pof-ic" data-ic="${esc(x.nome)}" aria-label="Trocar o desenho de ${esc(x.nome)}">${ava(x.nome)}</button>`}${esc(x.nome)}${x.junta ? ` <small>(${x.junta} ${x.junta === 1 ? "categoria" : "categorias"})</small>` : ""}</span>
       <span class="pof-val"><b>${brl(x.valor)}</b><small>${x.pct}%</small></span>
       ${x.media3 > 0 ? `<span class="pof-media">Sua média nos últimos 3 meses: <b>${brl(x.media3)}</b>${x.acimaDaMedia ? ` · <em>acima da média</em>` : ""}</span>` : ""}
       <span class="pof-fio" aria-hidden="true"><em style="width:${Math.max(2, Math.round((x.valor / maxCat) * 100))}%;background:${corDaCat(0, x.nome)}"></em></span>
@@ -5831,7 +5839,7 @@ function paraOndeFoiTela(m) {
   const icTom = { erro: "▲", ok: "✓", info: "●" }, nomeTom = { erro: "Atenção", ok: "Bom sinal", info: "Para saber" };
   openDlg(`<div class="pof"><h3>Para onde foi o dinheiro</h3>
     <div class="pof-resumo"><span class="pof-q">${atual ? "Previsão para " : "Em "}${esc(nomeDoMes(r.m))}</span><b class="pof-grande">${brl(r.base)}</b>
-      ${pilulaDaDiferenca(r)}<span class="pof-linha">Entrou <b>${brl(r.entra)}</b> · ${r.sobra < 0 ? `${atual ? "deve faltar" : "faltou"} <b class="ruim">${brl(-r.sobra)}</b>` : `${atual ? "deve sobrar" : "sobrou"} <b class="bom">${brl(r.sobra)}</b>`}</span>${sinal("con-previsao", { arg: r.m })}</div>
+      ${pilulaDaDiferenca(r)}<span class="pof-linha">Entrou <b>${brl(r.entra)}</b> · ${r.livre < 0 ? `${atual ? "deve faltar" : "faltou"} <b class="ruim">${brl(-r.livre)}</b>` : `${atual ? "deve sobrar" : "sobrou"} <b class="bom">${brl(r.livre)}</b>`}</span>${sinal("con-previsao", { arg: r.m })}</div>
     <h4 class="pof-h">Os últimos meses</h4>
     <div class="pof-cols" role="group" aria-label="Escolha um mês para ver">${colunas}</div>
     <p class="pof-leg2"><i class="ent"></i>Entrou <i class="gas"></i>Gastou</p>
@@ -5860,7 +5868,7 @@ function metaNota(c) {
 function projecaoDoMes(c, est, rx, acum) {
   const atualM = c.fase === "atual", entra = round2(c.rec), gasto = c.custo, previsto = atualM ? c.proj : c.custo, mot = atualM && emMot();
   const topo = Math.max(entra, previsto, gasto, 1), p = (v) => Math.max(0, Math.min(100, (v / topo) * 100));
-  const sobra = round2(entra - previsto), falta = sobra < 0 && entra > 0;
+  const sobra = round2(entra - previsto - c.res), falta = sobra < 0 && entra > 0;
   const pill = entra > 0 ? `<span class="pof-pill ${falta ? "ruim" : "bom"}">${atualM ? (falta ? "Previsão: fecha " + brl0(-sobra) + " no vermelho" : "Previsão: sobram " + brl0(sobra)) : (falta ? "Fechou " + brl0(-sobra) + " no vermelho" : "Sobraram " + brl0(sobra))}</span>` : `<span class="pof-pill neutro">Sem entradas lançadas</span>`;
   const titulo = c.fase === "futuro" ? "Como o mês deve ser" : atualM ? "Como o mês vai fechar" : "Como o mês fechou";
   const legenda = atualM ? `Contas e gastos do mês <b>${brl0(gasto)}</b> · previsão <b>${brl0(previsto)}</b>` : `${c.fase === "futuro" ? "Gasto previsto" : "Gasto do mês"} <b>${brl0(gasto)}</b>`;
@@ -5953,8 +5961,8 @@ function resumoAno(ano = S.mes.slice(0, 4)) {
   openDlg(`<h3>Resumo de ${ano}</h3>
     <div class="ano-nav"><button class="btn sm" type="button" id="anoAnt">‹ ${Number(ano) - 1}</button><button class="btn sm" type="button" id="anoProx">${Number(ano) + 1} ›</button></div>
     ${com.length ? `<dl class="ano-tot"><div><dt>Entrou</dt><dd>${brl(r.rec)}</dd></div><div><dt>Gastos</dt><dd>${brl(r.custo)}</dd></div><div><dt>Guardado</dt><dd>${brl(r.guardado)}</dd></div>
-      <div><dt>Sobrou</dt><dd class="${r.sobra < 0 ? "txt-bad" : ""}">${sgn(r.sobra)}</dd></div><div><dt>Gasto médio por mês</dt><dd>${brl(r.mediaCusto)}</dd></div></dl>
-      ${r.melhor && r.pior && r.melhor.m !== r.pior.m ? `<p class="hint" style="margin:6px 0 10px">Melhor mês: <b>${mesNome(r.melhor)}</b> (${sgn(r.melhor.sobra)}). Mês mais apertado: <b>${mesNome(r.pior)}</b> (${sgn(r.pior.sobra)}).</p>` : ""}
+      <div><dt>${r.sobra < 0 ? "Faltou" : "Sobrou"}</dt><dd class="${r.sobra < 0 ? "txt-bad" : ""}">${brl(Math.abs(r.sobra))}</dd></div><div><dt>Gasto médio por mês</dt><dd>${brl(r.mediaCusto)}</dd></div></dl>
+      ${r.melhor && r.pior && r.melhor.m !== r.pior.m ? `<p class="hint" style="margin:6px 0 10px">${r.melhor.sobra >= 0 ? "Melhor mês" : "Mês menos apertado"}: <b>${mesNome(r.melhor)}</b> (${sgn(r.melhor.sobra)}). Mês mais apertado: <b>${mesNome(r.pior)}</b> (${sgn(r.pior.sobra)}).</p>` : ""}
       <h4 class="meta-h">Mês a mês</h4><ul class="ano-meses">${com.map((x) => `<li><span class="mm">${MES3[Number(x.m.slice(5)) - 1]}</span>
         <span class="bs"><i class="b-in" style="width:${(x.rec / maxV) * 100}%"></i><i class="b-out" style="width:${(x.custo / maxV) * 100}%"></i></span><span class="vv ${x.sobra < 0 ? "txt-bad" : ""}">${sgn(x.sobra)}</span></li>`).join("")}</ul>
       <p class="ano-leg"><span><i class="b-in"></i>entrou</span><span><i class="b-out"></i>custo</span></p>
@@ -7118,12 +7126,13 @@ function ganhoGastoTela(mes) {
   const r = ganhoContraGasto({ entradas, custos, horasTurnos, horasSemana: Number(S.prefs.hora?.horasSemana) || 0, mes, hojeISO: hj });
   const nome = nomeMes(mes);
   if (!r) return openDlg(`<h3>Ganho contra gasto</h3><p class="hint">Em ${nome} ainda não há entradas nem gastos. Quando houver, o app mostra aqui quanto você ganhou, quanto gastou e quanto sobrou.</p><div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
-  const frase = `Em ${nome} ${r.horas ? `você trabalhou <b>${horasCurtas(r.horas * 36e5)}</b>, ` : ""}ganhou <b>${brl(r.ganho)}</b> e gastou <b>${brl(r.gasto)}</b>. ${r.sobra >= 0 ? `Sobraram <b>${brl(r.sobra)}</b>.` : `Faltaram <b>${brl(-r.sobra)}</b>.`}`;
+  const fica = round2(r.sobra - c.res);   // a mesma sobra do Início: o que foi guardado já saiu
+  const frase = `Em ${nome} ${r.horas ? `você trabalhou <b>${horasCurtas(r.horas * 36e5)}</b>, ` : ""}ganhou <b>${brl(r.ganho)}</b>${c.res > 0 ? `, guardou <b>${brl(c.res)}</b>` : ""} e gastou <b>${brl(r.gasto)}</b>. ${fica >= 0 ? `Sobraram <b>${brl(fica)}</b>.` : `Faltaram <b>${brl(-fica)}</b>.`}`;
   const quitado = r.diaQuitado ? `Dia ${Number(r.diaQuitado.slice(8, 10))}${r.previsto ? " (previsto)" : ""}: a partir daí, o que entrou já cobria todo o gasto do mês.` : (r.gasto > 0 && r.ganho > 0 ? "O que entrou ainda não cobriu todo o gasto do mês." : "");
   const li = (t, v) => `<li><span></span><span>${t}</span><b>${v}</b></li>`;
   openDlg(`<h3>Ganho contra gasto</h3><p class="rc-vazio" style="margin:0 0 12px">${frase}</p>
-    <ul class="itens">${r.horas ? li(r.origemHoras === "turnos" ? "Horas trabalhadas (turnos)" : "Horas trabalhadas (estimadas)", horasCurtas(r.horas * 36e5)) : ""}${li("Ganho", "+ " + brl(r.ganho))}${li("Gasto", "− " + brl(r.gasto))}${li(r.sobra >= 0 ? "Sobra" : "Falta", sgn(r.sobra))}</ul>
-    ${r.horasDoGasto != null ? `<p class="hint">O gasto do mês custou ${horasCurtas(r.horasDoGasto * 36e5)} de trabalho${r.horasDaSobra != null ? `; a sobra equivale a ${horasCurtas(r.horasDaSobra * 36e5)}` : ""}. Sua hora rendeu ${brl(r.valorHora)} em ${nome}.</p>` : `<p class="hint">Para ver tudo em horas de trabalho, use o Modo motorista ou informe as horas por semana em "Valor da hora".</p>`}
+    <ul class="itens">${r.horas ? li(r.origemHoras === "turnos" ? "Horas na jornada" : "Horas trabalhadas (estimadas)", horasCurtas(r.horas * 36e5)) : ""}${li("Ganho", "+ " + brl(r.ganho))}${li("Gasto", "− " + brl(r.gasto))}${c.res ? li(c.res > 0 ? "Guardado" : "Tirado do guardado", (c.res > 0 ? "− " : "+ ") + brl(Math.abs(c.res))) : ""}${li(fica >= 0 ? "Sobra" : "Falta", sgn(fica))}</ul>
+    ${r.horasDoGasto != null ? `<p class="hint">O gasto do mês custou ${horasCurtas(r.horasDoGasto * 36e5)} de trabalho${r.valorHora && fica > 0 ? `; a sobra equivale a ${horasCurtas((fica / r.valorHora) * 36e5)}` : ""}. Cada hora rendeu ${brl(r.valorHora)}, antes de descontar os gastos.</p>` : `<p class="hint">Para ver tudo em horas de trabalho, use o Modo motorista ou informe as horas por semana em "Valor da hora".</p>`}
     ${quitado ? `<p class="hint">${quitado}</p>` : ""}
     <p class="hint">São só contas com o que você já lançou. Não é promessa de renda.</p>
     <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
@@ -7131,17 +7140,18 @@ function ganhoGastoTela(mes) {
 function minhaHoraTela() {
   const r30 = () => { const m = motDados(); return m.turnos.length ? resumoTurnos(m.turnos, diaMAntes(30), hojeMot(), S.prefs.veiculo || {}) : null; };
   ferramentaDeConta({ titulo: "Valor da hora", chave: "hora", semDinheiro: ["horasSemana"],
-    intro: "Veja quanto custa cada compra em horas do seu trabalho. Informe o que você recebe por mês, já líquido, e quantas horas trabalha por semana. Quem dirige por aplicativo pode deixar em branco: o app usa o lucro por hora dos turnos.",
+    intro: "Veja quanto custa cada compra em horas do seu trabalho. Informe o que você recebe por mês, já líquido, e quantas horas trabalha por semana. Quem dirige por aplicativo pode deixar em branco: o app usa o que sobra por hora nas jornadas.",
     grupos: [["Seu trabalho", [["renda", "Quanto você recebe por mês (R$)", "3.000"], ["horasSemana", "Horas trabalhadas por semana", "44"]]]],
     calcula: (v) => {
       const r = valorDaHora(v, r30()); if (!r) return null;
       const ex = [50, 500, 3920].map((x) => [brl(x), horasDeTrabalho(x, r.valor)]);
       return { rotulo: "Sua hora vale", valor: brl(r.valor), mini: ex,
-        fim: `<p class="hint" style="margin:10px 0 0">${r.origem === "turnos" ? "Calculado pelo lucro por hora dos seus turnos nos últimos 30 dias." : "Calculado com a renda e as horas por semana que você informou."} Ao lançar um gasto, o app mostra quanto tempo de trabalho ele custou.</p>` };
+        fim: `<p class="hint" style="margin:10px 0 0">${r.origem === "turnos" ? "Calculado pelo que sobrou por hora nas suas jornadas dos últimos 30 dias." : "Calculado com a renda e as horas por semana que você informou."} Ao lançar um gasto, o app mostra quanto tempo de trabalho ele custou.</p>` };
     } });
 }
 function meuVeiculo() {
   const c = calcMes(S.data, mKey(hoje()), hoje());
+  ensina("car-veic", () => ({ titulo: "Quanto o carro custa por mês", por: "Preencha o que você sabe e o app soma combustível, gastos do ano e do mês. Com isso ele diz se uma corrida compensa e quanto guardar.", ate: "Vale até você mudar um número.", mudar: [{ nome: "Começar pelos km do mês", fn: () => document.querySelector('#dlgBody [data-k="kmMes"]')?.focus() }] }));
   ferramentaDeConta({ titulo: "Meu carro ou moto", chave: "veiculo", semDinheiro: ["desvalPct", "restantes"], varios: { nome: "Meu veículo", rotulo: "Veículo", reabre: meuVeiculo },
     intro: `Preencha o que souber. Fica salvo sozinho.<br>${sinal("car-veic")}`,
     grupos: [
@@ -7155,7 +7165,7 @@ function meuVeiculo() {
       const r = custoDoVeiculo(v); if (!r) return null;
       const transp = new Map(catMap(c)).get("Transporte") || 0, pctRenda = c.rec > 0 ? Math.round((r.bolso / c.rec) * 100) : null;
       const real = kmRealPorMes(motDados().turnos, hojeMot()), usado = Number(v.kmMes) || 0;
-      const aviso = real && Math.abs(real - usado) / Math.max(usado, 1) >= 0.1 ? `<p class="hint" style="margin:10px 0 0">Pelos seus turnos, você roda cerca de <b>${real.toLocaleString("pt-BR")} km por mês</b>${usado ? ` (aqui está ${usado.toLocaleString("pt-BR")})` : ""}. <button class="link" type="button" data-usa-km="${real}">Usar ${real.toLocaleString("pt-BR")} km</button></p>` : "";
+      const aviso = real && Math.abs(real - usado) / Math.max(usado, 1) >= 0.1 ? `<p class="hint" style="margin:10px 0 0">Pelas suas jornadas, você roda cerca de <b>${real.toLocaleString("pt-BR")} km por mês</b>${usado ? ` (aqui está ${usado.toLocaleString("pt-BR")})` : ""}. <button class="link" type="button" data-usa-km="${real}">Usar ${real.toLocaleString("pt-BR")} km</button></p>` : "";
       const cb = combustivelPorKm(v), compara = cb.alcool !== null && cb.gasolina !== null ? `<p class="hint" style="margin:10px 0 0">Por km: álcool ${brl(cb.alcool)}, gasolina ${brl(cb.gasolina)}. A conta usa ${cb.melhor === "alcool" ? "o álcool" : "a gasolina"}, que está mais em conta.</p>` : "";
       ensina("car-veic", () => ({ titulo: "Quanto o carro custa por mês", valor: brl(r.total), por: `É tudo o que o carro ou a moto custa num mês.${r.desval > 0 ? ` Inclui ${brl(r.desval)} que ele perde de valor: isso não sai do bolso, mas faz falta na hora de trocar.` : ""}`, conta: [...r.partes.map((p) => [p.nome, brl(p.valor)]), ["Custo do mês", brl(r.total)]], ate: "Vale até você mudar um número aqui.",
         mudar: [{ nome: "Mudar os km rodados por mês", fn: () => document.querySelector('#dlgBody [data-k="kmMes"]')?.focus() }, { nome: "Mudar os gastos do ano", fn: () => document.querySelector('#dlgBody [data-k="ipvaAno"]')?.focus() }],
@@ -7325,8 +7335,8 @@ function paneGanhos(host) {
     ${r.comCarro ? `<button class="link link-toque" type="button" id="ganCusto">De onde vem esse custo</button>` : `<p class="hint">Falta o custo do carro nessa conta. <button class="link" type="button" id="motVeic">Preencher agora</button></p>`}</section>` : "";
   const melhor = melhorDiaDaSemana(m.turnos, "0000-01-01", hj), DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const lista = m.turnos.filter((t) => t.fim && diaT(t) >= de && diaT(t) <= ate).slice(-8).reverse().map((t) => { const rr = resumoDoTurno(t, veic);
-    return `<li><span class="d">${ddmm(diaT(t))}</span><button type="button" class="hist-abrir" data-medit="${esc(t.id)}" aria-label="Editar o turno de ${ddmm(diaT(t))}"><span>${horasCurtas(duracaoMs(t))}${Number(t.km) > 0 ? ` · ${virg(t.km)} km` : ""}<small>lucro ${brl(rr.lucro)}${rr.lucroPorHora !== null ? ` · ${brl(rr.lucroPorHora)} por hora` : ""}</small>${frasesDoDia(t, "small") || (fraseDoCorte(t) ? `<small class="corte-dia">${esc(fraseDoCorte(t))}</small>` : "")}</span></button><b>${brl(ganhoDoTurno(t))}</b>
-      <button class="del x" type="button" data-mdel="${esc(t.id)}" aria-label="Apagar o turno de ${ddmm(diaT(t))}" title="Apaga o turno e os lançamentos que ele criou">×</button></li>`; }).join("");
+    return `<li><span class="d">${ddmm(diaT(t))}</span><button type="button" class="hist-abrir" data-medit="${esc(t.id)}" aria-label="Editar a jornada de ${ddmm(diaT(t))}"><span>${horasCurtas(duracaoMs(t))}${Number(t.km) > 0 ? ` · ${virg(t.km)} km` : ""}<small>lucro ${brl(rr.lucro)}${rr.lucroPorHora !== null ? ` · ${brl(rr.lucroPorHora)} por hora` : ""}</small>${frasesDoDia(t, "small") || (fraseDoCorte(t) ? `<small class="corte-dia">${esc(fraseDoCorte(t))}</small>` : "")}</span></button><b>${brl(ganhoDoTurno(t))}</b>
+      <button class="del x" type="button" data-mdel="${esc(t.id)}" aria-label="Apagar a jornada de ${ddmm(diaT(t))}" title="Apaga o turno e os lançamentos que ele criou">×</button></li>`; }).join("");
   host.innerHTML = `<div id="motRoot" class="gan">
     ${m.ativo ? `<button class="mot-voltar" type="button" id="ganVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar à jornada</button>` : ""}
     ${pendentesHtml()}
@@ -7362,7 +7372,7 @@ function paneGanhos(host) {
     const ids = [...ridsDoTurno(t), ...(t.cids || [t.cid])].filter(Boolean), copias = ids.map(lancPorId).filter(Boolean).map(({ enviando, pendente, user_id, ...c }) => c);
     for (const id of ids) if (lancPorId(id)) await apagaLancamento(id, true, false);
     gravaMot({ ...mm, turnos: mm.turnos.filter((x) => x.id !== t.id) }); enviaPlacar(diasDoTurno(t)); render();
-    toastDesfazer((t.cids || []).some(Boolean) ? "Turno apagado, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`, async () => {
+    toastDesfazer((t.cids || []).some(Boolean) ? "Jornada apagada, junto com a entrada e os gastos dele." : `Turno apagado, junto com a entrada.${t.comb > 0 ? " Os gastos lançados na jornada continuam no extrato." : ""}`, async () => {
       let novos = []; if (copias.length && !(await grava(async () => { novos = await S.store.addLancamentos(copias); }))) return;
       novos.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) }));
       const novoId = (velho) => { const i = copias.findIndex((c) => c.id === velho); return i >= 0 ? novos[i]?.id || null : velho; };
@@ -8701,7 +8711,7 @@ ensina("jor-meta", (per) => {
   if (!(x.meta > 0)) return semContas ? { titulo, por: "O app calcula a meta pelas suas contas do mês, e ainda não há conta cadastrada.", mudar: [cadastra, muda] }
     : { titulo, por: `O que já entrou cobre as contas de ${mes}. Não há meta a cumprir: o que você ganhar agora é sobra.`, ate: `Até ${ddmm(periodoDe("mes", d.hj).ate)}, ou até entrar uma conta nova.`, mudar: [muda, contas] };
   if (x.propria) return { titulo, valor: brl(x.meta), por: `Foi você que escolheu esse valor.${hojeSo && meta.recomendada > 0 ? ` Pelas contas do mês, o app recomenda ${brl(meta.recomendada)} por dia.` : ""}`, ate: hojeSo ? `Vale todos os dias, até você mudar. ${fimDoDia}.` : ate, mudar: [muda, ...(semContas ? [cadastra] : [contas])], nota: hojeSo ? "Para voltar à meta calculada pelo app, deixe o campo vazio e salve." : "" };
-  if (hojeSo) return { titulo, valor: brl(x.meta), por: `Faltam ${brl(meta.falta)} para cobrir ${mes}${m.extra > 0 ? ", contando o que você quer que sobre" : ""}. O app divide esse valor pelos ${meta.dias} dias de trabalho até o fim do mês${meta.custoDia > 0 ? " e soma o custo do carro" : ""}.`,
+  if (hojeSo) return { titulo, valor: brl(x.meta), por: `Faltam ${brl(meta.falta)} para cobrir ${mes}${m.extra > 0 ? ", contando o que você quer que sobre" : ""}. O app divide esse valor ${meta.dias === 1 ? "pelo último dia de trabalho" : `pelos ${meta.dias} dias de trabalho até o fim`} do mês${meta.custoDia > 0 ? " e soma o custo do carro" : ""}.`,
     conta: meta.custoDia > 0 ? [["Para as contas, por dia", brl(meta.liquidoDia)], ["Custo do carro no dia", brl(meta.custoDia)], ["Meta de hoje", brl(x.meta)]] : null,
     ate: `${ate} Amanhã o app refaz a conta com o que você ganhar.`, mudar: [muda, contas], nota: `A conta usa ${m.diasSemana} ${m.diasSemana === 1 ? "dia" : "dias"} de trabalho por semana. Isso também muda em Minhas metas.` };
   const dias = `${x.diasFaltam} ${x.diasFaltam === 1 ? "dia" : "dias"}`, aFazer = round2(x.meta - x.antes);
@@ -9192,7 +9202,7 @@ function paneMotSub(host) {
     const hm = (ms) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
     // Jornada que acabou de encerrar e ainda não tem ganho: o campo é o total do dia que o app mostra, e o app tira o que já está salvo no dia.
     const modoTotal = Boolean(t.semGanho && !(somaValores(t.apps || {}) > 0)), contado = modoTotal ? contadoNoDia(m.turnos, t.fim, { antesDe: t.ini, semId: t.id }) : {}, jaSalvo = somaValores(contado);
-    host.innerHTML = topo(modoTotal ? "Lançar os ganhos" : "Editar o turno", `Turno de ${ddmm(diaT(t))}. ${modoTotal ? "Digite o total do dia que cada app mostra e os km rodados. O ganho também muda no extrato." : "Corrija o que faltou ou errou; o ganho também muda no extrato."} Os gastos lançados nesse turno ficam como estão (mude-os no Extrato).${jaSalvo > 0 ? ` Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.` : ""}`) +
+    host.innerHTML = topo(modoTotal ? "Lançar os ganhos" : "Editar a jornada", `Jornada de ${ddmm(diaT(t))}. ${modoTotal ? "Digite o total do dia que cada app mostra e os km rodados. O ganho também muda no extrato." : "Corrija o que faltou ou errou; o ganho também muda no extrato."} Os gastos lançados nessa jornada ficam como estão (mude-os no Extrato).${jaSalvo > 0 ? ` Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.` : ""}`) +
       `<form id="meForm" data-rascunho="turno-${esc(t.id)}" class="dlg-form" autocomplete="off">
       ${campoCategoria("meCat", categoriaDoTurno(t, motDados().perfil))}
       ${(() => { const sugere = t.semGanho && !(somaValores(t.apps || {}) > 0) && Object.keys(t.parcialApps || {}).length; return sugere ? `<p class="mot-sugere wide">Já preenchido com o que ${t.bolha ? "o botão flutuante leu na tela dos apps" : "você anotou durante a jornada"}: <b>${brl(somaValores(t.parcialApps))}</b>${jaSalvo > 0 ? ` (com o que já estava salvo hoje, o total do dia fica ${brl(somaValores(totalDoDiaPorApp(t.parcialApps, contado)))})` : ""}. Confira e salve.</p>${camposApps({ ...t, apps: totalDoDiaPorApp(t.parcialApps, contado) }, Object.keys(t.parcialApps))}` : camposApps(t, Object.keys(t.apps || {})); })()}
@@ -9224,7 +9234,7 @@ function paneMotSub(host) {
       const dia = $("meDia").value, [h1, m1] = $("meDe").value.split(":").map(Number), [h2, m2] = $("meAte").value.split(":").map(Number);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || [h1, m1, h2, m2].some((n) => !Number.isFinite(n))) return erro("Confira o dia e os horários.");
       const [ya, ma, da] = dia.split("-").map(Number), a = new Date(ya, ma - 1, da, h1, m1, 0, 0), b = new Date(ya, ma - 1, da, h2, m2, 0, 0); if (b <= a) { if (h1 === h2 && m1 === m2) b.setTime(a.getTime() + Math.max(0, Math.min(t.fim - t.ini, 59000))); else b.setDate(b.getDate() + 1); }   // mesmo minuto: jornada de menos de 1 minuto, não de 24 horas
-      if (b - a > 24 * 3600 * 1000 || b.getTime() > Date.now() + 60000) return erro("Confira o horário: o turno passou de 24 horas ou termina no futuro.");
+      if (b - a > 24 * 3600 * 1000 || b.getTime() > Date.now() + 60000) return erro("Confira o horário: a jornada passou de 24 horas ou termina no futuro.");
       const cruza = sobreposicao(motDados().turnos, a.getTime(), b.getTime(), t.id);
       if (cruza.length && !$("meForm").dataset.cruzaOk) { $("meForm").dataset.cruzaOk = "1"; return erro(`Esse horário se cruza com a ${fraseDoTurno(cruza[0])}, e as horas contariam duas vezes. Corrija o horário, ou toque em Salvar alterações de novo para manter assim.`); }
       const t2 = { ...reescalaPartes(t, apps), apps, ini: a.getTime(), fim: b.getTime(), pausado: pausaAposEdicao(t.pausado, a.getTime(), b.getTime()), ...(t.diaGanho ? { diaGanho: dia } : {}) };
@@ -9374,7 +9384,7 @@ function paneFechar(host) {
       const a = new Date(ini); a.setHours(h1, m1, 0, 0); const b = new Date(a); b.setHours(h2, m2, 0, 0); if (b <= a) b.setDate(b.getDate() + 1);
       i2 = a.getTime(); f2 = b.getTime();
     }
-    if (f2 - i2 > 24 * 3600 * 1000 || f2 > Date.now() + 60000) return erro("Confira o horário: o turno passou de 24 horas ou termina no futuro.");
+    if (f2 - i2 > 24 * 3600 * 1000 || f2 > Date.now() + 60000) return erro("Confira o horário: a jornada passou de 24 horas ou termina no futuro.");
     // Jornada compartilhada: reserva o encerramento no banco ANTES de lançar o ganho. Se o outro aparelho já encerrou, nada é lançado de novo.
     if (S.nuvem && m.ativo.id) {
       const r = await S.nuvem.reservaEncerrar(m.ativo.id, { fim: f2 });
@@ -9430,6 +9440,7 @@ function revisaoTela(m = S.mes) {
   const r = revisaoDoMes(S.data, mes, hoje(), S.prefs.limites || {});
   if (!r) return void toast("Esse mês ainda não começou.");
   if (mes < hojeM && !revisaoAberta(mes)) { S.prefs.revisaoVista = [...(Array.isArray(S.prefs.revisaoVista) ? S.prefs.revisaoVista : []), mes].slice(-6); salvaPrefs(); }   // o convite do Início some depois de aberto
+  const guardou = calcMes(S.data, mes, hoje()).res, fica = round2(r.sobra - guardou);   // a mesma sobra do Início
   let passo = 1, valorGuardar = r.guardar > 0 ? r.guardar : 20;
   const antes = nomeMes(addM(mes, -1)).toLowerCase(), esteMes = nomeMes(mes).toLowerCase(), parcial = r.fase === "atual";
   const desenha = () => {
@@ -9438,7 +9449,7 @@ function revisaoTela(m = S.mes) {
     if (passo === 1) {
       const v = r.variacao;
       corpo = `<h4 class="rv-t">Como foi ${esc(esteMes)}${parcial ? " (até hoje)" : ""}</h4>
-        <div class="rv-cards"><div><small>Entrou</small><b class="pos">${brl0(r.rec)}</b></div><div><small>Saiu</small><b>${brl0(r.custo)}</b></div><div><small>${r.sobra >= 0 ? "Sobrou" : "Faltou"}</small><b class="${r.sobra >= 0 ? "pos" : "neg"}">${brl0(Math.abs(r.sobra))}</b></div></div>
+        <div class="rv-cards"><div><small>Entrou</small><b class="pos">${brl0(r.rec)}</b></div><div><small>Saiu</small><b>${brl0(r.custo)}</b></div><div><small>${fica >= 0 ? "Sobrou" : "Faltou"}</small><b class="${fica >= 0 ? "pos" : "neg"}">${brl0(Math.abs(fica))}</b></div></div>${guardou > 0 ? `<p class="rv-frase">Fora ${brl(guardou)} que você guardou.</p>` : ""}
         ${htmlDecidido(mes)}
         ${v === null ? "" : `<p class="rv-frase">Você gastou <b>${Math.abs(v)}% ${v >= 0 ? "a mais" : "a menos"}</b> do que em ${esc(antes)} (${brl(r.custoAnt)}).</p>`}
         ${r.top.length ? `<h4 class="sub-h">Para onde foi o dinheiro</h4><div class="ve-partes">${r.top.map((p) => `<div class="ve-p"><span>${esc(p.cat)}</span><b>${brl(p.valor)}</b><i style="width:${Math.max(3, p.pct)}%"></i></div>`).join("")}</div>` : `<p class="hint">Nenhum gasto neste mês.</p>`}`;
@@ -11062,7 +11073,7 @@ function editarLancamento(id) {
     <div class="actions wide"><button class="btn primary" type="submit">Salvar alteração</button><button class="btn" type="button" id="eDeNovo">Lançar de novo hoje</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn perigo" type="button" id="eExcluir">${ico("lixo")}Excluir</button></div></form>`);
   const horasDoEditar = () => {
     const el = $("eHoras"), vh = $("eTipo").value === "Despesa" ? minhaHora() : null, v = parseMoney($("eValor").value), t = vh && v > 0 && v <= VALOR_MAX ? horasDeTrabalho(v, vh.valor) : null;
-    el.hidden = !t; el.textContent = t ? `Isso é ${t} do seu trabalho (sua hora vale ${brl(vh.valor)})` : "";
+    el.hidden = !t; el.textContent = t ? `Isso é ${t} do seu trabalho (sua hora vale ${brl(vh.valor)}${vh.origem === "turnos" ? ", já sem os custos" : ""})` : "";
   };
   $("eValor").addEventListener("input", horasDoEditar); $("eTipo").addEventListener("change", horasDoEditar); horasDoEditar();
   if ($("eDono")) $("eDono").onclick = async () => { $("eDono").disabled = true; const meu = (x.user_id || S.casal.eu) === S.casal.eu; if (await passaDeDono([id], meu)) $("dlg").close(); else $("eDono").disabled = false; };
@@ -11645,9 +11656,9 @@ ensina("con-dia", () => { const r = contasPorAba(calcMes(S.data, S.mes, hoje()),
 ensina("con-calendario", (m) => { const cal = calendarioDoMes(S.data, m, hoje()), contas = round2(cal.aPagar + cal.pago), sobra = round2(cal.entra - contas);
   return { titulo: `${sobra < 0 ? "Falta cobrir" : "Depois das contas"} em ${nomeMes(m)}`, valor: brl(Math.abs(sobra)), por: "É o que entra no mês menos as contas e faturas, pagas ou não. Os gastos do dia a dia não estão aqui.", conta: conSoma([["Entra", cal.entra], ["Contas e faturas", -contas]], [sobra < 0 ? "Falta" : "Sobra", sobra]), ate: conMes(m),
     mudar: [{ nome: "Cadastrar uma conta", fn: () => { if ($("dlg").open) $("dlg").close(); setTimeout(() => abrirFixas("Despesa"), 120); } }], nota: "Toque em um dia para ver e mudar as contas dele." }; });
-ensina("con-cartao", (id) => { const k = cartaoPorId(id); if (!k) return null; const hj = hoje(), pf = proximaFatura(S.data, k, hj), per = periodoDaFatura(k, pf.mes), f = faturasDoMes(S.data, pf.mes).find((x) => x.cartao_id === id), u = usoDoLimite(S.data, k, limiteDe(id), hj), melhor = Number(k.fechamento) >= 31 ? 1 : Number(k.fechamento) + 1;
+ensina("con-cartao", (id) => { const k = cartaoPorId(id); if (!k) return null; const hj = hoje(), pf = proximaFatura(S.data, k, hj), per = periodoDaFatura(k, pf.mes), f = faturasDoMes(S.data, pf.mes).find((x) => x.cartao_id === id), u = usoDoLimite(S.data, k, limiteDe(id), hj), melhor = Number(pf.fecha.slice(8));
   return { titulo: `Fatura atual do ${k.nome}`, valor: brl(pf.valor), por: `Junta as compras de ${ddmm(per.de)} a ${ddmm(per.ate)} e as parcelas de compras antigas.`, conta: f ? conFatura(f) : null,
-    ate: `Fecha dia ${ddmm(pf.fecha)}: compra desse dia em diante vai para a próxima. Vence dia ${ddmm(pf.vencimento)}. O melhor dia para comprar é o ${melhor}, logo depois de fechar.`,
+    ate: `Fecha dia ${ddmm(pf.fecha)}: compra desse dia em diante vai para a próxima. Vence dia ${ddmm(pf.vencimento)}. O melhor dia para comprar é o ${melhor}, quando a fatura fecha.`,
     mudar: [{ nome: u ? "Mudar o limite" : "Informar o limite", fn: () => editarCartao(id, true) }, { nome: "Mudar o dia que fecha ou vence", fn: () => editarCartao(id) }, ...(f ? [{ nome: "Ver e mudar as compras", fn: () => editarFatura(f) }] : [])],
     nota: u ? `Limite: ${textoDoLimite(u)}. Conta as faturas por pagar e as parcelas que ainda vão vir.` : "" }; });
 ensina("con-fatura", (arg) => { const [id, m] = arg.split("|"), k = cartaoPorId(id), f = faturasDoMes(S.data, m, true).find((x) => x.auto && x.cartao_id === id); if (!f || !k) return null; const per = periodoDaFatura(k, m), parc = conParcelas(f.itens, m);
@@ -12786,7 +12797,7 @@ ensina("lan-selo", (id) => {
 });
 ensina("lan-mes", () => {
   const c = calcMes(S.data, mesAtual(), hoje()), saem = round2(c.rec - c.saldo), l = livrePorDia(c);
-  return { titulo: `${c.saldo < 0 ? "Falta" : "Sobra"} em ${nomeMes(mesAtual())}`, valor: brl(Math.abs(c.saldo)), por: `É o que entra menos o que sai no mês.${c.saldo > 0 && l ? ` Dividindo pelos ${l.restam} dias que faltam, dá ${brl(l.valor)} por dia. Cada gasto que você lança diminui esse valor.` : ""}`,
+  return { titulo: `${c.saldo < 0 ? "Falta" : "Sobra"} em ${nomeMes(mesAtual())}`, valor: brl(Math.abs(c.saldo)), por: `É o que entra menos o que sai no mês.${c.saldo > 0 && l ? ` Dividindo ${l.restam === 1 ? "pelo último dia" : `pelos ${l.restam} dias que faltam`}, dá ${brl(l.valor)} por dia. Cada gasto fora do cartão diminui esse valor.` : ""}`,
     conta: [["Entram", brl(c.rec)], ["Saem", sgn(-saem)], [c.saldo < 0 ? "Faltam" : "Sobram", sgn(c.saldo)]], ate: `Até ${fimDesteMes(mesAtual())}, o fim do mês.`, mudar: [{ nome: "Mudar contas e entradas fixas", fn: () => lanVai(() => vaiPara("f")) }] };
 });
 /* ================= primeiros passos =================
