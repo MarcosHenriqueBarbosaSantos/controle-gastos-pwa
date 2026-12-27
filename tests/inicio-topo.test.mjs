@@ -7,10 +7,10 @@ const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
 const hero = app.slice(app.indexOf("$(\"resumo\").innerHTML = `${dMot && S.prefs.motorista?.ativo?.ini"), app.indexOf("Abaixo dos Próximos vencimentos"));
 
-test("Finanças: o (i) abre o Entenda esse número, e o link sublinhado saiu", () => {
-  assert.match(hero, /class="hero-info" id="heroEntenda"/);
+test("Finanças: o número de hoje abre o Entender e mudar, que leva ao mês passo a passo", () => {
+  assert.match(hero, /sinal\("ini-hoje"\)/); assert.match(hero, /sinal\("ini-mes"\)/);
   assert.ok(!/>Entenda esse número<\/button>/.test(hero), "sobrou o link sublinhado");
-  assert.match(app, /\$\("heroEntenda"\)\.onclick/);
+  assert.match(app, /nome: "Ver o mês passo a passo", fn: passosTela/);
 });
 
 test("Finanças: a frase do dia que acaba abre o mês dia a dia e a bolinha abre a Saúde do dinheiro", () => {
