@@ -72,6 +72,16 @@ export const INGREDIENTES = {
   massalas: I("Massa de lasanha 500 g", "", 500, "g", 8, "e", "gluten ovo", "Massa de lasanha"),
   coxao: I("Coxão mole", "kg", 1000, "g", 45, "e", "boi", "Coxão mole ou patinho"),
   rosca: I("Farinha de rosca 500 g", "", 500, "g", 6, "e", "gluten", "Farinha de rosca"),
+  feijaopreto: I("Feijão-preto 1 kg", "", 1000, "g", 8.5, "e", "", "Feijão-preto"),
+  camarao: I("Camarão descascado 400 g", "", 400, "g", 32, "e", "peixe camarao", "Camarão descascado"),
+  costela: I("Costela de boi", "kg", 1000, "g", 30, "e", "boi"),
+  lombo: I("Lombo de porco", "kg", 1000, "g", 27, "e", "porco"),
+  bacon: I("Bacon", "kg", 1000, "g", 40, "e", "porco"),
+  bacalhau: I("Bacalhau dessalgado 500 g", "", 500, "g", 45, "e", "peixe", "Bacalhau dessalgado"),
+  pimentao: I("Pimentão", "kg", 1000, "g", 9, "e"),
+  parmesao: I("Queijo parmesão ralado 100 g", "", 100, "g", 9, "e", "leite", "Parmesão ralado"),
+  dende: I("Azeite de dendê 200 ml", "", 200, "ml", 9, "e", "", "Azeite de dendê"),
+  shoyu: I("Molho shoyu 150 ml", "", 150, "ml", 5, "e", "gluten", "Molho shoyu"),
   whey: I("Whey 900 g", "", 900, "g", 110, "e", "leite whey", "Whey"),   // a marca "whey" tira estas receitas de quem não usa suplemento
 };
 /* Energia e proteína do alimento cru, valores aproximados de tabelas de alimentos: [kcal, g de proteína] por 100 g ou 100 ml; nos contados (ovo, fatia, lata, pote), por unidade.
@@ -81,7 +91,8 @@ const NUT = { arroz: [358, 7.2], feijao: [329, 20], oleo: [800, 0], macarrao: [3
   aveia: [394, 13.9], fermento: [90, 0], acucar: [387, 0], cafe: [10, 0], molho: [38, 1.4], milho: [98, 3.2], lentilha: [339, 23], batata: [64, 1.8], cebola: [39, 1.7], alho: [113, 7], tomate: [15, 1.1], cenoura: [34, 1.3], abobrinha: [19, 1.1],
   mandioca: [151, 1.1], repolho: [17, 0.9], couve: [27, 2.9], alface: [3, 0.3], banana: [65, 1], limao: [10, 0.3], atum: [140, 28], tilapia: [96, 20], soja: [350, 50], tofu: [64, 6.6], graobico: [355, 21], batatadoce: [118, 1.3], brocolis: [25, 3.6],
   iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78], fermentobio: [325, 40],
-  massalas: [355, 11], coxao: [169, 21.2], rosca: [371, 11.4] };
+  massalas: [355, 11], coxao: [169, 21.2], rosca: [371, 11.4],
+  feijaopreto: [324, 21], camarao: [80, 17], costela: [230, 11], lombo: [176, 22], bacon: [450, 13], bacalhau: [100, 23], pimentao: [23, 1], parmesao: [420, 36], dende: [800, 0], shoyu: [60, 6] };
 /** Energia (kcal) e proteína (g) de uma porção de adulto. */
 export function nutre(r) {
   let kcal = 0, prot = 0;
@@ -240,6 +251,9 @@ export const RECEITAS = [
   R("whey-mousse", "Mousse de whey com chocolate", "s", 10, "", "whey:25 iogurte:1 chocolate:6", ["Misture o whey e o chocolate no iogurte até ficar liso.", "Gele por 30 minutos."]),
   R("whey-sorvete", "Sorvete de banana com whey", "s", 10, "", "whey:20 banana:2 leite:30", ["Congele a banana em rodelas de um dia para o outro.", "Bata com o leite e o whey até virar creme."]),
   R("batata-ovo", "Batata dourada com ovo", "j", 30, "", "batata:250 ovo:2 oleo:15 alho:3 cebola:25", ["Cozinhe a batata em cubos por 8 minutos e escorra.", "Doure no óleo com cebola e alho.", "Quebre os ovos por cima e tampe até firmar."]),
+  R("bolo-cenoura", "Bolo de cenoura com chocolate", "s", 65, "forno", "cenoura:35 ovo:0.4 oleo:20 acucar:30 trigo:32 fermento:1.5 chocolate:6 margarina:4 leite:8", ["Bata a cenoura com o ovo e o óleo.", "Misture o açúcar, a farinha e o fermento e asse por 40 minutos.", "Cubra com a calda de chocolate."]),
+  R("torta-limao", "Torta de limão", "s", 40, "forno", "biscoito:22 margarina:11 leitecond:45 creme:25 limao:0.35", ["Faça a base de biscoito e asse por 10 minutos.", "Misture o recheio com o limão.", "Gele por 3 horas."]),
+  R("banoffee", "Banoffee", "s", 45, "", "biscoito:22 margarina:11 leitecond:45 banana:0.5 creme:25", ["Faça a base de biscoito e gele.", "Cozinhe o leite condensado até virar doce.", "Monte com banana e creme e gele por 2 horas."]),
 ];
 /* Pratos especiais: os que a pessoa não faz todo dia. Entram na semana só no dia que ela escolher. */
 const ESPECIAIS = [
@@ -258,6 +272,24 @@ const ESPECIAIS = [
   R("pizza-caseira", "Pizza caseira de calabresa", "j", 100, "forno", "trigo:110 fermentobio:2.5 acucar:3 oleo:8 molho:50 mucarela:70 calabresa:35 cebola:15", ["Misture a farinha, o fermento, o açúcar e o sal. Junte o óleo e água morna aos poucos e sove por 8 minutos.", "Cubra com um pano e deixe crescer por 50 minutos.", "Abra a massa e asse só com o molho por 8 minutos, em forno alto.", "Cubra com queijo, calabresa e cebola e asse até derreter e dourar."]),
   R("torta-frango", "Torta de frango de liquidificador", "aj", 70, "forno", "trigo:60 leite:90 ovo:0.75 oleo:18 fermento:3 peito:100 milho:25 molho:30 cebola:20 alho:2", ["Cozinhe e desfie o frango. Refogue com cebola, alho, molho e milho.", "Bata no liquidificador o leite, os ovos, o óleo, a farinha e o sal. Misture o fermento por último.", "Ponha metade da massa na forma untada, o recheio e o resto da massa.", "Asse por 40 minutos em forno médio, até dourar e o palito sair limpo."]),
   R("escondidinho-soja", "Escondidinho vegano de soja", "aj", 60, "forno", "mandioca:250 soja:40 molho:50 leitecoco:30 oleo:10 alho:4 cebola:30", ["Deixe a soja em água quente por 10 minutos e esprema bem.", "Cozinhe a mandioca até ficar bem macia. Tire o fio e amasse com o leite de coco e sal.", "Refogue cebola, alho e soja. Junte o molho e cozinhe por 5 minutos.", "Ponha a soja na forma, cubra com a mandioca e asse por 20 minutos."]),
+  R("lasanha-branca", "Lasanha à bolonhesa com molho branco", "aj", 95, "forno", "massalas:80 moida:100 molho:90 leite:100 trigo:8 margarina:8 mucarela:40 parmesao:8 oleo:5 alho:3 cebola:25", ["Faça o molho de carne e deixe apurar.", "Faça o molho branco com margarina, farinha e leite.", "Monte as camadas e asse por 40 minutos."]),
+  R("estrogonofe-camarao", "Estrogonofe de camarão com arroz", "aj", 35, "", "camarao:130 creme:50 molho:30 arroz:75 oleo:8 alho:3 cebola:30", ["Faça o arroz. Frite o camarão 1 a 2 minutos de cada lado.", "Faça o molho, volte o camarão e misture o creme com o fogo desligado."]),
+  R("bobo-camarao", "Bobó de camarão com arroz", "aj", 60, "", "mandioca:180 camarao:120 leitecoco:60 dende:6 pimentao:30 tomate:40 arroz:65 oleo:5 alho:4 cebola:30", ["Cozinhe a mandioca e bata com o leite de coco.", "Frite o camarão e refogue os temperos.", "Junte tudo e termine com o dendê."]),
+  R("moqueca-peixe", "Moqueca de peixe com arroz", "aj", 45, "", "tilapia:170 leitecoco:70 dende:8 pimentao:40 tomate:60 cebola:40 alho:4 limao:0.5 arroz:65 oleo:5", ["Tempere o peixe por 10 minutos.", "Monte camadas de legumes e peixe.", "Cozinhe com leite de coco por 15 minutos e termine com o dendê."]),
+  R("risoto-camarao", "Risoto de camarão", "aj", 45, "", "arroz:80 camarao:110 margarina:12 parmesao:12 alho:3 cebola:25", ["Frite o camarão e reserve.", "Cozinhe o arroz com água quente aos poucos, mexendo.", "Junte o camarão e o queijo e sirva na hora."]),
+  R("paella-simples", "Paella simples", "aj", 60, "", "arroz:80 peito:70 camarao:60 calabresa:30 pimentao:40 tomate:40 milho:20 oleo:8 alho:4 cebola:25", ["Doure as carnes e o camarão.", "Refogue os legumes e junte o arroz e a água.", "Cozinhe sem mexer e termine com o camarão."]),
+  R("feijoada-completa", "Feijoada completa", "a", 110, "pressao", "feijaopreto:75 lombo:70 calabresa:40 bacon:20 arroz:70 couve:40 oleo:8 alho:5 cebola:30", ["Deixe o feijão de molho na véspera.", "Doure as carnes e cozinhe com o feijão na pressão por 35 minutos.", "Engrosse o caldo e sirva com arroz e couve."]),
+  R("costela-forno", "Costela no forno com mandioca", "aj", 240, "forno", "costela:280 mandioca:180 cebola:40 alho:6 limao:0.5", ["Tempere a costela e feche em papel-alumínio.", "Asse por 3 horas a 180 graus.", "Junte a mandioca cozida e doure."]),
+  R("vaca-atolada", "Vaca atolada", "aj", 100, "pressao", "costela:200 mandioca:150 tomate:50 arroz:55 oleo:5 alho:4 cebola:30", ["Doure a costela e cozinhe na pressão por 40 minutos.", "Junte a mandioca e cozinhe até engrossar.", "Sirva com arroz."]),
+  R("lombo-assado", "Lombo assado com batata e farofa", "aj", 120, "forno", "lombo:180 batata:180 mandiocaf:25 bacon:15 margarina:6 cebola:25 alho:5 limao:0.5", ["Tempere o lombo e deixe na geladeira.", "Asse coberto por 40 minutos, junte a batata e asse mais 40.", "Faça a farofa com o bacon."]),
+  R("macarrao-carbonara", "Macarrão à carbonara", "aj", 25, "", "macarrao:95 bacon:30 ovo:1 parmesao:15", ["Bata o ovo com o queijo e frite o bacon.", "Cozinhe o macarrão.", "Misture tudo fora do fogo, mexendo rápido."]),
+  R("yakisoba", "Yakisoba de frango", "aj", 40, "", "macarrao:80 peito:110 cenoura:40 repolho:40 brocolis:40 shoyu:18 amido:4 oleo:8 alho:3 cebola:25", ["Doure o frango em tiras.", "Mexa os legumes em fogo alto.", "Junte o molho e o macarrão."]),
+  R("bife-role", "Bife à rolê com arroz", "aj", 75, "pressao", "coxao:150 cenoura:30 bacon:15 molho:60 arroz:65 oleo:10 alho:4 cebola:30", ["Recheie, enrole e prenda os bifes.", "Doure e cozinhe na pressão por 25 minutos.", "Engrosse o molho e sirva com arroz."]),
+  R("bacalhoada", "Bacalhoada de forno", "aj", 80, "forno", "bacalhau:150 batata:200 ovo:0.5 pimentao:30 tomate:50 cebola:50 alho:5 oleo:15 arroz:50", ["Confira o sal do bacalhau e cozinhe a batata e o ovo.", "Monte as camadas e regue com óleo ou azeite.", "Asse por 45 minutos."]),
+  R("quiche-queijo", "Quiche de queijo e presunto", "ajl", 80, "forno", "trigo:50 margarina:25 ovo:0.75 creme:50 mucarela:30 presunto:20", ["Faça a massa e gele por 20 minutos.", "Asse a massa por 10 minutos.", "Junte o recheio e asse por mais 30."]),
+  R("empadao-frango", "Empadão de frango", "ajl", 95, "forno", "trigo:80 margarina:35 ovo:0.5 peito:100 milho:20 molho:25 requeijao:25 cebola:20 alho:3", ["Faça o recheio de frango e deixe esfriar.", "Faça a massa e forre a forma.", "Recheie, cubra e asse por 40 minutos."]),
+  R("coxinha-frango", "Coxinha de frango", "lj", 90, "", "trigo:60 margarina:6 peito:80 requeijao:15 ovo:0.25 rosca:20 oleo:25 cebola:15 alho:2", ["Faça o recheio e deixe esfriar.", "Cozinhe a massa no caldo do frango e sove.", "Modele, empane e frite."]),
+  R("pao-recheado", "Pão recheado de calabresa e queijo", "lj", 150, "forno", "trigo:70 fermentobio:1.5 acucar:3 leite:40 margarina:7 ovo:0.15 calabresa:30 mucarela:30", ["Faça a massa e deixe crescer por 1 hora.", "Recheie, enrole e deixe crescer mais 30 minutos.", "Asse por 30 minutos."]),
 ];
 const IDS_ESPECIAIS = new Set(ESPECIAIS.map((r) => r.id)); RECEITAS.push(...ESPECIAIS);
 export const ehEspecial = (r) => IDS_ESPECIAIS.has(r.id);
@@ -273,11 +305,11 @@ export const temProteina = (r) => { const n = nutre(r); return n.kcal > 0 && (n.
 /* Boas de levar: aguentam a geladeira e esquentam bem. Fritura, ovo mole e salada crua ficam de fora. */
 const LEVA = new Set(["marmita-frango", "frango-panela", "frango-batata", "bife-moido", "carne-panela", "strogonoff", "frango-abobrinha", "picadinho", "almondega", "lentilha-calabresa", "lentilha-legumes", "galinhada", "arroz-carreteiro", "arroz-forno", "frango-xadrez", "macarrao-bolonhesa", "macarrao-frango", "macarrao-legumes",
   "escondidinho", "pure-frango", "frango-doce", "frango-arroz-brocolis", "carne-moida-fit", "soja-bolonhesa", "soja-arroz-feijao", "grao-curry", "grao-salada", "tofu-legumes", "lentilha-soja", "atum-macarrao", "bife-frango",
-  "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja"]);
+  "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja", "lasanha-branca", "feijoada-completa", "vaca-atolada", "bife-role", "yakisoba", "empadao-frango"]);
 export const ehMarmita = (r) => LEVA.has(r.id);
 
 /** O que a pessoa não quer ou não pode comer. Cada marca olha os ingredientes da receita. */
-export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
+export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["camarao", "Camarão"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
 export const PANELAS = [["forno", "Forno"], ["pressao", "Panela de pressão"]];
 const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => INGREDIENTES[k].tem));
 /** O que a pessoa prefere no almoço e no jantar. É preferência: se faltar receita ou dinheiro, entram os outros pratos. */
@@ -498,7 +530,7 @@ export function compraDoPratoAMais(idsDaSemana, ids, pessoas = 1, casa = [], des
 }
 
 /* ---------- a despensa: o que foi comprado inteiro e ainda não acabou ---------- */
-const DURA_POUCO = new Set(["frango", "peito", "moida", "acem", "bisteca", "tilapia", "leite", "presunto", "mucarela", "requeijao", "iogurte", "tofu", "forma", "pao", "tomate", "abobrinha", "couve", "alface", "banana", "brocolis", "repolho", "cenoura"]);
+const DURA_POUCO = new Set(["camarao", "costela", "lombo", "bacalhau", "pimentao", "frango", "peito", "moida", "acem", "bisteca", "tilapia", "leite", "presunto", "mucarela", "requeijao", "iogurte", "tofu", "forma", "pao", "tomate", "abobrinha", "couve", "alface", "banana", "brocolis", "repolho", "cenoura"]);
 /** { ing: { q, em } } sempre usável: o que é fresco sai sozinho depois de 10 dias. */
 export function limpaDespensa(d, hojeISO) {
   const o = {}; for (const [k, x] of Object.entries(d && typeof d === "object" ? d : {})) {
@@ -536,7 +568,8 @@ export function fatorDaPorcao(kcalMeta, refeicoes, o = {}) {
 
 /* O prato pronto, em medida de casa: [quanto rende depois de cozido, gramas da medida, nome, plural]. Sem medida, vai em gramas. */
 const PRONTO = { arroz: [2.5, 25, "colher de sopa", "colheres de sopa"], feijao: [2.3, 100, "concha", "conchas"], lentilha: [2.3, 100, "concha", "conchas"], graobico: [2.3, 100, "concha", "conchas"], macarrao: [2.4, 110, "pegador", "pegadores"],
-  peito: [0.75], moida: [0.75], acem: [0.65], bisteca: [0.75], tilapia: [0.8], calabresa: [0.85], frango: [0.75], batata: [0.95], batatadoce: [0.95], mandioca: [1.1] };
+  peito: [0.75], moida: [0.75], acem: [0.65], bisteca: [0.75], tilapia: [0.8], calabresa: [0.85], frango: [0.75], batata: [0.95], batatadoce: [0.95], mandioca: [1.1],
+  feijaopreto: [2.3, 100, "concha", "conchas"], camarao: [0.8], costela: [0.6], lombo: [0.75], bacalhau: [0.85] };
 /** Quanto servir para uma pessoa: [{ ing, texto }]. Só o que dá para ver no prato; tempero e o que some na massa ficam de fora. */
 export function noPrato(r, fator = 1) {
   return Object.entries(r.ing).flatMap(([k, q]) => {
@@ -548,7 +581,7 @@ export function noPrato(r, fator = 1) {
 
 /* ---------- comer com mais gente, sem sair da dieta ---------- */
 /** O que vai para a mesa numa forma só: a parte da pessoa é em pedaços. */
-const DE_FORMA = /^(lasanha|torta|pizza|escondidinho|fricasse|rocambole|bolo|pudim|pave)/;
+const DE_FORMA = /^(lasanha|quiche|empadao|banoffee|torta|pizza|escondidinho|fricasse|rocambole|bolo|pudim|pave)/;
 export const emPedacos = (r) => DE_FORMA.test(r.id);
 /** Quanto da refeição cabe na dieta de hoje: a parte normal dessa refeição, sem passar do que ainda resta. Nunca menos de meia porção. */
 export function porcaoNaDieta(r, { kcal, resta = kcal, ref = "", refeicoes = ["c", "a", "j"] }) {

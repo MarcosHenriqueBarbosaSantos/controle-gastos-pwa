@@ -2691,6 +2691,13 @@ await teste("v400 receita: para 3 pessoas, o meu prato fica na dieta e os ingred
   await clica('[data-igual="1"]'); await w(200); confere(/770 kcal/.test(limpa(await texto(".rc-seu"))), "igual aos outros devia ser 770 kcal"); await clica("#rcFiz"); await w(500);
   const c = await pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo")).comeu); confere(c.length === 1 && c[0].kcal === 770, "anotou errado: " + JSON.stringify(c));
 });
+await teste("v404 receitas: acha pelo nome e pela dificuldade, passo a passo marca e segue as pessoas", "#demo", async ({ pg, w, clica, texto }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="todas"]'); await w(400); await clica('[data-nv="d"]'); await w(200); await pg.locator("#rcBusca").fill("camarao"); await w(200);
+  confere(/3 receitas/.test(limpa(await texto("#rcAchei"))), "busca: " + limpa(await texto("#rcAchei"))); await clica('[data-rcver="risoto-camarao"]'); await w(300);
+  const um = limpa(await texto('[data-passo="4"]')); await clica('[data-passo="0"]'); await clica("#rcMaisG"); await w(200);
+  confere((await pg.locator('[data-passo][aria-pressed="true"]').count()) === 1, "o passo feito se perdeu"); confere(limpa(await texto('[data-passo="4"]')) !== um, "a quantidade do passo não mudou"); await clica("#rcVoltar"); await w(300);
+  confere((await pg.locator("#rcBusca").inputValue()) === "camarao", "a busca se perdeu ao voltar"); await pg.locator("#rcBusca").fill("xyzabc"); await w(200); confere(/Não achei aqui/.test(limpa(await texto("#rcAchei"))) && (await pg.locator("#rcAchei .rc-web").count()) === 1, "sem saída quando não acha");
+});
 await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#demo", async ({ pg, w, clica }) => {
   await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="conquistas"]'); await w(400); await clica("[data-posta]");
   const medida = async (h) => { await pg.waitForFunction((x) => document.getElementById("poImg")?.naturalHeight === x && !document.getElementById("poVai").disabled, h, { timeout: 6000 }); };
