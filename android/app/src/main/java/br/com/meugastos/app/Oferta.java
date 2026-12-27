@@ -147,6 +147,14 @@ final class Oferta {
     /** Sem saber se o app veio da janela (o exemplo do painel): o texto pode trocar o nome. */
     static Oferta le(String texto, String appCor, double[] fk, double[] fh, double[] fm) { return le(texto, appCor, false, fk, fh, fm); }
 
+    /** Vale a pena tentar ler esta foto? Tem preço e tempo com distância, já com os erros comuns da foto corrigidos ("RS 20", "6 rnin"). */
+    static boolean pareceOferta(String texto) {
+        if (texto == null) return false;
+        StringBuilder b = new StringBuilder();
+        for (String l : texto.split("\n")) b.append(corrigeFoto(l.replaceAll("[\\s\\u00A0\\u2007\\u202F]+", " ").trim())).append(' ');
+        return b.indexOf("R$") >= 0 && PAR.matcher(b).find();
+    }
+
     /**
      * null quando a tela não tem uma oferta (valor + minutos e km). faixas: {ruim, otima} de cada medida.
      * daJanela: o app veio do pacote da janela (Uber, 99, inDrive) e o texto não troca o nome; false quando veio da cor da foto.

@@ -1125,7 +1125,7 @@ public class BolhaService extends Service {
                     android.graphics.Rect r = new android.graphics.Rect(areas.get(k));
                     if (!r.intersect(0, 0, tela.getWidth(), tela.getHeight()) || r.width() < 100 || r.height() < 100) continue;
                     Bitmap c = Bitmap.createBitmap(tela, r.left, r.top, r.width(), r.height());
-                    float e = Math.min(1f, 1100f / Math.max(c.getWidth(), c.getHeight()));
+                    float e = Math.min(1f, 1500f / Math.max(c.getWidth(), c.getHeight()));   // com 1100 a letra miúda ficava menor que os 16 pontos que o leitor de texto pede
                     Bitmap p = e < 1f ? Bitmap.createScaledBitmap(c, Math.round(c.getWidth() * e), Math.round(c.getHeight() * e), true) : c;
                     if (p != c) c.recycle();
                     cortes.add(p); nomes.add(apps.get(k) != null ? apps.get(k) : corDoApp(p)); daJanela.add(apps.get(k) != null);   // sem pacote: o nome vem da cor
@@ -1138,7 +1138,7 @@ public class BolhaService extends Service {
                     leitorTexto.process(com.google.mlkit.vision.common.InputImage.fromBitmap(alvo, 0))
                         .addOnSuccessListener(t -> {
                             String tx = t.getText();
-                            if (Oferta.PAR.matcher(tx).find() && tx.contains("R$")) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, doPacote, alvo); }
+                            if (Oferta.pareceOferta(tx)) { LeitorService.ultimoLido = "[imagem " + app + "]\n" + tx; trataTexto(tx, null, app, doPacote, alvo); }
                             else if (ini > 0 && app != null && menu == null) {
                                 // sem oferta: os ganhos do dia ficam no alto do mapa ("R$22,80" no 99). Lê só o terço de cima da foto.
                                 StringBuilder alto = new StringBuilder();
