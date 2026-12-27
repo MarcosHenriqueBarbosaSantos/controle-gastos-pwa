@@ -3492,10 +3492,10 @@ function areaComida() {
 function areaTreino() {
   const t = vida.treinoDia(), tem = vida.temPlano(), p = vida.peso(), n = vida.feitos();
   return htmlArea({ titulo: "Treino", filtro: areaFiltro,
-    topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em poucos toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
+    topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }).replace(/<\/div>$/, `${sinal("tre-semana")}</div>`) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em poucos toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
     grupos: [
       { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios", n > 0] : null, tem ? ["monta", "🔄", "Mudar o treino", "Um dia ou tudo"] : null, ["outra", "👥", "Treino para alguém", "Monte e envie"], ["vitorias", "🏆", "Vitórias", "Metas e recompensa"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi mais", "Caminhada, futebol, faxina"] : null, ["conquistas", "📸", "Postar conquistas", "Imagem pronta para o Instagram"]] },
-      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Medidas e whey", "Meta, medidas, whey e creatina"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
+      { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Meta e medidas", "Quanto comer, medidas e whey"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
       { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Com proteína", "Na medida do treino"]] },
     ] });
 }
