@@ -1339,7 +1339,7 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .cartoes .pq,.prazos .pq{padding-left:0} .con-sinal{display:flex;justify-content:center;margin:0 0 6px} @media (max-width:700px){.con-sinal{justify-content:flex-start}}
 .con-total{display:grid;margin:0} .con-total b{font-family:var(--display);font-size:var(--f6);font-weight:700;line-height:1.15} .con-total span{font-size:var(--f2);color:var(--ink-2)}
 .det li.toca[data-saldo-det] b{display:inline-flex;align-items:center;gap:6px} .det li.toca[data-saldo-det] .ic{width:16px;height:16px;color:var(--ink-2)}
-.cx-falta+.pq{margin:-6px 0 4px} .addrow>.check.f:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px} .lanc .rep-mais,.cards .rep-mais{text-align:left;padding-left:0}
+.cx-falta+.pq{margin:-6px 0 4px} .check.f:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px} .lanc .rep-mais,.cards .rep-mais{text-align:left;padding-left:0}
 /* A linha da conta: o nome usa a largura toda; os botões ficam na linha de baixo e não espremem mais o texto. */
 @media (max-width:700px){#pane-f table.cards tr:not([hidden]),#pane-c table.cards tr:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
   #pane-f table.cards td.desc,#pane-c table.cards td.desc{flex:1 1 calc(100% - 150px);min-width:0} #pane-f table.cards td.num,#pane-c table.cards td.num{flex:none;margin-left:auto} #pane-f table.cards td.acts,#pane-c table.cards td.acts{flex:1 1 auto}}
@@ -1383,3 +1383,5 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
   #motRoot.mot-comecar>.jor-falta{grid-row:4} #motRoot.mot-comecar>.jn-nums{grid-row:5} #motRoot.mot-comecar>.mot-aba-linha{grid-row:6} #motRoot.mot-comecar>.mot-tiles{grid-row:7} #motRoot.mot-comecar>.mot-fech{grid-row:8}
 }
 @media (max-width:900px) and (orientation:landscape){.jor-tres b{font-size:var(--f3)}}
+/* v405: a aba com contador não quebra no celular estreito */
+@media (max-width:360px){.contas-filtro button{flex-direction:column;gap:2px!important;min-height:58px;line-height:1.1}}

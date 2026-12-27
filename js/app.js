@@ -934,7 +934,7 @@ function render(modo) {
   { // motorista: as contas saíram da Jornada; a bolinha vermelha de "tem conta atrasada" vai para o Mais da barra de baixo (onde moram as Contas)
     const nAtraso = motUsa && S.loaded ? contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length : 0, maisBar = $("bnav").querySelector('[data-nav="menu"]');
     maisBar.dataset.alerta = nAtraso ? "1" : "0"; maisBar.setAttribute("aria-label", nAtraso ? `Mais: ${nAtraso} conta${nAtraso > 1 ? "s" : ""} atrasada${nAtraso > 1 ? "s" : ""}` : "Mais"); }
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : motFechando ? "Encerrar a jornada" : motSub === "dia" ? "Lançar o dia" : motSub === "metas" || motSub === "ajustes" ? "Minhas metas" : motSub === "ganho" ? "Quanto fiz até agora" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Extrato" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : motFechando ? "Encerrar a jornada" : motSub === "dia" ? "Lançar o dia" : motSub === "metas" || motSub === "ajustes" ? "Minhas metas" : motSub === "ganho" ? "Quanto fiz até agora" : "Jornada") : "";
   $("listaTitulo").hidden = false;
   $("listaVoltar").hidden = !sub;
   if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
@@ -1619,7 +1619,7 @@ function renderKpis(c) {
   // Topo com cara de banco: o valor livre em destaque, a barra do quanto da sobra já foi usado (na cor do estado do mês),
   // o olho para esconder os valores e, logo abaixo, as ações rápidas e o resumo em três números.
   const sb = sobraDoMes(c, metasNaContaDoMes(c)), atualM = c.fase === "atual";   // v381: a mesma conta do Planejar (com as metas, se a pessoa pediu)
-  const rotulo = atualM ? (falta ? `Gastou além do que entrou em ${mesNome}` : acMes?.diaZero && acMes.proximaEntrada ? `Livre em ${mesNome}, contando o que vai entrar` : `Livre para gastar em ${mesNome}`) : `${verbo} em ${mesNome}`;
+  const rotulo = atualM ? (falta ? `Falta para fechar ${mesNome}` : acMes?.diaZero && acMes.proximaEntrada ? `Livre em ${mesNome}, contando o que vai entrar` : `Livre para gastar em ${mesNome}`) : `${verbo} em ${mesNome}`;
   const usado = sb.livre > 0 ? Math.min(100, Math.round((sb.usado / sb.livre) * 100)) : 100;
   const mesTitulo = mesNome[0].toUpperCase() + mesNome.slice(1);
   const fraseDoMes = !atualM ? "" : aperto ? fech.frase : est.nivel === "ok" ? (usoDosLimites(c, S.prefs.limites, extrasDosLimites()).some((x) => x.passou > 0) ? `${mesTitulo} vai fechar bem no total.` : `${mesTitulo} vai fechar bem.`) : est.nivel === "atencao" ? `Atenção com ${mesNome}.` : est.nivel === "estourado" ? `${mesTitulo} passou do combinado.` : "";
@@ -1710,10 +1710,10 @@ function renderKpis(c) {
   const navIr = `<nav class="ir-para" aria-label="Ir para">
     <button type="button" data-atalho="fixas">${ico("fixo")}<span>Contas fixas</span></button>
     <button type="button" data-atalho="cart">${ico("cartao")}<span>Cartões</span></button>
-    ${celIni ? "" : `<button type="button" data-atalho="ext">${ico("saldo")}<span>Lançamentos</span></button>
+    ${celIni ? "" : `<button type="button" data-atalho="ext">${ico("saldo")}<span>Extrato</span></button>
     <button type="button" data-atalho="plan">${ico("alvo")}<span>Planejar</span></button>`}
     ${celIni && !document.querySelector('#bnav [data-nav="merc"]') ? `<button type="button" data-atalho="merc">${ico("carrinho")}<span>Mercado</span></button>` : ""}
-    ${celIni ? `<button type="button" data-atalho="graficos">${ico("grafico")}<span>Gráficos</span></button>` : ""}
+    ${celIni ? `<button type="button" data-atalho="graficos">${ico("grafico")}<span>Análise</span></button>` : ""}
     <button type="button" data-atalho="cal">${ico("agenda")}<span>Calendário</span></button>
   </nav>`;
   if ($("atalhosIni")) $("atalhosIni").innerHTML = celIni ? `${atualM && dMot ? cartoesMot(dMot) : ""}${dMot ? "" : navIr}` : "";
@@ -2271,7 +2271,7 @@ function htmlSobraMudando(c) {
   return `<details class="rota-sobra"><summary>Como a sobra foi mudando</summary>
     <ul class="itens sobra-tempo" role="none">${vis.map(({ x, saldo: sd }) => `<li class="toca" role="button" tabindex="0" data-ref="${esc(JSON.stringify({ k: "lanc", id: x.id }))}"><span class="d">${ddmm(x.data)}</span><span>${esc(x.descricao || x.categoria)} <span class="tag t-dia">Dia a dia</span><span class="mini">${esc(x.categoria)} · − ${brl(x.valor)}</span></span><b class="${sd < 0 ? "txt-bad" : ""}">${sd < 0 ? "faltam " + brl(-sd) : "restam " + brl(sd)}</b></li>`).join("")}
       <li class="ini"><span class="d">01/${c.mes ? String(c.mes).slice(5) : S.mes.slice(5)}</span><span>Começo do mês<span class="mini">a sobra depois das contas fixas</span></span><b>${brl(s.livre)}</b></li></ul>
-    ${passos.length > MAX ? `<p class="hint">Mostrando os ${MAX} mais recentes. Todos estão em Lançamentos.</p>` : ""}</details>`;
+    ${passos.length > MAX ? `<p class="hint">Mostrando os ${MAX} mais recentes. Todos estão no Extrato.</p>` : ""}</details>`;
 }
 function htmlSobra(c) {
   const metasMes = c.fase === "atual" && S.loaded ? metasAGuardarNoMes(S.data, S.prefs.metas, hoje()) : 0;
@@ -2717,7 +2717,7 @@ function htmlReservaIni(c) {
   if (!S.loaded || !(c.rec > 0) || c.fase === "futuro") return "";
   const hj = hoje(), r = reservaDoMes(S.data, S.mes, hj, S.prefs.reservaPct), pct = r.meta > 0 ? Math.min(100, Math.round((r.guardado / r.meta) * 100)) : 0;
   const sobe = c.fase === "atual" ? sugestaoDeSubirReserva(S.data, hj, r.pct) : null;
-  return `<section class="rs-ini" id="reservaIni" aria-label="Reserva do mês"><div class="rs-top">Reserva do mês: <b class="ocultavel">${brl(r.guardado)}</b> de <b class="ocultavel">${brl(r.meta)}</b></div>
+  return `<section class="rs-ini" id="reservaIni" aria-label="Reserva do mês"><div class="rs-top">Guardado do que entrou: <b class="ocultavel">${brl(r.guardado)}</b> de <b class="ocultavel">${brl(r.meta)}</b></div>
     <div class="rs-bar" role="img" aria-label="${pct}% da reserva do mês"><i style="width:${pct}%"></i></div>
     ${r.retirou ? `<p>Tente usar outra parte antes: a reserva é para emergência.</p>` : ""}
     <div class="rs-acoes">${sobe ? `<button type="button" class="btn primary" data-rs-sobe="${sobe}">Subir para ${sobe}%</button>` : ""}<button type="button" class="link link-toque" data-rs-pct>Mudar os ${r.pct}%</button>${sinal("ini-reserva", { muda: false })}</div></section>`;
@@ -3326,7 +3326,7 @@ function htmlReservaDiaria(r) {
     const dado = `data-d="${x.d}"`;
     const acao = x.estado === "ok" ? `<span class="dia-ok">Guardei ✓</span>${x.id ? `<button type="button" class="link" data-res="desfaz" ${dado}>Desfazer</button>` : ""}`
       : x.estado === "nao" ? `<span class="dia-nao">Não guardei</span><button type="button" class="link" data-res="volta" ${dado}>Desfazer</button>`
-      : `<button type="button" class="btn sm primary" data-res="guardei" ${dado}>Guardei</button><button type="button" class="btn sm" data-res="nao" ${dado}>Hoje não</button>`;
+      : `<button type="button" class="btn sm primary" data-res="guardei" ${dado}>Guardei</button><button type="button" class="btn sm" data-res="nao" ${dado}>Não guardei</button>`;
     return `<li><span class="dia-q"><b>${quando(x)[0].toUpperCase()}${quando(x).slice(1)}</b></span><span class="dia-acao">${acao}</span></li>`;
   };
   return `<section class="diarios res-dia" aria-label="Reserva do carro"><h3>Guarde <span class="ocultavel">${brl(r.porDia)}</span> por dia rodado para o carro</h3><ul>${dias.map(linha).join("")}</ul>${sinal("car-reserva")}</section>`;
@@ -5062,7 +5062,7 @@ const GRUPOS_FERR = [
     { id: "calc", k: "ferias decimo terceiro juros parcelas rendimento investir divida simulador", ico: "calc", t: "Calculadoras", s: "Rendimento, parcelas, juros, férias e 13º" },
     { id: "dica", k: "habito economia ideia", ico: "luz", t: "Dicas para guardar dinheiro", s: "Um hábito pequeno por dia" }] },
   { titulo: "Entender e comemorar", itens: [
-    { id: "graficos", k: "graficos grafico analise mes custo categoria sobra evolucao ultimos meses", ico: "grafico", t: "Gráficos do mês", s: "Sobra, custo acumulado, categorias e últimos meses" },
+    { id: "graficos", k: "graficos grafico analise mes custo categoria sobra evolucao ultimos meses", ico: "grafico", t: "Análise do mês", s: "Sobra, custo acumulado, categorias e últimos meses" },
     { id: "ganhogasto", k: "ganho contra gasto horas trabalhadas quanto sobrou quanto trabalhei sobra mes quitado", ico: "grafico", t: "Ganho contra gasto", s: "Horas trabalhadas, ganho, gasto e quanto sobrou no mês" },
     { id: "pof", k: "para onde foi dinheiro gastei categoria mes anterior onde errei melhorar compara", ico: "grafico", t: "Para onde foi o dinheiro", s: "Quanto gastou, o que mudou desde o mês passado e o que fazer" },
     { id: "desemp", k: "comparar evolucao", ico: "rumo", t: "Meu desempenho", s: "O seu mês em frases, comparado com os outros" },
@@ -5120,7 +5120,7 @@ ensina("car-custo", () => {
 ensina("car-vazio", () => {
   const { m, hj, regra } = painelDoMotorista(), meu = vazioDoMotorista(m.turnos, hj), pct = meu ?? VAZIO_PADRAO;
   return { titulo: "Km sem passageiro", valor: `${pct}%`, por: `São os km até buscar o passageiro e os rodados esperando corrida. Para o dia fechar com ${brl(regra.minimo)} por km rodado, as corridas precisam pagar ${brl(porKmComVazio(regra.minimo, pct))} por km com passageiro.`,
-    ate: meu === null ? "É uma estimativa do app. Informe o km com passageiro em 3 jornadas para ele usar o seu número." : "Conta os últimos 30 dias, até hoje.", mudar: [{ nome: "Mudar que corrida eu aceito", fn: () => leitorTela() }] };
+    ate: meu === null ? "É uma estimativa do app. Informe o km com passageiro em 3 jornadas para ele usar o seu número." : "Conta os últimos 30 dias, até hoje.", mudar: [{ nome: "Mudar que corrida eu aceito", fn: () => faixasTela() }] };
 });
 /** O mínimo por km: o custo do carro mais R$ 1,00, ou o que o motorista escolheu. */
 const temaDaCorrida = (mudar) => {
@@ -5173,9 +5173,9 @@ function equilibrioTela(mesPedido) {
   }
   if (p.recomeco.length) {
     const sug = p.recomeco.find((o) => o.sugerida) || p.recomeco[p.recomeco.length - 1];
-    ensina("car-repor", () => ({ titulo: "Repor o que faltou", valor: brl(p.devido), por: `É o que ficou faltando. "Por dia" é quanto deixar sobrar a cada dia, sem gastar. ${p.sobraMedia > 0 ? `Nos últimos meses sobraram, em média, ${brl(p.sobraMedia)} por mês.` : "Como nos últimos meses não sobrou dinheiro, o prazo maior é o mais leve."}`, ate: `No prazo sugerido, ${sug.meses === 1 ? "1 mês" : `${sug.meses} meses`}.`,
-      nota: `No prazo sugerido são ${brl(sug.porMes)} por mês, ${brl(sug.porSemana)} por semana ou ${brl(sug.porDia)} por dia.`, mudar: [{ nome: "Guardar numa caixinha", fn: carVai(() => vaiPara("m")) }] }));
-    falta += `<p style="margin:10px 0 6px"><b>Para repor ${brl(p.devido)}, escolha um prazo:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">sugerido</span>` : ""}<span class="mini">${o.cabe ? "cabe no que costuma sobrar" : "passa do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>${sinal("car-repor")}`;
+    ensina("car-repor", () => ({ titulo: "Repor o que faltou", valor: brl(p.devido), por: `É o que ficou faltando. "Por dia" é quanto deixar sobrar a cada dia, sem gastar. ${p.sobraMedia > 0 ? `Nos últimos meses sobraram, em média, ${brl(p.sobraMedia)} por mês.` : "Como nos últimos meses não sobrou dinheiro, o prazo maior é o mais leve."}`, ate: `${sug.cabe ? "No prazo sugerido" : "No prazo mais leve"}, ${sug.meses === 1 ? "1 mês" : `${sug.meses} meses`}.`,
+      nota: `Nesse prazo são ${brl(sug.porMes)} por mês, ${brl(sug.porSemana)} por semana ou ${brl(sug.porDia)} por dia.`, mudar: [{ nome: "Guardar numa caixinha", fn: carVai(() => vaiPara("m")) }] }));
+    falta += `<p style="margin:10px 0 6px"><b>Para repor ${brl(p.devido)}, escolha um prazo:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida && o.cabe ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">${o.cabe ? "sugerido" : "o mais leve"}</span>` : ""}<span class="mini">${o.cabe ? "cabe no que costuma sobrar" : "passa do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>${sinal("car-repor")}`;
   }
   if (!falta) falta = `<p class="hint" style="margin:0">Nada falta por enquanto.</p>`;
   // 4) reserva
@@ -5217,7 +5217,7 @@ const DESTINOS = [
   { id: "reservas", mot: true, t: "Reserva do carro", s: "Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia", k: "salario de autonomo reserva carro manutencao ipva seguro ferias decimo terceiro 13 guardar caixinha" },
   { id: "leitor", mot: true, t: "Botão flutuante", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens" },
   { id: "lancardia", mot: true, t: "Lançar o dia", s: "Os ganhos de um dia rodado sem jornada no app", k: "lancar outro dia lancar uma jornada esqueci jornada ganhos do dia rodei prints" },
-  { id: "l", t: "Lançamentos", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista" },
+  { id: "l", t: "Extrato", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista" },
   { id: "f", t: "Contas fixas", s: "Aluguel, internet, salário e o que se repete", k: "assinaturas recorrente mensal boleto contas fixas entradas fixas salario renda receita" },
   { id: "c", t: "Cartões e faturas", s: "Cadastre o cartão e a fatura se monta sozinha", k: "cartao credito fatura parcelado" },
   { id: "cal", t: "Calendário de vencimentos", s: "O que vence e o que entra em cada dia", k: "agenda datas vencimento" },
@@ -5257,7 +5257,7 @@ function buscaGeral() {
       const fs = buscaDeFuncoes(q, todas), ls = q.length >= 2 && S.loaded ? buscaLancamentos(S.data.lancamentos, q, 5) : { itens: [], total: 0 };
       res.innerHTML = (fs.length ? `<h4 class="ferr-h">Telas e ferramentas</h4><div class="caixa-mais">${fs.map(linha).join("")}</div>` : "")
         + (ls.total ? `<h4 class="ferr-h">Lançamentos</h4><div class="caixa-mais">${ls.itens.map((x) => `<button class="mais-item" type="button" data-lanc="${esc(x.id)}"><span class="ic-box">${ava(x.categoria, x.tipo, x.descricao)}</span><span class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${ddmm(x.data)}/${x.data.slice(2, 4)} · ${esc(x.categoria)}</span></span><span class="bg-val">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</span></button>`).join("")}</div>
-          <button class="btn bg-todos" type="button" id="bgTodos">${ls.total > ls.itens.length ? `Ver os ${ls.total} lançamentos` : "Ver nos lançamentos"}</button>` : "")
+          <button class="btn bg-todos" type="button" id="bgTodos">${ls.total > ls.itens.length ? `Ver os ${ls.total} lançamentos` : "Ver no extrato"}</button>` : "")
         + (!fs.length && !ls.total ? `<p class="hint" style="margin:12px 2px">Nada encontrado para "${esc(q)}". Tente uma palavra mais curta, como "cartão", "meta" ou o nome de um gasto.</p>` : "");
     }
     res.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const id = b.dataset.go; $("dlg").close(); setTimeout(() => vaiPara(id), 120); }));
@@ -5287,7 +5287,7 @@ function gruposDoMais() {
   const contas = { id: "contas", nome: "Contas", itens: [convite ? casal : null, f("l", "Extrato", "lista"), f("f", "Contas fixas", "fixo", n(calcMes(S.data, S.mes, hoje()).fx.filter((o) => o.forma !== CARTAO).length, "conta", "contas")), f("c", "Cartões", "cartao", n((S.data.cartoes || []).filter((k) => k.ativo !== false).length, "cartão", "cartões")), f("cal", "Calendário", "agenda", vence ? `${n(vence, "vence", "vencem")} em 7 dias` : ""), f("escanear", "Escanear", "camera"), f("msg", "Mensagem do banco"), f("arrumar", "Arrumar extrato"), f("revisar", "Para revisar", "ok", n(paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }).total, "para revisar", "para revisar")), convite ? null : casal] };
   const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Modo motorista")] : [f("motorista", "Jornada"), x("vale", "Essa corrida vale?", "raio", "Veja na hora se compensa"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
   const g = [contas,
-    { id: "mes", nome: "Meu mês", itens: [f("graficos", "Gráficos"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
+    { id: "mes", nome: "Meu mês", itens: [f("graficos", "Análise do mês"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
     { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("calc", "Calculadoras"), f("hora", "Valor da hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
     motorista,
     { id: "vida", nome: "Comida e treino", itens: [f("mercado", "Mercado"), f("receitas", "Receitas"), f("meudia", "Meu dia"), f("treino", "Treino"), f("vitorias", "Vitórias"), f("conq", "Conquistas")] },
@@ -5671,22 +5671,21 @@ $("btnOrganizar").onclick = () => {
 
 /* ---------- Como usar: respostas curtas para as dúvidas mais comuns, sempre no menu ---------- */
 const AJUDA = [
-  ["O que é o número grande do início?", `É quanto sobra no mês: tudo o que entra, menos tudo o que sai (contas fixas, gastos do dia a dia, faturas de cartão e o que você guardou). Toque no número, ou em <b>Entenda essa conta</b>, para ver de onde ele veio.`],
+  ["O que é o número grande do início?", `É quanto você pode gastar hoje: o que está livre no mês dividido pelos dias que faltam, contando hoje. Cada gasto que você anota muda esse valor. Toque em <b>Entender e mudar</b> para ver a conta.`],
+  ["O que é “Entender e mudar”?", `É o botão que explica o número da tela: por que ele existe, a conta, até quando vale e onde mudar.`],
   ["O que é o custo do mês?", `É a soma do que sai no mês: contas fixas, gastos do dia a dia e as faturas de cartão que vencem nele. Dinheiro guardado fica separado e não entra no custo.`],
   ["Por que a compra no cartão não aparece neste mês?", `Porque ela só pesa no mês em que a fatura vence, como no seu bolso. A compra fica em <b>Cartões</b>, dentro da fatura. Se foi parcelada, cada parcela cai na fatura do mês dela. O app sabe a fatura certa pelo dia em que ela fecha e pelo dia em que vence, que você informa ao cadastrar o cartão.`],
-  ["O que é “Pode gastar por dia”?", `É o que sobra no mês dividido pelos dias que faltam, contando hoje. Cada gasto que você anota diminui esse valor na hora.`],
-  ["E a “Projeção do mês”?", `É a previsão de como o mês termina se o dia a dia continuar no mesmo ritmo dos dias que já passaram. As contas fixas já estão todas dentro dela, pagas ou não. Quando aparece “fecha R$ 1.276 no vermelho”, não é uma conta a pagar: é quanto os gastos devem passar das entradas no fim do mês, se nada mudar. Serve de aviso antecipado: dá tempo de segurar o dia a dia.`],
   ["Qual a diferença entre conta fixa e lançamento?", `<b>Fixo</b> é o que se repete: aluguel, internet, salário. Você cadastra uma vez e ele entra sozinho em todo mês (ou em toda semana). <b>Lançamento</b> é um gasto que aconteceu uma vez, como o mercado de hoje.`],
-  ["Tem um calendário das contas?", `Tem. Em <b>Mais</b>, toque em <b>Calendário de vencimentos</b>. No modo motorista ele fica na aba <b>Finanças</b> da Jornada, no ícone do calendário ao lado de <b>Contas</b>. Cada dia mostra o que vence e o que entra; tocando no dia você vê as contas e pode marcar <b>Já paguei</b>.`],
+  ["Tem um calendário das contas?", `Tem. Em <b>Mais</b>, toque em <b>Calendário de vencimentos</b>. Cada dia mostra o que vence e o que entra; tocando no dia você vê as contas e pode marcar <b>Já paguei</b>.`],
   ["Como lanço um acerto, acordo ou parcelamento que tem data para acabar?", `Em <b>Lançar</b>, preencha o valor de cada vez, marque <b>Essa conta se repete</b> e escolha até que mês vai (a lista mostra quantas vezes dá). Começa na data que você escolher e para sozinho no mês final. Em <b>Contas fixas</b> aparece quanto ainda falta de cada um e o total. Serve também para um valor que alguém vai te pagar por um prazo: use <b>Entrada</b>.`],
   ["Como marco uma conta como paga?", `No Início, toque em <b>Contas do mês</b>: em <b>Próximos vencimentos</b>, toque em <b>Já paguei</b>. Também dá para marcar em <b>Contas fixas</b> e, para a fatura, em <b>Cartões</b>. No celular, os dois ficam em <b>Mais</b>.`],
   ["Como registro o dinheiro que guardei?", `Em Lançar, escolha <b>Guardar</b> e diga onde o dinheiro ficou (reserva, investimento). Ele sai do que sobra no mês e passa a somar nas <b>Caixinhas</b>. Para tirar, use o mesmo caminho e escolha Retirar.`],
   ["Como funciona a meta do dinheiro guardado?", `Em <b>Planejar</b>, toque na <b>caixinha</b> e crie uma meta para o lugar onde você guarda: quanto quer juntar e, se quiser, até quando. O app mostra quanto falta, em que mês você chega lá e quanto dá para guardar com o que deve sobrar no mês. Se você combinar um valor por mês, ele aparece em Próximos vencimentos para marcar <b>Guardei</b> ou <b>Pular</b>: não é uma conta e pular não tem problema. A previsão usa só o valor guardado e os meses: o app não calcula rendimento.`],
-  ["Como funciona o limite de gastos?", `Na aba <b>Limites</b> você diz quanto quer gastar no máximo por mês e, se quiser, por categoria. O app mostra quanto já foi usado e avisa ao chegar a 80%, ao passar do limite e se passar em mais de 20%.`],
-  ["Como acho um gasto antigo?", `No <b>Lançamentos</b>, use a <b>busca</b>: ela procura em todos os meses pela descrição, pela categoria, pela forma de pagamento ou pelo valor.`],
+  ["Como funciona o limite de gastos?", `Em <b>Planejar</b> você diz quanto quer gastar no máximo por mês e, se quiser, por categoria. O app mostra quanto já foi usado e avisa ao chegar a 80%, ao passar do limite e se passar em mais de 20%.`],
+  ["Como acho um gasto antigo?", `No <b>Extrato</b>, use a <b>busca</b>: ela procura em todos os meses pela descrição, pela categoria, pela forma de pagamento ou pelo valor.`],
   ["Tem jeito mais rápido de lançar o que se repete?", `Tem. Em Lançar, os gastos que você mais repete aparecem em <b>Você costuma lançar</b>: um toque preenche tudo e você só confirma. E, ao abrir qualquer lançamento, <b>Lançar de novo hoje</b> cria uma cópia com a data de hoje. A categoria também se ajusta sozinha: o app usa a que você escolheu da última vez para aquele nome.`],
-  ["Como vejo se estou melhorando?", `Em <b>Análise do mês</b> (no celular, dentro de <b>Planejar</b>), o quadro <b>Últimos meses</b> mostra o que entrou, o custo e quanto sobrou em cada mês. Em <b>Por categoria</b>, o app diz quando uma categoria está mais alta ou mais baixa do que no mês anterior.`],
-  ["Errei um lançamento. Como corrijo?", `No <b>Lançamentos</b>, toque no lançamento para mudar o valor, a data, a categoria ou para excluir.`],
+  ["Como vejo se estou melhorando?", `Em <b>Mais</b>, toque em <b>Análise do mês</b>. O quadro <b>Últimos meses</b> mostra o que entrou, o custo e quanto sobrou em cada mês. Em <b>Por categoria</b>, o app diz quando uma categoria está mais alta ou mais baixa do que no mês anterior.`],
+  ["Errei um lançamento. Como corrijo?", `No <b>Extrato</b>, toque no lançamento para mudar o valor, a data, a categoria ou para excluir.`],
   ["Tem como não digitar tudo?", `Tem. Em Lançar, toque em <b>Câmera</b>: ela lê ao vivo o QR code do Pix ou do cupom de mercado e, no mesmo quadro, o botão <b>Foto ou PDF do comprovante</b> lê boleto, conta, fatura ou holerite; também dá para colar o Pix copia e cola. No cupom de mercado, o app busca o valor, a loja e os itens no site da Fazenda (testado com notas de São Paulo; em outros estados pode pedir o valor). Você sempre confere antes de salvar.`],
   ["Dá para mandar o comprovante direto do aplicativo do banco?", `No Android, com o app instalado: no comprovante, toque em <b>Compartilhar</b> e escolha <b>Meus Gastos</b>. O app abre já lendo o comprovante. Segurando o ícone do app também aparecem os atalhos <b>Lançar gasto</b> e <b>Ler QR code</b>. No iPhone esse caminho não existe: use Lançar → Ler foto ou PDF.`],
   ["E se eu estiver sem internet?", `Pode lançar normalmente. O gasto fica guardado no aparelho, aparece como <b>aguardando internet</b> e é enviado sozinho quando a conexão voltar. Alterar ou excluir o que já estava salvo precisa de conexão.`],
@@ -7124,7 +7123,7 @@ function ganhoGastoTela(mes) {
   const li = (t, v) => `<li><span></span><span>${t}</span><b>${v}</b></li>`;
   openDlg(`<h3>Ganho contra gasto</h3><p class="rc-vazio" style="margin:0 0 12px">${frase}</p>
     <ul class="itens">${r.horas ? li(r.origemHoras === "turnos" ? "Horas trabalhadas (turnos)" : "Horas trabalhadas (estimadas)", horasCurtas(r.horas * 36e5)) : ""}${li("Ganho", "+ " + brl(r.ganho))}${li("Gasto", "− " + brl(r.gasto))}${li(r.sobra >= 0 ? "Sobra" : "Falta", sgn(r.sobra))}</ul>
-    ${r.horasDoGasto != null ? `<p class="hint">O gasto do mês custou ${horasCurtas(r.horasDoGasto * 36e5)} de trabalho${r.horasDaSobra != null ? `; a sobra equivale a ${horasCurtas(r.horasDaSobra * 36e5)}` : ""}. Sua hora rendeu ${brl(r.valorHora)} em ${nome}.</p>` : `<p class="hint">Para ver tudo em horas de trabalho, use o Modo motorista ou informe as horas por semana em "Quanto vale minha hora".</p>`}
+    ${r.horasDoGasto != null ? `<p class="hint">O gasto do mês custou ${horasCurtas(r.horasDoGasto * 36e5)} de trabalho${r.horasDaSobra != null ? `; a sobra equivale a ${horasCurtas(r.horasDaSobra * 36e5)}` : ""}. Sua hora rendeu ${brl(r.valorHora)} em ${nome}.</p>` : `<p class="hint">Para ver tudo em horas de trabalho, use o Modo motorista ou informe as horas por semana em "Valor da hora".</p>`}
     ${quitado ? `<p class="hint">${quitado}</p>` : ""}
     <p class="hint">São só contas com o que você já lançou. Não é promessa de renda.</p>
     <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
@@ -8666,7 +8665,7 @@ function htmlMetaExplicada(d, tela = false) {
   if (semContas) return "";
   const cvk = custoVariavelPorKm(veicD) || 0, kmDia = kmPorDia(m.turnos, veicD, m.diasSemana); const l = (a, b, cls = "") => `<li class="${cls}"><span>${a}</span><b class="ocultavel">${b}</b></li>`;
   const conta = meta.coberto ? "<p>As contas do mês estão cobertas, então hoje não há meta de contas: o que entrar é sobra.</p>"
-    : `<ul>${l("Falta ganhar no mês", brl(meta.falta))}${l(`Dividido por ${meta.dias} ${meta.dias === 1 ? "dia" : "dias"} de trabalho até o fim do mês`, `${brl(meta.liquidoDia)} por dia`)}${meta.custoDia > 0 ? l(`Mais o carro: ${brl(cvk)} por km × ${virg(kmDia)} km`, `+ ${brl(meta.custoDia)}`) : ""}${l("Meta de hoje", brl(meta.brutoDia), "tot")}</ul>`;
+    : `<ul>${l("Falta ganhar no mês", brl(meta.falta))}${l(`Dividido por ${meta.dias} ${meta.dias === 1 ? "dia" : "dias"} de trabalho até o fim do mês`, `${brl(meta.liquidoDia)} por dia`)}${meta.custoDia > 0 ? l(`Combustível e manutenção: ${brl(cvk)} por km × ${virg(kmDia)} km`, `+ ${brl(meta.custoDia)}`) : ""}${l("Meta de hoje", brl(meta.brutoDia), "tot")}</ul>`;
   const carro = aj.custoKm > 0
     ? `Neste mês: lançou ${brl(aj.lancado)} e rodou ${virg(aj.km)} km (${brl(aj.rodado)}). ${aj.ajuste >= 0 ? `Os ${brl(aj.ajuste)} pagos a mais adiantam os próximos km.` : `Faltam ${brl(-aj.ajuste)} de combustível, que já entram na meta.`}`
     : "Preencha o Meu carro ou moto (km por mês e consumo) para o app fazer essa conta.";
@@ -8711,9 +8710,9 @@ ensina("jor-meta", (per) => {
 });
 ensina("jor-ritmo", (de) => {
   const d = painelDoMotorista(), min = faixasDoMotorista(d.regra).hora.ruim;
-  return { titulo: "Por hora e por km", por: "Mostra se está valendo a pena rodar. O valor por hora (bruto) é tudo o que você ganhou dividido pelas horas, ainda sem descontar o combustível.",
+  return { titulo: "Por hora e por km", por: "Mostra se está valendo a pena rodar. O valor por hora é tudo o que você ganhou dividido pelas horas, ainda sem descontar o combustível.",
     ate: de === "7" ? `Conta os últimos 7 dias, desde ${ddmm(diaMAntes(6))}.` : de === "hoje" ? "Conta só as jornadas de hoje." : "Conta só esta jornada. Muda quando você lança quanto fez.",
-    mudar: [{ nome: "Mudar os meus mínimos", fn: leitorTela }, { nome: "Ver o custo do meu km", fn: custoKmTela }],
+    mudar: [{ nome: "Mudar os meus mínimos", fn: () => faixasTela() }, { nome: "Ver o custo do meu km", fn: custoKmTela }],
     nota: `Seus mínimos: ${brl(min)} por hora, já sem o combustível, e ${brl(d.regra.minimo)} por km. Abaixo disso o app avisa.` };
 });
 ensina("jor-sobra", (arg) => {
@@ -8814,7 +8813,7 @@ function paneMot() {
       <div id="motVivo" class="mot-vivo-box">${vivoIni}</div>
       <div class="jn-fixos" role="group" aria-label="Ganho e fim da jornada"><button class="btn primary mot-lanca-ganho" type="button" data-mot-sub="ganho">${a.parcial ? "Atualizar quanto fez" : "Lançar quanto fez"}</button>
         <button type="button" id="motParar" class="jn-encerra">Encerrar jornada</button></div>
-      ${faltam.length ? `<button type="button" class="ganho-falta mot-faltam" id="motFaltam"><span class="tx"><b>${faltam.length === 1 ? "1 dia desta semana sem ganho" : `${faltam.length} dias desta semana sem ganho`}</b><span>Rodou e não lançou? Toque e lance um dia de cada vez.</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""}
+      ${faltam.length ? `<button type="button" class="ganho-falta jor-neutro mot-faltam" id="motFaltam"><span class="tx"><b>${faltam.length === 1 ? "1 dia sem ganho lançado" : `${faltam.length} dias sem ganho lançado`}</b><span>Rodou e não lançou? Toque e lance um dia de cada vez.</span></span><span class="ir" aria-hidden="true">›</span></button>` : ""}
       <div class="mot-comandos">
         <button type="button" id="motDescarta" class="link link-toque mot-descarta">Descartar esta jornada</button>
       </div></div>`;
@@ -11534,14 +11533,14 @@ function detalheKpi(tipo, de = "") {
         tag: tipoDoFixo(f), ref: { k: "fixo", id: f.id } })),
       ...c.it.filter((x) => x.tipo === "Receita").map((x) => ({ data: x.data, t: x.descricao || x.categoria, s: x.categoria, valor: x.valor, tag: ["Entrada", "t-entrada"], ref: { k: "lanc", id: x.id } }))].sort(porData);
     return abreDetalhe(`Entradas de ${mes}`, `Total do mês: <b>${brl(c.rec)}</b>${c.frAReceber ? ` · ${brl(c.frAReceber)} ainda a receber` : ""}`,
-      [{ itens: l.map((i) => ({ d: ddmm(i.data), t: i.t, tag: i.tag[0], tagCls: i.tag[1], s: i.s, v: "+ " + brl(i.valor), cls: "pos", ref: i.ref })), vazio: "Nenhuma entrada neste mês." }], ["Ver nos lançamentos", "l"]);
+      [{ itens: l.map((i) => ({ d: ddmm(i.data), t: i.t, tag: i.tag[0], tagCls: i.tag[1], s: i.s, v: "+ " + brl(i.valor), cls: "pos", ref: i.ref })), vazio: "Nenhuma entrada neste mês." }], ["Ver no extrato", "l"]);
   }
   if (tipo === "custo") {
     const it = itensDoCusto(c), de = (o) => it.filter((i) => i.origem === o).sort(porData).map(linhaCusto);
     return abreDetalhe(`Custo de ${mes}`, `Total: <b>${brl(c.custo)}</b>${emHoras(c.custo)}${c.fase === "atual" ? ` · previsão de fechar em ${brl0(c.proj)}` : ""}`, [
       { titulo: "Gastos do dia a dia", total: brl(c.vari), itens: de("gasto"), vazio: "Nenhum gasto lançado fora do cartão." },
       { titulo: "Contas fixas", total: brl(c.fxCusto), itens: de("fixo"), vazio: "Nenhuma conta fixa fora do cartão." },
-      { titulo: "Faturas de cartão", total: brl(c.fatT), itens: c.fat.map(linhaFaturaDet(hj)), vazio: "Nenhuma fatura vence neste mês." }], ["Ver nos lançamentos", "l"]);
+      { titulo: "Faturas de cartão", total: brl(c.fatT), itens: c.fat.map(linhaFaturaDet(hj)), vazio: "Nenhuma fatura vence neste mês." }], ["Ver no extrato", "l"]);
   }
   if (tipo === "saldo") {
     const viradas = S.prefs.mesesVirados || [], virado = viradas.includes(S.mes);
@@ -11571,7 +11570,7 @@ function detalheKpi(tipo, de = "") {
       { titulo: "Onde está e as metas", html: `<ul class="itens metas-lista">${nomes.map((k, i) => { const a = andamentoDaMeta(S.data, k, S.prefs.metas?.[k], hj);
           return `<li><span>${esc(k)}<span class="mini">${a ? (a.concluida ? `Meta de ${brl0(a.alvo)} completa` : `${a.pct}% da meta de ${brl0(a.alvo)}`) : "Sem meta"}</span></span><b>${brl(tem.get(k) || 0)}</b><button class="btn sm" type="button" data-meta-d="${i}">${a ? "Ver meta" : "Criar meta"}</button></li>`; }).join("")}</ul>` },
       { titulo: `Movimentos de ${mes}`, total: sgn(c.res), itens: mov.map((x) => ({ d: ddmm(x.data), t: x.descricao || x.categoria, s: x.categoria, ref: { k: "lanc", id: x.id },
-          tag: x.forma === RETIRADA ? "retirou" : x.forma === JA_TINHA ? "já tinha" : "guardou", v: (x.forma === RETIRADA ? "− " : "+ ") + brl(x.valor), cls: "res" })), vazio: "Nada guardado nem retirado neste mês." }], ["Ver nos lançamentos", "l"]);
+          tag: x.forma === RETIRADA ? "retirou" : x.forma === JA_TINHA ? "já tinha" : "guardou", v: (x.forma === RETIRADA ? "− " : "+ ") + brl(x.valor), cls: "res" })), vazio: "Nada guardado nem retirado neste mês." }], ["Ver no extrato", "l"]);
     $("dlgBody").querySelectorAll("[data-meta-d]").forEach((b) => (b.onclick = () => detalheMeta(nomes[Number(b.dataset.metaD)])));
     return;
   }
@@ -11603,7 +11602,7 @@ function detalheCategoria(nome) {
      { html: `<form class="limite" id="limForm" autocomplete="off">
         <label class="f">Limite por mês para ${esc(nome)} (R$)<input class="in money" id="limValor" inputmode="decimal" placeholder="Sem limite" value="${atual ? esc(atual.toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}"></label>
         <button class="btn" type="submit">${atual ? "Mudar limite" : "Definir limite"}</button>
-        <p class="hint">${!atual ? "" : total > atual ? `Você passou ${brl(round2(total - atual))} do limite neste mês.` : `Ainda dá para gastar ${brl(round2(atual - total))} nesta categoria neste mês.`}</p>${sinal("con-categoria", { arg: nome })}</form>` }], ["Ver nos lançamentos", "l"]);
+        <p class="hint">${!atual ? "" : total > atual ? `Você passou ${brl(round2(total - atual))} do limite neste mês.` : `Ainda dá para gastar ${brl(round2(atual - total))} nesta categoria neste mês.`}</p>${sinal("con-categoria", { arg: nome })}</form>` }], ["Ver no extrato", "l"]);
   $("limForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const v = parseMoney($("limValor").value), lim = { ...(S.prefs.limites || {}) };
@@ -11668,7 +11667,7 @@ ensina("con-categoria", (nome) => { const c = calcMes(S.data, S.mes, hoje()), g 
     conta: !u ? null : u.passou ? conSoma([["Limite", u.limite], ["Passou", u.passou]], ["Gasto", u.gasto]) : conSoma([["Gasto", u.gasto], ["Ainda cabe", round2(u.limite - u.gasto)]], ["Limite", u.limite]), ate: conMes(S.mes),
     mudar: [{ nome: u ? "Mudar o limite" : "Definir um limite", fn: () => { if (!$("limValor")) detalheCategoria(nome); conFoca("limValor"); } }], nota: u ? "Para ficar sem limite, apague o valor e salve." : "" }; });
 ensina("con-caixinhas", () => { const l = metasEmAndamento(S.data, S.prefs.metas, hoje()).filter((a) => !a.concluida && !a.pulou && a.esteMes > 0), cur = mKey(hoje()), total = metasAGuardarNoMes(S.data, S.prefs.metas, hoje()); if (!l.length) return null;
-  return { titulo: `Falta guardar em ${nomeMes(cur)}`, valor: brl(total), por: "É a parte deste mês das suas metas: o valor que você combinou ou, sem ele, o que o app calcula para chegar lá.", conta: conSoma(l.map((a) => [a.destino, a.esteMes]), ["Total", total]), ate: conMes(cur),
+  return { titulo: `Falta para as suas metas em ${nomeMes(cur)}`, valor: brl(total), por: "É a parte deste mês das suas metas: o valor que você combinou ou, sem ele, o que o app calcula para chegar lá.", conta: conSoma(l.map((a) => [a.destino, a.esteMes]), ["Total", total]), ate: conMes(cur),
     mudar: l.slice(0, 3).map((a) => ({ nome: `Mudar a meta: ${a.destino}`, fn: () => detalheMeta(a.destino) })), nota: "Não é uma conta: dá para guardar menos ou pular o mês." }; });
 ensina("con-caixa", (nome) => { const tem = (guardadoPorDestino(S.data, mKey(hoje())).find(([k]) => k === nome) || [0, 0])[1], a = andamentoDaMeta(S.data, nome, metasDe()[nome], hoje());
   if (!a) return { titulo: `Caixinha ${nome}`, valor: brl(tem), por: "É dinheiro separado: já saiu do que está livre para gastar.", ate: "Fica guardado até você tirar.", mudar: [{ nome: "Criar uma meta", fn: () => detalheMeta(nome) }] };

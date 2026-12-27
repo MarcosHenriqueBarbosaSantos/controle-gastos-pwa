@@ -2640,7 +2640,7 @@ for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
       const pp = await pg.evaluate(() => (document.getElementById("paraPagarIni")?.innerText || "").replace(/\s+/g, " "));
       confere(/Todo dia Parcela Carro mãe/.test(t), "o cartão Todo dia devia continuar com a parcela");
       confere(!/Parcela Carro mãe/.test(pp), "Para pagar repetiu a Parcela Carro mãe: " + pp.slice(0, 160));
-      confere(/Gastou além do que entrou em dezembro/.test(t) && !/já passam das entradas/.test(t), "o vermelho devia mostrar um número só (sem 'já passam das entradas')");
+      confere(/Falta para fechar dezembro/.test(t) && !/já passam das entradas/.test(t), "o vermelho devia mostrar um número só (sem 'já passam das entradas')");
       confere(/Falta pagar em dezembro/.test(pp), "Para pagar devia dizer Falta pagar em dezembro");
       confere(!erros.length, "erro na tela: " + erros[0]);
       await ctx.close(); resultados.push({ nome, ok: true });

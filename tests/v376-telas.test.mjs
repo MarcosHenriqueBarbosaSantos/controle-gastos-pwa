@@ -24,7 +24,7 @@ test("Contas: 'Já paguei' em cada linha, frase Guarde/Faça e sem texto de apoi
 });
 test("Reserva: sugestão ao lançar entrada, barra no Início, percentual editável e frase ao retirar", () => {
   assert.match(app, /Separe <b>\$\{brl\(reservaDaEntrada\(v, S\.prefs\.reservaPct\)\)\}<\/b> de reserva/);
-  assert.match(app, /Reserva do mês: <b class="ocultavel">/);
+  assert.match(app, /Guardado do que entrou: <b class="ocultavel">/);
   assert.match(app, /Tente usar outra parte antes: a reserva é para emergência\./);
   assert.match(app, /S\.prefs\.reservaPct = pctReserva\(v\)/);
   assert.match(app, /sugestaoDeSubirReserva\(S\.data, hj, r\.pct\)/);
