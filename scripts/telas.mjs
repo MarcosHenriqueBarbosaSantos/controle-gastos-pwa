@@ -1528,7 +1528,7 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
   // mercado B: recalcula com estimativa
   await clica("#mkNovo"); await w(300); await pg.keyboard.type("Mercado B"); await pg.keyboard.press("Enter"); await w(600);
   const ro = limpa(await pg.locator("#mlRoot").innerText());
-  confere(/confirme o preço/.test(ro) && /R\$ 65,00 estimado/.test(ro), "no mercado novo os preços deviam ficar estimados: " + ro.slice(0, 300));
+  confere(/≈ R\$ [\d,]+[^]*?estimado/.test(ro) && /R\$ 65,00 estimado/.test(ro), "no mercado novo os preços deviam ficar estimados: " + ro.slice(0, 300));
   await PR(pg, "07-mercado-b-estimado");
   // preço de verdade no B: tira do carrinho, digita, volta
   for (const [nome, v] of [["Carne", "36"], ["Leite", "5"], ["Arroz", "22"]]) {
@@ -1759,7 +1759,7 @@ await teste("v367 itens 5 e 8: em mercado novo o preço estimado não parece rea
   await clica("[data-auto]"); await w(500);
   confere(await pg.locator(".ml-item.pego").count() === 0, "o preço estimado foi direto para o carrinho");
   const txt = limpa(await itemPorNome(pg, "Café").innerText());
-  confere(/≈ R\$ 18,00/.test(txt) && /confirme o preço/.test(txt), "o item estimado parece preço real: " + txt);
+  confere(/≈ R\$ 18,00/.test(txt) && /estimado/.test(txt), "o item estimado parece preço real: " + txt);
   confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 0,00", "o estimado entrou no total do carrinho");
   await PR(pg, "v367-estimado");
 });
@@ -2685,7 +2685,7 @@ await teste("v400 dieta: escreve o que comeu, confere e o dia diz se está dentr
   await clica('[data-ar="meudia"]'); await w(400); confere(/além da meta/.test(limpa(await texto(".dia-topo"))), "o dia não mostra que passou");
 });
 await teste("v400 receita: para 3 pessoas, o meu prato fica na dieta e os ingredientes acompanham", "#demo", async ({ pg, w, clica, texto }) => {
-  await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="especiais"]'); await w(400); await clica('[data-rcver="lasanha-carne"]'); await w(400);
+  await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="todas"]'); await w(400); await clica('[data-tipo="esp"]'); await w(300); await clica('[data-rcver="lasanha-carne"]'); await w(400);
   const um = limpa(await texto(".rc-ing li")); await clica("#rcMaisG"); await w(200); await clica("#rcMaisG"); await w(200); const t = limpa(await texto(".rc-seu"));
   confere(/Para 3 pessoas/.test(limpa(await texto(".ag-quem"))) && /pedaços iguais/.test(t) && /cabe na sua dieta/.test(t), "prato: " + t); confere(limpa(await texto(".rc-ing li")) !== um, "ingrediente não mudou");
   await clica('[data-igual="1"]'); await w(200); confere(/770 kcal/.test(limpa(await texto(".rc-seu"))), "igual aos outros devia ser 770 kcal"); await clica("#rcFiz"); await w(500);
@@ -2735,6 +2735,26 @@ await testeDois("v404: conta nova escolhe a área sem pergunta antes; Finanças 
   await cel.clica('[data-area="comida"]'); await cel.w(400); await cel.clica('#hub [data-ar="semana"]'); await cel.w(500);
   confere(!/O que comer esta semana/.test(await cel.texto("#dlgBody")) && await cel.pg.evaluate(() => document.getElementById("dlg").open), "a semana não abriu direto na pergunta");
 }, { prefs: {} });
+await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva ao lugar de mudar", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="comida"]'); await w(300);
+  const nomes = await pg.locator("#hub [data-ar]").evaluateAll((l) => l.map((b) => b.dataset.ar)); confere(new Set(nomes).size === nomes.length, "função repetida na área: " + nomes);
+  const passa = async () => { await new Promise((r) => setTimeout(r, 150)); await w(500); await new Promise((r) => setTimeout(r, 100)); }, titulo = () => texto("#dlgBody h3");
+  const quadro = async (id, onde = "#dlgBody") => { await clica(`${onde} [data-pq="${id}"]`); await w(300); const t = limpa(await texto("#pq")); confere(/Por quê/.test(t) && /Até quando/.test(t) && !/undefined|NaN|<|null/.test(t), `${id} sem o porquê ou o prazo: ${t}`); return t; };
+  const muda = async (nome, espera) => { await pg.locator("#pq [data-pqm]", { hasText: nome }).first().click(); await passa(); const t = await titulo(); confere(espera.test(t) && await pg.evaluate(() => document.getElementById("dlg").open && !document.getElementById("pq").open), `"${nome}" levou a "${t}"`); };
+  const fecha = async () => { await pg.evaluate(() => document.getElementById("dlg").close()); await passa(); };
+  await clica('[data-ar="tenho"]'); await w(300); await quadro("com-casa"); await clica("[data-pqx]"); await passa(); await fecha();
+  await clica('#hub [data-ar="semana"]'); await w(300); await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(300); await quadro("com-valor"); await muda("Mudar quem come", /Quem vai comer/);
+  await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(200); await clica("#rcSegue"); await w(500); confere(/Comida da semana/.test(await titulo()), "a semana pronta não apareceu: " + await titulo());
+  const c = await quadro("com-compra"), v = [...c.matchAll(/R\$ ([\d.]+,\d\d)/g)].map((x) => Math.round(Number(x[1].replace(/\./g, "").replace(",", ".")) * 100)); confere(v[1] + v[2] === v[3] && v[0] === v[3], "usa + sobra não fecha com o total: " + v.slice(0, 4)); await muda("Ver item por item", /O que você vai comprar/);
+  await quadro("com-compra"); await muda("Mudar quanto quero gastar", /Quanto quer gastar/); await fecha();
+  confere(/A semana vai até/.test(await quadro("com-semana", "#hub")), "sem o fim da semana"); await muda("Ver a semana", /Comida da semana/); await quadro("com-semana"); await muda("Montar outra semana", /Quem vai comer/); await fecha();
+  await clica('#hub [data-ar^="prato:"]'); await w(300); await quadro("com-prato"); await muda("Mudar a minha meta", /./); await fecha();
+  await clica('[data-ar="receitas"]'); await w(300); await clica("#rcPor"); await w(300); await clica("#rcAprova"); await w(500);
+  await quadro("com-lista"); await muda("quanto quero gastar", /Lista de mercado/); confere(await pg.evaluate(() => document.activeElement.id === "mlLimite"), "o cursor devia ir para o limite"); await quadro("com-lista"); await muda("Anotar preços", /Anotar preços/); await fecha();
+  await clica('[data-ar="mercado"]'); await w(400); for (const t of ["arroz 25,90 no Assaí", "arroz 22,90 no Atacadão"]) { await pg.locator("#mlNome").fill(t); await clica(".ml-adicionar"); await w(300); }
+  await clica("#mlComparar"); await w(300); confere(/Comparar mercados/.test(await titulo()), "não abriu a comparação"); await fecha();
+  await clica('[data-ar="gastomerc"]'); await w(300); confere(/Mercado em/.test(await titulo()) && await pg.locator("#limForm").count(), "o gasto do mercado não abriu a conta dele");
+});
 await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para o outro, e repetir não duplica", async ({ cel, tab }) => {
   const saude = { perfil: { sexo: "f", idade: 30, altura: 165, peso: 60 }, medidas: [{ data: "2026-12-01", peso: 60 }], agua: { "2026-12-02": 3 }, outros: [{ id: "o1", nome: "Ana" }] }, le = () => tab.pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude")));
   await cel.pg.evaluate((s) => localStorage.setItem("cg-saude", JSON.stringify(s)), saude);

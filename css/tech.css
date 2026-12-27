@@ -1302,3 +1302,11 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 #pq .pq-conta{list-style:none;margin:10px 0 0;padding:0;color:var(--ink)} .pq-conta li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:var(--f3)} .pq-conta .total{font-weight:700}
 .pq-mudar{display:grid;gap:8px;margin-top:6px} .pq-mudar .btn{width:100%;min-height:48px} .pq-barra{float:right;margin:-8px -8px 0 8px} .pq-x{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--ink-2);cursor:pointer}
 @media (max-width:700px){#pq{inset:auto 0 0;height:auto;max-height:88dvh;padding:14px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;background:var(--surface);box-shadow:var(--shadow)} #pq::backdrop{background:rgba(4,8,14,.6)}} .pq-barra{margin:0 -8px 0 8px}
+
+/* ---------- v405 comida: o que se usa todo dia no alto da área, e o total da lista de mercado ---------- */
+.cm-todo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cm-dia{display:grid;align-content:start;gap:8px;min-height:112px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer} .cm-dia:hover{border-color:var(--series)} .cm-dia:active{background:var(--series-soft)}
+.cm-dia .emo{font-style:normal;font-size:var(--f6);line-height:1} .cm-dia span{display:grid;gap:3px;min-width:0;overflow-wrap:break-word} .cm-dia b{font-size:var(--f3);line-height:1.25} .cm-dia small{font-size:var(--f2);line-height:1.3;color:var(--series);font-weight:700}
+.cm-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin-top:12px} .cm-total span{display:grid} .cm-total small{font-size:var(--f2);color:var(--ink-2)} .cm-total b{font-size:var(--f5)}
+.mlx .mk-est{color:var(--ink-2)} .cm-tipo .rc-chip{padding-inline:12px}
+@media (min-width:701px){.cm-todo{grid-template-columns:repeat(4,minmax(0,1fr))}}
