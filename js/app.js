@@ -44,6 +44,7 @@ import { ehComidaFalada } from "./comida.js";
 import { criaPostar, cartaoDaConquista } from "./postal.js";
 import { mapaNaTela } from "./mapa3d.js";
 import { lugarDaConta, criaOndePagar } from "./onde-pagar.js";
+import { criaTanque } from "./tanque.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
 import { saudeParaCopia, juntaSaude } from "./copia-saude.js";
@@ -5133,6 +5134,7 @@ const GRUPOS_FERR = [
     { id: "postar", k: "postar instagram facebook stories foto compartilhar rede social treino comida prato conquista", ico: "camera", t: "Postar", s: "Treino, comida e conquistas, com a sua foto" },
     { id: "grupo", k: "grupo turma amigos academia treino dieta comida compartilhar juntos convite placar desafio", ico: "casal", t: "Meu grupo", s: "Treine e coma bem com a sua turma" },
     { id: "vitorias", k: "vitoria meta semana conquista premio desafio merito dia do lixo sobremesa recompensa", ico: "trofeu", t: "Vitórias da semana", s: "Cumpra o que você escolheu e ganhe uma receita especial" },
+    { id: "tanque", k: "km por litro abastecer abasteci gasolina alcool etanol combustivel consumo tanque hodometro odometro rendimento litros", ico: "carro", t: "Km por litro", s: "Abasteceu? Veja quanto o carro fez e se gastou mais" },
     { id: "veiculo", k: "gasolina combustivel ipva seguro oficina moto", ico: "carro", t: "Custo do carro ou moto", s: "Quanto custa por mês, por dia e por km" },
     { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Valor da hora", s: "Veja quantas horas de trabalho cada compra custa" },
     { id: "casa", k: "aluguel condominio luz agua iptu moradia", ico: "casa", t: "Custo da casa", s: "Quanto a casa custa por mês e quanto pesa na renda" },
@@ -5325,7 +5327,7 @@ function vaiPara(k) {
   if (k === "lancardia") return lancarDiaMot();
   if (["recibo", "prints", "anual", "ganhos", "jornadas", "mapa"].includes(k)) { motoristaTela(); return motEntra(k); }
   if (k === "vale") return corridaValeTela();
-  const FER = { estoque: () => cardapio.deFora(() => cardapio.estoque()), ferias: () => calculadoras("ferias"), decimo: () => calculadoras("decimo"), postar: () => postarAlgo(), grupo: () => grupo.abrir(), planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
+  const FER = { tanque: () => tanque.abrir(), estoque: () => cardapio.deFora(() => cardapio.estoque()), ferias: () => calculadoras("ferias"), decimo: () => calculadoras("decimo"), postar: () => postarAlgo(), grupo: () => grupo.abrir(), planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
 /* ---------- Busca geral: uma lupa que acha tanto telas e ferramentas quanto lançamentos ---------- */
@@ -5373,7 +5375,7 @@ function gruposDoMais() {
   const x = (id, nome, icone, dica) => ({ id, nome, ico: icone, dica, vivo: "" });
   const casal = { ...f("casal", "Conta de casal", "casal", S.casal?.situacao === "ativo" ? nomeDoOutro() : ["convidei", "convidado"].includes(S.casal?.situacao) ? resumoDoCasal() : ""), aviso: convite };
   const contas = { id: "contas", nome: "Contas", itens: [convite ? casal : null, f("l", "Extrato", "lista"), f("f", "Contas fixas", "fixo", n(calcMes(S.data, S.mes, hoje()).fx.filter((o) => o.forma !== CARTAO).length, "conta", "contas")), f("c", "Cartões", "cartao", n((S.data.cartoes || []).filter((k) => k.ativo !== false).length, "cartão", "cartões")), f("cal", "Calendário", "agenda", vence ? `${n(vence, "vence", "vencem")} em 7 dias` : ""), f("escanear", "Escanear", "camera"), f("msg", "Mensagem do banco"), f("arrumar", "Arrumar extrato"), f("revisar", "Para revisar", "ok", n(paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }).total, "para revisar", "para revisar")), convite ? null : casal] };
-  const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Modo motorista")] : [f("motorista", "Jornada"), x("vale", "Essa corrida vale?", "raio", "Veja na hora se compensa"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
+  const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Modo motorista")] : [f("motorista", "Jornada"), x("vale", "Essa corrida vale?", "raio", "Veja na hora se compensa"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), x("tanque", "Km por litro", "carro", "Quanto o carro fez no tanque"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
   const g = [contas,
     { id: "mes", nome: "Meu mês", itens: [f("graficos", "Análise do mês"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
     { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("ferias", "Férias"), f("decimo", "13º salário"), f("calc", "Calculadoras"), f("hora", "Valor da hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
@@ -8102,9 +8104,11 @@ function fechamentoDoDia(dia) {
   const d = painelDoMotorista(), r = resumoTurnos(d.m.turnos, dia, dia, d.veicD), f = fraseDoDia({ meta: d.meta, ganhoHoje: r.ganho, brl, semContas: d.semContas }), conta = d.semContas ? null : linhaContasMot(); if (!r.n) return;
   openDlg(`<h3>Dia fechado</h3><p class="mot-fecha ocultavel">${f.titulo}</p>${htmlTresMot("Hoje você ganhou", r.ms >= 1800000 ? r.ganhoPorHora : null, r.ganhoPorKm, r.ganhoPorViagem, r.ms >= 1800000 && r.lucroPorHora !== null ? `Depois dos custos, ${brl(r.lucroPorHora)} por hora.` : "")}
     ${conta ? `<p class="hint ocultavel">${conta.tom === "bad" ? `<b>${esc(conta.titulo)}</b>: ${conta.valor}.` : `Próxima conta: <b>${esc(conta.titulo)}</b>, ${conta.valor}, ${conta.quando}.`}</p>` : ""}
-    <div class="actions"><button class="btn primary" type="button" id="fdDesafios">Ver os desafios</button><button class="btn" type="button" id="fdCompartilha">Compartilhar</button><button class="btn" type="button" data-close>Fechar</button></div>`);
+    ${comTanque() ? `<button class="btn primary wide" type="button" id="fdTanque">Abasteci: ver km por litro</button>` : ""}
+    <div class="actions"><button class="btn" type="button" id="fdDesafios">Ver os desafios</button><button class="btn" type="button" id="fdCompartilha">Compartilhar</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("fdDesafios").onclick = () => { $("dlg").close(); motoristaTela(); motEntra("desafios"); };
   $("fdCompartilha").onclick = () => compartilharResultadoMot("Hoje", r);
+  if ($("fdTanque")) $("fdTanque").onclick = () => tanque.abastece();
 }
 
 /** Lançar o dia sem jornada: um formulário curto, para quem esqueceu de iniciar ou prefere anotar no fim do dia. */
@@ -8188,6 +8192,15 @@ function lancaGastoMot(desc) {
   $("fCat").value = cat; $("fCat").dispatchEvent(new Event("change", { bubbles: true }));
   setTimeout(() => $("fValor").focus(), 250);
 }
+/** Abastecer: o gasto entra no Extrato e o app diz quantos km por litro o carro fez (js/tanque.js). */
+const tanque = criaTanque({ $, esc, brl, nm, virg: (n) => virg(n), prefs: () => S.prefs, salva: () => salvaPrefs(), openDlg: (h) => openDlg(h), toast: (t) => toast(t), toastDesfazer: (t, fn) => toastDesfazer(t, fn), dados: () => motDados(), desenha: () => render("leve"),
+  lanca: async ({ valor, nome }) => {
+    const row = { data: hoje(), descricao: `Combustível: ${nome}`, tipo: "Despesa", categoria: catDoGastoMot("Combustível"), forma: "Pix", valor, cartao_id: null, parcelas: 1, import_key: null };
+    let novos; if (!(await grava(async () => { novos = await S.store.addLancamentos([row]); })) || !novos?.length) return null;
+    novos.forEach((g) => S.data.lancamentos.push({ ...g, valor: Number(g.valor) })); vibra(30); return novos[0].id;
+  },
+  tira: (id) => apagaLancamento(id), apaga: (id) => apagaComDesfazer(id), existe: (id) => Boolean(lancPorId(id)) });
+const comTanque = () => motDados().ficha?.combustivel !== "eletrico";
 /** Para onde foi o dinheiro do trabalho no período: combustível, pedágio, alimentação e o resto, cada um na sua linha. */
 function blocoGastosMot(de, ate) {
   const tipoDe = (x) => { const t = `${x.categoria} ${x.descricao || ""}`;
@@ -8968,7 +8981,7 @@ function paneMot() {
         if (guardada) toastDesfazer("Jornada descartada.", () => { gravaMot({ ...motDados(), ativo: guardada }); render(); });
       }, "Toque de novo para descartar");
     };
-    host.querySelectorAll("[data-mot-gasto]").forEach((b) => (b.onclick = () => lancaGastoMot(b.dataset.motGasto)));
+    host.querySelectorAll("[data-mot-gasto]").forEach((b) => (b.onclick = () => (b.dataset.motGasto === "Combustível" && comTanque() ? tanque.abastece() : lancaGastoMot(b.dataset.motGasto))));
     const alternaPausa = () => {
       const mm = motDados(), t = Date.now(), parou = !mm.ativo.pausaIni;
       if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t;
@@ -10176,7 +10189,7 @@ async function apagaLancamento(id, guardaArquivo = false, soltaJornada = true) {
   if (envios.has(id) && !(await envios.get(id))) return true;   // o envio falhou: o lançamento já saiu da tela e nunca chegou ao banco
   const comp = lancPorId(id)?.comprovante, antes = lancPorId(id);
   if (!(await grava(() => S.store.deleteLancamento(id)))) return false;
-  S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== id);
+  S.data.lancamentos = S.data.lancamentos.filter((z) => z.id !== id); tanque.semLancamento(id);
   if (soltaJornada && antes) { const j = ganhoDoExtratoMudou(antes, null); if (j) ganhosSoltos.set(id, j); }   // v370: apagar a entrada do ganho tira o ganho da jornada
   // Se o arquivo não for apagado, fica solto no balde: a consulta que acha os soltos está em supabase/comprovante.sql.
   // Com "Desfazer" no ar (guardaArquivo), o arquivo só sai depois que o prazo de desfazer passa; quem chama cuida disso.

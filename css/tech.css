@@ -1452,3 +1452,9 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .es-q{display:grid;gap:8px;margin-top:16px} .es-q>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px} .es-q .in{min-height:52px;width:100%}
 .es-tag{flex-basis:100%;font-style:normal;font-size:var(--f2);color:var(--ink-2)} .es-tag.pouco,.es-tag.acabou{font-weight:700;color:var(--ink)} .rc-ing li:has(.es-tag){flex-wrap:wrap}
 .ml-casa{color:var(--ink-2);font-size:var(--f2)}
+
+/* Tanque: km por litro */
+.tq-n{margin:4px 0 6px;color:var(--ink-2);font-size:var(--f3)} .tq-n b{font:700 var(--f7)/1.05 var(--display);color:var(--ink);margin-right:4px}
+.tq-f{margin:0 0 12px;font-size:var(--f3);color:var(--ink)} .tq-dica{margin:0 0 12px;padding:12px;border-radius:14px;background:var(--series-soft);color:var(--ink);font-size:var(--f3)}
+.tq-l{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 12px} .tq-l p{margin:0;display:grid} .tq-l small{color:var(--ink-2);font-size:var(--f2)} .tq-l b{font-size:var(--f4)}
+.tq-hist{list-style:none;margin:0 0 12px;padding:0} .tq-hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:var(--f3)}
