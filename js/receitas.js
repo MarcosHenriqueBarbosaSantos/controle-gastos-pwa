@@ -82,6 +82,45 @@ export const INGREDIENTES = {
   parmesao: I("Queijo parmesão ralado 100 g", "", 100, "g", 9, "e", "leite", "Parmesão ralado"),
   dende: I("Azeite de dendê 200 ml", "", 200, "ml", 9, "e", "", "Azeite de dendê"),
   shoyu: I("Molho shoyu 150 ml", "", 150, "ml", 5, "e", "gluten", "Molho shoyu"),
+  arrozint: I("Arroz integral 1 kg", "", 1000, "g", 8.5, "e", "", "Arroz integral"),
+  formaint: I("Pão de forma integral", "", 20, "fatia", 9, "e", "gluten leite", "Pão integral"),
+  sirio: I("Pão sírio (5 unidades)", "", 5, "un", 9, "e", "gluten", "Pão sírio"),
+  hamb: I("Pão de hambúrguer (4 unidades)", "", 4, "un", 8, "e", "gluten leite", "Pão de hambúrguer"),
+  salsicha: I("Salsicha 500 g", "", 10, "un", 9, "e", "porco frango boi", "Salsicha"),
+  carneseca: I("Carne-seca 500 g", "", 500, "g", 32, "e", "boi", "Carne-seca"),
+  coalho: I("Queijo coalho 350 g", "", 350, "g", 20, "e", "leite", "Queijo coalho"),
+  ricota: I("Ricota 400 g", "", 400, "g", 14, "e", "leite", "Ricota"),
+  cogumelo: I("Cogumelo em conserva 100 g", "", 100, "g", 8, "e", "", "Cogumelo"),
+  palmito: I("Palmito em conserva 300 g", "", 300, "g", 20, "e", "", "Palmito"),
+  berinjela: I("Berinjela", "kg", 1000, "g", 7, "e"),
+  pepino: I("Pepino", "kg", 1000, "g", 6, "e"),
+  beterraba: I("Beterraba", "kg", 1000, "g", 6, "e"),
+  abobora: I("Abóbora", "kg", 1000, "g", 5, "e"),
+  vagem: I("Vagem", "kg", 1000, "g", 14, "e"),
+  quiabo: I("Quiabo", "kg", 1000, "g", 12, "e"),
+  chuchu: I("Chuchu", "kg", 1000, "g", 5, "e"),
+  espinafre: I("Espinafre (maço)", "", 250, "g", 5, "e", "", "Espinafre"),
+  ervilha: I("Ervilha em lata", "", 170, "g", 3.5, "e", "", "Ervilha"),
+  fradinho: I("Feijão-fradinho 500 g", "", 500, "g", 7, "e", "", "Feijão-fradinho"),
+  trigoquibe: I("Trigo para quibe 500 g", "", 500, "g", 6, "e", "gluten", "Trigo para quibe"),
+  tahine: I("Tahine 200 g", "", 200, "g", 18, "e", "", "Tahine"),
+  gergelim: I("Gergelim 100 g", "", 100, "g", 5, "e", "", "Gergelim"),
+  azeite: I("Azeite de oliva 500 ml", "", 500, "ml", 38, "e", "", "Azeite de oliva"),
+  mostarda: I("Mostarda 200 g", "", 200, "g", 5, "e", "", "Mostarda"),
+  mel: I("Mel 280 g", "", 280, "g", 18, "e", "", "Mel"),
+  curry: I("Curry 30 g", "", 30, "g", 5, "e", "", "Curry"),
+  paprica: I("Páprica 30 g", "", 30, "g", 5, "e", "", "Páprica"),
+  cominho: I("Cominho 30 g", "", 30, "g", 4, "e", "", "Cominho"),
+  oregano: I("Orégano 10 g", "", 10, "g", 3, "e", "", "Orégano"),
+  canela: I("Canela em pó 30 g", "", 30, "g", 5, "e", "", "Canela"),
+  coco: I("Coco ralado 100 g", "", 100, "g", 6, "e", "", "Coco ralado"),
+  uvapassa: I("Uva-passa 100 g", "", 100, "g", 5, "e", "", "Uva-passa"),
+  castanha: I("Castanha 100 g", "", 100, "g", 12, "e", "", "Castanha"),
+  morango: I("Morango 250 g", "", 250, "g", 9, "e", "", "Morango"),
+  manga: I("Manga", "", 1, "un", 4, "e"),
+  abacaxi: I("Abacaxi", "", 1000, "g", 8, "e"),
+  mamao: I("Mamão", "kg", 1000, "g", 9, "e"),
+  laranja: I("Laranja", "kg", 6, "un", 6, "e"),
   whey: I("Whey 900 g", "", 900, "g", 110, "e", "leite whey", "Whey"),   // a marca "whey" tira estas receitas de quem não usa suplemento
 };
 /* Energia e proteína do alimento cru, valores aproximados de tabelas de alimentos: [kcal, g de proteína] por 100 g ou 100 ml; nos contados (ovo, fatia, lata, pote), por unidade.
@@ -92,7 +131,9 @@ const NUT = { arroz: [358, 7.2], feijao: [329, 20], oleo: [800, 0], macarrao: [3
   mandioca: [151, 1.1], repolho: [17, 0.9], couve: [27, 2.9], alface: [3, 0.3], banana: [65, 1], limao: [10, 0.3], atum: [140, 28], tilapia: [96, 20], soja: [350, 50], tofu: [64, 6.6], graobico: [355, 21], batatadoce: [118, 1.3], brocolis: [25, 3.6],
   iogurte: [87, 7], pastamend: [600, 24], maca: [73, 0.4], leitecond: [313, 7.7], chocolate: [380, 7], leitecoco: [166, 1], amido: [361, 0.6], biscoito: [443, 8], whey: [390, 78], fermentobio: [325, 40],
   massalas: [355, 11], coxao: [169, 21.2], rosca: [371, 11.4],
-  feijaopreto: [324, 21], camarao: [80, 17], costela: [230, 11], lombo: [176, 22], bacon: [450, 13], bacalhau: [100, 23], pimentao: [23, 1], parmesao: [420, 36], dende: [800, 0], shoyu: [60, 6] };
+  feijaopreto: [324, 21], camarao: [80, 17], costela: [230, 11], lombo: [176, 22], bacon: [450, 13], bacalhau: [100, 23], pimentao: [23, 1], parmesao: [420, 36], dende: [800, 0], shoyu: [60, 6],
+  arrozint: [360, 7.3], formaint: [62, 2.5], sirio: [165, 5.5], hamb: [150, 4.8], salsicha: [115, 6], carneseca: [313, 19.7], coalho: [330, 23], ricota: [140, 12], cogumelo: [25, 2], palmito: [25, 2], berinjela: [20, 1.2], pepino: [10, 0.9], beterraba: [49, 1.9], abobora: [39, 1.8], vagem: [25, 1.8], quiabo: [30, 1.9], chuchu: [17, 0.7], espinafre: [16, 2],
+  ervilha: [74, 4.6], fradinho: [339, 20.2], trigoquibe: [342, 12.3], tahine: [595, 17], gergelim: [584, 21], azeite: [800, 0], mostarda: [66, 4], mel: [309, 0], curry: [325, 14], paprica: [282, 14], cominho: [375, 18], oregano: [265, 9], canela: [247, 4], coco: [600, 6.5], uvapassa: [299, 3], castanha: [570, 18], morango: [30, 0.9], manga: [160, 1.2], abacaxi: [48, 0.9], mamao: [40, 0.5], laranja: [60, 1.3] };
 /** Energia (kcal) e proteína (g) de uma porção de adulto. */
 export function nutre(r) {
   let kcal = 0, prot = 0;
@@ -334,7 +375,13 @@ const MAIS = [
 ];
 RECEITAS.push(...MAIS);
 const POR_ID = new Map(RECEITAS.map((r) => [r.id, r]));
-export const receitaDe = (id) => POR_ID.get(id) || null;
+/* Os pratos do livro (js/livro.js) nascem do código deles, um por um, quando alguém pede. */
+let doLivro = null; const DO_LIVRO = new Map();
+export const ligaLivro = (fn) => { doLivro = fn; };
+export function receitaDe(id) {
+  const r = POR_ID.get(id) || DO_LIVRO.get(id); if (r || !doLivro || typeof id !== "string" || !id.startsWith("lv.")) return r || null;
+  const n = doLivro(id); if (n) DO_LIVRO.set(id, n); return n;
+}
 /* Quem já servia no café da manhã e também cai bem à tarde. */
 for (const id of ["pao-ovo", "tapioca-queijo", "misto", "mingau", "panqueca-banana", "vitamina", "pao-manteiga", "bolo-fuba", "bolinho-chuva", "banana-aveia", "ovo-mexido"]) POR_ID.get(id).ref += "l";
 for (const r of RECEITAS) if (r.ref.includes("l")) r.ref += "m";   // o que serve de lanche da tarde serve de manhã
@@ -347,15 +394,15 @@ const LEVA = new Set(["marmita-frango", "frango-panela", "frango-batata", "bife-
   "escondidinho", "pure-frango", "frango-doce", "frango-arroz-brocolis", "carne-moida-fit", "soja-bolonhesa", "soja-arroz-feijao", "grao-curry", "grao-salada", "tofu-legumes", "lentilha-soja", "atum-macarrao", "bife-frango",
   "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja", "lasanha-branca", "feijoada-completa", "vaca-atolada", "bife-role", "yakisoba", "empadao-frango",
   "iscas-pimentao", "cozido-carne", "moida-repolho", "moida-arroz-panela", "kafta-frigideira", "bolo-carne", "lombo-acebolado", "porco-couve", "frango-limao", "frango-mandioca", "frango-coco", "panqueca-frango", "atum-arroz", "chili-soja", "bolinho-lentilha", "macarrao-grao"]);
-export const ehMarmita = (r) => LEVA.has(r.id);
+export const ehMarmita = (r) => LEVA.has(r.id) || Boolean(r.leva);
 
 /** O que a pessoa não quer ou não pode comer. Cada marca olha os ingredientes da receita. */
 export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["camarao", "Camarão"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
 export const PANELAS = [["forno", "Forno"], ["pressao", "Panela de pressão"]];
 const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => [...INGREDIENTES[k].tem, `i:${k}`]));   // "i:abobrinha" = a pessoa não gosta deste ingrediente
 /** As misturas: o que acompanha o arroz e o feijão. A pessoa escolhe quantas quiser; sem escolha, vem de tudo. */
-export const MISTURAS = [["bife", "Carne", ["acem", "coxao", "costela"], ["boi"]], ["moida", "Carne moída", ["moida"], ["boi"]], ["frango", "Frango", ["frango", "peito"], ["frango"]], ["porco", "Porco e linguiça", ["calabresa", "bisteca", "lombo", "bacon", "presunto"], ["porco"]],
-  ["peixe", "Peixe", ["sardinha", "atum", "tilapia", "camarao", "bacalhau"], ["peixe"]], ["ovo", "Ovo", ["ovo"], ["ovo"]], ["graos", "Soja, lentilha e grão-de-bico", ["soja", "lentilha", "graobico", "tofu"], []]];
+export const MISTURAS = [["bife", "Carne", ["acem", "coxao", "costela", "carneseca"], ["boi"]], ["moida", "Carne moída", ["moida"], ["boi"]], ["frango", "Frango", ["frango", "peito"], ["frango"]], ["porco", "Porco e linguiça", ["calabresa", "bisteca", "lombo", "bacon", "presunto", "salsicha"], ["porco"]],
+  ["peixe", "Peixe", ["sardinha", "atum", "tilapia", "camarao", "bacalhau"], ["peixe"]], ["ovo", "Ovo", ["ovo"], ["ovo"]], ["graos", "Soja, lentilha e grão-de-bico", ["soja", "lentilha", "graobico", "tofu", "fradinho"], []]];
 /** A mistura principal do prato: a que mais põe proteína nele. "" = nenhuma (o ovo da massa não conta). */
 export function misturaDe(r) {
   let m = "", maior = 0;
@@ -366,8 +413,11 @@ export function misturaDe(r) {
 const CARNES = { carne: ["boi", "porco", "frango", "peixe"], boi: ["boi", "porco"], frango: ["frango"] };
 export const ehDaPreferencia = (r, prefere) => (Array.isArray(prefere) ? !prefere.length || prefere.includes(misturaDe(r)) : !CARNES[prefere] || CARNES[prefere].some((m) => marcasDe(r).has(m)));
 const temPreferencia = (p) => (Array.isArray(p) ? p.length > 0 : Boolean(CARNES[p]));
-export function receitasQueServem({ ref = "", evitar = [], panelas = ["forno", "pressao"], tempo = 0, proteico = false, marmita = false } = {}) {
-  const l = RECEITAS.filter((r) => (!tempo || r.min <= tempo) && (!ref || r.ref.includes(ref)) && (!r.usa || panelas.includes(r.usa)) && !evitar.some((e) => marcasDe(r).has(e)));
+/** Esta receita serve para a refeição, o tempo, as panelas e o que a pessoa come? */
+export const serveA = (r, { ref = "", evitar = [], panelas = ["forno", "pressao"], tempo = 0 } = {}) => (!tempo || r.min <= tempo) && (!ref || r.ref.includes(ref)) && (!r.usa || panelas.includes(r.usa)) && !(evitar.length && evitar.some((e) => (e.startsWith("i:") ? r.ing[e.slice(2)] : Object.keys(r.ing).some((k) => INGREDIENTES[k].tem.includes(e)))));
+/** `mais` = pratos do banco (js/livro.js) que entram junto. */
+export function receitasQueServem({ ref = "", evitar = [], panelas = ["forno", "pressao"], tempo = 0, proteico = false, marmita = false, mais = [] } = {}) {
+  const o = { ref, evitar, panelas, tempo }, l = [...RECEITAS, ...mais].filter((r) => serveA(r, o));
   // Preferência não é proibição: só vale quando ainda sobra variedade.
   const prefere = (lista, ok) => { const b = lista.filter(ok); return b.length >= 4 ? b : lista; };
   let r = l; if (proteico && ref !== "s") r = prefere(r, temProteina); if (marmita && ref === "a") r = prefere(r, ehMarmita);
@@ -384,7 +434,7 @@ export function quantoComprar(ingId, precisa) {
 /** Soma o que as receitas pedem, sem repetir ingrediente. `casa` = o que já tem em casa e fica fora. */
 export function precisaDe(ids, pessoas = 1, casa = [], despensa = {}) {
   const t = {}, fora = new Set(casa), p = Math.max(0.5, Number(pessoas) || 1);
-  for (const id of ids) { const r = POR_ID.get(id); if (!r) continue; for (const [k, q] of Object.entries(r.ing)) if (!fora.has(k)) t[k] = (t[k] || 0) + q * p; }
+  for (const id of ids) { const r = receitaDe(id); if (!r) continue; for (const [k, q] of Object.entries(r.ing)) if (!fora.has(k)) t[k] = (t[k] || 0) + q * p; }
   for (const [k, q] of Object.entries(despensa || {})) if (t[k]) { t[k] -= q; if (t[k] <= INGREDIENTES[k].vem * 0.02) delete t[k]; }   // o que sobrou da compra passada é usado antes
   return t;
 }
@@ -446,13 +496,13 @@ export function montaSemana(o = {}) {
   let r; for (const [prefere, forca, especiais] of Number(o.orcamento) > 0 ? tent : tent.slice(-1)) { r = monta1({ ...o, prefere, forca, especiais }); if (r.cabe) return { ...r, cedeu: Boolean((pref && forca < 1) || (esp.length && !especiais.length)) }; }
   return { ...r, cedeu: false };
 }
-function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [], prefere = "", forca = 1, especiais = [], recentes = [] } = {}) {
+function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [], prefere = "", forca = 1, especiais = [], recentes = [], vistos = [], mais = [] } = {}) {
   const rnd = sorteio(semente), refs = ORDEM.filter((x) => refeicoes.includes(x) || (x === "s" && doces.length)), limite = centavos(orcamento);
   // Dia com restrição ("sexta sem carne") tem a sua própria lista de receitas: a chave da vaga é a refeição mais um asterisco.
   // "+" é a vaga da preferência (carne ou frango); "!" é a do prato especial. Sem 3 receitas para variar, vale a lista comum.
   const opcoes = {}, vagas = [], falta = [], refEsp = refs.includes("a") ? "a" : "j";
   for (const r of refs) for (const s of ["", "*"]) {
-    const l = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas, tempo, proteico, marmita }), comum = l.filter((x) => !ehEspecial(x)); opcoes[r + s] = comum.length ? comum : l;
+    const l = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas, tempo, proteico, marmita, mais }), comum = l.filter((x) => !ehEspecial(x)); opcoes[r + s] = comum.length ? comum : l;
     if (r === refEsp) { const e = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas }).filter(ehEspecial), ep = e.filter((x) => ehDaPreferencia(x, prefere)); if (e.length) opcoes[r + s + "!"] = ep.length ? ep : e; }
     if (prefere && "aj".includes(r)) { const p = opcoes[r + s].filter((x) => ehDaPreferencia(x, prefere)), p2 = opcoes[r + s].filter((x) => ehDaPreferencia(x, "carne")); if (p.length >= 3) opcoes[r + s + "+"] = p; else if (!Array.isArray(prefere) && p2.length >= 3) opcoes[r + s + "+"] = p2; }
   }
@@ -464,13 +514,13 @@ function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], 
   // 1) variado e trocando o que mais economiza
   for (let tent = 0; tent < (limite > 0 ? 3 : 0); tent++) {
     // Nas duas primeiras tentativas, nada do que foi servido há pouco volta. Almoço e jantar procuram uma mistura diferente da refeição anterior.
-    const velhas = new Set(tent < 2 ? recentes : []), ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i) && !velhas.has(id); let ultima = "";
+    const velhas = new Set(tent < 2 ? [...recentes, ...vistos] : []), ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i) && !velhas.has(id); let ultima = "";
     vagas.forEach((v, i) => {
       const l = opcoes[v.k], novas = l.filter((r) => !usos.get(r.id)), frescas = novas.filter((r) => !velhas.has(r.id)), boas = frescas.length ? frescas : novas.length ? novas : l.filter((r) => pode(r.id, i)); let de = boas.length ? boas : l;
       if ("aj".includes(v.ref)) {   // sorteia primeiro a mistura e depois o prato: a que tem mais receitas não toma a semana
         const ms = [...new Set(de.map(misturaDe))].filter((m) => m !== ultima); if (ms.length) { const m = ms[Math.floor(rnd() * ms.length)]; de = de.filter((r) => misturaDe(r) === m); }
       }
-      const id = de[Math.floor(rnd() * de.length)].id; ids[i] = id; if ("aj".includes(v.ref)) ultima = misturaDe(POR_ID.get(id)); usos.set(id, (usos.get(id) || 0) + 1);
+      const id = de[Math.floor(rnd() * de.length)].id; ids[i] = id; if ("aj".includes(v.ref)) ultima = misturaDe(receitaDe(id)); usos.set(id, (usos.get(id) || 0) + 1);
     });
     const t = k.soma(ids); let total = k.total(t);
     for (let volta = 0; volta < 40 && total > limite; volta++) {
@@ -507,7 +557,7 @@ export function montaSemanas(o, semanas) {
   let despensa = { ...(o.despensa || {}) }, antes = [...(o.recentes || [])], ini = 0; const r = { slots: [], total: 0, cabe: true, falta: [], cedeu: false };
   semanas.forEach((s, n) => {
     if (!s.dias) return;
-    const m = montaSemana({ ...o, ...s, despensa, recentes: antes, semente: (Number(o.semente) || 1) + n * 7919 }), ids = m.slots.map((x) => x.id);
+    const m = montaSemana({ ...o, ...s, mais: typeof o.mais === "function" ? o.mais(n) : o.mais, despensa, recentes: antes, semente: (Number(o.semente) || 1) + n * 7919 }), ids = m.slots.map((x) => x.id);
     r.slots.push(...m.slots.map((x) => ({ ...x, dia: x.dia + ini }))); r.total += m.total; r.cabe &&= m.cabe; r.cedeu ||= m.cedeu; for (const f of m.falta) if (!r.falta.includes(f)) r.falta.push(f);
     despensa = sobraDepois(ids, { ...o, despensa }); antes = [...(n ? r.slots.filter((x) => x.dia >= ini - semanas[n - 1].dias).map((x) => x.id) : [...antes, ...ids])]; ini += s.dias;
   });
@@ -526,10 +576,10 @@ export function fraseDoValor(valor, { ha, minimo, variado }) {
   return { nivel: "bom", texto: "Dá para comer bem e variar." };
 }
 /** Outras receitas para um prato da semana: primeiro as que cabem no valor e ainda não estão na semana, da mais barata para a mais cara no caixa. */
-export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [], evitar = [], panelas, tempo = 0, precos = PRECOS_REF, despensa = {}, proteico = false, prefere = "" } = {}) {
+export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [], evitar = [], panelas, tempo = 0, precos = PRECOS_REF, despensa = {}, proteico = false, prefere = "", mais = [] } = {}) {
   const s = slots[indice]; if (!s) return [];
   const usadas = new Set(slots.map((x) => x.id)), ids = slots.map((x) => x.id);
-  return receitasQueServem({ ref: s.ref, evitar, panelas, tempo, proteico }).filter((r) => r.id !== s.id).map((r) => {
+  return receitasQueServem({ ref: s.ref, evitar, panelas, tempo, proteico, mais }).filter((r) => r.id !== s.id).map((r) => {
     const n = [...ids]; n[indice] = r.id; const total = custoDaCompra(n, { pessoas, casa, precos, despensa });
     return { id: r.id, total, cabe: total <= orcamento, repete: usadas.has(r.id), gosta: !"aj".includes(s.ref) || ehDaPreferencia(r, prefere) };
   }).sort((a, b) => Number(b.cabe) - Number(a.cabe) || Number(a.repete) - Number(b.repete) || Number(b.gosta) - Number(a.gosta) || a.total - b.total);
@@ -593,7 +643,7 @@ export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sor
 export const precosDaPessoa = (mercadoId = "", base = null) => new Set(Object.entries(INGREDIENTES).filter(([, g]) => { const p = precoEfetivo({ nome: g.nome, un: g.un, ref: g.preco }, mercadoId, base); return p.valor > 0 && !p.referencia; }).map(([k]) => k));
 export const chaveDoIngrediente = (nome) => { const n = normalizaNome(nome); return Object.keys(INGREDIENTES).find((k) => normalizaNome(INGREDIENTES[k].nome) === n) || ""; };
 /* O jeito que a pessoa escreve na lista. "Carne" e "Frango" ficam de fora: não dá para saber qual corte é. */
-const APELIDO = { linguica: "calabresa", queijo: "mucarela", mussarela: "mucarela", cuscuz: "flocao", flocao: "flocao", fermento: "fermento", manteiga: "margarina", aipim: "mandioca", macaxeira: "mandioca", peixe: "tilapia", maizena: "amido", maisena: "amido", biscoito: "biscoito", bisteca: "bisteca", costela: "costela", lombo: "lombo", camarao: "camarao", bacalhau: "bacalhau", patinho: "coxao", musculo: "acem", sardinha: "sardinha", atum: "atum", pao: "pao", "pao france": "pao", tapioca: "tapioca", goma: "tapioca", trigo: "trigo", farinha: "trigo", chocolate: "chocolate", iogurte: "iogurte", milho: "milho", molho: "molho", parmesao: "parmesao", feijao: "feijao", "cafe em po": "cafe", azeite: "oleo", "proteina de soja": "soja", grao: "graobico", shoyu: "shoyu", dende: "dende" };
+const APELIDO = { linguica: "calabresa", queijo: "mucarela", mussarela: "mucarela", cuscuz: "flocao", flocao: "flocao", fermento: "fermento", manteiga: "margarina", aipim: "mandioca", macaxeira: "mandioca", peixe: "tilapia", maizena: "amido", maisena: "amido", biscoito: "biscoito", bisteca: "bisteca", costela: "costela", lombo: "lombo", camarao: "camarao", bacalhau: "bacalhau", patinho: "coxao", musculo: "acem", sardinha: "sardinha", atum: "atum", pao: "pao", "pao france": "pao", tapioca: "tapioca", goma: "tapioca", trigo: "trigo", farinha: "trigo", chocolate: "chocolate", iogurte: "iogurte", milho: "milho", molho: "molho", parmesao: "parmesao", feijao: "feijao", "cafe em po": "cafe", azeite: "azeite", "carne seca": "carneseca", jaba: "carneseca", charque: "carneseca", champignon: "cogumelo", "arroz integral": "arrozint", "feijao de corda": "fradinho", jerimum: "abobora", tahini: "tahine", "proteina de soja": "soja", grao: "graobico", shoyu: "shoyu", dende: "dende" };
 const TAMANHO = /\b(\d+(?:[.,]\d+)?) ?(kg|quilos?|g|gramas?|ml|l|litros?)\b/i;
 const semTamanho = (nome) => normalizaNome(String(nome || "").replace(TAMANHO, " ").replace(/\((?:d[uú]zia|ma[cç]o)\)|\b(?:d[uú]zias? de|pacotes? de|em lata|em kg|d[uú]zia|bandeja de|caixas? de)\b/gi, " "));
 const PELO_NOME = new Map(); for (const [k, g] of Object.entries(INGREDIENTES)) for (const n of [g.curto, g.nome]) if (!PELO_NOME.has(semTamanho(n))) PELO_NOME.set(semTamanho(n), k);
@@ -615,7 +665,7 @@ export function compraDoPratoAMais(idsDaSemana, ids, pessoas = 1, casa = [], des
 }
 
 /* ---------- a despensa: o que foi comprado inteiro e ainda não acabou ---------- */
-const DURA_POUCO = new Set(["camarao", "costela", "lombo", "bacalhau", "pimentao", "frango", "peito", "moida", "acem", "bisteca", "tilapia", "leite", "presunto", "mucarela", "requeijao", "iogurte", "tofu", "forma", "pao", "tomate", "abobrinha", "couve", "alface", "banana", "brocolis", "repolho", "cenoura"]);
+const DURA_POUCO = new Set(["camarao", "costela", "lombo", "bacalhau", "pimentao", "frango", "peito", "moida", "acem", "bisteca", "tilapia", "leite", "presunto", "salsicha", "coalho", "ricota", "sirio", "hamb", "formaint", "berinjela", "pepino", "vagem", "quiabo", "chuchu", "espinafre", "morango", "manga", "abacaxi", "mamao", "mucarela", "requeijao", "iogurte", "tofu", "forma", "pao", "tomate", "abobrinha", "couve", "alface", "banana", "brocolis", "repolho", "cenoura"]);
 /** { ing: { q, em } } sempre usável: o que é fresco sai sozinho depois de 10 dias. */
 export function limpaDespensa(d, hojeISO) {
   const o = {}; for (const [k, x] of Object.entries(d && typeof d === "object" ? d : {})) {
@@ -658,7 +708,7 @@ export function fatorDaPorcao(kcalMeta, refeicoes, o = {}) {
 const PRONTO = { arroz: [2.5, 25, "colher de sopa", "colheres de sopa"], feijao: [2.3, 100, "concha", "conchas"], lentilha: [2.3, 100, "concha", "conchas"], graobico: [2.3, 100, "concha", "conchas"], macarrao: [2.4, 110, "pegador", "pegadores"],
   soja: [2.5, 25, "colher de sopa", "colheres de sopa"], tofu: [0.95], brocolis: [0.95], abobrinha: [0.85],
   peito: [0.75], moida: [0.75], acem: [0.65], bisteca: [0.75], tilapia: [0.8], calabresa: [0.85], frango: [0.75], batata: [0.95], batatadoce: [0.95], mandioca: [1.1],
-  feijaopreto: [2.3, 100, "concha", "conchas"], camarao: [0.8], costela: [0.6], lombo: [0.75], bacalhau: [0.85] };
+  feijaopreto: [2.3, 100, "concha", "conchas"], camarao: [0.8], costela: [0.6], lombo: [0.75], bacalhau: [0.85], arrozint: [2.4, 25, "colher de sopa", "colheres de sopa"], fradinho: [2.3, 100, "concha", "conchas"], carneseca: [0.8], berinjela: [0.8], abobora: [0.9], vagem: [0.95], quiabo: [0.9], chuchu: [0.9], trigoquibe: [2.2, 25, "colher de sopa", "colheres de sopa"] };
 /** Quanto servir para uma pessoa: [{ ing, texto }]. Só o que dá para ver no prato; tempero e o que some na massa ficam de fora. */
 export function noPrato(r, fator = 1) {
   return Object.entries(r.ing).flatMap(([k, q]) => {
@@ -678,7 +728,7 @@ export function porcoesMedias(r, adultos = 1, criancas = 0) {
 /* ---------- comer com mais gente, sem sair da dieta ---------- */
 /** O que vai para a mesa numa forma só: a parte da pessoa é em pedaços. */
 const DE_FORMA = /^(lasanha|quiche|empadao|banoffee|torta|pizza|escondidinho|fricasse|rocambole|bolo|pudim|pave)/;
-export const emPedacos = (r) => DE_FORMA.test(r.id);
+export const emPedacos = (r) => r.livro ? r.forma : DE_FORMA.test(r.id);
 /** Quanto da refeição cabe na dieta de hoje: a parte normal dessa refeição, sem passar do que ainda resta. Nunca menos de meia porção. */
 export function porcaoNaDieta(r, { kcal, resta = kcal, ref = "", refeicoes = ["c", "a", "j"] }) {
   const n = nutre(r).kcal; if (!(kcal > 0) || !n) return 1;

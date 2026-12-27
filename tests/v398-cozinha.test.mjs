@@ -20,7 +20,7 @@ test("não tenho, sem e não quero: não viram o que tem", () => {
 });
 test("nomes parecidos não se confundem, e o que o app não conhece é dito", () => {
   assert.deepEqual(entendeCozinha("tenho batata doce, leite condensado e café").tenho, ["batatadoce", "leitecond", "cafe"]); assert.equal(entendeCozinha("tenho batata doce").ref, "");
-  assert.deepEqual(entendeCozinha("tenho palmito e arroz").estranhas, ["palmito"]);
+  assert.deepEqual(entendeCozinha("tenho jambu e arroz").estranhas, ["jambu"]);
 });
 test("sem dizer a refeição, vale a hora, ou a que fecha com o que tem", () => { assert.equal(refQueServe(entendeCozinha(""), O), "a"); assert.equal(refQueServe(entendeCozinha("tenho banana e aveia"), O), "c"); });
 test("no Lançar: gasto continua gasto, comida vira receita", () => {

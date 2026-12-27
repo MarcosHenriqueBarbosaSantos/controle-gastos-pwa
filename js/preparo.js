@@ -18,7 +18,12 @@ const MEDIDA = {
   mucarela: un(20, "fatia de muçarela", "fatias de muçarela", true), presunto: un(20, "fatia de presunto", "fatias de presunto", true),
   ovo: un(1, "ovo", "ovos"), pao: un(1, "pão", "pães"), banana: un(1, "banana", "bananas", true), maca: un(1, "maçã", "maçãs", true), limao: un(1, "limão", "limões"), forma: un(1, "fatia de pão", "fatias de pão", true), sardinha: un(1, "lata de sardinha", "latas de sardinha", true), atum: un(1, "lata de atum", "latas de atum", true), iogurte: un(1, "pote de iogurte", "potes de iogurte"), alface: un(1, "porção de alface", "porções de alface", true),
 };
-const PESO = { frango: "frango", peito: "peito de frango", moida: "carne moída", acem: "carne", coxao: "carne", calabresa: "calabresa", bisteca: "bisteca", tilapia: "peixe", macarrao: "macarrão", massalas: "massa de lasanha", mandioca: "mandioca", repolho: "repolho", couve: "couve", brocolis: "brócolis", tofu: "tofu", biscoito: "biscoito", camarao: "camarão", costela: "costela", bacon: "bacon", lombo: "lombo", bacalhau: "bacalhau" };
+Object.assign(MEDIDA, {
+  arrozint: xic(185, 12, "arroz integral"), fradinho: xic(180, 12, "feijão-fradinho"), trigoquibe: xic(170, 11, "trigo para quibe"), azeite: xic(240, 14, "azeite"), tahine: xic(240, 15, "tahine"), mostarda: xic(240, 15, "mostarda"), mel: xic(330, 21, "mel"), gergelim: xic(140, 9, "gergelim"), coco: xic(80, 5, "coco ralado"), uvapassa: xic(150, 10, "uva-passa"), castanha: xic(130, 9, "castanha"), ervilha: xic(160, 12, "ervilha"),
+  curry: xic(100, 6, "curry"), paprica: xic(100, 7, "páprica"), cominho: xic(95, 6, "cominho"), oregano: xic(50, 3, "orégano"), canela: xic(120, 7, "canela"),
+  formaint: un(1, "fatia de pão integral", "fatias de pão integral", true), sirio: un(1, "pão sírio", "pães sírios"), hamb: un(1, "pão de hambúrguer", "pães de hambúrguer"), salsicha: un(1, "salsicha", "salsichas", true), manga: un(1, "manga", "mangas", true), laranja: un(1, "laranja", "laranjas", true), pepino: un(200, "pepino", "pepinos"), beterraba: un(120, "beterraba", "beterrabas", true), chuchu: un(250, "chuchu", "chuchus"), berinjela: un(300, "berinjela", "berinjelas", true),
+});
+const PESO = { carneseca: "carne-seca", coalho: "queijo coalho", ricota: "ricota", cogumelo: "cogumelo", palmito: "palmito", abobora: "abóbora", vagem: "vagem", quiabo: "quiabo", espinafre: "espinafre", morango: "morango", abacaxi: "abacaxi", mamao: "mamão", frango: "frango", peito: "peito de frango", moida: "carne moída", acem: "carne", coxao: "carne", calabresa: "calabresa", bisteca: "bisteca", tilapia: "peixe", macarrao: "macarrão", massalas: "massa de lasanha", mandioca: "mandioca", repolho: "repolho", couve: "couve", brocolis: "brócolis", tofu: "tofu", biscoito: "biscoito", camarao: "camarão", costela: "costela", bacon: "bacon", lombo: "lombo", bacalhau: "bacalhau" };
 const FR = [[0, ""], [0.25, "1/4"], [1 / 3, "1/3"], [0.5, "1/2"], [2 / 3, "2/3"], [0.75, "3/4"], [1, "1"]];
 /** 1,5 → "1 e 1/2"; 0,4 → "1/3". Acima de 4, só de meio em meio. */
 function fracao(n, finas = FR) {
@@ -281,7 +286,7 @@ const P = {
 
 /** Os passos de uma receita, já com as quantidades para `tanto` porções: [{ titulo, texto }]. Receita sem texto detalhado usa o resumo. */
 export function passosDe(r, tanto = 1) {
-  const n = tanto > 0 ? tanto : 1, l = P[r.id];
+  const n = tanto > 0 ? tanto : 1, l = r.modo || P[r.id];
   if (!l) return r.passos.map((t) => ({ titulo: "", texto: t }));
   return l.map((s) => {
     const i = s.indexOf("|"), troca = (_, k, op, num, min) => {
@@ -304,4 +309,4 @@ export function trensDe(r) { const t = passosDe(r).map((p) => p.texto).join(" ")
 const DIFICEIS = new Set(["lasanha-branca", "feijoada-completa", "costela-forno", "coxinha-frango", "empadao-frango", "pao-recheado", "bacalhoada", "bobo-camarao", "risoto-camarao", "nhoque-carne", "rocambole-carne", "pizza-caseira", "quiche-queijo", "bife-role", "paella-simples", "fazer-pao-forno", "pudim-panela", "lombo-assado"]);
 export const NIVEIS = [["f", "Fácil"], ["m", "Médio"], ["d", "Difícil"]];
 /** "f", "m" ou "d". Difícil é o que tem massa, várias panelas ou ponto delicado; médio, o que passa de 40 minutos ou tem muitos passos. */
-export const nivelDe = (r) => (DIFICEIS.has(r.id) ? "d" : ["macarrao-carbonara", "estrogonofe-camarao"].includes(r.id) || r.min > 40 || (P[r.id]?.length || 0) >= 6 ? "m" : "f");
+export const nivelDe = (r) => (DIFICEIS.has(r.id) ? "d" : ["macarrao-carbonara", "estrogonofe-camarao"].includes(r.id) || r.min > 40 || ((r.livro ? r.modo : P[r.id])?.length || 0) >= 6 ? "m" : "f");
