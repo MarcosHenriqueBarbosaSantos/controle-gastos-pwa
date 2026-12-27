@@ -4,6 +4,7 @@
    extras, subtotal, desconto e parcelas) e vai pronto para o WhatsApp do cliente.
    Modelo: o recibo que o dono do app já mandava para os clientes. As contas são puras (tests/recibo.test.mjs). */
 
+import { ensina, sinal } from "./porque.js";
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const pos = (n) => (Number(n) > 0 ? Number(n) : 0);
 const MESES_R = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -97,7 +98,7 @@ export function criaRecibo(app) {
     document.querySelectorAll(".rc-volta").forEach((el) => (el.hidden = !idaVolta()));
     $("rcLblKm").textContent = idaVolta() ? "Km de ida" : "Km rodados"; $("rcLblPed").textContent = idaVolta() ? "Pedágio de ida (R$)" : "Pedágio (R$)";
     $("rcPrevia").innerHTML = `<div class="rc-topo"><small>Recibo de serviço de transporte · Nº ${esc(d.numero)}</small><b>${brl(c.total)}</b>${c.parcelas > 1 ? `<span>em ${c.parcelas}x de ${brl(c.parcela)}</span>` : ""}</div>
-      <ul class="rc-linhas">${lin(c.pelaKm ? `Quilometragem (${kmTxt(c.kmTotal)} km x ${brl(c.porKm)})` : "Corrida", brl(c.corrida))}${c.extras ? lin("Extras", brl(c.extras)) : ""}${c.pedagioIda && c.pedagioVolta ? lin("Pedágio (ida)", brl(c.pedagioIda)) + lin("Pedágio (volta)", brl(c.pedagioVolta)) : c.pedagio ? lin("Pedágio", brl(c.pedagio)) : ""}${c.desconto || c.pedagio || c.extras ? lin("Subtotal", brl(c.subtotal)) : ""}${c.desconto ? lin(d.motivoDesc ? `Desconto ${esc(d.motivoDesc)}` : "Desconto", "-" + brl(c.desconto), "desc") : ""}${lin("Total a pagar", brl(c.total), "tot")}</ul>
+      ${sinal("car-recibo")}${c.total > 0 ? `<ul class="rc-linhas">${lin(c.pelaKm ? `Quilometragem (${kmTxt(c.kmTotal)} km x ${brl(c.porKm)})` : "Corrida", brl(c.corrida))}${c.extras ? lin("Extras", brl(c.extras)) : ""}${c.pedagioIda && c.pedagioVolta ? lin("Pedágio (ida)", brl(c.pedagioIda)) + lin("Pedágio (volta)", brl(c.pedagioVolta)) : c.pedagio ? lin("Pedágio", brl(c.pedagio)) : ""}${c.desconto || c.pedagio || c.extras ? lin("Subtotal", brl(c.subtotal)) : ""}${c.desconto ? lin(d.motivoDesc ? `Desconto ${esc(d.motivoDesc)}` : "Desconto", "-" + brl(c.desconto), "desc") : ""}${lin("Total a pagar", brl(c.total), "tot")}</ul>` : ""}
       ${d.cliente ? `<p><small>Cliente</small>${esc(d.cliente)}</p>` : ""}${d.origem || d.destino ? `<p><small>Trajeto</small>${esc(d.origem || "?")} → ${esc(d.destino || "?")}${c.kmTotal ? ` · ${kmTxt(c.kmTotal)} km${c.kmVolta ? " (ida e volta)" : ""}` : ""}</p>` : ""}
       ${d.motorista ? `<p><small>Motorista</small>${esc(d.motorista)}${d.doc ? ` · ${esc(d.doc)}` : ""}</p>` : ""}`;
     $("rcEnviar").disabled = !(c.total > 0);
@@ -118,7 +119,7 @@ export function criaRecibo(app) {
     const campo = (id, rot, attrs = "", cls = "") => `<label class="f${cls ? " " + cls : ""}"><span${id === "rcKm" ? ' id="rcLblKm"' : id === "rcPed" ? ' id="rcLblPed"' : ""}>${rot}</span><input class="in" id="${id}" ${attrs}></label>`;
     host.innerHTML = `<div id="motRoot" class="rc">
       <button class="mot-voltar" type="button" id="rcVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
-      <p class="hint">Para a corrida particular. O recibo explica a conta e vai pronto para o WhatsApp do cliente. Não é nota fiscal.</p>
+      <p class="hint">Recibo da corrida particular. Não é nota fiscal.</p>
       <div class="rc-previa" id="rcPrevia" aria-live="polite"></div>
       <form id="rcForm" class="rc-form" autocomplete="off">
         <fieldset class="rc-bloco"><legend>Cliente</legend><div class="dlg-form">
@@ -146,6 +147,12 @@ export function criaRecibo(app) {
         <p class="hint rc-aviso" id="rcFalta" aria-live="polite"></p>
         <div class="rc-bts"><button class="btn primary" type="submit" id="rcEnviar" disabled>Enviar no WhatsApp</button><button class="btn" type="button" id="rcCopia">Copiar o texto</button></div>
       </form>${enviados()}</div>`;
+    ensina("car-recibo", () => {
+      const c = conta(), foco = (id) => () => { $(id)?.scrollIntoView({ block: "center" }); $(id)?.focus(); };
+      return { titulo: "Total do recibo", valor: brl(c.total), por: `${c.pelaKm ? `São ${kmTxt(c.kmTotal)} km a ${brl(c.porKm)} cada.` : "Vale o valor combinado. Sem ele, o app multiplica os km pelo preço por km."} O desconto não mexe no pedágio.`,
+        conta: c.total > 0 ? [["Corrida", brl(c.corrida)], ...(c.extras ? [["Espera, bagagem", `+ ${brl(c.extras)}`]] : []), ...(c.pedagio ? [["Pedágio", `+ ${brl(c.pedagio)}`]] : []), ...(c.desconto ? [["Desconto", `− ${brl(c.desconto)}`]] : []), ["Total a pagar", brl(c.total)]] : null,
+        mudar: [{ nome: "Mudar o preço por km", fn: foco("rcPorKm") }, { nome: "Mudar o valor combinado", fn: foco("rcValor") }, { nome: "Dar um desconto", fn: foco("rcDesc") }], nota: "O preço por km e os seus dados ficam guardados para o próximo recibo." };
+    });
     $("rcVolta").onclick = () => app.voltar();
     const ultimos = () => (app.prefs().recibos || []).slice(-5).reverse();
     host.querySelectorAll("[data-rc-reenvia]").forEach((b) => (b.onclick = () => {
