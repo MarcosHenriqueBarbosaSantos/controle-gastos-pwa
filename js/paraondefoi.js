@@ -58,7 +58,7 @@ export function paraOndeFoi(st, m, hoje, { teto = 0 } = {}) {
   const fixosPct = entra > 0 ? Math.round((c.fxT / entra) * 100) : 0, nomeAnt = nomeDoMes(ant);
 
   if (sobra < 0 && entra > 0) leituras.push({ tom: "erro", titulo: `${atual ? "O mês deve fechar" : "Você gastou"} ${reais(sobra)} ${atual ? "no vermelho" : "a mais do que entrou"}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.` });
-  else if (entra > 0 && sobra >= 0) leituras.push({ tom: "ok", titulo: `Sobrou ${reais(sobra)}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.` });
+  else if (entra > 0 && sobra >= 0) leituras.push({ tom: "ok", titulo: `${atual ? "Deve sobrar" : "Sobrou"} ${reais(sobra)}`, texto: `Entraram ${reais(entra)} e ${atual ? "a previsão de gasto é" : "saíram"} ${reais(base)}.` });
   if (maiorAlta) leituras.push({ tom: "erro", titulo: `${maiorAlta.nome} subiu ${reais(maiorAlta.dif)}`, texto: `Foram ${reais(maiorAlta.valor)} contra ${reais(maiorAlta.ant)} em ${nomeAnt} (${maiorAlta.difPct}% a mais).` });
   if (outros && outros.valor >= 50 && outros.pct >= 15) leituras.push({ tom: "erro", titulo: `${reais(outros.valor)} ficaram sem categoria`, texto: `${outros.pct}% do que você gastou está em "Outros": assim não dá para saber para onde o dinheiro foi.` });
   if (fixosPct >= 50) leituras.push({ tom: "erro", titulo: `As contas fixas levam ${fixosPct}% do que entra`, texto: `São ${reais(c.fxT)} por mês antes de gastar com qualquer outra coisa. É aqui que mais pesa.` });

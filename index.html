@@ -353,22 +353,21 @@ window.cgSupabase = new Promise(function (ok) {
 
   <div class="two v-inicio v-analise" id="graficos">
     <section class="panel">
-      <h2>Custo acumulado no mês</h2>
-      <p class="hint">Gastos do dia a dia, fixos e faturas de cartão, no dia em que são cobrados.</p>
-      <div class="legend"><span><i></i>Custo até agora</span><span id="lgProj"><i class="d"></i>Projeção</span><span><i class="r"></i>Entradas do mês</span></div>
+      <h2>Como o gasto cresce no mês</h2>
+      <div class="legend"><span><i></i>Gasto até agora</span><span id="lgProj"><i class="d"></i>Previsão</span><span><i class="r"></i>Entradas do mês</span></div>
       <div class="chart" id="chCusto"></div>
     </section>
     <section class="panel">
       <h2>Por categoria</h2>
-      <p class="hint">Para onde foi o custo do mês. Toque em uma categoria para ver os gastos e definir um limite.</p>
+      <p class="hint">Toque em uma categoria para ver os gastos e escolher um limite.</p>
       <div class="chart" id="chCat"></div>
     </section>
   </div>
 
   <section class="panel v-inicio v-analise" id="evoPanel" hidden>
     <h2>Últimos meses</h2>
-    <p class="hint">O que entrou e o custo de cada mês e, embaixo, quanto sobrou. Toque em um mês para abrir.</p>
-    <div class="legend evo-lg"><span><i class="q ent"></i>Entradas</span><span><i class="q cus"></i>Custo</span></div>
+    <p class="hint">Toque em um mês para abrir.</p>
+    <div class="legend evo-lg"><span><i class="q ent"></i>Entradas</span><span><i class="q cus"></i>Contas e gastos</span></div>
     <div class="chart" id="chEvo"></div>
   </section>
 
