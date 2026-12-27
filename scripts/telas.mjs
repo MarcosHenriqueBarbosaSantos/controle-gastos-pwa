@@ -2735,6 +2735,45 @@ await testeDois("v404: conta nova escolhe a área sem pergunta antes; Finanças 
   await cel.clica('[data-area="comida"]'); await cel.w(400); await cel.clica('#hub [data-ar="semana"]'); await cel.w(500);
   confere(!/O que comer esta semana/.test(await cel.texto("#dlgBody")) && await cel.pg.evaluate(() => document.getElementById("dlg").open), "a semana não abriu direto na pergunta");
 }, { prefs: {} });
+await teste("v405 contas: cada Entender e mudar abre com o porquê, a conta soma e o botão leva ao lugar certo", "#demo", async ({ pg, w, clica, fecha }) => {
+  await pg.evaluate(() => { const k = Object.keys(localStorage).find((x) => /^cg-demo-v/.test(x)), d = JSON.parse(localStorage.getItem(k)), c = d.cartoes[0];
+    d.lancamentos.push({ id: "v405p", data: "2026-10-20", descricao: "Geladeira", tipo: "Despesa", categoria: "Outros", forma: "Cartão de crédito", cartao_id: c.id, valor: 1000, parcelas: 10 });
+    d.fixos.push({ id: "v405f", tipo: "Despesa", descricao: "Acordo do banco", categoria: "Outros", dia: 20, valor: 200, forma: "Boleto", desde: "2026-09-01", ate: "2027-02-01" }); localStorage.setItem(k, JSON.stringify(d)); });
+  await pg.reload(); await w(2500); await fecha();
+  const valor = (t) => { const m = limpa(t).match(/([−-] ?)?R\$ ?([\d.]+,\d\d)/); return m ? (m[1] ? -1 : 1) * Number(m[2].replace(/\./g, "").replace(",", ".")) : NaN; };
+  const onde = () => pg.evaluate(() => ({ dlg: document.getElementById("dlg").open ? document.querySelector("#dlgBody h3")?.innerText || "" : "", lanca: document.body.classList.contains("lancando"), pane: [...document.querySelectorAll("[role=tabpanel]")].filter((x) => !x.hidden).map((x) => x.id).join(), foco: document.activeElement?.id || document.activeElement?.className || "" }));
+  const aba = (k) => ['#bnav [data-nav="l"]', `.tabs [data-tab="${k}"]`];
+  const casos = [
+    ["con-extrato", aba("l"), /lançar um gasto/i, (o) => o.lanca],
+    ["con-fixas", [...aba("f"), '[data-ct-aba="mes"]'], /cadastrar uma conta/i, (o) => o.pane === "pane-f"],
+    ["con-prazo", [...aba("f"), '[data-ct-aba="mes"]'], /até quando vai/i, (o) => /Editar conta/.test(o.dlg), /fevereiro de 2027/],
+    ["con-falta", [...aba("f"), '[data-ct-aba="previstas"]'], /calendário/i, (o) => /Calendário/.test(o.dlg)],
+    ["con-dia", [...aba("f"), '[data-ct-aba="dia"]'], /lançar um gasto/i, (o) => o.lanca],
+    ["con-calendario", ['#bnav [data-nav="contas"]', "#vencCal"], /cadastrar uma conta/i, (o) => o.pane === "pane-f" && !o.dlg],
+    ["con-cartao", aba("c"), /informar o limite/i, (o) => /Mudar o cartão/.test(o.dlg) && o.foco === "eLim", /Fecha dia 01\/12.*Vence dia 08\/12/],
+    ["con-proximas", aba("c"), /mudar geladeira/i, (o) => /Editar lançamento/.test(o.dlg), /Geladeira vai até agosto de 2027/],
+    ["con-fatura", [...aba("c"), "#pane-c [data-fat]"], /mudar o valor/i, (o) => /Fatura/.test(o.dlg) && o.foco === "eValor", /Fechou dia 01\/11/],
+    ["con-caixinhas", aba("m"), /mudar a meta/i, (o) => /Caixinha Viagem/.test(o.dlg)],
+    ["con-limites", aba("m"), /mudar os limites/i, (o) => o.pane === "pane-m" && /money/.test(o.foco)],
+    ["con-caixa", [...aba("m"), '[data-caixa="Viagem"]'], /mudar a meta/i, (o) => /Caixinha Viagem/.test(o.dlg)],
+    ["con-gasto", [...aba("m"), "[data-analise]"], /limites por categoria/i, (o) => o.pane === "pane-m" && /money/.test(o.foco)],
+    ["con-previsao", [...aba("m"), "[data-analise]"], /limite do mês/i, (o) => o.foco === "tetoValor"],
+    ["con-meses", [...aba("m"), "[data-analise]"], /para onde foi/i, (o) => /Para onde foi/.test(o.dlg)],
+    ["con-categoria", [...aba("m"), "[data-analise]", ".cat-row.over"], /mudar o limite/i, (o) => o.foco === "limValor"],
+  ];
+  for (const [id, passos, botao, chegou, extra] of casos) {
+    for (const s of passos) { await clica(s); await w(450); }
+    confere(await pg.locator(`[data-pq="${id}"]`).count(), `sem o sinal ${id}`);
+    await clica(`[data-pq="${id}"]`); await w(250);
+    const t = limpa(await pg.locator("#pq").innerText()); confere(/Por quê/.test(t) && /Até quando/.test(t), `${id} abriu sem o porquê ou sem o prazo: ${t.slice(0, 90)}`);
+    if (extra) confere(extra.test(t), `${id} não diz o prazo certo: ${t.slice(0, 200)}`);
+    const ns = (await pg.locator("#pq .pq-conta b").allInnerTexts()).map(valor);
+    if (ns.length) { const total = ns.pop(), soma = ns.reduce((a, b) => a + b, 0); confere(Math.abs(soma - total) < 0.006, `${id}: a conta não soma (${soma} e ${total})`); }
+    await pg.locator("#pq [data-pqm]").filter({ hasText: botao }).first().evaluate((e) => e.click()); await w(800);
+    const o = await onde(); confere(chegou(o), `${id}: o botão não levou ao lugar certo: ${JSON.stringify(o)}`);
+    if (o.lanca) { await pg.evaluate(() => history.back()); await w(500); } await fecha(); await w(400);
+  }
+});
 await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para o outro, e repetir não duplica", async ({ cel, tab }) => {
   const saude = { perfil: { sexo: "f", idade: 30, altura: 165, peso: 60 }, medidas: [{ data: "2026-12-01", peso: 60 }], agua: { "2026-12-02": 3 }, outros: [{ id: "o1", nome: "Ana" }] }, le = () => tab.pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude")));
   await cel.pg.evaluate((s) => localStorage.setItem("cg-saude", JSON.stringify(s)), saude);

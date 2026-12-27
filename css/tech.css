@@ -1302,3 +1302,14 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 #pq .pq-conta{list-style:none;margin:10px 0 0;padding:0;color:var(--ink)} .pq-conta li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:var(--f3)} .pq-conta .total{font-weight:700}
 .pq-mudar{display:grid;gap:8px;margin-top:6px} .pq-mudar .btn{width:100%;min-height:48px} .pq-barra{float:right;margin:-8px -8px 0 8px} .pq-x{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--ink-2);cursor:pointer}
 @media (max-width:700px){#pq{inset:auto 0 0;height:auto;max-height:88dvh;padding:14px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;background:var(--surface);box-shadow:var(--shadow)} #pq::backdrop{background:rgba(4,8,14,.6)}} .pq-barra{margin:0 -8px 0 8px}
+
+/* ---------- v405 contas: extrato, contas fixas, cartões, caixinhas e análise ---------- */
+.cartoes .con-fat{display:grid;margin:2px 0 0} .cartoes .oque .con-fat b{font-family:var(--display);font-size:var(--f6);font-weight:700;line-height:1.15}
+.cartoes .pq,.prazos .pq{padding-left:0} .con-sinal{display:flex;justify-content:center;margin:0 0 6px} @media (max-width:700px){.con-sinal{justify-content:flex-start}}
+.con-total{display:grid;margin:0} .con-total b{font-family:var(--display);font-size:var(--f6);font-weight:700;line-height:1.15} .con-total span{font-size:var(--f2);color:var(--ink-2)}
+.det li.toca[data-saldo-det] b{display:inline-flex;align-items:center;gap:6px} .det li.toca[data-saldo-det] .ic{width:16px;height:16px;color:var(--ink-2)}
+.cx-falta+.pq{margin:-6px 0 4px} .addrow>.check.f:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px} .lanc .rep-mais,.cards .rep-mais{text-align:left;padding-left:0}
+/* A linha da conta: o nome usa a largura toda; os botões ficam na linha de baixo e não espremem mais o texto. */
+@media (max-width:700px){#pane-f table.cards tr:not([hidden]),#pane-c table.cards tr:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+  #pane-f table.cards td.desc,#pane-c table.cards td.desc{flex:1 1 calc(100% - 150px);min-width:0} #pane-f table.cards td.num,#pane-c table.cards td.num{flex:none;margin-left:auto} #pane-f table.cards td.acts,#pane-c table.cards td.acts{flex:1 1 auto}}
+@media (max-width:360px){.cal-res3{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))} .fx-resumo{flex-wrap:wrap} .fx-resumo p{flex:1 1 auto;padding-inline:0 8px}}
