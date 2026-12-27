@@ -1125,7 +1125,7 @@ function palpiteCat(desc, tipo, dica = "", { valor = 0, paraBeber = false } = {}
 /** O botão de lançar mostra o valor digitado ("Lançar gasto de R$ 32,00"): a pessoa confere o número no mesmo lugar onde toca. */
 function rotuloDoOk() {
   const b = $("fOk"), base = b.dataset.base || b.textContent, v = valorDoCampo();
-  b.textContent = (base === "Lançar gasto" || base === "Lançar entrada") && v > 0 && v <= VALOR_MAX ? `${base} de ${brl(v)}` : base;
+  b.textContent = (base === "Lançar gasto" || base === "Lançar entrada") && v > 0 && v <= VALOR_MAX ? `${base} de ${brl(v)}` : (base === "Guardar" || base === "Retirar") && v > 0 && v <= VALOR_MAX ? `${base} ${brl(v)}` : base;
 }
 /** Na primeira vez em Lançar: em poucas palavras, por que anotar todo dia. Depois de entendido, some. */
 function dicaDoLancar() {
@@ -1167,7 +1167,8 @@ function renderForm() {
   // Opção de já cadastrar como fixo (repete todo mês). Não vale para dinheiro guardado.
   const fixo = S.tipo !== "Reserva" && $("fFixo").checked, guardando = S.tipo === "Reserva" && fs.value === "Guardar";
   $("fFixoWrap").hidden = S.tipo === "Reserva" && !guardando;
-  $("fFixoLbl").textContent = S.tipo === "Reserva" ? "Guardar todo mês (dá para pular quando precisar)" : S.tipo === "Receita" ? "Repete (como o salário)" : "Repete (conta fixa ou parcelamento)";
+  $("fFixoLbl").textContent = S.tipo === "Reserva" ? "Guardar todo mês" : S.tipo === "Receita" ? "Entra sempre (como o salário)" : "Essa conta se repete";
+  $("fRepetePq").textContent = S.tipo === "Despesa" ? "Parcelado ou fixo?" : "Entender";
   // Quando é fixo, a pessoa escolhe se repete todo mês ou toda semana; o dia vem da data escolhida.
   const fr = $("fRepete"), dt = fd.value || hoje();
   fr.hidden = !fixo; $("fDividirBtn").hidden = S.tipo !== "Despesa" || fixo;
@@ -1192,7 +1193,7 @@ function renderForm() {
   }
   dica.hidden = !(fixo && fa.value);
   $("fOk").textContent = fixo ? (fa.value ? (S.tipo === "Receita" ? "Cadastrar entrada com prazo" : "Cadastrar conta com prazo") : S.tipo === "Receita" ? "Cadastrar entrada fixa" : "Cadastrar conta fixa")
-    : S.tipo === "Despesa" ? "Lançar gasto" : S.tipo === "Receita" ? "Lançar entrada" : guardando && $("fFixo").checked ? "Guardar e repetir todo mês" : "Lançar";
+    : S.tipo === "Despesa" ? "Lançar gasto" : S.tipo === "Receita" ? "Lançar entrada" : guardando && $("fFixo").checked ? "Guardar e repetir todo mês" : guardando ? "Guardar" : fs.value === "Retirar" ? "Retirar" : "Anotar o que já tinha";
   $("fOk").dataset.base = $("fOk").textContent; rotuloDoOk();
   $("fOkOutro").hidden = fixo || S.tipo === "Reserva";
   // Compra no cartão: a pessoa escolhe o cartão e, se não for um gasto fixo, em quantas vezes.
@@ -1290,27 +1291,29 @@ function mostraParcDica() {
       k = { fechamento: ok ? f : 3, vencimento: ok ? v : 10 }; padrao = !ok;
     } else k = cartoesAtivos().find((z) => String(z.id) === String($("fCartao").value)) || null;
   }
-  el.hidden = !k; if (!k) { el.textContent = ""; return; }
+  el.hidden = !k; S.lanFatura = null; if (!k) { el.textContent = ""; delete el.dataset.k; return; }
   const n = Math.max(1, Number($("fParc").value) || 1), m1 = mesDaFatura(k, data), mN = addM(m1, n - 1);
   const dm = (m) => { const dd = Math.min(Number(k.vencimento), new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate()); return `${pad(dd)}/${m.slice(5)}`; };
   const nome = (m) => `${nomeMes(m).toLowerCase()}${m.slice(0, 4) !== hoje().slice(0, 4) ? " de " + m.slice(0, 4) : ""}`;
   // Com o limite informado: quanto fica livre depois desta compra (a compra inteira ocupa o limite, mesmo parcelada).
   const u = k.id ? usoDoLimite(S.data, k, limiteDe(k.id), hoje()) : null, v = Number(parseMoney($("fValor").value)) > 0 ? parseMoney($("fValor").value) : 0, depois = u ? round2(u.livre - v) : 0;
-  el.textContent = (n === 1 ? `Entra na fatura de ${nome(m1)} (vence ${dm(m1)}).` : `${n} parcelas: da fatura de ${nome(m1)} (vence ${dm(m1)}) até a de ${nome(mN)}, uma por mês.`)
-    + (u ? (depois < 0 ? ` Passa ${brl(-depois)} do limite de ${brl(u.limite)}.` : ` ${v ? "Depois desta compra" : "Limite livre"}: ${brl(depois)}.`) : "")
-    + pesoNasFaturas(k, m1, n, v, nome) + melhorCartao(k, data, v)
-    + (padrao ? " Você não preencheu os dias do cartão: usei fecha dia 3 e vence dia 10. Se for diferente, preencha acima, senão as parcelas podem cair no mês errado." : "");
+  // Na tela, em qual fatura cai (e o aviso, se passar do limite). A soma da fatura, o limite livre e a dica de cartão ficam em "Entender e mudar".
+  S.lanFatura = { k, n, v, quando: n === 1 ? `Vence em ${dm(m1)}.` : `Da fatura de ${nome(m1)} até a de ${nome(mN)}.`, peso: pesoNasFaturas(k, m1, n, v, nome), livre: u && depois >= 0 ? `${v ? "Limite livre depois desta compra" : "Limite livre"}: ${brl(depois)}.` : "", dica: melhorCartao(k, data, v).trim() };
+  const frase = esc((n === 1 ? `Entra na fatura de ${nome(m1)}, que vence em ${dm(m1)}.` : `${n} parcelas, uma por mês: de ${nome(m1)} a ${nome(mN)}.`)
+    + (u && depois < 0 ? ` Passa ${brl(-depois)} do limite de ${brl(u.limite)}.` : "")
+    + (padrao ? " Você não preencheu os dias do cartão: usei fecha dia 3 e vence dia 10. Se for diferente, preencha acima, senão as parcelas podem cair no mês errado." : "")), html = k.id ? linhaQueExplica("lan-fatura", frase) : frase;
+  if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
 }
 /**
  * Ao comprar no cartão: quanto a fatura (do mesmo cartão) já tem no mês que esta compra pesa mais, para a pessoa ver antes de parcelar.
- * Só fala quando já existe algo nessa fatura.
+ * Só fala quando já existe algo nessa fatura. Devolve { mes, tem, esta, fica } ou null.
  */
 function pesoNasFaturas(k, m1, n, v, nome) {
-  if (!k?.id || !(v > 0)) return "";
+  if (!k?.id || !(v > 0)) return null;
   const parc = valorDasParcelas(v, n), meses = parcelasPorMes({ ...S.data, cartoes: [k] }, m1, n);
-  if (!meses.length) return "";
-  const pior = meses.map((x) => ({ ...x, depois: round2(x.total + parc[mesesEntre(m1, x.m)]) })).sort((a, b) => b.depois - a.depois)[0];
-  return ` A fatura de ${nome(pior.m)} já tem ${brl(pior.total)}; com esta compra, vai a ${brl(pior.depois)}.`;
+  if (!meses.length) return null;
+  const pior = meses.map((x) => ({ ...x, esta: parc[mesesEntre(m1, x.m)], depois: round2(x.total + parc[mesesEntre(m1, x.m)]) })).sort((a, b) => b.depois - a.depois)[0];
+  return { mes: nome(pior.m), tem: pior.total, esta: pior.esta, fica: pior.depois };
 }
 /**
  * Com dois cartões ou mais: se outro cartão deixa a compra para pagar mais tarde (e tem limite para ela), o app conta.
@@ -4491,13 +4494,13 @@ function mostraEfeito() {
   const el = $("fEfeito"), v = valorDoCampo(), d = $("fData").value || hoje();
   const jaTinha = S.tipo === "Reserva" && $("fForma").value === "Já tinha guardado";
   if (jaTinha) { el.hidden = false; el.textContent = "Dinheiro que você já tinha: não sai do seu saldo do mês"; return mostraContasSemCobrir(); }
-  if (S.tipo === "Receita" && v > 0) { el.hidden = false; el.innerHTML = `Separe <b>${brl(reservaDaEntrada(v, S.prefs.reservaPct))}</b> de reserva`; return mostraContasSemCobrir(); }   // v376: 25% (ou o que a pessoa escolheu), sem bronca
+  if (S.tipo === "Receita" && v > 0) { el.hidden = false; el.innerHTML = linhaQueExplica("lan-reserva", `Separe <b>${brl(reservaDaEntrada(v, S.prefs.reservaPct))}</b> de reserva`); return mostraContasSemCobrir(); }   // v376: 25% (ou o que a pessoa escolheu), sem bronca
   if (S.tipo === "Reserva" && $("fForma").value === "Retirar" && v > 0) { el.hidden = false; el.textContent = "Tente usar outra parte antes: a reserva é para emergência."; return mostraContasSemCobrir(); }
   const conta = S.loaded && !emMot() && v > 0 && S.tipo !== "Receita" && mKey(d) === mKey(hoje()) && !(S.tipo === "Despesa" && $("fForma").value === CARTAO) && !$("fFixo").checked && !(S.tipo === "Reserva" && $("fForma").value === "Retirar");
   el.hidden = !conta; if (!conta) return mostraContasSemCobrir();
   const livre = raioX(calcMes(S.data, mKey(hoje()), hoje())).sobra, depois = round2(livre - v);
   // em palavras: "livre negativo" não diz nada para quem lê rápido; quando falta dinheiro, a frase diz que falta
-  el.innerHTML = depois < 0 ? `Com ele, faltam <b class="txt-bad">${brl(-depois)}</b> no mês` : `Depois dele, sobram <b>${brl(depois)}</b> no mês`;
+  el.innerHTML = linhaQueExplica("lan-sobra", depois < 0 ? `Com ele, faltam <b class="txt-bad">${brl(-depois)}</b> no mês` : `Depois dele, sobram <b>${brl(depois)}</b> no mês`);
   mostraContasSemCobrir();
 }
 /** "Última vez em Mercado: R$ 87,30, ontem": um toque põe esse valor no campo (só com o valor vazio e fora de gasto fixo). */
@@ -4552,14 +4555,15 @@ $("fSoma").addEventListener("click", (e) => {
 function mostraLimiteDaCat() {
   const el = $("fLimCat"); if (!el) return;
   const cat = $("fCat").value, v = valorDoCampo(), d = $("fData").value || hoje(), lim = Number(S.prefs.limites?.[cat]) || 0;
-  const mostra = S.loaded && S.tipo === "Despesa" && lim > 0 && v > 0 && v <= VALOR_MAX && !$("fFixo").checked;
+  const mostra = S.loaded && S.tipo === "Despesa" && lim > 0 && v > 0 && v <= VALOR_MAX && !$("fFixo").checked; S.lanLimite = null;
   el.hidden = !mostra; if (!mostra) { el.textContent = ""; return; }
   const cartao = $("fForma").value === CARTAO ? cartoesAtivos().find((z) => String(z.id) === String($("fCartao").value)) : null, mes = cartao ? mesDaFatura(cartao, d) : mKey(d);   // no cartão, conta no mês da fatura, como no Planejar
   const u = usoDosLimites(calcMes(S.data, mes, hoje()), S.prefs.limites, extrasDosLimites(mes)).find((x) => x.cat === cat);
   if (!u) { el.hidden = true; return; }
   const depois = round2(u.gasto + v), pct = Math.round((depois / u.limite) * 100), passa = round2(depois - u.limite);
   el.className = "efeito lim-cat " + (passa > 0 ? "ruim" : pct >= 80 ? "atencao" : "");
-  el.textContent = passa > 0 ? `Passa ${brl(passa)} do limite de ${cat}` : `${cat}: ${pct}% do limite do mês`;
+  S.lanLimite = { cat, mes, v, gasto: u.gasto, depois, limite: u.limite, cartao: Boolean(cartao) };
+  el.innerHTML = linhaQueExplica("lan-limite", esc(passa > 0 ? `Passa ${brl(passa)} do limite de ${cat}` : `${cat}: com este, ${pct}% do limite`));
   el.hidden = !(passa > 0 || pct >= 80);   // uma frase só embaixo do valor: o limite fala quando está perto; antes disso, vale o que sobra no mês
 }
 /** Quanto vale 1 hora da pessoa (informado em "Quanto vale minha hora" ou, sem isso, o lucro por hora dos turnos). */
@@ -4600,7 +4604,7 @@ function confirmaSemCobrir(r) {
     openDlg(`<h3>Cuidado: o dinheiro do mês não cobre tudo</h3>
       <p class="hint" style="margin:0 0 8px;font-size:var(--f3)">Com este gasto, vão faltar <b>${brl(r.com.totalQueFalta)}</b> para pagar:</p>
       <ul class="itens" style="margin:0 0 12px">${r.com.naoFecham.map((x) => `<li><span></span><span>${esc(x.titulo)}</span><b>${ddmm(x.data)}</b></li>`).join("")}</ul>
-      <p class="hint" style="margin:0 0 12px;font-size:var(--f3)">Se você quer cumprir suas metas, evite gastar assim agora. Se dá para adiar, adie. Se é necessário, lance e veja em <b>Pôr o mês em ordem</b> um jeito leve de fechar essa conta.</p>
+      <p class="hint" style="margin:0 0 12px;font-size:var(--f3)">Se dá para adiar, adie. Se é necessário, lance: em <b>Pôr o mês em ordem</b> tem um jeito leve de fechar o mês.</p>
       <div class="actions"><button class="btn" type="button" id="scSim">Lançar mesmo assim</button><button class="btn primary" type="button" id="scNao">Voltar</button></div>`);
     $("scSim").onclick = () => { resp = "lancar"; $("dlg").close(); };
     $("scNao").onclick = () => { resp = "voltar"; $("dlg").close(); };
@@ -5107,7 +5111,7 @@ const destinosDaBusca = () => DESTINOS.filter((x) => !(x.mot && (naoEMotorista()
 function buscaGeral() {
   const todas = [...TODAS_FERR(), ...destinosDaBusca()];
   const sugeridas = ["mercado", "calc", "l", "m", "f", "btnAjustes"].map((id) => todas.find((x) => x.id === id));
-  const linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}"><span class="ic-box">${ico(x.ico || "lupa")}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${ico("chev")}</button>`;
+  const icDe = new Map(gruposDoMais().flatMap((g) => g.itens).map((i) => [i.id, i.ico])), linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}"><span class="ic-box">${ico(icDe.get(x.id) || x.ico || "lupa")}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${ico("chev")}</button>`;
   openDlg(`<h3>Buscar</h3>
     <div class="busca"><label class="so-leitor" for="bgQ">O que você procura?</label>${ico("lupa")}<input class="in" id="bgQ" type="search" placeholder="Ex.: mercado, férias, aluguel, cartão" autocomplete="off" enterkeyhint="search" maxlength="60"></div>
     <div id="bgRes" aria-live="polite"></div>
@@ -5137,7 +5141,7 @@ document.addEventListener("keydown", (e) => {   // "/" abre a busca, como nos si
  * Tela "Mais" do celular: o que não cabe na barra de baixo, em grupos. Cada linha diz em poucas palavras o que tem lá dentro.
  * No computador ela não existe: os mesmos botões ficam no topo e nas abas.
  */
-let maisFiltro = "";
+let maisFiltro = "", maisDicas = false;   // maisDicas: em "Tudo", cada função também mostra a explicação (ligado em "Entender e mudar")
 /** Tudo o que o app faz, por assunto, com ícone e nome curto. No filtro, cada função ganha a explicação. */
 function gruposDoMais() {
   const todas = [...DESTINOS, ...TODAS_FERR()], mot = !naoEMotorista(), usa = mot && Boolean(S.prefs.motorista?.usa), convite = S.casal?.situacao === "convidado";
@@ -5150,25 +5154,25 @@ function gruposDoMais() {
   const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Modo motorista")] : [f("motorista", "Jornada"), x("vale", "Essa corrida vale?", "raio", "Veja na hora se compensa"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
   const g = [contas,
     { id: "mes", nome: "Meu mês", itens: [f("graficos", "Gráficos"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
-    { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("calc", "Calculadoras"), f("hora", "Minha hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
+    { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("calc", "Calculadoras"), f("hora", "Valor da hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
     motorista,
     { id: "vida", nome: "Comida e treino", itens: [f("mercado", "Mercado"), f("receitas", "Receitas"), f("meudia", "Meu dia"), f("treino", "Treino"), f("vitorias", "Vitórias"), f("conq", "Conquistas")] },
     { id: "assunto", nome: "Gastos por assunto", curto: "Por assunto", itens: Object.entries(ASSUNTOS).map(([k, a]) => ({ assunto: k, nome: a.nome, ico: a.ic, dica: a.diz, vivo: "" })) },
-    { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
+    { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir ou avisar erro", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
   if (emMot()) g.unshift(...g.splice(3, 1));   // no lado Motorista, o carro vem primeiro
   return g.map((y) => ({ ...y, itens: y.itens.filter(Boolean) })).filter((y) => y.itens.length);
 }
 function renderMais() {
   const host = $("mais");
   if (S.view !== "mais" || !S.loaded) { host.innerHTML = ""; return; }
-  const naDemo = S.store?.kind === "local" && !S.semLogin, quem = $("whoName").textContent || "", grupos = gruposDoMais(), so = grupos.some((g) => g.id === maisFiltro) ? maisFiltro : "";
-  const tile = (i) => `<button class="mais-tile" type="button" ${i.assunto ? `data-assunto="${i.assunto}"` : `data-mais="${i.id}"`}><span class="ava${i.aviso ? " aviso" : ""}">${ico(i.ico)}</span><span class="tx"><b>${esc(i.nome)}</b>${i.vivo || so ? `<small>${esc(i.vivo || i.dica)}</small>` : `<span class="so-leitor">${esc(i.dica)}</span>`}</span></button>`;
+  const naDemo = S.store?.kind === "local" && !S.semLogin, quem = $("whoName").textContent || "", grupos = gruposDoMais(), so = grupos.some((g) => g.id === maisFiltro) ? maisFiltro : "", dicas = so || maisDicas;
+  const tile = (i) => `<button class="mais-tile" type="button" ${i.assunto ? `data-assunto="${i.assunto}"` : `data-mais="${i.id}"`}><span class="ava${i.aviso ? " aviso" : ""}">${ico(i.ico)}</span><span class="tx"><b>${esc(i.nome)}</b>${i.vivo || dicas ? `<small>${esc(i.vivo || i.dica)}</small>` : `<span class="so-leitor">${esc(i.dica)}</span>`}</span></button>`;
   host.innerHTML = `<div class="mais-quem"><span class="ava">${naDemo ? ico("pessoa") : esc(quem.trim().charAt(0).toUpperCase() || "?")}</span>
-      <div class="tx"><b>${esc(naDemo ? "Demonstração" : quem)}</b><span>${naDemo ? "Dados de exemplo, guardados só neste aparelho." : esc(textoDoAcesso())}</span></div>
+      <div class="tx"><b>${esc(naDemo ? "Demonstração" : quem)}</b><span>${naDemo ? "Dados de exemplo, só neste aparelho." : esc(textoDoAcesso())}</span></div>
       <button class="iconbtn" type="button" data-mais="btnAjustes" aria-label="Ajustes e categorias">${ico("ajustes")}</button></div>
     ${htmlCorDoApp()}
-    <div class="rcx mais-filtro"><div class="rc-chips ar-filtro" role="group" aria-label="Mostrar">${[["", "Tudo"], ...grupos.map((g) => [g.id, g.curto || g.nome])].map(([k, n]) => `<button type="button" class="rc-chip" data-mfiltro="${k}" aria-pressed="${k === so}">${n}</button>`).join("")}</div></div>
-    ${grupos.filter((g) => !so || g.id === so).map((g) => `<section class="mais-grupo"><h2>${g.nome}</h2><div class="mais-essenciais${so ? " com-dica" : ""}">${g.itens.map(tile).join("")}</div></section>`).join("")}`;
+    <div class="rcx mais-filtro"><div class="rc-chips ar-filtro" role="group" aria-label="Mostrar">${[["", "Tudo"], ...grupos.map((g) => [g.id, g.curto || g.nome])].map(([k, n]) => `<button type="button" class="rc-chip" data-mfiltro="${k}" aria-pressed="${k === so}">${n}</button>`).join("")}</div>${so ? "" : sinal("lan-mais", { rotulo: maisDicas ? "Entender e mudar" : "Para que serve cada uma?" })}</div>
+    ${grupos.filter((g) => !so || g.id === so).map((g) => `<section class="mais-grupo"><h2>${g.nome}</h2><div class="mais-essenciais${dicas ? " com-dica" : ""}">${g.itens.map(tile).join("")}</div></section>`).join("")}`;
   host.querySelectorAll("[data-cor]").forEach((b) => (b.onclick = () => { window.cgCor.aplica(b.dataset.cor, true); corDaBarra(); try { localStorage.setItem("cg-cor-visto", "1"); } catch { /* nada */ } renderMais(); }));
   host.querySelector(".mais-cor").addEventListener("toggle", (e) => { S.corAberta = e.target.open; });
   host.querySelectorAll("[data-mfiltro]").forEach((b) => (b.onclick = () => { maisFiltro = b.dataset.mfiltro; renderMais(); host.querySelector(`[data-mfiltro="${maisFiltro}"]`)?.focus({ preventScroll: true }); }));
@@ -5227,14 +5231,15 @@ async function abrirCasal(aviso = "", erro = false) {
     // Demonstração: a tela de verdade, com um exemplo, para a pessoa ver como fica antes de criar a conta.
     const tot = round2(S.data.lancamentos.filter((l) => l.tipo === "Despesa" && mKey(l.data) === S.mes).reduce((t, l) => t + Number(l.valor), 0));
     const eu = round2(tot * 0.62), ela = round2(tot - eu), passa = round2(Math.abs(eu - tot / 2));
+    S.lanAcerto = { ...acertoDoCasal([], S.mes, null, 50), eu, outro: ela, total: tot, pctEu: 50, deveEu: round2(eu - passa), quem: "outro", valor: passa, nome: "Ana", muda: false };
     return openDlg(`<h3>Conta de casal</h3>
       <p class="casal-txt">Duas pessoas lançando nas mesmas contas.</p>
       ${comoCasal(true)}
-      <p class="casal-ex">Exemplo de como fica, com os gastos desta demonstração:</p>
-      <div class="casal-div"><span class="t">Quem anotou os gastos em ${nomeMes(S.mes)}</span>
+      <p class="casal-ex">Exemplo com os gastos desta demonstração:</p>
+      <div class="casal-div"><span class="t">Quem lançou os gastos em ${nomeMes(S.mes)}</span>
         <span><b>Você</b>${brl(eu)}<em>62%</em></span><span><b>Ana</b>${brl(ela)}<em>38%</em></span></div>
       <div class="casal-acerto"><span class="t"><b>Acerto de ${nomeMes(S.mes)}</b></span><span>Dividindo meio a meio, <b>Ana passa ${brl(passa)} para você</b>.</span>
-        <span class="hint" style="margin:0">Dá para escolher outra divisão.</span></div>
+        ${sinal("lan-acerto", { muda: false })}</div>
       <p class="hint">Na demonstração não dá para convidar. Crie a sua conta.</p><div class="actions">${fecha}</div>`);
   }
   const c = S.casal || { situacao: "nenhum" }, msg = `<p class="auth-msg ${erro ? "err" : "ok"}" id="csMsg" role="status">${esc(aviso)}</p>`;
@@ -5245,10 +5250,10 @@ async function abrirCasal(aviso = "", erro = false) {
   if (c.situacao === "ativo") {
     const d = divisaoDoMes(S.data.lancamentos, S.mes, S.casal.eu), nomes = c.dados?.nomes || {}, n = (q) => `${q} ${q === 1 ? "gasto" : "gastos"}`;
     openDlg(`<h3>Conta de casal</h3>
-      <p class="casal-txt">Você e <b>${esc(nomeDoOutro())}</b> (${esc(c.outro)}) usam as mesmas contas${c.desde ? ` desde ${ddmmaaaa(c.desde)}` : ""}. Os dois veem e anotam tudo junto, como uma conta só. Ninguém deve nada a ninguém.</p>
-      <div class="casal-div"><span class="t">Quem anotou os gastos em ${nomeMes(S.mes)}</span>
+      <p class="casal-txt">Você e <b>${esc(nomeDoOutro())}</b> (${esc(c.outro)}) usam as mesmas contas${c.desde ? ` desde ${ddmmaaaa(c.desde)}` : ""}.</p>
+      <div class="casal-div"><span class="t">Quem lançou os gastos em ${nomeMes(S.mes)}</span>
         <span><b>Você</b>${brl(d.eu.total)}<em>${n(d.eu.n)}</em></span><span><b>${esc(nomeDoOutro())}</b>${brl(d.outro.total)}<em>${n(d.outro.n)}</em></span></div>
-      <label class="check" style="margin:4px 0"><input type="checkbox" id="csAcertoOn"${S.prefs.casalAcerto ? " checked" : ""}> Dividir os gastos entre nós (calcular quanto um passa para o outro)</label>
+      <label class="check" style="margin:4px 0"><input type="checkbox" id="csAcertoOn"${S.prefs.casalAcerto ? " checked" : ""}> Calcular quanto um passa para o outro no mês</label>
       <div class="casal-acerto" id="csAcerto"${S.prefs.casalAcerto ? "" : " hidden"}></div>
       <form id="csNomes" class="dlg-form" autocomplete="off">
         <label class="f">Seu nome<input class="in" id="csMeu" maxlength="20" placeholder="${esc(apelidoDoEmail($("whoName").textContent))}" value="${esc(nomes[c.eu] || "")}"></label>
@@ -5259,10 +5264,11 @@ async function abrirCasal(aviso = "", erro = false) {
       <div class="actions"><button class="link aj-excluir" type="button" id="csEncerrar" style="margin-right:auto">Encerrar a conta de casal</button>${fecha}</div>`);
     const desenhaAcerto = () => {
       const pct = Number($("csPct")?.value) || Number(S.prefs.casalPct) || 50, r = acertoDoCasal(S.data.lancamentos, S.mes, S.casal.eu, pct), outro = esc(nomeDoOutro());
+      S.lanAcerto = { ...r, nome: nomeDoOutro(), muda: true };
       const frase = !r.total ? "Ainda não há gastos lançados neste mês." : r.quem === "outro" ? `<b>${outro}</b> passa ${brl(r.valor)} para você.` : r.quem === "eu" ? `Você passa ${brl(r.valor)} para <b>${outro}</b>.` : "Vocês estão quites.";
       $("csAcerto").innerHTML = `<span class="t"><b>Acerto de ${nomeMes(S.mes)}</b></span><span>${frase}</span>
         <label class="f">Sua parte nos gastos<select class="in" id="csPct">${[[50, "50% (metade para cada um)"], [60, "60%"], [70, "70%"], [40, "40%"], [30, "30%"]].map(([v, t]) => `<option value="${v}"${v === pct ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-        <span class="hint" style="margin:0">Conta feita sobre os gastos que cada um lançou em ${nomeMes(S.mes)} (${brl(r.total)} no total). Funciona melhor quando cada um lança o que pagou.</span>
+        ${r.total ? sinal("lan-acerto") : ""}
         ${r.total ? `<button class="btn sm" type="button" id="csManda">Mandar o acerto por mensagem</button>` : ""}`;
       $("csPct").onchange = () => { S.prefs.casalPct = Number($("csPct").value) || 50; salvaPrefs(); desenhaAcerto(); };
       if ($("csManda")) $("csManda").onclick = async () => {
@@ -5538,7 +5544,7 @@ const AJUDA = [
   ["E a “Projeção do mês”?", `É a previsão de como o mês termina se o dia a dia continuar no mesmo ritmo dos dias que já passaram. As contas fixas já estão todas dentro dela, pagas ou não. Quando aparece “fecha R$ 1.276 no vermelho”, não é uma conta a pagar: é quanto os gastos devem passar das entradas no fim do mês, se nada mudar. Serve de aviso antecipado: dá tempo de segurar o dia a dia.`],
   ["Qual a diferença entre conta fixa e lançamento?", `<b>Fixo</b> é o que se repete: aluguel, internet, salário. Você cadastra uma vez e ele entra sozinho em todo mês (ou em toda semana). <b>Lançamento</b> é um gasto que aconteceu uma vez, como o mercado de hoje.`],
   ["Tem um calendário das contas?", `Tem. Em <b>Mais</b>, toque em <b>Calendário de vencimentos</b>. No modo motorista ele fica na aba <b>Finanças</b> da Jornada, no ícone do calendário ao lado de <b>Contas</b>. Cada dia mostra o que vence e o que entra; tocando no dia você vê as contas e pode marcar <b>Já paguei</b>.`],
-  ["Como lanço um acerto, acordo ou parcelamento que tem data para acabar?", `Em <b>Lançar</b>, preencha o valor de cada vez, marque <b>Repete</b> e escolha até que mês vai (a lista mostra quantas vezes dá). Começa na data que você escolher e para sozinho no mês final. Em <b>Contas fixas</b> aparece quanto ainda falta de cada um e o total. Serve também para um valor que alguém vai te pagar por um prazo: use <b>Entrada</b>.`],
+  ["Como lanço um acerto, acordo ou parcelamento que tem data para acabar?", `Em <b>Lançar</b>, preencha o valor de cada vez, marque <b>Essa conta se repete</b> e escolha até que mês vai (a lista mostra quantas vezes dá). Começa na data que você escolher e para sozinho no mês final. Em <b>Contas fixas</b> aparece quanto ainda falta de cada um e o total. Serve também para um valor que alguém vai te pagar por um prazo: use <b>Entrada</b>.`],
   ["Como marco uma conta como paga?", `No Início, toque em <b>Contas do mês</b>: em <b>Próximos vencimentos</b>, toque em <b>Já paguei</b>. Também dá para marcar em <b>Contas fixas</b> e, para a fatura, em <b>Cartões</b>. No celular, os dois ficam em <b>Mais</b>.`],
   ["Como registro o dinheiro que guardei?", `Em Lançar, escolha <b>Guardar</b> e diga onde o dinheiro ficou (reserva, investimento). Ele sai do que sobra no mês e passa a somar nas <b>Caixinhas</b>. Para tirar, use o mesmo caminho e escolha Retirar.`],
   ["Como funciona a meta do dinheiro guardado?", `Em <b>Planejar</b>, toque na <b>caixinha</b> e crie uma meta para o lugar onde você guarda: quanto quer juntar e, se quiser, até quando. O app mostra quanto falta, em que mês você chega lá e quanto dá para guardar com o que deve sobrar no mês. Se você combinar um valor por mês, ele aparece em Próximos vencimentos para marcar <b>Guardei</b> ou <b>Pular</b>: não é uma conta e pular não tem problema. A previsão usa só o valor guardado e os meses: o app não calcula rendimento.`],
@@ -5550,17 +5556,17 @@ const AJUDA = [
   ["Tem como não digitar tudo?", `Tem. Em Lançar, toque em <b>Câmera</b>: ela lê ao vivo o QR code do Pix ou do cupom de mercado e, no mesmo quadro, o botão <b>Foto ou PDF do comprovante</b> lê boleto, conta, fatura ou holerite; também dá para colar o Pix copia e cola. No cupom de mercado, o app busca o valor, a loja e os itens no site da Fazenda (testado com notas de São Paulo; em outros estados pode pedir o valor). Você sempre confere antes de salvar.`],
   ["Dá para mandar o comprovante direto do aplicativo do banco?", `No Android, com o app instalado: no comprovante, toque em <b>Compartilhar</b> e escolha <b>Meus Gastos</b>. O app abre já lendo o comprovante. Segurando o ícone do app também aparecem os atalhos <b>Lançar gasto</b> e <b>Ler QR code</b>. No iPhone esse caminho não existe: use Lançar → Ler foto ou PDF.`],
   ["E se eu estiver sem internet?", `Pode lançar normalmente. O gasto fica guardado no aparelho, aparece como <b>aguardando internet</b> e é enviado sozinho quando a conexão voltar. Alterar ou excluir o que já estava salvo precisa de conexão.`],
-  ["O que é o resumo da semana e o lembrete das 20h?", `No <b>domingo à noite</b> o app manda um resumo: quanto você gastou na semana, onde pesou mais e as contas dos próximos 7 dias. O <b>lembrete das 20h</b> é uma notificação que só aparece nos dias em que você não anotou nada. Os dois se ligam e desligam em <b>Ajustes</b>, na parte Resumo e lembrete.`],
+  ["O que é o resumo da semana e o lembrete das 20h?", `No <b>domingo à noite</b> o app manda um resumo: quanto você gastou na semana, onde pesou mais e as contas dos próximos 7 dias. O <b>lembrete das 20h</b> é uma notificação que só aparece nos dias em que você não anotou nada. Os dois se ligam e desligam em <b>Ajustes</b>, na parte Avisos e lembretes.`],
   ["Dá para usar a dois?", `Dá, com a <b>Conta de casal</b> (no celular, em <b>Mais</b>; no computador, em <b>Ajustes</b>). Você convida a outra pessoa pelo e-mail e ela aceita dentro do app, entrando com esse e-mail. Cada um continua com a sua senha. Os dois veem e lançam nas mesmas contas, e o app mostra quem lançou cada gasto. Qualquer um dos dois pode encerrar quando quiser: cada um fica com o que lançou.`],
   ["Onde ficam as contas fixas, os cartões e os ajustes no celular?", `Em <b>Mais</b>, na barra de baixo: ali estão todas as funções, separadas por assunto. Toque em um assunto no alto para ver para que serve cada uma, ou use a lupa.`],
   ["Como recebo avisos e instalo no celular?", `Em <b>Ajustes</b> você liga os avisos por e-mail e a notificação no aparelho. Para instalar, use <b>Instalar app</b> (no celular, em <b>Mais</b>); no iPhone, abra pelo Safari, toque em Compartilhar e em Adicionar à Tela de Início.`],
   ["Como colo a mensagem do banco, uso outra moeda ou crio uma subcategoria?", `<b>Mensagem do banco:</b> em <b>Mais → Colar mensagem do banco</b>, cole a notificação ou o SMS e o lançamento vem preenchido para você conferir. <b>Outra moeda:</b> na tela de lançar, toque em <b>Gastei em outra moeda</b>, digite o valor e a cotação, e o app põe o valor em reais. <b>Subcategoria:</b> ao criar uma categoria, escolha <b>Dentro de</b> (por exemplo, Feira dentro de Mercado). No resumo do ano, as subcategorias somam na categoria de cima.`],
-  ["Como funcionam o desafio de economia, as calculadoras e o resumo do ano?", `Estão em <b>Mais</b>. No <b>desafio de economia</b> você escolhe uma caixinha e um valor por semana; a cada semana, toque em <b>Guardei</b> e o valor entra na caixinha. As <b>calculadoras</b> mostram rendimento, parcelas com juros, férias e 13º (valores brutos). O <b>resumo do ano</b> mostra mês a mês e para onde foi o dinheiro, e dá para baixar em PDF.`],
+  ["Como funcionam o cofrinho da semana, as calculadoras e o resumo do ano?", `Estão em <b>Mais</b>. No <b>Cofrinho</b> você escolhe uma caixinha e um valor por semana; a cada semana, toque em <b>Guardei</b> e o valor entra na caixinha. As <b>calculadoras</b> mostram rendimento, parcelas com juros, férias e 13º (valores brutos). O <b>resumo do ano</b> mostra mês a mês e para onde foi o dinheiro, e dá para baixar em PDF.`],
   ["Como troco a senha ou excluo a minha conta?", `Em <b>Ajustes</b>, na parte <b>Sua conta</b>. Para trocar a senha, você digita a atual e a nova. Excluir a conta apaga para sempre todos os seus registros e pede a senha para confirmar; antes, baixe o relatório se quiser guardar uma cópia. Excluir a conta não cancela a assinatura: o cancelamento é feito na Hotmart.`],
   ["Meus dados ficam seguros? Consigo levar embora?", `Cada conta só enxerga os próprios dados, e essa regra é aplicada no banco de dados. Fotos e PDFs são lidos no seu aparelho e não são enviados. Em <b>Baixar relatório</b> você leva tudo em planilha. Os detalhes estão na <a href="site/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.`],
 ];
 function ajuda() {
-  openDlg(`<h3>Como usar</h3><p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Toque em uma pergunta para ver a resposta.</p>
+  openDlg(`<h3>Como usar</h3>
     <div class="ajuda">${AJUDA.map(([q, r]) => `<details><summary>${q}</summary><p>${r}</p></details>`).join("")}</div>
     <div class="aj-sec" style="margin-top:14px"><button class="link" type="button" id="ajudaPassos">Refazer os primeiros passos</button><button class="link" type="button" id="ajudaSug">Não achou? Sugerir melhoria ou correção</button>${suporteHtml()}</div>
     <div class="actions"><button class="btn primary" data-close>Fechar</button></div>`);
@@ -5855,20 +5861,20 @@ function graficoDaLiberdade(v) {
     <p class="gs-leg"><span><i style="background:var(--series)"></i>Patrimônio</span><span><i class="l2"></i>Em dinheiro de hoje</span></p></figure>`;
 }
 const CALCS = [
-  { id: "rende", ico: "sobe", curto: "Rendimento", pergunta: "Quanto rende guardar todo mês?", titulo: "Quanto rende guardar todo mês", campos: [["porMes", "Guardar por mês (R$)", "m", "200"], ["inicial", "Já tenho guardado (R$, opcional)", "m", ""], ["meses", "Por quantos meses", "n", "24"], ["taxa", "Taxa ao ano (%)", "n", "10"]],
+  { id: "rende", ico: "sobe", curto: "Rendimento", pergunta: "Quanto rende guardar todo mês?", titulo: "Quanto rende guardar todo mês", campos: [["porMes", "Guardar por mês (R$)", "m", "200"], ["inicial", "Já tenho guardado (R$, opcional)", "m", ""], ["meses", "Por quantos meses", "n", "24"], ["taxa", "Juros ao ano (%)", "n", "10"]],
     nota: "É só a conta da taxa que você digitou, para simular. Não é promessa de ganho nem indicação de investimento.",
     calc: (v) => { const r = rendimentoDeGuardar({ porMes: v.porMes, inicial: v.inicial, meses: v.meses, taxaAnual: v.taxa }); return r && linhaRes("Você terá", brl(r.total), true) + linhaRes("Você guardou", brl(r.aportado)) + linhaRes("Rendeu", brl(r.rendimento)); } },
-  { id: "quanto", ico: "alvo", curto: "Quanto guardar", pergunta: "Quanto guardar por mês para juntar um valor?", titulo: "Quanto guardar por mês para chegar lá", campos: [["alvo", "Quanto quer juntar (R$)", "m", "6000"], ["meses", "Em quantos meses", "n", "12"], ["inicial", "Já tenho guardado (R$, opcional)", "m", ""], ["taxa", "Taxa ao ano (%, pode deixar 0)", "n", "0"]],
+  { id: "quanto", ico: "alvo", curto: "Quanto guardar", pergunta: "Quanto guardar por mês para juntar um valor?", titulo: "Quanto guardar por mês para chegar lá", campos: [["alvo", "Quanto quer juntar (R$)", "m", "6000"], ["meses", "Em quantos meses", "n", "12"], ["inicial", "Já tenho guardado (R$, opcional)", "m", ""], ["taxa", "Juros ao ano (%, pode deixar 0)", "n", "0"]],
     nota: "Com taxa 0, a conta é só o que falta dividido pelos meses.",
     calc: (v) => { const r = quantoGuardarPorMes({ alvo: v.alvo, meses: v.meses, inicial: v.inicial, taxaAnual: v.taxa }); return r && (r.jaBasta ? linhaRes("Resultado", "O que você já tem basta", true) : linhaRes("Guarde por mês", brl(r.porMes), true)); } },
-  { id: "liberdade", ico: "alvo", curto: "Liberdade financeira", pergunta: "Em quantos anos meu patrimônio paga meus gastos?", titulo: "Simulador de liberdade financeira",
+  { id: "liberdade", ico: "alvo", curto: "Viver do que guardei", pergunta: "Em quantos anos o que eu guardo paga meus gastos?", titulo: "Simulador de liberdade financeira",
     campos: [["gasto", "Gastos por mês (R$)", "m", () => String(Math.round(calcMes(S.data, mKey(hoje()), hoje()).proj) || 3000)], ["patrimonio", "Já tenho guardado (R$)", "m", () => String(Math.round(reservaAcumulada(S.data, mKey(hoje()))))], ["aporte", "Guardar por mês (R$)", "m", "500"], ["retorno", "Retorno ao ano (%)", "n", "10"], ["reajuste", "Aumento do valor guardado ao ano (%)", "n", "5"], ["inflacao", "Inflação ao ano (%)", "n", "4,5"]],
     nota: "É uma estimativa com as taxas que você digitou, sem imposto ou taxas de investimento. Não é promessa de ganho nem indicação de investimento. Só conta como renda o que rende acima da inflação, para o patrimônio não perder valor.",
     calc: resultadoDaLiberdade, extra: graficoDaLiberdade },
   { id: "parcela", ico: "cartao", curto: "Parcelado com juros", pergunta: "Quanto custa de verdade uma compra parcelada?", titulo: "Parcelado com juros: quanto custa", campos: [["valor", "Valor da compra (R$)", "m", "1000"], ["parcelas", "Número de parcelas", "n", "10"], ["taxa", "Juros ao mês (%)", "n", "2"]],
     nota: "Parcelas iguais. A taxa de juros está no contrato ou na simulação da loja.",
     calc: (v) => { const r = parcelaComJuros({ valor: v.valor, parcelas: v.parcelas, taxaMes: v.taxa }); return r && linhaRes("Cada parcela", brl(r.parcela), true) + linhaRes("Total pago", brl(r.total)) + linhaRes("Só de juros", brl(r.juros)); } },
-  { id: "juros", ico: "grafico", curto: "Juros compostos", pergunta: "Quanto uma dívida ou um valor parado cresce?", titulo: "Juros compostos (dívida ou dinheiro parado)", campos: [["capital", "Valor (R$)", "m", "1000"], ["taxa", "Taxa ao mês (%)", "n", "3"], ["meses", "Meses", "n", "12"]],
+  { id: "juros", ico: "grafico", curto: "Juros sobre juros", pergunta: "Quanto uma dívida ou um valor parado cresce?", titulo: "Quanto uma dívida ou um valor parado cresce", campos: [["capital", "Valor (R$)", "m", "1000"], ["taxa", "Juros ao mês (%)", "n", "3"], ["meses", "Meses", "n", "12"]],
     nota: "Mostra como uma dívida cresce quando fica sem pagar, ou quanto o dinheiro vira com aquela taxa.",
     calc: (v) => { const r = jurosCompostos({ capital: v.capital, taxaMes: v.taxa, meses: v.meses }); return r && linhaRes("Vira", brl(r.montante), true) + linhaRes("Só de juros", brl(r.juros)); } },
   { id: "ferias", ico: "sol", curto: "Férias", pergunta: "Quanto recebo de férias? (bruto)", titulo: "Férias (valor bruto)", campos: [["salario", "Salário (R$)", "m", "3000"], ["dias", "Dias de férias", "n", "30"], ["vender", "Vender 10 dias (abono)", "c", ""]],
@@ -5882,7 +5888,7 @@ function calculadoras(id = null) {
   const c = CALCS.find((x) => x.id === id);
   if (!c) { // porta de entrada: todas as calculadoras à vista, cada uma com a pergunta que responde
     openDlg(`<h3>Calculadoras</h3>
-      <p class="hint" style="margin:0 0 12px">Escolha o que você quer descobrir. É uma simulação: nada do que você digita aqui é guardado.</p>
+      <p class="hint" style="margin:0 0 12px">É só para simular: nada fica guardado.</p>
       <div class="calc-grade">${CALCS.map((x) => `<button type="button" class="calc-card" data-calc="${x.id}"><span class="ic-box">${ico(x.ico)}</span><b>${x.curto}</b><span>${x.pergunta}</span></button>`).join("")}</div>
       <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
     document.querySelectorAll("[data-calc]").forEach((b) => (b.onclick = () => calculadoras(b.dataset.calc)));
@@ -5897,7 +5903,7 @@ function calculadoras(id = null) {
     <div id="calcExtra"></div>
     <div class="rc-campos" id="calcCampos">${c.campos.map(campo).join("")}</div>
     <p class="hint" style="margin:12px 0 0">${c.nota}</p>
-    <div class="actions"><button class="btn" type="button" id="calcOutra">Outra calculadora</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
+    <div class="actions"><button class="btn" type="button" id="calcOutra">Outra calculadora</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   const le = () => Object.fromEntries([...document.querySelectorAll("#calcCampos [data-k]")].map((i) => [i.dataset.k, i.type === "checkbox" ? i.checked : nm(i.value)]));
   const conta = () => { const html = c.calc(le()); $("calcRes").innerHTML = html || `<p class="rc-vazio">Preencha os campos com números para ver o resultado.</p>`; $("calcExtra").innerHTML = c.extra?.(le()) || ""; };
   document.querySelectorAll("#calcCampos [data-k]").forEach((i) => i.addEventListener("input", conta));
@@ -5913,21 +5919,21 @@ function desafioEconomia() {
   const ids = Object.keys(desafiosDe());
   if (!ids.length) return novoDesafio();
   const hj = hoje();
-  openDlg(`<h3>Desafio de economia</h3>
+  openDlg(`<h3>Cofrinho da semana</h3>
     ${ids.map((id) => {
       const d = desafiosDe()[id], a = andamentoDoDesafio(d, hj);
-      const proxRot = !a.comecou ? `Começa em ${nomeCurto(d.inicio)}` : a.concluido ? "Desafio completo!" : a.proxima > a.atual ? `Adiantar a semana ${a.proxima}: ${brl(a.valorProxima)}` : `Guardei a semana ${a.proxima}: ${brl(a.valorProxima)}`;
+      const proxRot = !a.comecou ? `Começa em ${nomeCurto(d.inicio)}` : a.concluido ? "Cofrinho completo!" : a.proxima > a.atual ? `Adiantar a semana ${a.proxima}: ${brl(a.valorProxima)}` : `Guardei a semana ${a.proxima}: ${brl(a.valorProxima)}`;
       return `<div class="desafio" data-d="${esc(id)}"><div class="d-topo"><b>${esc(d.nome)}</b><span class="pill ${a.concluido ? "good" : "info"}">${a.pct}%</span></div>
         <span class="tbar mbar"><i style="width:${a.pct}%"></i></span>
-        <p class="hint" style="margin:6px 0 8px">${brl(a.guardado)} de ${brl(a.total)} em <b>${esc(d.caixinha)}</b>. ${a.comecou ? `Semana ${a.atual} de ${a.semanas}.` : ""}${a.atrasadas.length ? ` ${a.atrasadas.length === 1 ? "1 semana ficou" : a.atrasadas.length + " semanas ficaram"} para trás: sem problema, dá para guardar a qualquer momento.` : ""}</p>
+        <p class="hint" style="margin:6px 0 8px">${brl(a.guardado)} de ${brl(a.total)} em <b>${esc(d.caixinha)}</b>. ${a.comecou ? `Semana ${a.atual} de ${a.semanas}.` : ""}${a.atrasadas.length ? ` ${a.atrasadas.length === 1 ? "1 semana ficou" : a.atrasadas.length + " semanas ficaram"} para trás: guarde quando puder.` : ""}</p>${sinal("lan-cofrinho", { arg: id, muda: false })}
         <div class="d-sem" role="group" aria-label="Semanas do desafio">${Array.from({ length: a.semanas }, (_, i) => i + 1).map((n) => {
           const feita = a.feitas.includes(n), cls = feita ? "feita" : n < a.atual ? "atras" : n === a.atual ? "atual" : "";
           return `<button type="button" class="${cls}" data-sem="${n}" aria-label="Semana ${n}: ${brl(valorDaSemana(d, n))}${feita ? ", guardada. Toque para desmarcar" : ""}">${feita ? "✓" : n}</button>`;
         }).join("")}</div>
         <div class="actions"><button class="btn primary sm" type="button" data-prox="${a.proxima}" ${a.concluido || !a.comecou ? "disabled" : ""}>${proxRot}</button>
-          ${a.feitas.length ? `<button class="btn sm" type="button" data-desfaz>Desfazer a última</button>` : ""}<button class="btn sm" type="button" data-edita>Editar</button><button class="link" type="button" data-apaga>Apagar desafio</button></div></div>`;
+          ${a.feitas.length ? `<button class="btn sm" type="button" data-desfaz>Desfazer a última</button>` : ""}<button class="btn sm" type="button" data-edita>Mudar</button><button class="link" type="button" data-apaga>Apagar cofrinho</button></div></div>`;
     }).join("")}
-    <div class="actions">${ids.length < 5 ? `<button class="btn" type="button" id="dNovo">Novo desafio</button>` : ""}<button class="btn primary" type="button" data-close>Fechar</button></div>`);
+    <div class="actions">${ids.length < 5 ? `<button class="btn" type="button" id="dNovo">Novo cofrinho</button>` : ""}<button class="btn" type="button" data-close>Fechar</button></div>`);
   const dlg = $("dlgBody");
   dlg.querySelectorAll(".desafio").forEach((box) => {
     const id = box.dataset.d;
@@ -5967,13 +5973,13 @@ async function desfazSemana(id, qual = 0, comAviso = true) {
 function editaDesafio(id) {
   const d = desafiosDe()[id]; if (!d) return;
   const maisAlta = d.feitas.length ? Math.max(...d.feitas) : 4;
-  openDlg(`<h3>Editar o desafio</h3><form id="deForm" class="dlg-form" autocomplete="off">
+  openDlg(`<h3>Mudar o cofrinho</h3><form id="deForm" class="dlg-form" autocomplete="off">
     <label class="f wide">Nome<input class="in" id="deNome" maxlength="40" value="${esc(d.nome)}"></label>
     <label class="f">Quantas semanas<input class="in" id="deSem" inputmode="numeric" value="${esc(d.semanas)}"></label>
     <label class="f">Começa em<input class="in" id="deIni" type="date" value="${esc(d.inicio)}"></label>
-    <p class="hint wide" style="margin:0">A caixinha (${esc(d.caixinha)}) e o valor de cada semana não mudam. ${d.feitas.length ? `Como a semana ${maisAlta} já foi guardada, o desafio não pode ter menos semanas que isso.` : ""}</p>
+    <p class="hint wide" style="margin:0">A caixinha (${esc(d.caixinha)}) e o valor de cada semana não mudam. ${d.feitas.length ? `Como a semana ${maisAlta} já foi guardada, o cofrinho não pode ter menos semanas que isso.` : ""}</p>
     <p class="auth-msg err wide" id="deMsg" role="alert"></p>
-    <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="deVolta">Cancelar</button><button class="btn perigo" type="button" id="deApaga">${ico("lixo")}Apagar desafio</button></div></form>`);
+    <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="deVolta">Cancelar</button><button class="btn perigo" type="button" id="deApaga">${ico("lixo")}Apagar cofrinho</button></div></form>`);
   $("deVolta").onclick = () => desafioEconomia();
   $("deApaga").onclick = () => apagaDesafio(id);
   $("deForm").addEventListener("submit", (e) => {
@@ -5984,36 +5990,36 @@ function editaDesafio(id) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return void ($("deMsg").textContent = "Confira a data de começo.");
     const antes = { nome: d.nome, semanas: d.semanas, inicio: d.inicio };
     Object.assign(d, { nome: $("deNome").value.trim().slice(0, 40) || d.nome, semanas, inicio }); salvaPrefs(); desafioEconomia();
-    toastDesfazer("Desafio salvo.", () => { Object.assign(d, antes); salvaPrefs(); desafioEconomia(); });
+    toastDesfazer("Cofrinho salvo.", () => { Object.assign(d, antes); salvaPrefs(); desafioEconomia(); });
   });
 }
 function apagaDesafio(id) {
   const d = desafiosDe()[id]; if (!d) return;
-  openDlg(`<h3>Apagar o desafio?</h3><p class="hint" style="margin:0 0 12px">O desafio <b>${esc(d.nome)}</b> some desta lista. O dinheiro que você já guardou continua na caixinha ${esc(d.caixinha)}.</p>
-    <div class="actions"><button class="btn" type="button" id="dSim">Apagar desafio</button><button class="btn" type="button" id="dNao">Voltar</button></div>`);
+  openDlg(`<h3>Apagar o cofrinho?</h3><p class="hint" style="margin:0 0 12px">O cofrinho <b>${esc(d.nome)}</b> some desta lista. O dinheiro que você já guardou continua na caixinha ${esc(d.caixinha)}.</p>
+    <div class="actions"><button class="btn" type="button" id="dSim">Apagar cofrinho</button><button class="btn" type="button" id="dNao">Voltar</button></div>`);
   $("dNao").onclick = () => desafioEconomia();
   $("dSim").onclick = () => {
     const o = { ...desafiosDe() }, copia = o[id]; delete o[id]; S.prefs.desafios = o; salvaPrefs(); desafioEconomia();
-    toastDesfazer(`Desafio ${copia.nome} apagado.`, () => { S.prefs.desafios = { ...desafiosDe(), [id]: copia }; salvaPrefs(); desafioEconomia(); toast("O desafio voltou."); });
+    toastDesfazer(`Cofrinho ${copia.nome} apagado.`, () => { S.prefs.desafios = { ...desafiosDe(), [id]: copia }; salvaPrefs(); desafioEconomia(); toast("O cofrinho voltou."); });
   };
 }
 function novoDesafio() {
   const lista = cats("Reserva");
-  openDlg(`<h3>Novo desafio de economia</h3>
-    <p class="hint" style="margin:0 0 10px">Escolha quanto guardar por semana. No clássico, você guarda 1 real na primeira semana, 2 na segunda, e assim por diante.</p>
+  openDlg(`<h3>Novo cofrinho da semana</h3>
+    <p class="hint" style="margin:0 0 10px">Guarde um valor por semana e veja quanto junta.</p>
     <form id="dnForm" class="dlg-form" autocomplete="off">
       <label class="f wide">Nome<input class="in" id="dnNome" maxlength="40" placeholder="Ex.: Viagem de fim de ano"></label>
       <label class="f wide">Guardar em qual caixinha<select class="in" id="dnCx">${opts(lista)}</select></label>
       <label class="f wide">Como vai ser<select class="in" id="dnModo">${Object.entries(MODOS_DESAFIO).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select></label>
-      <label class="f">Valor base (R$)<input class="in money" id="dnBase" inputmode="decimal" value="1,00"></label>
+      <label class="f"><span id="dnBaseLbl">Valor da primeira semana (R$)</span><input class="in money" id="dnBase" inputmode="decimal" value="1,00"></label>
       <label class="f">Quantas semanas<input class="in" id="dnSem" inputmode="numeric" value="52"></label>
       <label class="f wide">Começa em<input class="in" id="dnIni" type="date" value="${hoje()}"></label>
       <p class="hint wide meta-conta" id="dnConta" aria-live="polite"></p>
       <p class="auth-msg err wide" id="dnMsg" role="alert"></p>
-      <div class="actions wide"><button class="btn primary" type="submit">Começar desafio</button><button class="btn" type="button" id="dnVolta">${Object.keys(desafiosDe()).length ? "Voltar" : "Cancelar"}</button></div></form>`);
-  const le = () => ({ nome: $("dnNome").value, caixinha: $("dnCx").value, modo: $("dnModo").value, base: nm($("dnBase").value), semanas: Number($("dnSem").value), inicio: $("dnIni").value });
+      <div class="actions wide"><button class="btn primary" type="submit">Começar o cofrinho</button><button class="btn" type="button" id="dnVolta">${Object.keys(desafiosDe()).length ? "Voltar" : "Cancelar"}</button></div></form>`);
+  const le = () => ({ nome: $("dnNome").value.trim() || "Cofrinho da semana", caixinha: $("dnCx").value, modo: $("dnModo").value, base: nm($("dnBase").value), semanas: Number($("dnSem").value), inicio: $("dnIni").value });
   const conta = () => {
-    const d = criaDesafio(le());
+    const d = criaDesafio(le()); $("dnBaseLbl").textContent = { crescente: "Valor da primeira semana (R$)", decrescente: "Valor da última semana (R$)", fixo: "Valor de cada semana (R$)" }[$("dnModo").value];
     $("dnConta").innerHTML = d ? `No fim das ${d.semanas} semanas você terá guardado <b>${brl(totalDoDesafio(d))}</b>. ${d.modo === "fixo" ? "" : `A primeira semana é ${brl(valorDaSemana(d, 1))} e a última, ${brl(valorDaSemana(d, d.semanas))}.`}` : "";
   };
   ["dnModo", "dnBase", "dnSem", "dnIni", "dnCx"].forEach((i) => $(i).addEventListener("input", conta)); conta();
@@ -6021,10 +6027,10 @@ function novoDesafio() {
   $("dnForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const d = criaDesafio(le());
-    if (!d) return void ($("dnMsg").textContent = "Confira os campos: o valor precisa ser maior que zero, e o desafio vai de 4 a 104 semanas.");
+    if (!d) return void ($("dnMsg").textContent = "Confira os campos: o valor precisa ser maior que zero, e o cofrinho vai de 4 a 104 semanas.");
     if (d.base > VALOR_MAX) return void ($("dnMsg").textContent = ALTO_DEMAIS);
     S.prefs.desafios = { ...desafiosDe(), [crypto.randomUUID()]: d }; salvaPrefs(); desafioEconomia();
-    toast("Desafio criado. Toque em Guardei a cada semana para registrar.");
+    toast("Cofrinho criado. Toque em Guardei a cada semana para registrar.");
   });
 }
 
@@ -9312,8 +9318,8 @@ function dicasTela() {
   for (let k = 0; k < 7; k++) { const x = new Date(base.getTime() - k * 86400000), iso = x.toISOString().slice(0, 10); dias.push([iso, dicaDoDia(iso)]); }
   const feitas = dicasFeitas();
   openDlg(`<h3>Dicas para guardar dinheiro</h3>
-    <p class="hint" style="margin:0 0 10px">Uma dica nova por dia. Você já marcou <b>${feitas.length}</b> ${feitas.length === 1 ? "dia" : "dias"} em que colocou uma dica em prática.</p>
-    <ul class="conq-lista">${dias.map(([iso, d]) => `<li class="${feitas.includes(iso) ? "feita" : ""}"><span class="medalha">${ico(feitas.includes(iso) ? "medalha" : "luz")}</span><span><b>${esc(d.titulo)}</b><span class="t">${esc(ddmm(iso))}${iso === hoje() ? " (hoje)" : ""}</span><span class="t">${esc(d.texto)}</span></span></li>`).join("")}</ul>
+    <p class="hint" style="margin:0 0 10px">Uma dica nova por dia.${feitas.length ? ` Você já fez <b>${feitas.length}</b>.` : ""}</p>
+    <div class="ajuda">${dias.map(([iso, d]) => `<details${iso === hoje() ? " open" : ""}><summary>${iso === hoje() ? "Hoje: " : `${esc(ddmm(iso))}: `}${esc(d.titulo)}${feitas.includes(iso) ? " (feita)" : ""}</summary><p>${esc(d.texto)}</p></details>`).join("")}</div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
 }
 
@@ -9335,7 +9341,7 @@ function renderConqIni(c) {
 /** Um selo: o ícone num círculo (cheio quando ganhou, com um anel de progresso quando falta), o nome embaixo. A explicação fica para o leitor de tela e para o toque longo. */
 function seloDeConquista(c) {
   const pct = c.feita ? 100 : Math.max(2, Math.round((c.n / c.de) * 100)), prog = c.feita ? "" : `${nConq(c, c.n)} de ${nConq(c, c.de)}`;
-  return `<li class="selo${c.feita ? " feito" : ""}" style="--p:${pct}" title="${esc(c.texto)}"><span class="selo-ico" aria-hidden="true">${ico(c.feita ? c.icone : "medalha")}</span><b>${esc(c.titulo)}</b>${prog ? `<small>${prog}</small>` : ""}<span class="so-leitor">${c.feita ? "Ganha. " : ""}${esc(c.texto)}</span>${c.feita ? `<button type="button" class="selo-posta" data-posta="${esc(c.id)}" aria-label="Postar: ${esc(c.titulo)}">Postar</button>` : ""}</li>`;
+  return `<li class="selo${c.feita ? " feito" : ""}" style="--p:${pct}" title="${esc(c.texto)}"><button type="button" class="lan-selo" data-pq="lan-selo" data-pqa="${esc(c.id)}"><span class="selo-ico" aria-hidden="true">${ico(c.feita ? c.icone : "medalha")}</span><b>${esc(c.titulo)}</b>${prog ? `<small>${prog}</small>` : ""}<span class="so-leitor">${c.feita ? "Ganha. " : ""}${esc(c.texto)}</span></button>${c.feita ? `<button type="button" class="selo-posta" data-posta="${esc(c.id)}" aria-label="Postar: ${esc(c.titulo)}">Postar</button>` : ""}</li>`;
 }
 function conquistasTela() {
   const l = dadosDeConquistas(), ganhas = l.filter((x) => x.feita), falta = l.filter((x) => !x.feita).sort((x, y) => y.n / y.de - x.n / x.de);
@@ -9343,7 +9349,7 @@ function conquistasTela() {
   openDlg(`<h3>Nível e conquistas <span class="conq-conta">${ganhas.length} de ${l.length}</span></h3>${htmlNivelNasConquistas()}
     ${comDesafios ? `<button type="button" class="lt-bt cq-desafios" id="cqDesafios"><span class="ic-box">${ico("alvo")}</span><span><b>Desafios e ranking</b><small>Rode contra amigos e veja a sua posição</small></span>${ico("chev")}</button>` : ""}
     ${ganhas.length ? `<ul class="selos">${ganhas.map(seloDeConquista).join("")}</ul>` : `<p class="hint">Ainda nenhuma. A primeira vem com o primeiro lançamento.</p>`}
-    ${falta.length ? `<h4 class="sub-h">Para ganhar</h4><ul class="selos">${falta.map(seloDeConquista).join("")}</ul>` : ""}
+    ${falta.length ? `<h4 class="sub-h">Falta ganhar: toque para ver como</h4><ul class="selos">${falta.map(seloDeConquista).join("")}</ul>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("dlgBody").querySelectorAll("[data-posta]").forEach((b) => (b.onclick = () => postar(cartaoDaConquista(l.find((x) => x.id === b.dataset.posta)), conquistasTela)));
   if ($("cqDesafios")) $("cqDesafios").onclick = () => { $("dlg").close(); motoristaTela(); motEntra("desafios"); };
@@ -10430,7 +10436,7 @@ function previaVarios({ itens, texto, um }) {
       <div class="pv-topo"><input class="in" data-pv="desc" value="${esc(x.descricao)}" maxlength="60" aria-label="Descrição do item ${i + 1}"><input class="in money" data-pv="valor" inputmode="decimal" value="${esc(x.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }))}" aria-label="Valor do item ${i + 1}"></div>
       <div class="pv-baixo"><select class="in" data-pv="cat" aria-label="Categoria do item ${i + 1}">${opts(x.lista, x.cat)}</select>${x.tipo === "Despesa" ? `<select class="in" data-pv="forma" aria-label="Forma de pagamento do item ${i + 1}">${opts(formas, x.forma)}</select>` : `<span class="pv-tag">Entrada</span>`}${x.parcelas > 1 ? `<span class="pv-tag">${x.parcelas}x</span>` : ""}<button type="button" class="btn sm" data-pv="tira" aria-label="Tirar o item ${i + 1}">Tirar</button></div>${datasDiferentes ? `<label class="pv-data">Data<input class="in" type="date" data-pv="data" value="${x.data || dataComum}" aria-label="Data do item ${i + 1}"></label>` : ""}</li>`;
   openDlg(`<h3>Entendi ${itens.length} itens</h3>
-    <p class="hint" style="margin:0 0 8px">Você disse: “${esc(texto)}”. Confira e corrija o que precisar. Nada foi lançado ainda.</p>
+    <p class="hint" style="margin:0 0 8px">Você disse: “${esc(texto)}”. Nada foi lançado ainda.</p>
     ${um ? `<button class="btn pv-um" type="button" id="pvUm">É um gasto só: ${esc(um.descricao || "Gasto")}, ${brl(um.valor)}</button>` : ""}
     <ul class="pv-lista">${linhas.map(linhaHtml).join("")}</ul>
     ${datasDiferentes ? "" : `<label class="f">Data de todos<input class="in" type="date" id="pvData" value="${dataComum}"></label>`}
@@ -10519,10 +10525,10 @@ function confirmaValorAlto(v, fora, cat) {
     let resp = "voltar";
     const comp = fora.maior > 0 ? ` O maior gasto em ${esc(cat)} nos últimos meses foi de ${brl(fora.maior)}.` : "";
     openDlg(`<h3>Confira o valor</h3>
-      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você digitou <b>${brl(v)}</b>.${comp}${fora.sugestao !== null ? ` Quis dizer <b>${brl(fora.sugestao)}</b>?` : " Está certo?"}</p>
-      <div class="actions">${fora.sugestao !== null ? `<button class="btn primary" type="button" id="vaCorrige">Era ${brl(fora.sugestao)}</button>` : ""}
+      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você digitou <b>${brl(v)}</b>.${comp}${fora.sugestao !== null ? ` Quis dizer <b>${brl(fora.sugestao)}</b>?` : " Está certo?"}</p>${sinal("lan-alto", { muda: false })}
+      <div class="actions">${fora.sugestao !== null ? `<button class="btn primary" type="button" id="vaCorrige">Trocar para ${brl(fora.sugestao)}</button>` : ""}
         <button class="btn${fora.sugestao !== null ? "" : " primary"}" type="button" id="vaSim">Está certo, lançar ${brl(v)}</button>
-        <button class="btn" type="button" id="vaVolta">Corrigir</button></div>`);
+        <button class="btn" type="button" id="vaVolta">Digitar outro valor</button></div>`);
     if ($("vaCorrige")) $("vaCorrige").onclick = () => { resp = fora.sugestao; $("dlg").close(); };
     $("vaSim").onclick = () => { resp = "lancar"; $("dlg").close(); };
     $("vaVolta").onclick = () => { resp = "voltar"; $("dlg").close(); };
@@ -10535,8 +10541,8 @@ function confirmaRepetido(x, fixo) {
     let resp = "voltar";
     const oque = fixo ? `${esc(x.descricao || x.categoria)} · ${brl(x.valor)}, ${quandoFixo(x)}` : `${esc(x.descricao || x.categoria)} · ${brl(x.valor)} em ${ddmm(x.data)}`;
     openDlg(`<h3>Isso já foi lançado?</h3>
-      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">${esc(quemLancou(x))} já ${fixo ? "cadastrou" : "lançou"} <b>${oque}</b>${fixo ? ` em ${x.tipo === "Receita" ? "Entradas fixas" : "Contas fixas"}` : ""}. Se for a mesma ${x.tipo === "Receita" ? "entrada" : "conta"}, lançar de novo conta duas vezes.</p>
-      <div class="actions"><button class="btn" type="button" id="repSim">Lançar mesmo assim</button><button class="btn primary" type="button" id="repNao">É a mesma, não lançar</button></div>`);
+      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">${esc(quemLancou(x))} já ${fixo ? "cadastrou" : "lançou"} <b>${oque}</b>${fixo ? ` em ${x.tipo === "Receita" ? "Entradas fixas" : "Contas fixas"}` : ""}.</p>${sinal("lan-repetido", { muda: false })}
+      <div class="actions"><button class="btn primary" type="button" id="repNao">${x.tipo === "Receita" ? "É a mesma" : "É o mesmo"}, não lançar</button><button class="btn" type="button" id="repSim">${x.tipo === "Receita" ? "É outra" : "É outro"}, lançar</button></div>`);
     $("repSim").onclick = () => { resp = "lancar"; $("dlg").close(); };
     $("repNao").onclick = () => { resp = "nao"; $("dlg").close(); };
     $("dlg").addEventListener("close", () => responde(resp), { once: true });
@@ -10549,9 +10555,9 @@ const normaSaque = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, ""
 function confirmaSaque(row, par) {
   return new Promise((responde) => {
     let resp = "voltar";
-    const parte = par.tipo === "parte";
+    const parte = par.tipo === "parte"; S.lanSaque = par;
     openDlg(`<h3>Esse dinheiro já foi contado nos ganhos. É um saque?</h3>
-      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você lançou <b>${esc(row.descricao || row.categoria)} · ${brl(row.valor)}</b>. Os ganhos dos últimos 31 dias que ainda não foram sacados somam ${brl(par.naoSacado)}. Se isso é o seu ganho saindo do app para a sua conta, ele fica no Extrato, mas não soma de novo no mês.${parte ? ` Como o valor passa do que faltava sacar, o app pode dividir: ${brl(par.saque)} é saque e ${brl(par.resto)} é dinheiro novo.` : ""}</p>
+      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você lançou <b>${esc(row.descricao || row.categoria)} · ${brl(row.valor)}</b>. Pode ser o seu ganho indo do aplicativo de corrida para a sua conta.</p>${sinal("lan-saque", { muda: false })}
       <div class="actions">${parte ? `<button class="btn primary" type="button" id="sqDivide">Dividir: ${brl(par.saque)} saque + ${brl(par.resto)} entrada</button><button class="btn" type="button" id="sqSim">Tudo é saque</button>` : `<button class="btn primary" type="button" id="sqSim">Sim, é saque (não somar de novo)</button>`}<button class="btn" type="button" id="sqNao">Não, é outro dinheiro</button></div>`);
     $("sqSim").onclick = () => { resp = "tudo"; $("dlg").close(); };
     if ($("sqDivide")) $("sqDivide").onclick = () => { resp = "saque"; $("dlg").close(); };
@@ -10626,9 +10632,9 @@ function conferirRepetidos() {
 function confirmaContaFixa(row, cf) {
   return new Promise((responde) => {
     let resp = "voltar";
-    const dif = cf.diferenca;
+    S.lanPaga = cf;
     openDlg(`<h3>Isso paga a conta ${esc(cf.nome)}?</h3>
-      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você lançou <b>${esc(row.descricao || row.categoria)} · ${brl(row.valor)}</b> e a conta fixa <b>${esc(cf.nome)}</b> de ${nomeMes(mKey(cf.data))} é de ${brl(cf.valor)} (vence ${ddmm(cf.data)}). Se for o pagamento dela, o app marca a conta como paga e não conta o gasto duas vezes.${Math.abs(dif) >= 0.01 ? ` A diferença de ${brl(Math.abs(dif))} ${dif > 0 ? "a mais" : "a menos"} não entra na conta fixa: se quiser, edite o valor dela.` : ""}</p>
+      <p class="hint" style="margin:0 0 12px;font-size:var(--f2)">Você lançou <b>${esc(row.descricao || row.categoria)} · ${brl(row.valor)}</b> e a conta fixa <b>${esc(cf.nome)}</b> de ${nomeMes(mKey(cf.data))} é de ${brl(cf.valor)}.</p>${sinal("lan-paga", { muda: false })}
       <div class="actions"><button class="btn primary" type="button" id="cfSim">Sim, paga a conta ${esc(cf.nome)}</button><button class="btn" type="button" id="cfNao">Não, é outro gasto</button></div>`);
     $("cfSim").onclick = () => { resp = "paga"; $("dlg").close(); };
     $("cfNao").onclick = () => { resp = "outro"; $("dlg").close(); };
@@ -11507,15 +11513,15 @@ function ajustes() {
   for (let m = first, i = 0; m <= cur && i < 120; m = addM(m, 1), i++) meses.push(m);
   const desde = S.prefs.saldoDesde && meses.includes(S.prefs.saldoDesde) ? S.prefs.saldoDesde : first;
   const ini = Number(S.prefs.saldoInicial) || 0;
-  const bloco = (tipo, titulo) => `<div class="aj-sec"><h4>${titulo}</h4><div class="chips">${
+  const bloco = (tipo, titulo, dica = "") => `<div class="aj-sec"><h4>${titulo}</h4>${dica}<div class="chips">${
     cats(tipo).map((c) => `<span class="chip">${tipo === "Despesa" ? `<button type="button" class="chip-ic" data-ic="${esc(c)}" style="--c:${corCat(c)}" aria-label="Trocar o desenho de ${esc(c)}"><i class="emo" aria-hidden="true">${desenhoDoGasto(c, "", S.prefs.iconesCat)}</i></button>` : ""}<button type="button" class="chip-nome" data-rn="${esc(c)}" data-tipo="${tipo}" aria-label="Mudar o nome de ${esc(c)}">${esc(c)}</button><button type="button" data-rm="${esc(c)}" data-tipo="${tipo}" aria-label="Remover ${esc(c)}">${ico("x")}</button></span>`).join("")}</div>
-    <form class="aj-add" data-add="${tipo}" autocomplete="off"><input class="in" maxlength="30" placeholder="${tipo === "Reserva" ? "Novo destino" : "Nova categoria"}" aria-label="Adicionar em ${titulo.toLowerCase()}">${tipo === "Despesa" ? `<select class="in" data-pai aria-label="Dentro de qual categoria (opcional)"><option value="">Categoria própria</option>${cats(tipo).filter((c) => !c.includes(SEP)).map((c) => `<option>${esc(c)}</option>`).join("")}</select>` : ""}<button class="btn" type="submit">Adicionar</button></form></div>`;
+    <form class="aj-add" data-add="${tipo}" autocomplete="off"><input class="in" maxlength="30" placeholder="${tipo === "Reserva" ? "Nova caixinha" : "Nova categoria"}" aria-label="Adicionar em ${titulo.toLowerCase()}">${tipo === "Despesa" ? `<select class="in" data-pai aria-label="Dentro de qual categoria (opcional)"><option value="">Separada das outras</option>${cats(tipo).filter((c) => !c.includes(SEP)).map((c) => `<option>${esc(c)}</option>`).join("")}</select>` : ""}<button class="btn" type="submit">Adicionar</button></form></div>`;
   // Tablet (sem a barra de baixo nem o menu lateral): o que saiu da barra de cima fica aqui, a um toque.
   const atalhosTablet = !noCelular() && !comMenuLateral() ? `<div class="caixa-mais aj-atalhos" aria-label="Atalhos">${[["btnFerramentas", "ferramenta", "Ferramentas"], ["btnLimites", "alvo", "Planejar"], ["btnAjuda", "ajuda", "Ajuda"], ["btnSugerir", "ideia", "Sugerir melhoria ou correção"], ["btnSair", "sair", $("btnSair").textContent]]
     .map(([id, ic, nome]) => `<button class="mais-item" type="button" data-aj-vai="${id}"><span class="ic-box">${ico(ic)}</span><span class="tx"><b>${esc(nome)}</b></span>${ico("chev")}</button>`).join("")}</div>` : "";
   openDlg(`<h3>Ajustes</h3>
     ${atalhosTablet}
-    ${secAj("cats", "Categorias", `${cats("Despesa").length} de gasto, ${cats("Receita").length} de entrada e ${cats("Reserva").length} para guardar`, bloco("Despesa", "Categorias de gasto") + bloco("Receita", "Categorias de entrada") + bloco("Reserva", "Onde você guarda dinheiro") + `<p class="hint" style="margin:-4px 0 0">Toque no nome para mudar. Remover uma categoria não apaga os lançamentos que já usam ela.</p>`)}
+    ${secAj("cats", "Categorias", `${cats("Despesa").length} de gasto, ${cats("Receita").length} de entrada e ${cats("Reserva").length} para guardar`, bloco("Despesa", "Categorias de gasto", `<p class="hint" style="margin:0">Toque no nome ou no desenho para mudar.</p>`) + bloco("Receita", "Categorias de entrada") + bloco("Reserva", "Onde você guarda dinheiro"))}
     ${secAj("trabalho", "Seu trabalho", { motorista: "Motorista de aplicativo", extra: "Motorista, renda extra", nao: "Não sou motorista" }[S.prefs.trabalho] || (S.prefs.motorista?.usa ? "Motorista de aplicativo" : "Não informado"), `<label class="f">Você trabalha com app de transporte?<select class="in" id="ajTrab"><option value=""${S.prefs.trabalho ? "" : " selected"}>Não informado</option><option value="motorista"${S.prefs.trabalho === "motorista" ? " selected" : ""}>Sou motorista de aplicativo</option><option value="extra"${S.prefs.trabalho === "extra" ? " selected" : ""}>Faço só como renda extra</option><option value="nao"${S.prefs.trabalho === "nao" ? " selected" : ""}>Não sou motorista</option></select></label><p class="hint">Quem não é motorista não vê o modo motorista nem a Comunidade.</p>${S.prefs.trabalho === "nao" ? "" : `<button class="link" type="button" id="motRodizio">Rodízio de São Paulo: final da placa</button>`}`)}
     ${secAj("aparencia", "Aparência", `Cor ${nomeDaCor()}, letra ${{ grande: "grande", maior: "maior" }[document.documentElement.dataset.letra] || "normal"}${document.documentElement.dataset.contraste === "alto" ? ", contraste alto" : ""}`, `<div class="aj-sec" style="margin:0">
       <label class="f">Cor do app<select class="in" id="ajTema">${[["auto", "Automático (claro de dia, azul-noite à noite)"], ["claro", "Claro marinho"], ["noite", "Azul-noite"], ["preto", "Preto e azul (teste)"]].map(([v, t]) => `<option value="${v}"${window.cgCor.escolhaSalva() === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -11533,30 +11539,26 @@ function ajustes() {
         <label class="f">Começar a contar em<select class="in" id="ajDesde">${meses.map((m) => `<option value="${m}"${m === desde ? " selected" : ""}>${nomeMes(m)} de ${m.slice(0, 4)}</option>`).join("")}</select></label>
         <label class="f">Saldo inicial: quando começou, você<select class="in" id="ajIniSinal"><option value="1">tinha este valor na conta</option><option value="-1"${ini < 0 ? " selected" : ""}>estava devendo este valor</option></select></label>
         <label class="f">Valor do saldo inicial (R$)<input class="in money" id="ajIni" inputmode="decimal" placeholder="0,00" value="${ini ? esc(Math.abs(ini).toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}"></label>
-        <p class="hint" style="margin:0" id="ajIniMsg">O saldo inicial entra no saldo acumulado. Deixe em branco para começar do zero.</p>
-      </div>
+        <p class="hint" style="margin:0" id="ajIniMsg">Em branco, começa do zero.</p>
+      </div>${sinal("lan-saldo", { muda: false })}
     </div>`)}
     ${S.acesso?.cobranca ? `<div class="aj-sec"><h4>Assinatura</h4><p class="aj-assina">${S.acesso.pelo_par ? `Você usa o app pela assinatura de <b>${esc(S.casal?.outro || "quem divide as contas com você")}</b>${S.acesso.ate ? `, que vale até <b>${ddmmaaaa(S.acesso.ate)}</b>` : ""}.`
       : !S.acesso.ate ? "Acesso de cortesia, sem data de fim."
       : S.acesso.status === "cancelado" ? `A renovação foi cancelada. O acesso vale até <b>${ddmmaaaa(S.acesso.ate)}</b>.`
       : `Acesso ativo até <b>${ddmmaaaa(S.acesso.ate)}</b>. A renovação é anual e feita pela Hotmart, na forma de pagamento da compra. Para cancelar, use o e-mail de compra da Hotmart ou fale com o suporte.`}</p></div>` : ""}
-    ${S.store.kind === "supabase" ? secAj("avisos", "Avisos e lembretes", [S.prefs.avisos?.email !== false ? "e-mail ligado" : "e-mail desligado", S.prefs.avisos?.semana !== false ? "resumo da semana ligado" : "resumo da semana desligado"].join(", "), `<div class="aj-sec" style="margin:0"><h4>Avisos de contas</h4>
-      <p class="hint" style="margin:0">De manhã, só nos dias em que houver conta atrasada ou vencendo em até 3 dias.</p>
+    ${S.store.kind === "supabase" ? secAj("avisos", "Avisos e lembretes", [S.prefs.avisos?.email !== false ? "e-mail ligado" : "e-mail desligado", S.prefs.avisos?.semana !== false ? "resumo da semana ligado" : "resumo da semana desligado"].join(", "), `<div class="aj-sec" style="margin:0"><h4>Por onde avisar</h4>
       <label class="check"><input type="checkbox" id="ajEmail" ${S.prefs.avisos?.email !== false ? "checked" : ""}> Receber por e-mail (${esc($("whoName").textContent)})</label>
       <label class="check"><input type="checkbox" id="ajPush" ${pushDisponivel() ? "" : "disabled"}> Receber notificação neste aparelho</label>
       <p class="hint" style="margin:0" id="ajPushMsg">${pushDisponivel() ? "" : "Neste aparelho a notificação só funciona com o app instalado. No iPhone: Compartilhar → Adicionar à Tela de Início, e abra o app por lá."}</p>
       <button class="btn" type="button" id="ajTeste" style="justify-self:start">Enviar um aviso de teste agora</button>
     </div>
-    <div class="aj-sec"><h4>Resumo e lembrete</h4>
+    <div class="aj-sec"><h4>O que avisar</h4>
       <label class="check"><input type="checkbox" id="ajSemana" ${S.prefs.avisos?.semana !== false ? "checked" : ""}> Resumo da semana, no domingo à noite</label>
-      <p class="hint" style="margin:0">Quanto você gastou na semana, onde pesou mais e as contas dos próximos 7 dias. Chega por e-mail e por notificação, pelos canais marcados acima.</p>
       <label class="f">Aviso do cartão: fatura perto de fechar<select class="in" id="ajCartao">${[["off", "Não avisar"], ["1", "1 dia antes"], ["3", "3 dias antes"], ["5", "5 dias antes"], ["7", "7 dias antes"], ["10", "10 dias antes"]].map(([v, n]) => `<option value="${v}"${v === (S.prefs.avisos?.cartao === false ? "off" : String(S.prefs.avisos?.cartaoDias ?? 5)) ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <p class="hint" style="margin:0">Um aviso por fatura, no prazo que você escolher: quanto ela já soma e quanto do limite está livre. Chega pelos canais marcados acima.</p>
       <label class="check"><input type="checkbox" id="ajSemDin" ${S.prefs.avisos?.semDinheiro !== false ? "checked" : ""}> Falta de dinheiro para uma conta</label>
-      <p class="hint" style="margin:0">Até 5 dias antes de uma conta vencer, o app avisa se o dinheiro que entra e o que você já tem não cobrem ela. Um aviso por data.</p>
       <label class="check"><input type="checkbox" id="ajNoite"${S.prefs.avisos?.noite === true ? "checked" : ""}> Lembrete às 20h, nos dias em que eu não anotar nada</label>
       ${emMot() ? `<label class="check"><input type="checkbox" id="ajJornada"${S.prefs.avisos?.jornada === false ? "" : " checked"}> Lembrete da jornada: com 3 horas sem lançar, ou se eu esquecer de encerrar</label>` : ""}
-      <p class="hint" style="margin:0">Só por notificação, e só se você não tiver lançado nada nem marcado “Não gastei nada”. Se passar uma semana sem anotar, o lembrete para sozinho e volta quando você lançar de novo.</p>
+      ${sinal("lan-avisos", { muda: false })}
       <p class="hint" style="margin:0" id="ajResumoMsg" role="status"></p>
       <button class="btn" type="button" id="ajVerSemana" style="justify-self:start">Enviar o resumo desta semana agora</button>
     </div>`) : ""}
@@ -11569,8 +11571,7 @@ function ajustes() {
     </div>` : ""}
     <div class="aj-sec" id="ajVersao"><h4>Versão do app</h4>
       <p class="aj-assina">Você está na versão <b>${esc(APP_VERSAO)}</b>.${avisoDaVersao().texto ? ` <b class="aj-novo">Tem versão nova.</b> <button class="link" type="button" id="ajAtualiza">Atualizar agora</button>` : ""}</p>
-      <div class="aj-conta"><a class="btn" id="ajApk" href="${LINK_APK}" rel="noopener" download>Baixar versão nova</a></div>
-      <p class="hint" style="margin:0">No navegador, o app se atualiza sozinho. No aplicativo do celular, use o botão acima. <b>Baixou o aplicativo antes de 27/12/2026?</b> Desinstale o antigo e instale este.</p></div>
+      <div class="aj-conta"><a class="btn" id="ajApk" href="${LINK_APK}" rel="noopener" download>Baixar versão nova</a>${sinal("lan-versao", { muda: false })}</div></div>
     <div class="aj-sec"><button class="link" type="button" id="ajBV">Refazer os primeiros passos</button>${suporteHtml()}
       <p class="hint" style="margin:0">Leia os <a href="site/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="site/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p></div>
     <div class="actions"><button class="btn primary" data-close>Pronto</button></div>`);
@@ -11601,7 +11602,7 @@ function ajustes() {
     const txt = $("ajIni").value.trim(), v = txt ? Math.abs(parseMoney(txt.replace("−", "-"))) : 0;
     if (!isFinite(v)) { $("ajIniMsg").textContent = "Digite só o valor, por exemplo 1.500,00."; $("ajIniMsg").style.color = "var(--bad)"; return; }
     S.prefs.saldoInicial = round2(v * Number($("ajIniSinal").value));
-    $("ajIniMsg").style.color = ""; $("ajIniMsg").textContent = v ? `Saldo inicial salvo: ${sgn(S.prefs.saldoInicial)}.` : "O saldo inicial entra no saldo acumulado. Deixe em branco para começar do zero.";
+    $("ajIniMsg").style.color = ""; $("ajIniMsg").textContent = v ? `Saldo inicial salvo: ${sgn(S.prefs.saldoInicial)}.` : "Em branco, começa do zero.";
     await salvaPrefs(); render();
   };
   $("ajIni").onchange = salvaIni; $("ajIniSinal").onchange = salvaIni;
@@ -11969,7 +11970,7 @@ function conferirLeitura(r, texto, previa) {
         : r.valores.length ? "Não tive certeza de qual é o valor. Toque em um dos que encontrei, ou digite."
         : "Não consegui ler o valor nessa foto. Digite abaixo, ou tire outra mais de perto, só do documento, com o celular reto por cima."}${r.vencimento && r.tipo !== "fatura" && !r.data ? ` Vence em ${ddmm(r.vencimento)}; deixei a data de hoje.` : ""}</p>
       ${r.valores.length ? `<div class="ler-chips" aria-label="Outros valores encontrados">${r.valores.map((v) => `<button type="button" data-usar="${v}">${brl(v)}</button>`).join("")}</div>` : ""}</div></div>
-    <div class="seg" id="lTipoSeg" role="group" aria-label="O que é esse arquivo"><button type="button" data-lt="gasto">Gasto</button><button type="button" data-lt="entrada">Entrada</button><button type="button" data-lt="fatura">Fatura</button></div>
+    <div class="seg" id="lTipoSeg" role="group" aria-label="O que é esse arquivo"><button type="button" data-lt="gasto">Gasto</button><button type="button" data-lt="entrada">Entrada</button><button type="button" data-lt="fatura">Fatura</button></div>${sinal("lan-leitura", { muda: false })}
     <form id="lerForm" class="dlg-form" autocomplete="off" novalidate>
       <label class="f" data-g="gasto entrada">Valor (R$)<input class="in money" id="lValor" inputmode="decimal" placeholder="0,00" value="${esc(dinheiro(r.valor))}"></label>
       <label class="f" data-g="gasto entrada"><span id="lDataLbl">Data</span><input class="in" type="date" id="lData" value="${esc(r.data || hoje())}"></label>
@@ -11982,7 +11983,7 @@ function conferirLeitura(r, texto, previa) {
       <label class="f" data-g="gasto" id="lParcWrap" hidden>Parcelas<select class="in" id="lParc">${optsParcelas(r.valor || 0, r.parcelas || 1)}</select></label>
       <label class="f wide" data-g="fatura">Cartão<select class="in" id="lfCartao">${ativos.length && !achado ? `<option value="?" selected disabled>Escolha o cartão</option>` : ""}${ativos.map((k) => `<option value="${esc(k.id)}"${k === achado ? " selected" : ""}>${esc(k.nome)}</option>`).join("")}<option value="">Outro cartão (digitar o nome)</option></select></label>
       ${ativos.length && !achado && r.cartao ? `<p class="hint wide" data-g="fatura" style="margin:-4px 0 0;font-size:var(--f2)">No arquivo aparece o nome ${esc(r.cartao)}.</p>` : ""}
-      <p class="hint wide" data-g="fatura" id="lfDica" style="margin:-4px 0 0;font-size:var(--f2)">O valor lido passa a valer como o total dessa fatura, no lugar da soma das compras lançadas.</p>
+      <p class="hint wide" data-g="fatura" id="lfDica" style="margin:-4px 0 0;font-size:var(--f2)">Este valor vira o total da fatura.</p>
       <label class="f wide" data-g="fatura" id="lfNomeWrap">Nome do cartão<input class="in" id="lfNome" maxlength="40" value="${esc(r.cartao)}" placeholder="Ex.: Nubank"></label>
       <label class="f" data-g="fatura">Valor da fatura (R$)<input class="in money" id="lfValor" inputmode="decimal" placeholder="0,00" value="${esc(dinheiro(r.valor))}"></label>
       <label class="f" data-g="fatura">Vencimento<input class="in" type="date" id="lfVenc" value="${esc(r.vencimento || "")}"></label>
@@ -12429,6 +12430,100 @@ function conviteAvisos() {
     ["Agora não", () => { showBanner(""); avisoDeRenovacao(); }]]);
 }
 
+/* ================= "Entender e mudar" desta parte (js/porque.js): lançar, Mais, Ajustes, casal, cofrinho e conquistas ================= */
+/** A frase embaixo do valor é o próprio botão que explica (HTML já seguro). */
+function linhaQueExplica(id, html) { return `<button type="button" class="pq lan-ef" data-pq="${id}"><span>${html}</span></button>`; }
+/** Sai do quadro aberto por baixo antes de ir para outra tela. */
+const lanVai = (f) => { if (!$("dlg").open) return f(); $("dlg").close(); setTimeout(f, 150); };
+const fimDoMes = (m) => ddmm(diaNoMes(m, 31));
+ensina("lan-sobra", () => {
+  const v = valorDoCampo(); if (!(v > 0)) return null;
+  const livre = raioX(calcMes(S.data, mKey(hoje()), hoje())).sobra, depois = round2(livre - v), guarda = S.tipo === "Reserva";
+  return { titulo: depois < 0 ? "Falta no mês" : "Sobra no mês", valor: brl(Math.abs(depois)), por: "É o que entra no mês menos as contas e os gastos. O valor que você digitou já está descontado, para você ver antes de lançar.",
+    conta: [[livre < 0 ? "Já faltava" : "Sobrava antes", sgn(livre)], [guarda ? "O que vai guardar" : "Este gasto", sgn(-v)], [depois < 0 ? "Vai faltar" : "Vai sobrar", sgn(depois)]], ate: `Até ${fimDoMes(mKey(hoje()))}, o fim do mês.` };
+});
+ensina("lan-limite", () => {
+  const l = S.lanLimite; if (!l) return null;
+  return { titulo: `Limite de ${l.cat}`, valor: `${brl(l.depois)} de ${brl(l.limite)}`, por: "Você escolheu quanto gastar no máximo por mês nesta categoria. O app avisa quando chega perto; não impede de lançar.",
+    conta: [["Já gasto", brl(l.gasto)], ["Este gasto", brl(l.v)], ["Fica em", brl(l.depois)]], ate: `Até ${fimDoMes(l.mes)}. Depois começa de novo.`, mudar: [{ nome: `Mudar o limite de ${l.cat}`, fn: () => { detalheCategoria(l.cat); $("limValor")?.focus(); } }], nota: l.cartao ? "No cartão, a compra conta no mês em que a fatura vence." : "" };
+});
+ensina("lan-reserva", () => {
+  const v = valorDoCampo(); if (!(v > 0)) return null;
+  const r = reservaDaEntrada(v, S.prefs.reservaPct);
+  return { titulo: "Quanto separar desta entrada", valor: brl(r), por: `É uma sugestão: ${pctReserva(S.prefs.reservaPct)}% do que entra, para ter dinheiro guardado num imprevisto. Nada é separado sozinho.`, conta: [["Para a reserva", brl(r)], ["Para usar", brl(round2(v - r))], ["Esta entrada", brl(v)]],
+    mudar: [{ nome: "Mudar a porcentagem", fn: reservaPctTela }] };
+});
+ensina("lan-fatura", () => {
+  const f = S.lanFatura, p = f?.peso; if (!f) return null;
+  return { titulo: "Em qual fatura cai", por: `Compra feita antes de a fatura fechar entra nela; depois, vai para a seguinte. O ${f.k.nome} fecha no dia ${f.k.fechamento} e vence no dia ${f.k.vencimento}.`,
+    conta: p ? [[`A fatura de ${p.mes} já tem`, brl(p.tem)], [f.n > 1 ? "Uma parcela desta compra" : "Esta compra", brl(p.esta)], ["Vai para", brl(p.fica)]] : null, ate: f.quando, mudar: [{ nome: "Mudar os dias do cartão", fn: () => editarCartao(f.k.id) }], nota: [f.livre, f.dica].filter(Boolean).join(" ") };
+});
+ensina("lan-repete", () => {
+  const ligado = $("fFixo").checked, marca = { nome: S.tipo === "Reserva" ? "Guardar todo mês" : "Marcar que se repete", fn: () => { if (!$("fFixo").checked) $("fFixo").click(); $("fRepete").hidden ? $("fFixo").focus() : $("fRepete").focus(); } };
+  const prazo = { nome: "Escolher até quando repete", fn: () => $("fAte").focus() };
+  if (S.tipo === "Reserva") return { titulo: "Guardar todo mês", por: "O app lembra de guardar o mesmo valor todo mês nesta caixinha. Não é uma conta: dá para pular quando precisar.", mudar: ligado ? [] : [marca] };
+  if (S.tipo === "Receita") return { titulo: "Entrada que se repete", por: "Marque para o que você recebe sempre, como salário ou aluguel. Você cadastra uma vez e o app conta todo mês. Um dinheiro que entrou uma vez só fica sem marcar.", mudar: [ligado ? prazo : marca] };
+  return { titulo: "Parcelado ou fixo?", por: "Parcelado é uma compra só, no cartão, dividida em vezes: escolha Cartão de crédito e o número de parcelas. Fixo é a conta que volta, como aluguel, internet ou um acordo: marque que ela se repete e o app conta sozinho.",
+    mudar: ligado ? [prazo] : [marca, { nome: "Escolher as parcelas no cartão", fn: () => { $("fForma").value = CARTAO; S.formaManual = true; $("fForma").dispatchEvent(new Event("change", { bubbles: true })); renderForm(); $("fParc").focus(); } }], nota: "Carnê, empréstimo ou acordo fora do cartão: marque que se repete e escolha quantas vezes." };
+});
+ensina("lan-alto", () => ({ titulo: "Por que o app pergunta?", por: "O valor é bem maior do que o seu costume, e é fácil esquecer a vírgula. Se estiver certo, é só confirmar. Nada foi lançado ainda." }));
+ensina("lan-repetido", () => ({ titulo: "Por que o app pergunta?", por: "Já existe um registro com o mesmo valor e parecido com este. Se for o mesmo, ele somaria duas vezes no mês. Se você fez dois iguais, pode lançar os dois. Nada foi lançado ainda." }));
+ensina("lan-saque", () => {
+  const p = S.lanSaque; if (!p) return null;
+  return { titulo: "Saque ou dinheiro novo?", por: "O ganho já entrou no mês quando você lançou a jornada. Se este dinheiro é ele chegando na sua conta, é saque: fica no Extrato e não soma de novo.", conta: p.tipo === "parte" ? [["Ganho que faltava sacar", brl(p.saque)], ["Dinheiro novo", brl(p.resto)], ["Esta entrada", brl(round2(p.saque + p.resto))]] : null,
+    nota: `Ganhos dos últimos 31 dias que ainda não foram sacados: ${brl(p.naoSacado)}.` };
+});
+ensina("lan-paga", () => {
+  const cf = S.lanPaga; if (!cf) return null;
+  return { titulo: `Conta ${cf.nome}`, valor: brl(cf.valor), por: "Ela já está contada no mês, paga ou não. Se este gasto é o pagamento dela, o app só marca como paga. Se for outro gasto, ele soma.", ate: `Vence em ${ddmm(cf.data)}.`,
+    nota: Math.abs(cf.diferenca) >= 0.01 ? `Você digitou ${brl(Math.abs(cf.diferenca))} ${cf.diferenca > 0 ? "a mais" : "a menos"}. Essa diferença não entra na conta: se o valor dela mudou, altere em Contas fixas.` : "" };
+});
+ensina("lan-leitura", () => ({ titulo: "Gasto, entrada ou fatura?", por: "Gasto é uma compra ou conta: nota, boleto, comprovante. Entrada é dinheiro que você recebeu, como o holerite. Fatura é o total do cartão no mês.", nota: "Na fatura, o valor lido fica no lugar da soma das compras que você lançou naquele cartão. Assim nada soma duas vezes." }));
+ensina("lan-mais", () => ({ titulo: "Para que serve cada função", por: "Aqui estão todas as funções, com o nome curto. Toque em um assunto no alto, como Contas ou Guardar, e cada uma ganha uma frase que explica.",
+  mudar: [{ nome: maisDicas ? "Mostrar só os nomes" : "Mostrar a explicação de todas", fn: () => { maisDicas = !maisDicas; renderMais(); } }] }));
+ensina("lan-saldo", () => ({ titulo: "Levar o saldo", por: "Ligado, o que sobrou ou faltou em um mês passa para o seguinte, como na conta do banco. Desligado, cada mês começa do zero.", ate: S.prefs.levarSaldo ? "Vale a partir do mês escolhido em Começar a contar em." : "", nota: "O saldo inicial é o dinheiro que você já tinha, ou devia, quando começou a usar o app." }));
+ensina("lan-avisos", () => ({ titulo: "Quando o app avisa", por: "Contas: de manhã, só se houver conta atrasada ou que vence em até 3 dias. Falta de dinheiro: até 5 dias antes de a conta vencer. Cartão: uma vez por fatura, com o total e o limite livre. Resumo: quanto gastou na semana, onde pesou mais e as contas dos próximos 7 dias.",
+  nota: "O lembrete das 20h chega só por notificação. Depois de uma semana sem anotar, ele para sozinho e volta quando você lançar de novo." }));
+ensina("lan-versao", () => ({ titulo: "Versão do app", valor: APP_VERSAO, por: "No navegador, o app se atualiza sozinho. No aplicativo instalado no Android, toque em Baixar versão nova.", nota: "Baixou o aplicativo antes de 27/12/2026? Desinstale o antigo e instale o novo." }));
+ensina("lan-acerto", () => {
+  const r = S.lanAcerto; if (!r) return null;
+  const parte = `Sua parte (${r.pctEu}%)`;
+  return { titulo: `Acerto de ${nomeMes(S.mes)}`, valor: r.quem ? brl(r.valor) : "Quites", por: `O app soma os gastos que os dois lançaram e compara com a parte de cada um. Quem lança conta como quem pagou: por isso, cada um deve lançar o que saiu do próprio bolso.`,
+    conta: r.quem === "eu" ? [[parte, brl(r.deveEu)], ["Você já pagou", sgn(-r.eu)], [`Você passa para ${r.nome}`, brl(r.valor)]] : r.quem === "outro" ? [["Você pagou", brl(r.eu)], [parte, sgn(-r.deveEu)], [`${r.nome} passa para você`, brl(r.valor)]] : null,
+    ate: `Vale para os gastos de ${nomeMes(S.mes)}.`, mudar: r.muda ? [{ nome: "Mudar a parte de cada um", fn: () => $("csPct")?.focus() }] : null, nota: r.muda ? "" : "Na sua conta, dá para mudar a parte de cada um." };
+});
+ensina("lan-cofrinho", (id) => {
+  const d = desafiosDe()[id]; if (!d) return null;
+  const a = andamentoDoDesafio(d, hoje());
+  return { titulo: d.nome, valor: `${brl(a.guardado)} de ${brl(a.total)}`, por: d.modo === "fixo" ? `Guardar ${brl(d.base)} toda semana, para juntar sem sentir.` : `O valor ${d.modo === "decrescente" ? "começa grande e diminui" : "começa pequeno e aumenta"}: ${brl(valorDaSemana(d, 1))} na primeira semana e ${brl(valorDaSemana(d, a.semanas))} na última.`,
+    conta: [["Já guardado", brl(a.guardado)], ["Falta guardar", brl(a.falta)], ["Total", brl(a.total)]], ate: `A última semana acaba em ${ddmmaaaa(a.fim)}.`, nota: `O dinheiro entra na caixinha ${d.caixinha}. Semana que passou pode ser guardada depois.` };
+});
+/** O que fazer para ganhar cada medalha e para onde ir. O texto da medalha (js/extras.js) conta o que foi feito; este diz o que falta fazer. */
+const COMO_GANHAR = [
+  [/^(primeiro|lanc)/, "Cada gasto, entrada ou valor guardado que você lança conta um.", "Lançar agora", () => guiaLancar()],
+  [/^seq/, "Anote todos os dias, sem pular. No dia sem gasto, toque em “Não gastei nada”.", "Lançar agora", () => guiaLancar()],
+  [/^guardou/, "Vale a soma do que está nas suas caixinhas.", "Abrir as caixinhas", () => vaiPara("m")],
+  [/^meta/, "Crie uma meta em uma caixinha e junte o valor todo.", "Abrir as caixinhas", () => vaiPara("m")],
+  [/^azul/, "Feche o mês com mais dinheiro entrando do que saindo. Quando são vários, precisam ser seguidos.", "Pôr o mês em ordem", () => vaiPara("ordem")],
+  [/^cartao/, "Cadastre um cartão com o dia que a fatura fecha e o dia que vence.", "Abrir Cartões", () => vaiPara("c")],
+  [/^fatura/, "Marque uma fatura do cartão como paga.", "Abrir Cartões", () => vaiPara("c")],
+  [/^desafio/, "No Cofrinho da semana, toque em Guardei a cada semana.", "Abrir o cofrinho", () => desafioEconomia()],
+  [/^mot-(jornada|dias)/, "Conta um para cada dia com jornada no app.", "Abrir a Jornada", () => motoristaTela()],
+  [/^mot-seq/, "Rode em dias seguidos, com jornada no app.", "Abrir a Jornada", () => motoristaTela()],
+  [/^mot-meta/, "Conta um para cada dia em que você fez a meta do dia.", "Abrir a Jornada", () => motoristaTela()],
+  [/^mot-km/, "Somam os km das suas jornadas.", "Abrir a Jornada", () => motoristaTela()],
+];
+ensina("lan-selo", (id) => {
+  const c = dadosDeConquistas().find((x) => x.id === id); if (!c) return null;
+  const k = COMO_GANHAR.find(([r]) => r.test(c.id));
+  if (c.feita) return { titulo: c.titulo, valor: "Ganha", por: c.texto };
+  return { titulo: c.titulo, valor: `${nConq(c, c.n)} de ${nConq(c, c.de)}`, por: k?.[1] || c.texto, ate: "Sem prazo: continua valendo até você completar.", mudar: k ? [{ nome: k[2], fn: () => lanVai(k[3]) }] : null };
+});
+ensina("lan-mes", () => {
+  const c = calcMes(S.data, mesAtual(), hoje()), saem = round2(c.rec - c.saldo), l = livrePorDia(c);
+  return { titulo: `${c.saldo < 0 ? "Falta" : "Sobra"} em ${nomeMes(mesAtual())}`, valor: brl(Math.abs(c.saldo)), por: `É o que entra menos o que sai no mês.${c.saldo > 0 && l ? ` Dividindo pelos ${l.restam} dias que faltam, dá ${brl(l.valor)} por dia. Cada gasto que você lança diminui esse valor.` : ""}`,
+    conta: [["Entram", brl(c.rec)], ["Saem", sgn(-saem)], [c.saldo < 0 ? "Faltam" : "Sobram", sgn(c.saldo)]], ate: `Até ${fimDoMes(mesAtual())}, o fim do mês.`, mudar: [{ nome: "Mudar contas e entradas fixas", fn: () => lanVai(() => vaiPara("f")) }] };
+});
 /* ================= primeiros passos =================
    Conta nova: três perguntas (quanto recebe, contas de todo mês, cartão) e, no fim, o "quanto sobra" já calculado.
    O que ficar para depois aparece na lista "Comece por aqui", no início, até a pessoa resolver ou dispensar. */
@@ -12583,13 +12678,13 @@ function guiaFim() {
   const falta = p.itens.filter((i) => !i.feito && i.k !== "gasto").length, temGasto = p.itens.find((i) => i.k === "gasto").feito;
   const frase = nada ? "Você deixou as perguntas para depois. Elas ficam na lista Comece por aqui, na tela inicial."
     : !c.rec ? "Falta dizer quanto entra para o app calcular quanto sobra. Quando receber, lance em Lançar, Entrada."
-    : c.saldo > 0 ? `Dá ${brl(livre.valor)} por dia até o fim de ${nomeMes(mesAtual())}. Cada gasto que você anotar é descontado daqui, na hora.`
+    : c.saldo > 0 ? `Dá ${brl(livre.valor)} por dia até o fim de ${nomeMes(mesAtual())}.`
     : "As contas já passam do que entra neste mês. O app vai mostrar para onde o dinheiro está indo.";
   openDlg(`<div class="guiad"><h3>${nada ? "Tudo certo, fica para depois" : c.rec ? "Pronto. Este é o seu mês." : "Anotado. Falta só a sua renda."}</h3>
     ${nada ? "" : `<div class="gfim">
       ${c.rec ? `<div><span>Entram</span><b>${brl(c.rec)}</b></div>` : ""}
       <div><span>${soFixos ? "Contas de todo mês" : "Saídas do mês"}</span><b>${brl(saem)}</b></div>
-      ${c.rec ? `<div class="tot${c.saldo < 0 ? " neg" : ""}"><span>${c.saldo < 0 ? "Faltam" : "Sobram"} em ${nomeMes(mesAtual())}</span><b>${brl(Math.abs(c.saldo))}</b></div>` : ""}</div>`}
+      ${c.rec ? `<div class="tot${c.saldo < 0 ? " neg" : ""}"><span>${c.saldo < 0 ? "Faltam" : "Sobram"} em ${nomeMes(mesAtual())}</span><b>${brl(Math.abs(c.saldo))}</b></div>` : ""}</div>${c.rec ? sinal("lan-mes") : ""}`}
     <p class="gsub">${frase}${!nada && falta ? " O que ficou para depois está na lista Comece por aqui, na tela inicial." : ""}</p>
     ${nada ? "" : `<h4 class="sub-h">Qual é o seu foco agora?</h4><div class="gfoco" role="group" aria-label="Escolha um foco">
       <button type="button" data-foco="guardar">${ico("cofre")}Guardar dinheiro</button><button type="button" data-foco="gastos">${ico("grafico")}Controlar os gastos</button>

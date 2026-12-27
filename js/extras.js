@@ -191,7 +191,7 @@ export function decimoTerceiro({ salario, meses = 12 }) {
 
 /* ======================= desafio de economia =======================
    Guardar um valor por semana. "Crescente" é o clássico das 52 semanas (R$ 1, R$ 2, R$ 3…); "decrescente" começa pelo maior; "fixo" é sempre igual. */
-export const MODOS_DESAFIO = { crescente: "Crescente (começa pequeno)", decrescente: "Decrescente (começa grande)", fixo: "Sempre o mesmo valor" };
+export const MODOS_DESAFIO = { crescente: "Começa pequeno e aumenta", decrescente: "Começa grande e diminui", fixo: "Sempre o mesmo valor" };
 export function valorDaSemana(d, n) {
   const base = Number(d.base), total = Number(d.semanas);
   if (!(n >= 1 && n <= total)) return 0;
@@ -408,8 +408,8 @@ export function conquistas(st, hoje, { semGasto = [], metas = {}, desafios = {} 
     K("azul3", "rumo", "3 meses no azul", "Três meses seguidos fechando com sobra.", azuis, 3),
     K("cartao", "cartao", "Cartão no controle", "Você cadastrou um cartão e a fatura se monta sozinha.", (st.cartoes || []).length, 1),
     K("fatura", "cartao", "Fatura paga", "Você marcou uma fatura como paga.", (st.faturas || []).filter((f) => f.status === "Paga").length, 1),
-    K("desafio1", "alvo", "Primeira semana do desafio", "Você guardou a primeira semana de um desafio de economia.", feitasDesafio, 1),
-    K("desafioFim", "alvo", "Desafio completo", "Você cumpriu todas as semanas de um desafio.", desafioCompleto ? 1 : 0, 1),
+    K("desafio1", "alvo", "Primeira semana do cofrinho", "Você guardou a primeira semana de um cofrinho.", feitasDesafio, 1),
+    K("desafioFim", "alvo", "Cofrinho completo", "Você guardou todas as semanas de um cofrinho.", desafioCompleto ? 1 : 0, 1),
   ];
 }
 /** As conquistas que a pessoa ganhou e ainda não tinha visto. */

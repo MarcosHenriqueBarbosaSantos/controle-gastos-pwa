@@ -2727,6 +2727,56 @@ await teste("v402 treino para outra pessoa não mexe no meu", "#demo", async ({ 
   confere(o.perfil.peso === 80 && !o.plano && o.outros[0].perfil.altura === 165 && o.outros[0].plano, "misturou os dois: " + JSON.stringify([o.perfil.peso, o.outros]).slice(0, 160));
 });
 
+// ---------- v405, área lancar: cada "Entender e mudar" abre o quadro e o botão leva ao lugar certo ----------
+/** Toca no [data-pq] visível, confere o "Por quê" e, se pedir, toca no botão de mudar que tem aquele nome. */
+const entende = async ({ pg, w }, id, muda = null, arg = null) => {
+  await pg.locator(`[data-pq="${id}"]${arg ? `[data-pqa="${arg}"]` : ""}:visible`).first().click(); await w(400);
+  const t = limpa(await pg.locator("#pq").innerText()); confere(await pg.evaluate(() => document.getElementById("pq").open) && /por quê/i.test(t), `${id} não abriu: ${t.slice(0, 120)}`);
+  if (muda) await pg.locator("#pq [data-pqm]", { hasText: muda }).click(); else await pg.locator("#pq [data-pqx]").first().click();
+  await w(600); confere(!(await pg.evaluate(() => document.getElementById("pq").open)), `${id} não fechou`); return t;
+};
+await teste("v405 lancar: no formulário, limite, sobra, fatura, reserva e repetir se explicam e levam para mudar", "#demo", async ({ pg, w, clica, texto, fecha }) => {
+  const x = { pg, w }, foco = () => pg.evaluate(() => document.activeElement?.id), aba = async (t) => { await clica(`#tipoSeg [data-t="${t}"]`); await w(300); };
+  const abre = async () => { await fecha(); if (!(await pg.evaluate(() => document.body.classList.contains("lancando")))) { await pg.evaluate(() => document.querySelector('#bnav [data-nav="mais"]').click()); await w(500); } };
+  await abre(); await pg.locator("#fValor").fill("32"); await pg.locator("#fCatChips .chip-op", { hasText: "Mercado" }).first().click(); await w(300);
+  const naoRola = () => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth); confere(await naoRola(), "o formulário rola para o lado");
+  await entende(x, "lan-repete", "parcelas no cartão"); confere(await foco() === "fParc", "parcelar não foi para as parcelas: " + await foco());
+  confere(/Entra na fatura de/.test(limpa(await texto("#fParcDica"))), "sem a fatura: " + await texto("#fParcDica"));
+  await entende(x, "lan-fatura", "Mudar os dias do cartão"); confere(await pg.evaluate(() => document.getElementById("dlg").open), "não abriu o cartão");
+  await abre(); await pg.evaluate(() => { const f = document.getElementById("fForma"); f.value = "Pix"; f.dispatchEvent(new Event("change", { bubbles: true })); }); await w(300);
+  await entende(x, "lan-limite", "Mudar o limite de Mercado"); confere(await foco() === "limValor", "não foi para o limite: " + await foco());
+  await abre(); await pg.locator("#fCatChips .chip-op", { hasText: "Saúde" }).first().click(); await w(300); confere(/Vai sobrar|Vai faltar/.test(await entende(x, "lan-sobra")), "sem a conta da sobra");
+  await entende(x, "lan-repete", "Marcar que se repete"); confere(await pg.evaluate(() => document.getElementById("fFixo").checked) && await foco() === "fRepete", "não marcou que se repete");
+  await entende(x, "lan-repete", "até quando"); confere(await foco() === "fAte", "não foi para o prazo"); await pg.evaluate(() => document.getElementById("fFixo").click());
+  await aba("Receita"); await pg.locator("#fValor").fill("300"); await w(300); await entende(x, "lan-reserva", "Mudar a porcentagem"); confere(await pg.evaluate(() => document.getElementById("dlg").open), "não abriu a porcentagem");
+  await abre(); await aba("Reserva"); await pg.locator("#fValor").fill("50"); await w(300); confere(/^Guardar R\$ 50,00/.test(limpa(await texto("#fOk"))), "botão de guardar: " + await texto("#fOk")); confere(await naoRola(), "guardar rola para o lado");
+});
+await teste("v405 lancar: as perguntas antes de gravar dizem por que perguntam, e lançar continua em um toque", "#demo", async ({ pg, w, clica, texto }) => {
+  const x = { pg, w }, abre = async () => { if (!(await pg.evaluate(() => document.body.classList.contains("lancando")))) await pg.evaluate(() => document.querySelector('#bnav [data-nav="mais"]').click()); await w(500); };
+  const poe = async (v, d) => { await abre(); await pg.locator("#fValor").fill(v); await pg.locator("#fDesc").fill(d); await w(300); await clica("#fOk"); await w(700); };
+  await poe("3890", "mercado"); await entende(x, "lan-alto"); confere(/Trocar para R\$ 38,90/.test(limpa(await texto("#vaCorrige"))), "sem a troca"); await clica("#vaCorrige"); await w(900);
+  await poe("38,90", "mercado"); await entende(x, "lan-repetido"); confere(await pg.evaluate(() => document.getElementById("dlg").open), "a pergunta sumiu"); await clica("#repNao"); await w(500);
+  await poe("17,35", "pão de queijo"); confere(!(await pg.evaluate(() => document.getElementById("dlg").open)) && /Desfazer/.test(await texto("#toast")), "um gasto comum devia gravar em um toque");
+});
+await teste("v405 lancar: 'Isso paga a conta?', a leitura e os avisos se explicam", "#motorista", async ({ pg, w, clica }) => {
+  const x = { pg, w };
+  await injetaMot(pg, w, SEM_JORNADA + ` d.fixos.push({ id: "fx-alu", tipo: "Despesa", descricao: "Aluguel", categoria: "Moradia", dia: 20, valor: 1200, desde: "2026-01-01", ate: null, forma: "Pix" }); d.pagos = (d.pagos || []).filter((p) => p.fixo_id !== "fx-alu");`);
+  await clica('#bnav [data-nav="mais"]'); await w(600); await pg.locator("#fValor").fill("1300"); await pg.locator("#fDesc").fill("Aluguel"); await clica("#fOk"); await w(800);
+  if (await pg.locator("#vaSim").count()) { await clica("#vaSim"); await w(800); }
+  const t = await entende(x, "lan-paga"); confere(/R\$ 100,00 a mais/.test(t) && /Vence em/.test(t), "conta fixa: " + t); await clica("#cfSim"); await w(900);
+  // Quadros que só aparecem com a conta de verdade ou com uma foto lida: abertos por um botão de teste.
+  for (const id of ["lan-avisos", "lan-leitura"]) { await pg.evaluate((id) => { const b = document.createElement("button"); b.dataset.pq = id; b.textContent = "teste"; b.style.cssText = "position:fixed;top:0;left:0;z-index:9999"; document.body.append(b); }, id); await entende(x, id); }
+});
+await teste("v405 lancar: Mais, Ajustes, casal, cofrinho e conquistas se explicam e levam ao lugar certo", "#demo", async ({ pg, w, clica, texto, fecha }) => {
+  const x = { pg, w }, menu = async (k) => { await fecha(); await pg.evaluate(() => document.querySelector('#bnav [data-nav="menu"]').click()); await w(500); if (k) { await pg.evaluate((k) => document.querySelector(`#mais [data-mais="${k}"]`).click(), k); await w(500); } };
+  const dicas = () => pg.locator("#mais .mais-item small, #mais .mais-essenciais small").count();
+  await menu(); const antes = await dicas(); await entende(x, "lan-mais", "Mostrar a explicação"); confere(await dicas() > antes + 10, "as explicações não apareceram: " + await dicas()); await entende(x, "lan-mais", "só os nomes"); confere(await dicas() === antes, "as explicações não sumiram");
+  await menu("btnAjustes"); await entende(x, "lan-versao"); await clica('.aj-det[data-id="saldo"] summary'); await w(300); await entende(x, "lan-saldo");
+  await menu("casal"); confere(/passa para/i.test(await entende(x, "lan-acerto")), "acerto sem a conta");
+  await menu("desafio"); await clica("#dnForm [type=submit]"); await w(600); confere(/Falta guardar/.test(await entende(x, "lan-cofrinho")), "cofrinho sem a conta");
+  await menu("conq"); await entende(x, "lan-selo", null, "primeiro"); await entende(x, "lan-selo", "Abrir as caixinhas", "meta"); confere(!(await pg.evaluate(() => document.getElementById("dlg").open)) && await pg.evaluate(() => document.getElementById("tab-m").getAttribute("aria-selected") === "true"), "não foi às caixinhas: " + await pg.evaluate(() => document.querySelector(".wrap").dataset.view));
+});
+
 // ---------- v404: primeiro uso e troca de celular (conta de mentira). SO="v404" npm run telas ----------
 await testeDois("v404: conta nova escolhe a área sem pergunta antes; Finanças vai direto às três perguntas; a semana de comida também", async ({ cel }) => {
   confere(/Passo 1 de 3/.test(await cel.texto("#dlgBody")) && /Quanto você recebe/.test(await cel.texto("#dlgBody")), "não abriu a primeira pergunta: " + (await cel.texto("#dlgBody")).slice(0, 120));
