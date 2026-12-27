@@ -8,7 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
-- **27/12/2026 (v404, pronta, não publicada):** primeiro uso mais curto (sem a pergunta inicial e sem os 3 cartões; textos menores em Comece por aqui) e teste de levar a cópia de um celular para outro (`scripts/telas.mjs`, "v404").
+- **27/12/2026 (v404, pronta, não publicada):** primeiro uso mais curto (sem a pergunta inicial e sem os 3 cartões; textos menores em Comece por aqui) e teste de levar a cópia de um celular para outro (`scripts/telas.mjs`, "v404"). Na mesma versão: site de venda com as quatro áreas, vídeo de 30 segundos, fotos novas, termos com o aviso de saúde e o pacote que esconde o código (`scripts/empacota.mjs`, plano em `docs/empresa/esconder-codigo.md`). Até aqui a Hotmart só mandou avisos de teste: nenhuma venda real.
 - **27/12/2026 (v403, publicada):** Mais com todas as funções à vista por assunto e filtro (`gruposDoMais` em `js/app.js`), botão "Ver todas as funções" no Início e cópia de segurança com treino e dieta (`js/copia-saude.js`).
 - **26/12/2026 (v402, pronta, não publicada):** áreas com todas as funções à vista, perguntas do treino em 5 passos com o erro ao lado do campo, mudar só um dia, treino para outra pessoa (`outros` em `cg-saude`) e compra separada do que já tem.
 - **26/12/2026 (v401, pronta, não publicada):** comida falada no Lançar, semana da dieta em barras, comidas que a pessoa ensina e postar treino antigo (`js/comida.js`, `js/vida.js`).
@@ -79,7 +79,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 - **Mensagem principal:** "Saiba quanto você ganha por hora de verdade, depois do carro."
 - **Pendências de material:**
   - [ ] Refazer as imagens do kit de divulgação em azul.
-  - [ ] Gravar um vídeo de 30 segundos do dia real na jornada (com a conta de demonstração).
+  - [x] Vídeo de 30 segundos com as quatro áreas: `site/video/meus-gastos-30s.mp4` (sem som).
   - [ ] Apresentação para influenciadores (não está neste computador: foi feita em outra sessão; peça para refazer se precisar).
 
 ## 4. Métricas para olhar toda semana

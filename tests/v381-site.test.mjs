@@ -6,7 +6,8 @@ const h = fs.readFileSync(new URL("../site/index.html", import.meta.url), "utf8"
 const palavras = (t) => t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).length;
 
 test("Site: o vídeo do visual antigo saiu da página", () => {
-  assert.doesNotMatch(h, /<video|meus-gastos\.mp4|id="video"/);
+  assert.doesNotMatch(h, /meus-gastos\.(mp4|webm)|id="video"/);
+  assert.deepEqual([...h.matchAll(/<source src="([^"]+)"/g)].map((m) => m[1]), ["video/meus-gastos-30s.mp4"]);
 });
 
 test("Site: os blocos de apresentação (abertura, passos, recursos) têm uma frase curta", () => {

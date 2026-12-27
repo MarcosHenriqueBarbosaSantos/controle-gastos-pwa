@@ -20,15 +20,17 @@ const BASE = `http://localhost:${srv.address().port}/index.html`;
 let nav; try { nav = await chromium.launch({ channel: "msedge" }); } catch { nav = await chromium.launch(); }
 
 /** Abre a demonstração, faz o caminho da tela e fotografa. */
-async function foto(nome, hash, caminho, { arquivo = `tela-${nome}.png`, largura = 390, altura = 844, escala = 2, celular = true } = {}) {
+async function foto(nome, hash, caminho, { arquivo = `tela-${nome}.png`, largura = 390, altura = 844, escala = 2, celular = true, area = "fin", dia = "2026-11-14" } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: escala, serviceWorkers: "block", isMobile: celular, hasTouch: celular, colorScheme: "light" });
   const pg = await ctx.newPage();
-  await pg.clock.install({ time: new Date("2026-11-14T10:00:00") });
+  await pg.clock.install({ time: new Date(dia + "T10:00:00") });
   const w = (ms) => pg.waitForTimeout(ms);
   const clica = (s) => pg.locator(s).first().evaluate((e) => e.click(), null, { timeout: 5000 });
   await pg.goto(BASE + hash); await w(1200);
   await pg.getByRole("button", { name: /demonstra/i }).first().click({ timeout: 2000 }).catch(() => {}); await w(1800);
   await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  // desde a v399 a demonstração abre nos quatro blocos: entra na área da foto
+  await pg.evaluate((a) => { const b = document.querySelector(`#hub [data-area="${a}"]`); if (b?.offsetParent) b.click(); }, area); await w(900);
   // sem a faixa de "demonstração" e sem animação de entrada na foto
   await pg.addStyleTag({ content: "*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important} #toast,#banner{display:none!important}" });
   await caminho({ pg, w, clica });
@@ -42,7 +44,7 @@ const topo = (s, folga = 12) => async ({ pg, w }) => { await pg.evaluate(([s, fo
 
 const FOTOS = {
   inicio: () => foto("inicio", "#demo", async () => {}),
-  vencimentos: () => foto("vencimentos", "#demo", async (t) => { await t.pg.evaluate(() => document.querySelector("[data-fn=contas]")?.click()); await t.w(900); await t.pg.evaluate(() => { const el = document.querySelector(".venc-tit")?.closest("section"); el?.scrollIntoView({ block: "start" }); window.scrollBy(0, -20); }); await t.w(300); }),
+  vencimentos: () => foto("vencimentos", "#demo", async (t) => { await t.pg.evaluate(() => document.querySelector('#bnav [data-nav="contas"]').click()); await t.w(900); await t.pg.evaluate(() => { const el = document.querySelector(".venc-tit")?.closest("section"); el?.scrollIntoView({ block: "start" }); window.scrollBy(0, -20); }); await t.w(300); }),
   lancar: () => foto("lancar", "#demo", async ({ pg, w, clica }) => { await clica('#bnav [data-nav="mais"]'); await w(700); await pg.evaluate(() => { for (const [id, v] of [["fValor", "32,90"], ["fDesc", "mercado"]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }); await pg.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("dialog[open], dialog[open] *").forEach((e) => { e.scrollTop = 0; }); }); await w(500); }),
   leitura: () => foto("leitura", "#demo", async ({ w, clica }) => { await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="escanear"]'); await w(700); }),
   metas: () => foto("metas", "#demo", async (t) => { await t.clica('#bnav [data-nav="m"]'); await t.w(900); await t.pg.evaluate(() => { const h = [...document.querySelectorAll("h2,h3,b,p")].find((e) => /^Restam R/.test(e.textContent.trim())); (h?.closest("section,article,div") || h)?.scrollIntoView({ block: "start" }); window.scrollBy(0, -96); }); await t.w(300); }),
@@ -50,6 +52,13 @@ const FOTOS = {
   fatura: () => foto("fatura", "#demo", async ({ pg, w }) => { await pg.evaluate(() => document.getElementById("fIrCartoes")?.click()); await w(900); }),
   extrato: () => foto("extrato", "#demo", async ({ w, clica }) => { await clica('#bnav [data-nav="l"]'); await w(900); }),
   motorista: () => foto("motorista", "#motorista", async ({ pg, w, clica }) => { await clica('#bnav [data-nav="inicio"]'); await w(900); await pg.evaluate(() => window.scrollTo(0, 0)); }, { arquivo: "tela-motorista.jpg" }),
+  comida: () => foto("comida", "#demo", async ({ w, clica }) => { await clica('#hub [data-ar="semana"]'); await w(600); for (let i = 0; i < 3; i++) { await clica("#rcSegue"); await w(800); } await clica('#hub [data-ar="receitas"]'); await w(600); }, { area: "comida", dia: "2026-11-16" }),
+  treino: () => foto("treino", "#demo", async ({ pg, w, clica }) => {
+    await clica('#hub [data-ar="monta"]'); await w(600); for (const s of ['[data-plocal="academia"]', '[data-pobj="ganhar"]', '[data-psexo="m"]']) { await clica(s); await w(300); }
+    for (const [id, v] of [["pIdade", "28"], ["pPeso", "74"], ["pAltura", "178"]]) await pg.fill("#" + id, v);
+    await clica("#pSegue"); await w(500); await clica('[data-pdias="4"]'); await w(300); await clica("#pSegue"); await w(500); await pg.fill("#pAlvo", "80"); await clica("#pSegue"); await w(700);
+    await pg.evaluate(() => document.getElementById("dlg").close()); await w(600); await clica('#hub [data-ar="treino"]'); await w(600);
+  }, { area: "treino", dia: "2026-11-16" }),
   computador: () => foto("computador", "#demo", async () => {}, { largura: 1280, altura: 800, escala: 1, celular: false }),
 };
 const pedidas = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(FOTOS);

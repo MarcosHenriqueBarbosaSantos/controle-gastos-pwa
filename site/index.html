@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Meus Gastos: controle de gastos no celular. Veja quanto sobra no mês e quanto dá para gastar por dia, defina um limite, divida a lista de mercado e seja avisado antes de cada conta vencer.">
+<meta name="description" content="Meus Gastos: finanças, receitas da semana, lista de compra, treino e modo motorista em um só app. Veja quanto dá para gastar, o que comer e o que treinar hoje.">
 <link rel="canonical" href="https://meugastos.com.br/site/">
-<meta property="og:title" content="Meus Gastos: veja quanto sobra no mês antes de ele acabar">
-<meta property="og:description" content="Controle de gastos no celular, sozinho ou a dois. Saldo do dia, contas a vencer, lista de mercado e modo motorista. Teste 7 dias grátis, sem cartão.">
+<meta property="og:title" content="Meus Gastos: dinheiro, comida e treino em um só app">
+<meta property="og:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meugastos.com.br/site/">
 <meta property="og:locale" content="pt_BR">
@@ -16,8 +16,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tela inicial do Meus Gastos mostrando quanto está livre para gastar no mês">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Meus Gastos: veja quanto sobra no mês antes de ele acabar">
-<meta name="twitter:description" content="Controle de gastos no celular, sozinho ou a dois. Teste 7 dias grátis, sem cartão.">
+<meta name="twitter:title" content="Meus Gastos: dinheiro, comida e treino em um só app">
+<meta name="twitter:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta name="twitter:image" content="https://meugastos.com.br/site/img/og.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"69.00","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
 <meta name="theme-color" content="#12305a">
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meus Gastos">
-<title>Meus Gastos</title>
+<title>Meus Gastos: dinheiro, comida e treino em um só app</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -385,6 +385,17 @@ footer button.lk-cookies{border:0;background:none;padding:0;color:inherit;text-d
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* como usar: cinco passos com as telas de verdade, e a barra de baixo do app explicada */
+.areas-lista{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.areas-lista .tela{margin:0 0 14px;border:7px solid var(--frame);border-bottom:0;border-radius:28px 28px 0 0;overflow:hidden;aspect-ratio:585/800;background:var(--frame);box-shadow:var(--shadow)}
+.areas-lista img{width:100%;height:100%;object-fit:cover;object-position:top}
+.areas-lista h3{font-size:1.2rem} .areas-lista p{color:var(--ink-2);margin-top:4px}
+.areas-video{display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;align-items:center;margin-top:44px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px}
+.areas-video video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:18px;background:var(--navy)}
+.areas-video h3{font-size:1.5rem} .areas-video p{color:var(--ink-2);margin:8px 0 18px}
+.nota-saude{color:var(--muted);font-size:.93rem;margin-top:20px}
+@media (max-width:900px){.areas-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px} .areas-lista .tela{border-width:5px;border-radius:20px 20px 0 0;aspect-ratio:585/760}}
+@media (max-width:600px){.areas-video{grid-template-columns:minmax(0,1fr);gap:18px} .areas-video video{max-width:260px;margin-inline:auto}}
+@media (max-width:379px){.topo .marca{font-size:0;gap:0}}   /* celular estreito: fica só o logo, e os botões cabem */
 .usar{padding-block:64px 56px}
 .usar-lead{color:var(--ink-2);margin-top:12px}
 .usar-lista{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
@@ -519,7 +530,7 @@ picture{display:contents}
 <header class="topo"><div class="col">
   <a class="marca" href="#inicio"><img src="img/icone.png" alt="" width="32" height="32">Meus Gastos</a>
   <nav aria-label="Seções">
-    <a class="lk" href="#usar">Como usar</a><a class="lk" href="#casal">Para casais</a><a class="lk" href="#motorista">Motoristas</a><a class="lk" href="#desafios">Desafios</a><a class="lk" href="#recursos">Recursos</a><a class="lk" href="#seguranca">Segurança</a><a class="lk" href="#instalar">Instalar</a><a class="lk" href="#perguntas">Perguntas</a>
+    <a class="lk" href="#areas">O que ele faz</a><a class="lk" href="#usar">Como usar</a><a class="lk" href="#casal">Para casais</a><a class="lk" href="#motorista">Motoristas</a><a class="lk" href="#desafios">Desafios</a><a class="lk" href="#recursos">Recursos</a><a class="lk" href="#seguranca">Segurança</a><a class="lk" href="#instalar">Instalar</a><a class="lk" href="#perguntas">Perguntas</a>
     <a class="entrar" data-app="#entrar" href="https://meugastos.com.br/" target="_blank" rel="noopener">Entrar</a>
     <a class="btn pri" data-cta data-app="#demo" href="https://meugastos.com.br/#demo" target="_blank" rel="noopener">Testar agora</a>
   </nav>
@@ -528,9 +539,9 @@ picture{display:contents}
 <main id="inicio">
 <div class="abre"><div class="col">
   <div>
-    <span class="rot">Controle de gastos no celular</span>
-    <h1>Veja quanto sobra no mês <em>antes de ele acabar.</em></h1>
-    <p class="lead">Lance cada gasto na hora e veja quanto ainda dá para gastar.</p>
+    <span class="rot">Organize a sua vida pelo celular</span>
+    <h1>Dinheiro, comida e treino <em>em um só app.</em></h1>
+    <p class="lead">Veja quanto dá para gastar, o que comer e o que treinar hoje.</p>
     <div class="acoes" id="acoesTopo">
       <a class="btn pri" data-cta data-app="#demo" href="https://meugastos.com.br/#demo" target="_blank" rel="noopener">Experimentar a demonstração</a>
       <a class="btn sec" href="#instalar">Instalar no celular</a>
@@ -575,6 +586,24 @@ picture{display:contents}
   </div>
 </div></div>
 
+
+<!-- As quatro áreas do app, como na tela inicial, e o vídeo de 30 segundos (v404). -->
+<section class="areas-sec" id="areas"><div class="col">
+  <span class="rot">Quatro áreas, uma conta</span>
+  <h2 class="sobe" style="margin-top:10px">Escolha por onde começar.</h2>
+  <ul class="areas-lista">
+    <li class="sobe"><figure class="tela"><img src="img/tela-inicio.png" alt="Finanças: quanto está livre para gastar no mês" loading="lazy" width="585" height="1266"></figure><h3>Finanças</h3><p>Quanto dá para gastar hoje e o que vence.</p></li>
+    <li class="sobe d1"><figure class="tela"><img src="img/tela-comida.png" alt="Comida: a semana de receitas e o valor estimado da compra" loading="lazy" width="585" height="1266"></figure><h3>Comida</h3><p>A semana de receitas, com a lista de compra.</p></li>
+    <li class="sobe d1"><figure class="tela"><img src="img/tela-treino.png" alt="Treino: o treino do dia, com os exercícios e o botão Começar" loading="lazy" width="585" height="1266"></figure><h3>Treino</h3><p>Em casa ou na academia, série por série.</p></li>
+    <li class="sobe d2"><figure class="tela"><img src="img/tela-motorista.jpg" alt="Motorista: a meta de hoje e o botão Iniciar jornada" loading="lazy" width="585" height="1266"></figure><h3>Motorista</h3><p>Quanto sobra de verdade depois do carro.</p></li>
+  </ul>
+  <div class="areas-video sobe">
+    <video controls playsinline preload="none" poster="img/video-30s.jpg" width="1080" height="1920" aria-label="Vídeo de 30 segundos, sem som, com as telas de Finanças, Comida, Treino e Motorista"><source src="video/meus-gastos-30s.mp4" type="video/mp4"></video>
+    <div><h3>Veja em 30 segundos</h3><p>O vídeo não tem som e usa dados de exemplo.</p>
+      <a class="btn pri" data-cta data-app="#demo" href="https://meugastos.com.br/#demo" target="_blank" rel="noopener">Experimentar a demonstração</a></div>
+  </div>
+  <p class="nota-saude">Dieta e treino são estimativas para adultos. Não substituem nutricionista, médico ou profissional de educação física.</p>
+</div></section>
 
 <!-- Como usar: o dia a dia do app em cinco passos, com as telas de verdade, e a barra de baixo explicada. -->
 <section class="usar" id="usar"><div class="col">
@@ -843,7 +872,7 @@ picture{display:contents}
     <div class="sobe d1"><h3>Letra maior e alto contraste</h3><p>Em Ajustes, aumente a letra em dois tamanhos e ligue o alto contraste. Os botões têm área de toque grande e nomes para leitores de tela.</p></div>
     <div class="sobe d2"><h3>Atalho no ícone do app</h3><p>No Android, aperte e segure o ícone do app para abrir direto a Lista de mercado, sem passar pela tela inicial.</p></div>
   </div>
-  <div class="larga sobe"><picture><img src="img/tela-computador.png" alt="O app no computador" loading="lazy" width="1600" height="825"></picture></div>
+  <div class="larga sobe"><picture><img src="img/tela-computador.png" alt="O app no computador" loading="lazy" width="1280" height="800"></picture></div>
 </div></section>
 
 <section id="como" class="so-largo" style="padding-top:20px"><div class="col">
@@ -910,7 +939,7 @@ picture{display:contents}
   <span class="rot">Sem promessa exagerada</span>
   <h2 class="sobe" style="margin-top:10px">Para quem ele serve, e para quem não serve.</h2>
   <div class="paraquem">
-    <div class="sobe"><h3>É para você se</h3><ul><li>Quer enxergar o mês enquanto ele acontece, e não depois.</li><li>Usa cartão parcelado e se perde nas faturas.</li><li>Já tentou planilha e cansou de atualizar.</li></ul></div>
+    <div class="sobe"><h3>É para você se</h3><ul><li>Quer enxergar o mês enquanto ele acontece, e não depois.</li><li>Usa cartão parcelado e se perde nas faturas.</li><li>Já tentou planilha e cansou de atualizar.</li><li>Quer decidir a comida e o treino da semana no mesmo lugar.</li></ul></div>
     <div class="sobe d1"><h3>Não é para você se</h3><ul><li>Quer um app que se conecte ao banco e puxe tudo sozinho. Aqui nada entra sem você ver: você digita, fala ou fotografa o comprovante.</li><li>Procura um app de investimentos. O foco é o gasto do mês.</li></ul></div>
   </div>
 </div></section>
@@ -953,7 +982,8 @@ picture{display:contents}
 <section id="perguntas"><div class="col">
   <span class="rot">Perguntas frequentes</span>
   <h2 class="sobe" style="margin-top:10px">Antes de começar.</h2>
-  <div class="faq" data-recolhe="7" data-mais="Ver mais {n} perguntas">
+  <div class="faq" data-recolhe="8" data-mais="Ver mais {n} perguntas">
+    <details><summary>A dieta e o treino servem para mim?</summary><p>São estimativas feitas com o peso, a altura e o objetivo que você informa, para adultos. Não substituem nutricionista, médico ou profissional de educação física. Tem doença, dor, alergia ou está grávida? Fale com um deles antes.</p></details>
     <details data-venda hidden><summary>Como funciona o teste grátis?</summary><p>Você cria a conta e usa tudo por 7 dias, sem cartão. Depois, para continuar lançando, assine o plano anual. Seus dados ficam guardados mesmo se não assinar.</p></details>
     <details data-venda hidden><summary>Quanto custa?</summary><p><b data-preco></b>. É um plano anual: você paga uma vez por ano, pela Hotmart, no cartão, Pix ou boleto. A demonstração é grátis e não pede cadastro.</p></details>
     <details data-venda hidden><summary>Posso parcelar?</summary><p>No cartão, sim: até 3x sem juros. As opções aparecem na página de pagamento, antes de confirmar. No Pix e no boleto é à vista.</p></details>

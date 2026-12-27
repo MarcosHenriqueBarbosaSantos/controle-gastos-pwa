@@ -37,7 +37,7 @@ p{{position:absolute;left:84px;top:488px;font-size:30px;color:var(--navy-mute);f
 .fone{{position:absolute;left:812px;top:70px;width:300px;height:640px}}
 </style><body>
 <div class="marca"><img src="{ICONE}">Meus Gastos</div>
-<h1>Veja quanto sobra no mês <em>antes de ele acabar.</em></h1>
+<h1>Dinheiro, comida e treino <em>em um só app.</em></h1>
 <p>7 dias grátis, sem cartão</p>
 <div class="fone"><img src="{b64('tela-inicio.png', 600)}"></div></body></html>"""
 
