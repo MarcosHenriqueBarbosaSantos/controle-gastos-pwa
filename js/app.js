@@ -1,5 +1,6 @@
 // Tela do app: entrada, lançamento rápido, indicadores, gráficos e abas.
 import { ehPedidoDeCozinha } from "./cozinha.js";
+import { ensina, sinal, ligaPorque } from "./porque.js";
 import { AREAS, ABRE_EM, abreEmValido, areaAoAbrir, htmlHub, htmlArea, htmlTopo } from "./areas.js";
 import { trocaDeDono, ligaRascunhos, armario, apagaRascunhos, temGasto, poeNaEspera } from "./rascunho.js";
 import { guardaFotosDasOfertas, linkDaFoto } from "./fotos-ofertas.js";
@@ -4799,7 +4800,17 @@ $("fOkOutro").onclick = () => { S.manter = true; $("formLanc").requestSubmit(); 
 /** Telas que, no celular, abrem a partir de Mais: contas fixas, entradas fixas e cartões. */
 const SUBS = ["f", "c", "m", "mot"];   // telas de uma função: abrem por cima, com Voltar no alto e sem a barra de baixo
 // Botão Voltar do celular: fecha a tela de lançar; em uma tela aberta a partir de Mais, volta para Mais.
+/** O quadro "Entender e mudar" abre por cima de qualquer tela. O Voltar do celular fecha só ele; a mudança escolhida abre depois de o histórico voltar. */
+const porque = ligaPorque($("pq"), {
+  entra() { try { history.pushState({ ...(history.state || {}), pq: true }, ""); } catch { /* sem histórico: o X resolve */ } },
+  sai(depois) {
+    if (!history.state?.pq) return depois?.();
+    S.ignoraPop = true; if (depois) addEventListener("popstate", () => setTimeout(depois), { once: true });
+    try { history.back(); } catch { S.ignoraPop = false; depois?.(); }
+  },
+});
 addEventListener("popstate", (e) => {
+  if (!S.ignoraPop && porque.aberto()) return porque.peloVoltar();
   if (S.ignoraPop) {   // foi o próprio app que voltou, ao fechar um quadro
     S.ignoraPop = false;
     // Um quadro novo abriu enquanto a volta acontecia: agora sim ganha a sua entrada no histórico.
