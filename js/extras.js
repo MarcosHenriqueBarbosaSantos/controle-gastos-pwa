@@ -540,7 +540,8 @@ export function combustivelPorKm(d) {
   const n = (k) => { const v = num(d?.[k]); return Number.isFinite(v) && v > 0 ? v : 0; };
   const porKm = (consumo, litro) => (consumo > 0 && litro > 0 ? litro / consumo : null);
   const alcool = porKm(n("consumo"), n("precoLitro")), gasolina = porKm(n("consumoGas"), n("precoGas"));
-  const melhor = alcool === null ? (gasolina === null ? null : "gasolina") : gasolina === null || alcool <= gasolina ? "alcool" : "gasolina";
+  const usa = d?.usa === "alc" && alcool !== null ? "alcool" : d?.usa === "gas" && gasolina !== null ? "gasolina" : null;   // o que a pessoa disse que põe no tanque
+  const melhor = usa || (alcool === null ? (gasolina === null ? null : "gasolina") : gasolina === null || alcool <= gasolina ? "alcool" : "gasolina");
   return { alcool, gasolina, melhor, porKm: melhor ? (melhor === "alcool" ? alcool : gasolina) : null };
 }
 /** @returns {null | {partes:{k:string,nome:string,valor:number,pct:number,bolso:boolean}[], bolso:number, desval:number, total:number, porKm:number|null, porKmBolso:number|null, porDia:number, porAno:number, faltaFinanciamento:number}} */

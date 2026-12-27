@@ -58,14 +58,17 @@ export function criaTanque({ $, esc, brl, nm, virg, prefs, salva, openDlg, toast
   const doCarro = (tipo) => Number((prefs().veiculo || {})[tipo === "alc" ? "consumo" : "consumoGas"]) || 0;
   const base = (t) => costume(tanquesFechados(lista()), t.tipo, t.id)?.kml || doCarro(t.tipo);
 
+  /** A jornada aberta também conta, se começou depois do último tanque cheio. */
+  const kmAberta = () => { const a = dados().ativo, u = lista().filter((x) => x.cheio).at(-1); return a && u && a.ini >= u.em ? Number(a.kmAgora) || 0 : 0; };
   function abastece() {
-    const ult = lista().at(-1), kmJ = kmDesdeOCheio(lista(), dados().turnos);
+    const ult = lista().at(-1), kmJ = r2(kmDesdeOCheio(lista(), dados().turnos) + kmAberta());
     let tipo = ult?.tipo || (doCarro("alc") && !doCarro("gas") ? "alc" : "gas"), cheio = true, confirmou = false;
     openDlg(`<h3>Abastecer</h3>
       <form id="tqForm" class="dlg-form" autocomplete="off">
         <div class="rc-chips wide" role="group" aria-label="Combustível">${TIPOS_TANQUE.map(([k, n]) => `<button type="button" class="rc-chip" data-tqt="${k}" aria-pressed="${k === tipo}">${n}</button>`).join("")}</div>
         <label class="f">Quanto pagou (R$)<input class="in money" id="tqValor" inputmode="decimal" placeholder="0,00"></label>
         <label class="f">Litros<input class="in" id="tqLitros" inputmode="decimal" maxlength="6" placeholder="ex.: 22,5"></label>
+        <p class="hint wide" id="tqLitro" aria-live="polite"></p>
         <div class="rc-chips wide" role="group" aria-label="Encheu o tanque?"><button type="button" class="rc-chip" data-tqc="1" aria-pressed="true">Enchi o tanque</button><button type="button" class="rc-chip" data-tqc="0" aria-pressed="false">Pus só um pouco</button></div>
         <div class="wide" id="tqKmBox"><label class="f">Km desde o último tanque cheio<input class="in" id="tqKm" inputmode="decimal" maxlength="6" placeholder="ex.: 240"></label>
           ${kmJ > 0 ? `<button type="button" class="link link-toque" id="tqUsa">Usar os ${esc(virg(kmJ))} km das jornadas</button>` : ""}
@@ -76,12 +79,16 @@ export function criaTanque({ $, esc, brl, nm, virg, prefs, salva, openDlg, toast
     box.querySelectorAll("[data-tqt]").forEach((b) => (b.onclick = () => { tipo = b.dataset.tqt; marca("[data-tqt]", b); }));
     box.querySelectorAll("[data-tqc]").forEach((b) => (b.onclick = () => { cheio = b.dataset.tqc === "1"; marca("[data-tqc]", b); $("tqKmBox").hidden = !cheio; }));
     if ($("tqUsa")) $("tqUsa").onclick = () => { $("tqKm").value = virg(kmJ); confirmou = false; };
-    ["tqKm", "tqLitros"].forEach((id) => $(id).addEventListener("input", () => { confirmou = false; $("tqMsg").textContent = ""; }));
+    const litroAgora = () => { const v = nm($("tqValor").value), l = nm($("tqLitros").value); $("tqLitro").textContent = v > 0 && l > 0 ? `${brl(r2(v / l))} por litro` : ""; };
+    ["tqValor", "tqLitros"].forEach((id) => $(id).addEventListener("input", litroAgora));
+    ["tqValor", "tqKm", "tqLitros"].forEach((id) => $(id).addEventListener("input", () => { confirmou = false; $("tqMsg").textContent = ""; }));
     $("tqForm").onsubmit = async (e) => {
       e.preventDefault();
       const erro = (t, id) => { $("tqMsg").textContent = t; $(id)?.focus(); };
       const valor = r2(nm($("tqValor").value)), litros = r2(nm($("tqLitros").value)), km = cheio ? r2(nm($("tqKm").value)) : 0;
       if (!(valor > 0)) return erro("Digite quanto pagou.", "tqValor");
+      const porL = litros > 0 ? valor / litros : 0, est = valor > 2000 ? `Foram mesmo ${brl(valor)}?` : porL && (porL < 2 || porL > 15) ? `Deu ${brl(r2(porL))} por litro. Confira o valor e os litros.` : "";
+      if (est && !confirmou) { confirmou = true; return erro(`${est} Se estiver certo, toque em Salvar de novo.`, "tqValor"); }
       if (litros > 200 || litros < 0 || km > 3000 || km < 0) return erro("Confira os litros e os km.", litros > 200 ? "tqLitros" : "tqKm");
       if (km > 0 && !(litros > 0)) return erro("Digite os litros. Eles estão na bomba e na nota.", "tqLitros");
       const novo = { id: crypto.randomUUID(), em: Date.now(), tipo, litros, valor, cheio, km: km || null };
@@ -116,11 +123,15 @@ export function criaTanque({ $, esc, brl, nm, virg, prefs, salva, openDlg, toast
       <div class="actions"><button class="btn" type="button" id="tqNovo">Abastecer de novo</button><button class="btn" type="button" data-close>Fechar</button></div>${lid ? `<button class="link link-toque" type="button" id="tqApaga">Errei: apagar este abastecimento</button>` : ""}`);
     $("tqNovo").onclick = abastece; if ($("tqApaga")) $("tqApaga").onclick = () => { $("dlg").close(); apaga(lid); };
     if ($("tqUsaKml")) $("tqUsaKml").onclick = () => {
-      const antes = prefs().veiculo; prefs().veiculo = { ...(antes || {}), [campo]: usa, ...(litro > 0 ? { [t.tipo === "alc" ? "precoLitro" : "precoGas"]: litro } : {}) }; salva(); $("dlg").close(); desenha();
+      const antes = prefs().veiculo; prefs().veiculo = { ...(antes || {}), usa: t.tipo, [campo]: usa, ...(litro > 0 ? { [t.tipo === "alc" ? "precoLitro" : "precoGas"]: litro } : {}) }; salva(); $("dlg").close(); desenha();
       toastDesfazer(`As contas agora usam ${virg(usa)} km por litro de ${tipoNome}${litro > 0 ? ` a ${brl(litro)}` : ""}.`, () => { prefs().veiculo = antes; salva(); desenha(); });
     };
   }
   /** Apagou a despesa (aqui ou no Extrato): o abastecimento dela para de contar. */
   const semLancamento = (id) => { const l = guardados(); if (l.some((x) => x.lid === id && !x.fora)) grava(l.map((x) => (x.lid === id ? { ...x, fora: true } : x))); };
-  return { abastece, resultado, abrir: () => (tanquesFechados(lista()).length ? resultado() : abastece()), ultimo: () => tanquesFechados(lista()).at(-1) || null, semLancamento };
+  /** Desfez o apagar: a despesa voltou com outro número, e o abastecimento volta junto. */
+  const religa = (de, para) => { const l = guardados(); if (l.some((x) => x.lid === de)) grava(l.map(({ fora, ...x }) => (x.lid === de ? { ...x, lid: para } : fora ? { ...x, fora } : x))); };
+  /** Corrigiu o valor no Extrato: o preço do litro acompanha. */
+  const mudouValor = (id, valor) => { const l = guardados(); if (l.some((x) => x.lid === id && x.valor !== valor)) grava(l.map((x) => (x.lid === id ? { ...x, valor } : x))); };
+  return { abastece, resultado, religa, mudouValor, abrir: () => (tanquesFechados(lista()).length ? resultado() : abastece()), ultimo: () => tanquesFechados(lista()).at(-1) || null, semLancamento };
 }

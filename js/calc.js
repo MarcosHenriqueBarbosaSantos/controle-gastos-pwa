@@ -76,8 +76,9 @@ export const diaDaSemana = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso
  * Cada ocorrência traz os campos do fixo mais `data` e `chave`.
  */
 export function ocorrencias(fixos, m, tipo = "Despesa") {
-  const n = dim(m), out = [];
+  const n = dim(m), todas = [];
   fixosDoMes(fixos, m, tipo).forEach((f) => {
+    const out = f.vezes ? { push: (o) => todas.push(o.chave in f.vezes ? { ...o, valor: Number(f.vezes[o.chave]) } : o) } : todas;   // o valor que veio diferente só naquele mês
     if (f.repete === "diario") {
       for (let d = 1; d <= n; d++) { const data = `${m}-${pad(d)}`; if (data >= f.desde && (!f.fim || data <= f.fim)) out.push({ ...f, data, chave: data }); }
     } else if (f.repete === "semanal") {
@@ -87,7 +88,19 @@ export function ocorrencias(fixos, m, tipo = "Despesa") {
       }
     } else out.push({ ...f, data: `${m}-${pad(Math.min(n, Math.max(1, f.dia || 1)))}`, chave: `${m}-01` });
   });
-  return out.sort((a, b) => a.data.localeCompare(b.data));
+  return todas.sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/** Prende em cada conta fixa os valores que valem só para uma vez: `valorDaVez` = { "id|chave": valor }. Fica fora da gravação da conta. */
+export function prendeVezes(fixos, valorDaVez) {
+  const por = new Map(); for (const [k, v] of Object.entries(valorDaVez || {})) { const i = k.lastIndexOf("|"), id = k.slice(0, i); if (!por.has(id)) por.set(id, {}); por.get(id)[k.slice(i + 1)] = v; }
+  for (const f of fixos || []) { const v = por.get(String(f.id)); if (v || f.vezes) Object.defineProperty(f, "vezes", { value: v, configurable: true, writable: true, enumerable: false }); }
+}
+/** Em que mês a conta pode ser encerrada sem apagar o que já foi pago (ou recebido) no mês `m`. */
+export function encerraDesde(st, id, m, hoje) {
+  const f = (st.fixos || []).find((x) => x.id === id); if (!f) return m;
+  const feita = f.tipo === "Receita" ? (o) => o.data <= hoje && !(st.foraDoMes || []).includes(`${id}|${o.chave}`) : (o) => (st.pagos || []).some((p) => p.fixo_id === id && p.mes === o.chave);
+  return ocorrencias([f], m, f.tipo || "Despesa").some(feita) ? addM(m, 1) : m;
 }
 
 /** Contas a pagar de um mês, sem as que a pessoa deixou de fora ("id|chave" em st.foraDoMes). */
@@ -158,6 +171,31 @@ export function valorDasParcelas(valor, n) {
 
 /** A chave que guarda "esta fatura não é mais devida" em foraDoMes: uma por cartão (ou por fatura lançada à mão) e mês. */
 export const chaveFaturaFora = (f, m) => `fatura|${f.cartao_id || f.id}|${m}`;
+export const chaveResto = (cartao_id, m) => `resto|${cartao_id}|${m}`;
+/** O que compõe a fatura de um cartão no mês m: as parcelas das compras, os gastos fixos e o que ficou da fatura anterior. */
+function itensDaFatura(st, c, m, memo) {
+  const chave = c.id + "|" + m; if (memo.has(chave)) return memo.get(chave);
+  const fora = foraDoMes(st), l = [];
+  for (const x of st.lancamentos) {
+    if (x.tipo !== "Despesa" || x.forma !== CARTAO || x.cartao_id !== c.id) continue;
+    const n = Math.max(1, Number(x.parcelas) || 1), k = mesesEntre(mesDaFatura(c, x.data), m);
+    if (k < 0 || k >= n) continue;
+    l.push({ origem: "compra", id: x.id, data: x.data, descricao: x.descricao || x.categoria, categoria: x.categoria, valor: valorDasParcelas(x.valor, n)[k], parcela: k + 1, de: n });
+  }
+  // Um gasto fixo no cartão conta como uma compra em cada data em que acontece.
+  for (const mm of [addM(m, -2), addM(m, -1), m]) for (const o of ocorrencias(st.fixos, mm)) {
+    if (fora.has(o.id + "|" + o.chave)) continue;   // a conta fixa que a pessoa tirou daquele mês não entra na fatura
+    if (o.forma !== CARTAO || o.cartao_id !== c.id || mesDaFatura(c, o.data) !== m) continue;
+    l.push({ origem: "fixo", id: o.id, chave: o.chave, data: o.data, descricao: o.descricao, categoria: o.categoria, valor: Number(o.valor), parcela: 1, de: 1 });
+  }
+  // v406: a fatura paga não muda mais. O que mudou depois (ou o que ficou sem pagar) entra na seguinte.
+  const ant = addM(m, -1), pg = st.faturaPaga?.[c.id + "|" + ant];
+  if (pg && !fora.has(chaveResto(c.id, m)) && !fora.has(`fatura|${c.id}|${ant}`) && st.faturas.some((f) => f.cartao_id === c.id && mKey(f.vencimento) === ant && f.status === "Paga")) {
+    const resto = round2(itensDaFatura(st, c, ant, memo).reduce((t, i) => t + i.valor, 0) - Number(pg.c));
+    if (Math.abs(resto) >= 0.01) l.push({ origem: "resto", id: null, chave: chaveResto(c.id, m), data: diaNoMes(ant, c.vencimento), descricao: resto > 0 ? "Resto da fatura anterior" : "Desconto da fatura anterior", categoria: CAT_FATURA, valor: resto, parcela: 1, de: 1 });
+  }
+  l.sort((a, b) => a.data.localeCompare(b.data)); memo.set(chave, l); return l;
+}
 /**
  * Faturas que vencem no mês m.
  * - Lançadas à mão (sem cartão cadastrado): valem pelo valor digitado.
@@ -166,32 +204,19 @@ export const chaveFaturaFora = (f, m) => `fatura|${f.cartao_id || f.id}|${m}`;
  *   ele guarda a situação (Paga/Aberta) e, quando valor_fixo é verdadeiro, o valor corrigido à mão.
  * Cada fatura calculada traz `itens` (o que compõe o valor) e `calculado` (a soma dos itens).
  */
-export function faturasDoMes(st, m, comFora = false) {
+export function faturasDoMes(st, m, comFora = false, memo = new Map()) {
   const fora = foraDoMes(st), tira = (f) => { const o = fora.has(chaveFaturaFora(f, m)); return comFora ? { ...f, fora: o } : o ? null : f; };
   const out = st.faturas.filter((f) => !f.cartao_id && mKey(f.vencimento) === m).map((f) => ({ ...f, valor: Number(f.valor), auto: false })).map(tira).filter(Boolean);
   const cartoes = st.cartoes || [];
   if (cartoes.length) {
-    const mapa = new Map(cartoes.map((c) => [c.id, c])), itens = new Map(cartoes.map((c) => [c.id, []]));
-    for (const x of st.lancamentos) {
-      if (x.tipo !== "Despesa" || x.forma !== CARTAO || !mapa.has(x.cartao_id)) continue;
-      const n = Math.max(1, Number(x.parcelas) || 1), k = mesesEntre(mesDaFatura(mapa.get(x.cartao_id), x.data), m);
-      if (k < 0 || k >= n) continue;
-      itens.get(x.cartao_id).push({ origem: "compra", id: x.id, data: x.data, descricao: x.descricao || x.categoria, categoria: x.categoria,
-        valor: valorDasParcelas(x.valor, n)[k], parcela: k + 1, de: n });
-    }
-    // Um gasto fixo no cartão conta como uma compra em cada data em que acontece.
-    for (const mm of [addM(m, -2), addM(m, -1), m]) for (const o of ocorrencias(st.fixos, mm)) {
-      if (fora.has(o.id + "|" + o.chave)) continue;   // a conta fixa que a pessoa tirou daquele mês não entra na fatura
-      if (o.forma !== CARTAO || !mapa.has(o.cartao_id) || mesDaFatura(mapa.get(o.cartao_id), o.data) !== m) continue;
-      itens.get(o.cartao_id).push({ origem: "fixo", id: o.id, chave: o.chave, data: o.data, descricao: o.descricao, categoria: o.categoria, valor: Number(o.valor), parcela: 1, de: 1 });
-    }
     for (const c of cartoes) {
-      const l = itens.get(c.id).sort((a, b) => a.data.localeCompare(b.data));
+      const l = itensDaFatura(st, c, m, memo);
       const calculado = round2(l.reduce((t, i) => t + i.valor, 0));
       const reg = st.faturas.find((f) => f.cartao_id === c.id && mKey(f.vencimento) === m), fixo = Boolean(reg?.valor_fixo);
-      if (!l.length && !fixo) continue;
+      const pago = reg?.status === "Paga" ? st.faturaPaga?.[c.id + "|" + m] : null;
+      if (!l.length && !fixo && !pago) continue;
       const nova = { id: reg?.id ?? null, auto: true, cartao_id: c.id, cartao: c.nome, vencimento: diaNoMes(m, c.vencimento),
-        valor: fixo ? Number(reg.valor) : calculado, calculado, valor_fixo: fixo, status: reg?.status || "Aberta", itens: l };
+        valor: pago ? Number(pago.v) : fixo ? Number(reg.valor) : Math.max(0, calculado), calculado, congelada: Boolean(pago), valor_fixo: fixo, status: reg?.status || "Aberta", itens: l };
       const t = tira(nova); if (t) out.push(t);
     }
   }
@@ -203,9 +228,9 @@ export function faturasAte(st, ate, comFora = false) {
   const ms = st.faturas.map((f) => mKey(f.vencimento));
   st.lancamentos.forEach((x) => { if (x.forma === CARTAO && x.cartao_id) ms.push(mKey(x.data)); });
   st.fixos.forEach((f) => { if (f.forma === CARTAO && f.cartao_id) ms.push(mKey(f.desde)); });
-  const out = [];
+  const out = [], memo = new Map();
   if (!ms.length) return out;
-  for (let m = ms.sort()[0], g = 0; m <= ate && g < 600; m = addM(m, 1), g++) out.push(...faturasDoMes(st, m, comFora));
+  for (let m = ms.sort()[0], g = 0; m <= ate && g < 600; m = addM(m, 1), g++) out.push(...faturasDoMes(st, m, comFora, memo));
   return out;
 }
 
@@ -1603,7 +1628,7 @@ export function lembreteDoDia(st, hoje, { semGasto = [], anotouHoje = false, des
 
 /* ===================== Conta de casal ===================== */
 /** O que passa a ser um só para os dois quando as contas são divididas. O resto (avisos, tema, quadros do início) continua de cada um. */
-export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado"];   // naoRepetidos: pares que alguém dos dois disse que não são repetidos; naoAssinaturas: cobranças que alguém disse que não são assinatura
+export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado", "foraDoMes", "valorDaVez", "faturaPaga"];   // naoRepetidos: pares que alguém dos dois disse que não são repetidos; naoAssinaturas: cobranças que alguém disse que não são assinatura
 
 /** Só as chaves que são dos dois. */
 export function comumDoCasal(prefs) {
@@ -1628,6 +1653,8 @@ export function juntaPrefsDoCasal(deQuemConvidou = {}, deQuemAceitou = {}) {
   if (a.naoRepetidos || b.naoRepetidos) out.naoRepetidos = [...new Set([...(a.naoRepetidos || []), ...(b.naoRepetidos || [])])];
   if (a.naoAssinaturas || b.naoAssinaturas) out.naoAssinaturas = [...new Set([...(a.naoAssinaturas || []), ...(b.naoAssinaturas || [])])];
   if (a.revisados || b.revisados) out.revisados = [...new Set([...(b.revisados || []), ...(a.revisados || [])])].slice(-300);
+  if (a.foraDoMes || b.foraDoMes) out.foraDoMes = [...new Set([...(a.foraDoMes || []), ...(b.foraDoMes || [])])];
+  for (const k of ["valorDaVez", "faturaPaga"]) if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
   if (a.semGasto || b.semGasto) out.semGasto = [...new Set([...(a.semGasto || []), ...(b.semGasto || [])])].sort().slice(-90);
   return out;
 }

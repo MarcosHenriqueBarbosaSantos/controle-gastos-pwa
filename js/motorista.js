@@ -1144,6 +1144,7 @@ export function custoPorDiaDeTrabalho({ contasMes = 0, diasNoMes = 30, diasSeman
 export function combustivelUsado(veic = {}) {
   const op = [["Álcool", Number(veic.precoLitro), Number(veic.consumo)], ["Gasolina", Number(veic.precoGas), Number(veic.consumoGas)]]
     .filter(([, l, k]) => l > 0 && k > 0).sort((a, b) => a[1] / a[2] - b[1] / b[2]);
+  const usa = op.find(([n]) => n === { alc: "Álcool", gas: "Gasolina" }[veic.usa]); if (usa) op.unshift(usa);   // o que a pessoa põe vale mais que o mais barato
   return op.length ? { nome: op[0][0], litro: op[0][1], kml: op[0][2] } : null;
 }
 
@@ -1274,7 +1275,7 @@ export function avisoDaJornada(t) {
 }
 /** A última vez que a pessoa mexeu na jornada aberta (anotou ganho ou km): serve de hora provável do fim de quem esqueceu de encerrar. Null se nunca. */
 export function ultimaAtividade(a, agora = Date.now()) {
-  const c = [a?.parcialEm, a?.kmAgoraEm].map(Number).filter((n) => n > Number(a?.ini) && n <= agora);
+  const c = [a?.parcialEm, a?.kmAgoraEm, a?.gastoEm].map(Number).filter((n) => n > Number(a?.ini) && n <= agora);
   return c.length ? Math.max(...c) : null;
 }
 /** A pausa guardada não pode passar do tempo que sobrou depois de mudar começo e fim de uma jornada. */
@@ -1328,8 +1329,9 @@ export function fimProvavel(a, agora = Date.now()) {
   return { fim: ult, hora, botao: `Encerrar às ${hora}`, texto: `A última vez que você anotou ganho ou km foi ${quando}às ${hora}.` };
 }
 /** O turno que nasce ao encerrar a jornada, sem ganho lançado ainda. O km que a pessoa anotou durante a jornada vai junto (antes sumia). */
-export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0 } = {}) {
+export function turnoDaJornada(a, { id, fim, pausado = 0, comb = 0, gids = [] } = {}) {
   const t = { id, categoria: a.categoria || "", ini: a.ini, fim, pausado, apps: {}, viagensApp: {}, gastos: {}, viagens: 0, km: 0, comb, rid: null, cids: [], semGanho: true };
+  if (gids.length) t.gids = gids;
   if (a.parcial > 0) t.parcial = a.parcial;
   if (Object.keys(a.parcialApps || {}).length) t.parcialApps = a.parcialApps;
   if (a.parcialBolha && t.parcialApps) t.bolha = true;
