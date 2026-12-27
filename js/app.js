@@ -6548,11 +6548,11 @@ function postarAlgo() {
   };
   const faz = {
     treino: () => postar({ rotulo: "Treino feito", emoji: "💪", estilo: "app", numero: String(t.min || 1), unidade: t.min > 1 ? "minutos" : "minuto", titulo: t.foco, frase: "Mais um para a conta.", lista: t.ex.map((x) => exercicioDe(x.id).nome), numeros: [[String(t.min || 1), t.min > 1 ? "minutos" : "minuto"], [String(t.ex.length), t.ex.length === 1 ? "exercício" : "exercícios"]] }, postarAlgo),
-    prato: () => pede("O que você fez?", "Nome do prato", "Ex.: Lasanha de frango", com.slice(0, 6).map((x) => x.nome), (v) => postar({ rotulo: "Feito em casa", emoji: "🍽️", estilo: "app", titulo: v, frase: "Feito por mim, do começo ao fim." }, postarAlgo)),
+    prato: () => pede("O que você fez?", "Nome do prato", "Ex.: Lasanha de frango", com.slice(0, 6).map((x) => x.nome), (v) => postar({ rotulo: "Feito em casa", emoji: "🍽️", estilo: "app", pedeFoto: true, titulo: v, frase: "Feito por mim, do começo ao fim." }, postarAlgo)),
     dia: () => postar({ rotulo: "Alimentação", emoji: "🥗", estilo: "app", titulo: "O que eu comi hoje", frase: "Cuidando do que eu como.", lista: com.map((x) => x.nome) }, postarAlgo),
     semana: () => postar({ rotulo: "Minha semana", emoji: "🔥", numero: String(n), unidade: n === 1 ? "dia" : "dias", titulo: n === 1 ? "Comecei a semana treinando" : `${n} dias de treino na semana`, frase: "Um dia de cada vez." }, postarAlgo),
     conq: () => conquistasTela(),
-    livre: () => pede("Do meu jeito", "Sua frase", "Ex.: Hoje eu consegui!", [], (v) => postar({ rotulo: "Minha vida em dia", emoji: "✨", titulo: v, estilo: "foto" }, postarAlgo)),
+    livre: () => pede("Do meu jeito", "Sua frase", "Ex.: Hoje eu consegui!", [], (v) => postar({ rotulo: "Minha vida em dia", emoji: "✨", titulo: v, estilo: "foto", pedeFoto: true }, postarAlgo)),
   };
   $("dlgBody").querySelectorAll("[data-pol]").forEach((b) => (b.onclick = () => faz[b.dataset.pol]()));
 }

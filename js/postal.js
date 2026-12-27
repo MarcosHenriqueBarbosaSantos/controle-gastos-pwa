@@ -1,6 +1,6 @@
 /* ---------- Postal: a imagem de uma conquista para postar (Stories 1080 × 1920 ou post 1080 × 1350) ----------
    Desenhada no aparelho. Nunca leva valor em dinheiro nem peso do corpo: só o que a pessoa fez.
-   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]], lista?: [textos] } */
+   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]], lista?: [textos], pedeFoto?: a foto vem antes de postar } */
 export const FORMATOS = { story: [1080, 1920], post: [1080, 1350] };
 export const ESTILOS = [["noite", "Medalha"], ["claro", "Claro"], ["foto", "Foto inteira"], ["app", "Tela do app"]];
 const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", tinta: "#0f2747", tinta2: "#41556f" };
@@ -100,11 +100,11 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
       arq = new File([blob], "minha-conquista.jpg", { type: "image/jpeg" }); const antes = $("poImg").src; $("poImg").src = URL.createObjectURL(blob); if (antes.startsWith("blob:")) URL.revokeObjectURL(antes);
       $("poImg").dataset.formato = formato; $("poVai").disabled = $("poBaixa").disabled = false;
     };
-    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); $("poFotoBt").textContent = foto ? "Trocar a foto" : "Pôr uma foto minha"; };
+    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); const pede = Boolean(c.pedeFoto) && !foto; $("poCamBt").textContent = foto ? "📷 Tirar outra" : "📷 Tirar foto"; $("poCamBt").classList.toggle("primary", pede); $("poVai").classList.toggle("primary", !pede); $("poVai").textContent = pede ? "Postar sem foto" : "Postar"; };
     openDlg(`<div id="poRoot" class="rcx po-root"><button type="button" class="link rc-volta" id="poVolta">‹ Voltar</button><h3>Postar</h3>
       <img id="poImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="po-img" data-formato="${formato}" alt="Prévia: ${esc(c.rotulo)}. ${esc(c.titulo)}">
       <div class="rc-chips po-chips" role="group" aria-label="Visual">${ESTILOS.map(([k, n]) => chip("data-poe", k, n, k === estilo)).join("")}</div>
-      <button class="btn" type="button" id="poFotoBt">Pôr uma foto minha</button><input type="file" id="poFoto" accept="image/*" hidden>
+      <div class="po-fotos"><button class="btn" type="button" id="poCamBt">📷 Tirar foto</button><button class="btn" type="button" id="poFotoBt">🖼️ Da galeria</button></div><input type="file" id="poFoto" accept="image/*" hidden><input type="file" id="poCam" accept="image/*" capture="environment" hidden>
       <div class="rc-chips po-chips dois" role="group" aria-label="Tamanho">${chip("data-pof", "story", "Stories", formato === "story")}${chip("data-pof", "post", "Post", formato === "post")}</div>
       <div class="rc-pe po-pe"><button class="btn primary" type="button" id="poVai" disabled>Postar</button><button class="btn" type="button" id="poBaixa" disabled>Baixar imagem</button></div>
       <p class="hint">Sem valores em dinheiro, peso ou calorias. A foto não sai do seu aparelho até você postar.</p></div>`);
@@ -112,8 +112,8 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
     $("poVolta").onclick = sai;
     document.querySelectorAll("#poRoot [data-poe]").forEach((b) => (b.onclick = () => { estilo = b.dataset.poe; marcaChips(); pinta(); }));
     document.querySelectorAll("#poRoot [data-pof]").forEach((b) => (b.onclick = () => { formato = b.dataset.pof; marcaChips(); pinta(); }));
-    $("poFotoBt").onclick = () => $("poFoto").click();
-    $("poFoto").onchange = () => { const f = $("poFoto").files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { foto = im; if (estilo !== "app") estilo = "foto"; URL.revokeObjectURL(u); if ($("poRoot")) { marcaChips(); pinta(); } }; im.onerror = () => { URL.revokeObjectURL(u); toast("Não consegui abrir essa foto. Tente outra."); }; im.src = u; };
+    $("poFotoBt").onclick = $("poImg").onclick = () => $("poFoto").click(); $("poCamBt").onclick = () => $("poCam").click();   // dois botões: em muitos Androids a galeria não oferece a câmera
+    $("poFoto").onchange = $("poCam").onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { foto = im; if (estilo !== "app") estilo = "foto"; URL.revokeObjectURL(u); if ($("poRoot")) { marcaChips(); pinta(); } }; im.onerror = () => { URL.revokeObjectURL(u); toast("Não consegui abrir essa foto. Tente outra."); }; im.src = u; };
     const salva = () => { baixa(arq.name, arq); };
     $("poBaixa").onclick = () => { if (!arq) return; salva(); toast("Imagem baixada."); };
     $("poVai").onclick = async () => {

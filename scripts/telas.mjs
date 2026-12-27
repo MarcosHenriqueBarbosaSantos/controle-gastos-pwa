@@ -2985,7 +2985,7 @@ await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita
 await teste("Postar: um prato da pessoa vira imagem na tela do app, com volta para a lista", "#demo", async ({ pg, w, clica, texto }) => {
   await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="postar"]'); await w(500); await clica('[data-pol="prato"]'); await w(400);
   await pg.locator("#paTxt").fill("Lasanha"); await clica("#paForm button[type=submit]"); await pg.waitForFunction(() => document.getElementById("poImg")?.naturalHeight === 1920 && !document.getElementById("poVai").disabled, null, { timeout: 6000 });
-  confere(await pg.locator("#poFotoBt").isVisible(), "o botão da foto não está à vista"); confere(await pg.evaluate(() => { const e = document.querySelector(".po-pe"), c = getComputedStyle(e, "::before"); return c.content === "none" && getComputedStyle(e).position !== "static"; }), "a sombra dos botões cobre a tela"); confere(await pg.locator('[data-poe="app"][aria-pressed="true"]').count(), "não abriu na tela do app");
+  confere(await pg.locator("#poCamBt.primary").isVisible() && await pg.locator("#poFotoBt").isVisible() && /sem foto/.test(await texto("#poVai")), "não pediu a foto primeiro"); confere(await pg.evaluate(() => { const e = document.querySelector(".po-pe"), c = getComputedStyle(e, "::before"); return c.content === "none" && getComputedStyle(e).position !== "static"; }), "a sombra dos botões cobre a tela"); confere(await pg.locator('[data-poe="app"][aria-pressed="true"]').count(), "não abriu na tela do app");
   await clica("#poVolta"); await w(400); confere(/O que você quer postar/.test(await texto("#dlgBody")), "não voltou para a lista");
 });
 
