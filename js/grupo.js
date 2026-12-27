@@ -5,7 +5,7 @@
 import { juntaMsgs } from "./chat.js";
 import { codigoLimpo, erroDaSala, ehGrupo, MARCA_GRUPO } from "./salas.js";
 import { criaMomentos, erroDoMomento, reduzFoto } from "./momentos.js";
-import { EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
+import { TODOS as EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
 
 export const nomeDoGrupo = (s) => String(s?.nome || "").replace(MARCA_GRUPO, "").trim() || "Meu grupo";
 const listaEx = (ex, cabe) => { let t = ""; for (let i = 0; i < ex.length; i++) { const p = `${i ? "; " : ""}${exercicio(ex[i].id)?.nome || ex[i].id} ${ex[i].series}x${ex[i].max}`; if (t.length + p.length > cabe) return `${t}; e mais ${ex.length - i}`; t += p; } return t; };

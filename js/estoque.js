@@ -2,7 +2,7 @@
    O que a pessoa tem, com a quantidade. A compra paga soma a embalagem inteira; o prato feito dá baixa sozinho.
    As quantidades dos ingredientes ficam em S.prefs.despensa ({ ing: { q, em } }); aqui entram o que acabou e o que não é de receita
    (detergente, papel), em S.prefs.estoque = { acabou: [ing], outros: { nome: { nome, nivel } } }. */
-import { INGREDIENTES, limpaDespensa, acabando, textoDaMedida, nomeCurto, ehApoio, quantoComprar } from "./receitas.js";
+import { INGREDIENTES, ingredienteDoNome, limpaDespensa, acabando, textoDaMedida, nomeCurto, ehApoio, quantoComprar } from "./receitas.js";
 import { medidaDeCozinha, pesoDaMedida } from "./preparo.js";
 import { entendeCozinha } from "./cozinha.js";
 import { desenhoDaCompra } from "./desenhos.js";
@@ -43,10 +43,23 @@ export function medidasPara(k) {
   return l;
 }
 /** O texto digitado vira ingredientes (o app sabe a quantidade) e outros itens (só tem, acabando, acabou). */
+const NAO_E = /sabonete|sab[aã]o|shampoo|xampu|condicionador|detergente|papel|ra[cç][aã]o|palha|ingl[eê]s|suco|sorvete|refrigerante|molho de pimenta|^doce de|creme (dental|de barbear|para)|biscoito recheado|leite (em p[oó]|fermentado)/i;
+const QTD = "(\\d+(?:\\.\\d+)?) ?(kg|quilos?|gramas?|g|ml|litros?|l)?";
+/** `qtds` = quanto a pessoa disse que tem de cada um; `acabou` = o que ela disse que acabou. */
 export function entendeEstoque(txt) {
-  const ings = [], outros = [];
-  for (const n of separaItens(txt).nomes) { const [k] = entendeCozinha(`tenho ${n}`).tenho; if (k) { if (!ings.includes(k)) ings.push(k); } else if (normalizaNome(n)) outros.push(n); }
-  return { ings, outros };
+  const ings = [], outros = [], qtds = {}, acabou = [], acabouOutros = [];
+  for (const cru of separaItens(String(txt || "").replace(/(\d),(\d)/g, "$1.$2")).nomes) {
+    const fim = /^(?:acabou|acabaram|sem|falta|faltam|faltou|n[aã]o t(?:em|enho|emos))\s+/i, zero = fim.test(cru); let n = cru.replace(fim, "").replace(/^(?:tenho|tem|temos)\s+/i, "").replace(/^(?:o|a|os|as|um|uma|mais)\s+/i, "").trim(), q = 0, un = "";
+    const m = n.match(new RegExp(`^${QTD}\\s+(?:de\\s+)?(.+)$`, "i")), f = m ? null : n.match(new RegExp(`^(.+?)\\s+${QTD}$`, "i"));
+    if (m) [, q, un, n] = m; else if (f) [, n, q, un] = f;
+    const k = NAO_E.test(n) ? "" : ingredienteDoNome(n) || entendeCozinha(`tenho ${n}`).tenho[0];
+    if (!k) { if (normalizaNome(n)) (zero ? acabouOutros : outros).push(n); continue; }
+    if (zero) { if (!acabou.includes(k)) acabou.push(k); continue; }
+    if (!ings.includes(k)) ings.push(k);
+    const g = INGREDIENTES[k], v = Number(q), peso = ["g", "ml"].includes(g.med), certo = un ? (peso ? v * (/^(kg|q|l)/i.test(un) ? 1000 : 1) : 0) : g.un === "kg" && peso ? 0 : peso ? v * g.vem : v;
+    if (certo > 0 && certo <= g.vem * 60) qtds[k] = certo;
+  }
+  return { ings: ings.filter((k) => !acabou.includes(k)), outros, qtds, acabou, acabouOutros };
 }
 
 export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPrefs, hoje, grava, casa, anotaNaLista, daLista, ouvir, sinal }) {
@@ -59,7 +72,7 @@ export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPre
   const foto = () => JSON.stringify([crua(), prefs().estoque || null, casa()]), volta = (f) => { const [d, e, c] = JSON.parse(f); prefs().despensa = d; if (e) prefs().estoque = e; else delete prefs().estoque; grava({ casa: c }); };
   const muda = (msg, fn, depois) => { const f = foto(); fn(); depois(); toastDesfazer(msg, () => { volta(f); if ($("esRoot")) abrir(sai); }); };
   let sai = () => {};
-  const emo = (n) => `<i class="emo" aria-hidden="true">${desenhoDaCompra(n)}</i>`, naLista = (nome) => daLista().some((x) => normalizaNome(x.nome) === normalizaNome(nome));
+  const emo = (n) => `<i class="emo" aria-hidden="true">${desenhoDaCompra(n)}</i>`, naLista = (nome) => { const i = ingredienteDoNome(nome); return daLista().some((x) => normalizaNome(x.nome) === normalizaNome(nome) || (i && ingredienteDoNome(x.nome) === i)); };
   const itemLista = (k) => ({ ing: k, nome: INGREDIENTES[k].nome, un: INGREDIENTES[k].un, qtd: quantoComprar(k, INGREDIENTES[k].vem * 0.5), ref: INGREDIENTES[k].preco });
 
   function abrir(voltar = sai) {
@@ -81,11 +94,12 @@ export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPre
       ${grupo("Em casa", tem.map((k) => li(k, quanto(k))).join("") + ot.map((x) => lo(x)).join(""))}
       ${nada ? "" : `<button class="btn" type="button" id="esCozinha">O que dá para cozinhar com isso</button>`}</div>`, sai);
     const entra = (t) => {
-      const { ings, outros } = entendeEstoque(t); if (!ings.length && !outros.length) return $("esTxt")?.focus();
-      if (ings.length === 1 && !outros.length) return folha(ings[0]);
-      muda(`${ings.length + outros.length} itens no estoque.`, () => {
-        const l = limpaEstoque(prefs().estoque), o = { ...l.outros }; for (const n of outros) if (Object.keys(o).length < MAX_OUTROS) o[normalizaNome(n)] = { nome: n.slice(0, 40), nivel: 2 };
-        prefs().estoque = { acabou: l.acabou.filter((k) => !ings.includes(k)), outros: o }; grava({ casa: [...new Set([...casa(), ...ings.filter((k) => !desp()[k])])] });
+      const { ings, outros, qtds, acabou, acabouOutros } = entendeEstoque(t), n = ings.length + outros.length, z = acabou.length + acabouOutros.length; if (!n && !z) return $("esTxt")?.focus();
+      if (ings.length === 1 && n === 1 && !z && !qtds[ings[0]]) return folha(ings[0]);
+      muda([n ? `${n} ${n === 1 ? "item" : "itens"} no estoque` : "", z ? `${z} ${z === 1 ? "acabou" : "acabaram"}` : ""].filter(Boolean).join(" · ") + ".", () => {
+        const d = { ...desp() }; for (const [k, q] of Object.entries(qtds)) d[k] = { q, em: hoje() }; for (const k of acabou) delete d[k]; poe(d);
+        const l = limpaEstoque(prefs().estoque), o = { ...l.outros }; for (const n of outros) if (Object.keys(o).length < MAX_OUTROS) o[normalizaNome(n)] = { nome: n.slice(0, 40), nivel: 2 }; for (const n of acabouOutros) if (o[normalizaNome(n)] || Object.keys(o).length < MAX_OUTROS) o[normalizaNome(n)] = { nome: n.slice(0, 40), nivel: 0 };
+        prefs().estoque = { acabou: [...new Set([...l.acabou.filter((k) => !ings.includes(k)), ...acabou])], outros: o }; grava({ casa: [...new Set([...casa(), ...ings.filter((k) => !desp()[k])])].filter((k) => !acabou.includes(k)) });
       }, () => abrir());
     };
     $("esForm").addEventListener("submit", (ev) => { ev.preventDefault(); entra($("esTxt").value.trim()); });
@@ -116,8 +130,10 @@ export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPre
     const poeO = (v, msg) => muda(msg, () => { const l = est(), o = { ...l.outros }; if (v === null) delete o[k]; else o[k] = { ...x, nivel: v }; prefs().estoque = { ...l, outros: o }; salvaPrefs(); }, () => abrir());
     cada("[data-en]", (b) => poeO(Number(b.dataset.en), `${x.nome}: ${["acabou", "acabando", "tem"][Number(b.dataset.en)]}.`)); $("esTira").onclick = () => poeO(null, `${x.nome} saiu do estoque.`);
   }
-  return { abrir, poe, folha, est, desp, cozinha: (fn) => { cozinhar = fn; },
+  /** Acabou no meio da receita: sai do estoque e fica marcado. Devolve o desfazer. */
+  const acabou = (k) => { const f = foto(), d = { ...desp() }; delete d[k]; poe(d); const l = limpaEstoque(prefs().estoque); prefs().estoque = { ...l, acabou: [...new Set([...l.acabou, k])] }; grava({ casa: casa().filter((x) => x !== k) }); return () => volta(f); };
+  return { abrir, acabou, poe, folha, est, desp, cozinha: (fn) => { cozinhar = fn; },
     comprou: (itens, ehIng) => { prefs().estoque = guardaOutros(prefs().estoque, itens, ehIng); },
     /** Para a lista de mercado: "Tem em casa: 800 g". "" quando não tem ou o app não sabe. */
-    temEmCasa: (nome) => { const n = normalizaNome(nome), d = desp(), k = Object.keys(d).find((x) => normalizaNome(INGREDIENTES[x].nome) === n || normalizaNome(nomeCurto(x)) === n); if (k) return textoDaMedida(k, d[k].q); return est().outros[n]?.nivel === 2 ? "sim" : ""; } };
+    temEmCasa: (nome) => { const n = normalizaNome(nome), d = desp(), k = ingredienteDoNome(nome); if (d[k]) return textoDaMedida(k, d[k].q); return est().outros[n]?.nivel === 2 ? "sim" : ""; } };
 }

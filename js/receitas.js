@@ -352,7 +352,7 @@ export const ehMarmita = (r) => LEVA.has(r.id);
 /** O que a pessoa não quer ou não pode comer. Cada marca olha os ingredientes da receita. */
 export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["camarao", "Camarão"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
 export const PANELAS = [["forno", "Forno"], ["pressao", "Panela de pressão"]];
-const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => INGREDIENTES[k].tem));
+const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => [...INGREDIENTES[k].tem, `i:${k}`]));   // "i:abobrinha" = a pessoa não gosta deste ingrediente
 /** As misturas: o que acompanha o arroz e o feijão. A pessoa escolhe quantas quiser; sem escolha, vem de tudo. */
 export const MISTURAS = [["bife", "Carne", ["acem", "coxao", "costela"], ["boi"]], ["moida", "Carne moída", ["moida"], ["boi"]], ["frango", "Frango", ["frango", "peito"], ["frango"]], ["porco", "Porco e linguiça", ["calabresa", "bisteca", "lombo", "bacon", "presunto"], ["porco"]],
   ["peixe", "Peixe", ["sardinha", "atum", "tilapia", "camarao", "bacalhau"], ["peixe"]], ["ovo", "Ovo", ["ovo"], ["ovo"]], ["graos", "Soja, lentilha e grão-de-bico", ["soja", "lentilha", "graobico", "tofu"], []]];
@@ -592,13 +592,26 @@ export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sor
 /** Os ingredientes que já têm um preço da própria pessoa neste mercado (o resto usa a média). */
 export const precosDaPessoa = (mercadoId = "", base = null) => new Set(Object.entries(INGREDIENTES).filter(([, g]) => { const p = precoEfetivo({ nome: g.nome, un: g.un, ref: g.preco }, mercadoId, base); return p.valor > 0 && !p.referencia; }).map(([k]) => k));
 export const chaveDoIngrediente = (nome) => { const n = normalizaNome(nome); return Object.keys(INGREDIENTES).find((k) => normalizaNome(INGREDIENTES[k].nome) === n) || ""; };
+/* O jeito que a pessoa escreve na lista. "Carne" e "Frango" ficam de fora: não dá para saber qual corte é. */
+const APELIDO = { linguica: "calabresa", queijo: "mucarela", mussarela: "mucarela", cuscuz: "flocao", flocao: "flocao", fermento: "fermento", manteiga: "margarina", aipim: "mandioca", macaxeira: "mandioca", peixe: "tilapia", maizena: "amido", maisena: "amido", biscoito: "biscoito", bisteca: "bisteca", costela: "costela", lombo: "lombo", camarao: "camarao", bacalhau: "bacalhau", patinho: "coxao", musculo: "acem", sardinha: "sardinha", atum: "atum", pao: "pao", "pao france": "pao", tapioca: "tapioca", goma: "tapioca", trigo: "trigo", farinha: "trigo", chocolate: "chocolate", iogurte: "iogurte", milho: "milho", molho: "molho", parmesao: "parmesao", feijao: "feijao", "cafe em po": "cafe", azeite: "oleo", "proteina de soja": "soja", grao: "graobico", shoyu: "shoyu", dende: "dende" };
+const TAMANHO = /\b(\d+(?:[.,]\d+)?) ?(kg|quilos?|g|gramas?|ml|l|litros?)\b/i;
+const semTamanho = (nome) => normalizaNome(String(nome || "").replace(TAMANHO, " ").replace(/\((?:d[uú]zia|ma[cç]o)\)|\b(?:d[uú]zias? de|pacotes? de|em lata|em kg|d[uú]zia|bandeja de|caixas? de)\b/gi, " "));
+const PELO_NOME = new Map(); for (const [k, g] of Object.entries(INGREDIENTES)) for (const n of [g.curto, g.nome]) if (!PELO_NOME.has(semTamanho(n))) PELO_NOME.set(semTamanho(n), k);
+/** O ingrediente pelo jeito que a pessoa escreveu: "Arroz", "Arroz 5 kg" e "Arroz 1 kg" são o mesmo. "" quando não é de receita ou não dá para saber. */
+export const ingredienteDoNome = (nome) => { const n = semTamanho(nome); return n ? chaveDoIngrediente(nome) || PELO_NOME.get(n) || (Object.hasOwn(APELIDO, n) ? APELIDO[n] : "") : ""; };
+/** Quanto uma embalagem traz, na medida da receita: o tamanho escrito no nome ("5 kg" = 5000) ou a embalagem comum. */
+export function tamanhoDoNome(nome, k) {
+  const g = INGREDIENTES[k], m = String(nome || "").match(TAMANHO); if (!m || !["g", "ml"].includes(g.med)) return g.vem;
+  const q = Number(m[1].replace(",", ".")) * (/^(kg|q|l)/i.test(m[2]) ? 1000 : 1); return q > 0 && q <= g.vem * 60 ? q : g.vem;
+}
 /** Os preços que a pessoa digitou na própria lista (mesmo item e mesma medida): a conferência usa o mesmo número que a lista mostra. */
 export function precosDigitados(itens) {
   const o = {}; for (const x of itens || []) { const k = Number(x.preco) > 0 ? chaveDoIngrediente(x.nome) : ""; if (k && (x.un || "") === INGREDIENTES[k].un) o[k] = Number(x.preco); } return o;
 }
 /** Um prato a mais quando a compra da semana já está na lista: soma o que os dois pedem e devolve só os ingredientes do prato (o que sobra da semana é aproveitado). */
-export function compraDoPratoAMais(idsDaSemana, ids, pessoas = 1, casa = [], despensa = {}) {
-  const dele = new Set(Object.keys(precisaDe(ids, pessoas, casa))); return itensDaCompra([...idsDaSemana, ...ids], pessoas, casa, despensa).filter((x) => dele.has(x.ing));
+export function compraDoPratoAMais(idsDaSemana, ids, pessoas = 1, casa = [], despensa = {}, gente = pessoas) {   // gente = para quantos é este prato (a visita não muda a semana)
+  const semana = precisaDe(idsDaSemana, pessoas, casa), dele = precisaDe(ids, gente, casa);
+  return Object.keys(dele).map((k) => { const g = INGREDIENTES[k], q = dele[k] + (semana[k] || 0) - (Number(despensa?.[k]) || 0); return q > g.vem * 0.02 ? { ing: k, nome: g.nome, curto: g.curto, un: g.un, qtd: quantoComprar(k, q), ref: g.preco } : null; }).filter(Boolean);
 }
 
 /* ---------- a despensa: o que foi comprado inteiro e ainda não acabou ---------- */
@@ -616,7 +629,10 @@ export function limpaDespensa(d, hojeISO) {
 export const quantoTem = (d) => Object.fromEntries(Object.entries(d).map(([k, x]) => [k, x.q]));
 /** A compra foi paga: a embalagem inteira entra na despensa. Item que não é das receitas fica de fora. */
 export function guardaCompra(d, itens, hojeISO) {
-  const o = { ...d }; for (const x of itens) { const k = chaveDoIngrediente(x.nome), g = INGREDIENTES[k]; if (!g || (x.un || "") !== g.un) continue; o[k] = { q: (o[k]?.q || 0) + (Number(x.qtd) || 1) * g.vem, em: hojeISO }; } return o;
+  const o = { ...d }; for (const x of itens) { const k = ingredienteDoNome(x.nome), g = INGREDIENTES[k]; if (!g) continue; const n = Number(x.qtd) || 1, un = x.un || "";
+    // Medida diferente da nossa: o quilo vale o peso; "Batata" sem medida vale uma embalagem comum, nunca some.
+    const q = un === g.un ? n * (un ? g.vem : tamanhoDoNome(x.nome, k)) : un === "kg" && g.med === "g" ? n * 1000 : g.un ? g.vem : n * g.vem;
+    o[k] = { q: (o[k]?.q || 0) + q, em: hojeISO }; } return o;
 }
 /** Fez o prato: desconta o que ele usa. `usou` diz o que saiu de verdade, para o desmarcar devolver igual. */
 export function usaDaDespensa(d, id, pessoas) {

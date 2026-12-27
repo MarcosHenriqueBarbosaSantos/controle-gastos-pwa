@@ -1458,3 +1458,10 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .tq-f{margin:0 0 12px;font-size:var(--f3);color:var(--ink)} .tq-dica{margin:0 0 12px;padding:12px;border-radius:14px;background:var(--series-soft);color:var(--ink);font-size:var(--f3)}
 .tq-l{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 12px} .tq-l p{margin:0;display:grid} .tq-l small{color:var(--ink-2);font-size:var(--f2)} .tq-l b{font-size:var(--f4)}
 .tq-hist{list-style:none;margin:0 0 12px;padding:0} .tq-hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border);font-size:var(--f3)}
+
+/* ingrediente que se toca quando acabou; do que a pessoa não gosta */
+.rc-ing li:has(> [data-acaba]){padding:0} .rc-ing [data-acaba]{all:unset;box-sizing:border-box;width:100%;min-height:48px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:10px 0;cursor:pointer} .rc-ing [data-acaba] > b{text-align:right} .rc-ing [data-acaba]:focus-visible{outline:2px solid var(--series);outline-offset:2px;border-radius:8px}
+.rc-ng{display:flex;gap:8px;margin-top:8px} .rc-ng .in{flex:1;min-width:0} .rc-ng .btn{flex:none;min-height:48px}
+/* tela baixa: o boneco encolhe para a carga e as vezes ficarem à vista */
+@media (max-height:700px){.vd-capa{height:64px} .vd-capa ~ .vd-dica{display:none} .vd-capa ~ h3{margin:8px 0 0}} .vd-hv{flex:1;text-align:left;color:var(--ink)}
+.vd-feitas li{display:flex;flex-wrap:nowrap} .vd-feitas li label{flex:1;min-width:0} .vd-feitas li .in{min-width:0;width:100%}

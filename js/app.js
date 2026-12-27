@@ -35,7 +35,7 @@ import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaGrupo } from "./grupo.js";
-import { RECEITAS } from "./receitas.js";
+import { RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { exercicio as exercicioDe } from "./treino.js";
 import { criaRecibo } from "./recibo.js";
 import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
@@ -6644,7 +6644,14 @@ const cardapio = criaCardapio({ postar, praOGrupo: (nome) => grupo.receita(nome)
     gravaLista({ ...l, itens: l.itens.filter((x) => !ids.has(x.id)), apagados: [...l.apagados, ...sai.map((x) => ({ id: x.id, t }))] });
     return { n: sai.length, desfaz: () => { const y = listaDe(), t2 = Date.now(); gravaLista({ ...y, itens: [...y.itens, ...sai.map((x) => ({ ...x, id: crypto.randomUUID(), t: t2 }))] }); } };
   },
-  anotaNaLista: (novos) => { const l = listaDe(), t = Date.now(), entra = novos.filter((x) => !itemRepetido(l.itens, x.nome)); gravaLista({ ...l, itens: [...l.itens, ...entra.map((x) => ({ id: crypto.randomUUID(), nome: x.nome, un: x.un, qtd: x.qtd, ref: x.ref, preco: 0, pego: false, t }))] }); toast(`${entra.length} ${entra.length === 1 ? "item foi" : "itens foram"} para a lista.`); },
+  /** Põe na lista sem repetir ("Arroz" que já está lá é o mesmo "Arroz 1 kg"). `calado`: quem chamou mostra o próprio aviso. Devolve o desfazer. */
+  anotaNaLista: (novos, calado = false) => {
+    const l = listaDe(), t = Date.now(), ja = new Set(l.itens.filter((x) => !x.pego).map((x) => ingredienteDoNome(x.nome)).filter(Boolean)), entra = novos.filter((x) => !itemRepetido(l.itens, x.nome) && !ja.has(ingredienteDoNome(x.nome))).map((x) => ({ id: crypto.randomUUID(), nome: x.nome, un: x.un, qtd: x.qtd, ref: x.ref, preco: 0, pego: false, t })), ids = new Set(entra.map((x) => x.id));
+    if (entra.length) gravaLista({ ...l, itens: [...l.itens, ...entra] });
+    const tira = () => { const y = listaDe(), t2 = Date.now(); gravaLista({ ...y, itens: y.itens.filter((x) => !ids.has(x.id)), apagados: [...y.apagados, ...[...ids].map((id) => ({ id, t: t2 }))] }); };
+    if (!calado) { if (entra.length) toastDesfazer(`${entra.length} ${entra.length === 1 ? "item foi" : "itens foram"} para a lista.`, tira); else toast("Já está tudo na lista."); }
+    return tira;
+  },
   mercados: () => { const d = dadosMerc(); return { lista: d.mercados, atual: d.atual, base: baseMerc() }; },
   escolheMercado: (nome) => {
     const r = MC.adicionaMercado(dadosMerc(), nome); if (r.erro) return void toast("Você já usa 12 mercados. Escolha um da lista.");
@@ -7080,7 +7087,7 @@ function mercado() {
       vibra?.(); comDesfaz(`${x0.nome || "Item"} ${x0.pego ? "voltou para a lista" : "no carrinho"}.`, (m) => { const x = m.itens.find((z) => z.id === id); if (x) { x.pego = !x.pego; x.t = agora(); } });
     }));
     const tiraItem = (id) => {
-      const tirado = listaDe().itens.find((x) => x.id === id); if (!tirado) return; aberto = "";
+      const tirado = listaDe().itens.find((x) => x.id === id); if (!tirado) return; aberto = ""; ultima = null;
       muda((m) => { m.itens = m.itens.filter((x) => x.id !== id); m.apagados = [...m.apagados, { id, t: agora() }]; }); desenha();
       if (tirado) toastDesfazer(`${tirado.nome || "Item"} saiu da lista.`, () => { muda((m) => { m.itens = [...m.itens, { ...tirado, id: crypto.randomUUID() }]; }); if ($("mlRoot")) desenha(); });   // volta com um código novo: o outro aparelho já pode ter recebido o aviso de que o antigo saiu
     };
