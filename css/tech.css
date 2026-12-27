@@ -1344,3 +1344,12 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 @media (max-width:700px){#pane-f table.cards tr:not([hidden]),#pane-c table.cards tr:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
   #pane-f table.cards td.desc,#pane-c table.cards td.desc{flex:1 1 calc(100% - 150px);min-width:0} #pane-f table.cards td.num,#pane-c table.cards td.num{flex:none;margin-left:auto} #pane-f table.cards td.acts,#pane-c table.cards td.acts{flex:1 1 auto}}
 @media (max-width:360px){.cal-res3{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))} .fx-resumo{flex-wrap:wrap} .fx-resumo p{flex:1 1 auto;padding-inline:0 8px}}
+/* ---------- Lançar, Mais, Ajustes, casal, cofrinho e conquistas (v405, área lancar) ---------- */
+.lan-ef{display:flex;width:fit-content;max-width:100%;margin:-13px 0;font-weight:500;color:var(--ink-2)} .lan-ef>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lan-ef::after{flex:none} .lim-cat.ruim .lan-ef{color:var(--bad)} .lim-cat.atencao .lan-ef{color:var(--ink)}
+#formLanc .efeito:has(.lan-ef){overflow:visible} @media (max-width:700px){#formLanc .efeito .lan-ef{margin:-13px auto}}
+#fParcDica{margin:0} #fParcDica .lan-ef{margin:0} #fParcDica .lan-ef>span{white-space:normal} .fixo-linha .pq{display:flex} .fixo-linha .pq{margin-left:auto}
+#mais .mais-filtro .pq{margin:0 0 -12px}
+.lan-selo{display:grid;justify-items:center;align-content:start;gap:var(--e1);width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+#dlg h3+p.hint+.pq{margin:-8px 0 8px}
+@media (max-width:700px){.ok-outro{grid-column:1/-1;width:100%} .wrap[data-view="mais"] #btnMaisM{display:none}}
+#fCatChips .chip-op{hyphens:auto}

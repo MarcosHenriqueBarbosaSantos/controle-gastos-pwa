@@ -336,7 +336,8 @@ window.cgSupabase = new Promise(function (ok) {
         <p class="hint" id="fCartaoDica" hidden>Para a fatura ser montada sozinha, <button class="link" type="button" id="fIrCartoes">cadastre seu cartão</button> em Cartões.</p>
       </div>
       <div class="fixo-linha" id="fFixoWrap">
-        <label class="check"><input type="checkbox" id="fFixo"> <span id="fFixoLbl">Repete sempre (conta fixa)</span></label>
+        <label class="check"><input type="checkbox" id="fFixo"> <span id="fFixoLbl">Essa conta se repete</span></label>
+        <button type="button" class="pq" data-pq="lan-repete" id="fRepetePq">Parcelado ou fixo?</button>
         <select class="in" id="fRepete" aria-label="Com que frequência repete" hidden><option value="mensal">Todo mês</option><option value="semanal">Toda semana</option><option value="duas">Duas vezes no mês</option><option value="diario">Todo dia</option></select>
         <label class="vezes-lbl" id="fDia2Wrap" hidden>No dia<input class="in" id="fDia2" inputmode="numeric" maxlength="2" placeholder="ex.: 20"></label>
         <select class="in" id="fAte" aria-label="Até quando repete" hidden></select>
