@@ -19,7 +19,8 @@ test("Mais: todas as funções à vista, nenhuma recolhida e nenhuma perdida", (
   for (const id of ids.filter((x) => !/^btn/.test(x))) assert.ok(new RegExp(`\\b${id}\\b`).test(v), "função que não abre: " + id);
 });
 test("Início: quanto dá para gastar hoje mora no cartão azul", () => {
-  assert.match(app, /\$\{atualM \? htmlHojeNoHero\(c\) : ""\}/);
+  assert.match(app, /class="ini-hj ocultavel">\$\{brl\(Math\.abs\(diaIni\.resta\)\)\}/, "o número de hoje é o grande do cartão");
+  assert.match(app, /\$\{atualM && !comDia \? htmlHojeNoHero\(c\) : ""\}/, "sem folga no mês, a frase continua no cartão");
 });
 test("Jornada rodando: lançar o ganho e encerrar ficam presos acima da barra de baixo", () => {
   assert.match(app, /class="jn-fixos"[\s\S]{0,400}id="motParar"/);

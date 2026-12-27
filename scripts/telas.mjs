@@ -2735,6 +2735,29 @@ await testeDois("v404: conta nova escolhe a área sem pergunta antes; Finanças 
   await cel.clica('[data-area="comida"]'); await cel.w(400); await cel.clica('#hub [data-ar="semana"]'); await cel.w(500);
   confere(!/O que comer esta semana/.test(await cel.texto("#dlgBody")) && await cel.pg.evaluate(() => document.getElementById("dlg").open), "a semana não abriu direto na pergunta");
 }, { prefs: {} });
+await teste("v405 inicio: cada número do Início e do Planejar explica por quê, até quando e leva à mudança certa", "#demo", async ({ pg, w, clica, texto }) => {
+  const fechaPq = async () => { await clica("[data-pqx]"); await w(300); }, abreTodos = async (raiz, esperados) => {
+    const ids = await pg.evaluate((r) => [...document.querySelectorAll(`${r} [data-pq]`)].filter((b) => b.getBoundingClientRect().height > 0).map((b) => b.dataset.pq), raiz);
+    confere(esperados.every((i) => ids.includes(i)), `${raiz} sem algum sinal: ${ids}`);
+    for (const i of esperados) { await clica(`${raiz} [data-pq="${i}"]`); await w(250); const t = limpa(await texto("#pq")); confere(/Por quê/.test(t) && !/undefined|NaN|null/.test(t) && await pg.locator("#pq [data-pqm]").count(), `${i}: ${t.slice(0, 160)}`); await fechaPq(); }
+  };
+  const muda = async (id, nome) => { await clica(`[data-pq="${id}"]`); await w(250); await pg.locator("#pq [data-pqm]", { hasText: nome }).first().click(); await w(900); };
+  await abreTodos("#resumo", ["ini-hoje", "ini-pagar", "ini-reserva"]);
+  const hoje = dinheiro(await texto(".ini-hj")); await clica('[data-pq="ini-hoje"]'); await w(250); const q = limpa(await texto("#pq"));
+  confere(hoje === "R$ 37,58" && q.includes(hoje) && /R\$ 638,80/.test(q) && /17/.test(q) && /14 de novembro/.test(q) && /30 de novembro/.test(q), "a conta de hoje não fecha: " + q.slice(0, 300)); await fechaPq();
+  await muda("ini-hoje", "passo a passo"); confere(/passo a passo/.test(await texto("#dlgBody h3")), "não abriu o passo a passo"); await clica("#enFecha"); await w(500);
+  await muda("ini-hoje", "o que entra"); confere(/Entradas de novembro/.test(limpa(await texto("#dlgBody"))), "não abriu as entradas"); await pg.evaluate(() => document.getElementById("dlg").close()); await w(500);
+  await muda("ini-reserva", "Mudar os 25%"); confere(await pg.locator("#rsPct").count(), "não abriu a porcentagem"); await pg.evaluate(() => document.getElementById("dlg").close()); await w(500);
+  await muda("ini-hoje", "Anotar um gasto"); confere(await pg.locator("#fValor").isVisible(), "não abriu o lançar"); await clica("#lancFechar"); await w(600);
+  await clica('#bnav [data-nav="m"]'); await w(900); await abreTodos("#pane-m", ["plan-livre", "plan-guardar"]);
+  const antes = reaisDe(await texto("#pane-m .sobra-valor")); await muda("plan-livre", "Descontar"); const menos = reaisDe(await texto("#pane-m .sobra-valor")); confere(Math.abs(antes - menos - 127.78) < 0.01, `as metas não saíram do livre: ${antes} ${menos}`);
+  await muda("plan-livre", "Não contar"); confere(reaisDe(await texto("#pane-m .sobra-valor")) === antes, "não voltou");
+  await pg.evaluate(() => document.querySelectorAll("#pane-m .pl-det").forEach((d) => (d.open = true))); await w(300); await abreTodos("#pane-m", ["plan-limite", "plan-categorias", "plan-avisos"]);
+  await muda("plan-limite", "Escolher um limite"); confere(await pg.evaluate(() => document.activeElement?.id === "tetoValor"), "não foi ao campo do limite");
+  await muda("plan-guardar", "Viagem"); confere(await pg.locator("#metaForm").count(), "não abriu a meta"); await abreTodos("#dlgBody", ["ini-meta"]);
+  await muda("ini-meta", "Mudar a meta"); confere(await pg.evaluate(() => document.activeElement?.id === "metaValor"), "não foi ao valor da meta");
+});
+
 await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para o outro, e repetir não duplica", async ({ cel, tab }) => {
   const saude = { perfil: { sexo: "f", idade: 30, altura: 165, peso: 60 }, medidas: [{ data: "2026-12-01", peso: 60 }], agua: { "2026-12-02": 3 }, outros: [{ id: "o1", nome: "Ana" }] }, le = () => tab.pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude")));
   await cel.pg.evaluate((s) => localStorage.setItem("cg-saude", JSON.stringify(s)), saude);
