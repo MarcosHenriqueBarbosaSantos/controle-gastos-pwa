@@ -2991,6 +2991,17 @@ await teste("Postar: um prato da pessoa vira imagem na tela do app, com volta pa
   await clica("#poVolta"); await w(400); confere(/O que você quer postar/.test(await texto("#dlgBody")), "não voltou para a lista");
 });
 
+await teste("Comida do mês: 4 semanas, misturas escolhidas, trocar um prato, trocar a semana, Desfazer e cancelar", "#demo", async ({ pg, w }) => {
+  const cl = async (s) => { await pg.evaluate((x) => { const e = document.querySelector(x); if (!e) throw new Error("não achei " + x); e.click(); }, s); await w(500); }, txt = (s) => pg.evaluate((x) => document.querySelector(x)?.innerText || "", s);
+  await cl('#bnav [data-nav="menu"]'); await cl('#mais [data-mais="receitas"]'); await cl("#rcMontar"); await cl('[data-per="mes"]'); await cl("#rcSegue"); await cl('[data-pref="frango"]'); await cl('[data-pref="peixe"]');
+  confere(await pg.locator('[data-pref][aria-pressed="true"]').count() === 2, "não deixou marcar duas misturas"); await cl("#rcSegue"); confere(/No mês, até R\$/.test(await txt("#dlgBody")), "sem o total do mês"); await cl("#rcSegue");
+  confere(/Comida do mês/.test(await txt("#dlgBody h3")) && await pg.locator(".rc-sems button").count() === 4, "o mês não tem 4 semanas");
+  await cl("[data-prato]"); confere(/Adulto/.test(await txt(".rc-porc")) && /Criança/.test(await txt(".rc-porc")), "a receita não diz a porção do adulto e da criança"); await cl("#rcVoltar");
+  await cl(".rc-sems button:nth-child(3)"); const antes = await txt(".rc-pratos"); await cl("[data-troca]"); await pg.fill("#rcTq", "sardinha"); await w(200); const n = await pg.locator("#rcTl [data-usa]").count(); confere(n >= 1 && n < 12, `busca por sardinha trouxe ${n}`);
+  await cl("#rcTl [data-usa]"); confere(await txt(".rc-pratos") !== antes, "o prato não trocou"); await cl("#toast button"); confere(await txt(".rc-pratos") === antes, "Desfazer não voltou o prato");
+  await cl("#rcOutros"); confere(await txt(".rc-pratos") !== antes, "a semana não trocou"); const num = async () => Number((await txt(".rc-num")).replace(/[^\d,]/g, "").replace(",", ".")); await cl(".rc-sems button:nth-child(1)"); const sem = await num(); await cl('[data-mt="1"]'); confere(await num() > sem, "o mês todo não custa mais que a semana");
+  const total = await num(); await cl("#rcPor"); confere(await num() === total, "a conferência não bate com a tela do mês"); await cl("#rcVoltar"); await cl("#rcCancela"); confere(/Mês cancelado/.test(await txt("#toast")) && /O que comer/.test(await txt("#dlgBody")), "não cancelou o mês");
+});
 await teste("Momentos do grupo: postar com legenda, ver, reagir, denunciar, bloquear e apagar", "#demo", async ({ pg, w, clica, texto }) => {
   await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="grupo"]'); await w(700); await pg.locator("#gpAp").fill("Teste"); await pg.locator("#gpNome").fill("Turma"); await clica("#gpCria button"); await w(900);
   const gente = () => pg.evaluate(() => [...document.querySelectorAll("[data-mo] span")].map((e) => e.textContent).join()), foto = await pg.evaluate(() => { const c = document.createElement("canvas"); c.width = 2400; c.height = 3000; const g = c.getContext("2d"); for (let i = 0; i < 900; i++) { g.fillStyle = `hsl(${i * 47} 80% 50%)`; g.fillRect((i * 631) % 2400, (i * 977) % 3000, 300, 300); } return c.toDataURL("image/png").split(",")[1]; });

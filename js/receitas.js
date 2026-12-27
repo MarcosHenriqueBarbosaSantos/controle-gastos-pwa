@@ -293,6 +293,46 @@ const ESPECIAIS = [
 ];
 const IDS_ESPECIAIS = new Set(ESPECIAIS.map((r) => r.id)); RECEITAS.push(...ESPECIAIS);
 export const ehEspecial = (r) => IDS_ESPECIAIS.has(r.id);
+/* mais variedade (v406): carne, porco, frango, peixe, ovo e sem carne, para o mês não repetir */
+const MAIS = [
+  R("bife-salada", "Bife com arroz, feijão e salada", "aj", 40, "pressao", `${AF} coxao:130 alface:1 tomate:50`, ["Cozinhe o feijão e o arroz.", "Frite os bifes em fogo alto.", "Sirva com a salada."]),
+  R("iscas-pimentao", "Iscas de carne com pimentão e arroz", "aj", 30, "", "coxao:130 pimentao:60 arroz:75 oleo:10 alho:4 cebola:40", ["Faça o arroz.", "Frite a carne em tiras.", "Junte o pimentão e a cebola."]),
+  R("cozido-carne", "Cozido de carne com legumes e arroz", "a", 65, "pressao", "acem:130 batata:80 cenoura:50 repolho:60 mandioca:60 arroz:55 oleo:8 alho:4 cebola:30", ["Cozinhe a carne na pressão.", "Junte os legumes.", "Sirva com arroz."]),
+  R("moida-repolho", "Carne moída com repolho e arroz", "aj", 30, "", "moida:110 repolho:100 cenoura:40 arroz:75 oleo:8 alho:3 cebola:25", ["Faça o arroz.", "Refogue a carne.", "Junte o repolho e a cenoura."]),
+  R("moida-arroz-panela", "Arroz com carne moída de uma panela", "aj", 30, "", "arroz:80 moida:90 milho:25 cenoura:40 molho:30 oleo:6 alho:3 cebola:25", ["Refogue a carne.", "Junte o arroz e os legumes.", "Cozinhe até secar."]),
+  R("kafta-frigideira", "Kafta de frigideira com arroz e salada", "aj", 35, "", "moida:130 rosca:8 arroz:70 alface:1 tomate:60 oleo:8 alho:4 cebola:30", ["Tempere e modele a carne.", "Doure na frigideira.", "Sirva com arroz e salada."]),
+  R("bolo-carne", "Bolo de carne com purê de batata", "aj", 65, "forno", "moida:130 aveia:12 ovo:0.25 molho:30 batata:220 leite:30 margarina:6 alho:3 cebola:25", ["Misture e modele a carne.", "Asse por 40 minutos.", "Faça o purê."]),
+  R("pimentao-recheado", "Pimentão recheado com carne e arroz", "aj", 55, "forno", "pimentao:160 moida:100 arroz:55 molho:50 mucarela:20 oleo:6 alho:3 cebola:25", ["Refogue a carne e faça o arroz.", "Recheie os pimentões.", "Asse por 25 minutos."]),
+  R("lombo-acebolado", "Bife de porco acebolado com arroz e feijão", "aj", 40, "pressao", `${AF} lombo:140 cebola:60 limao:0.25`, ["Cozinhe o feijão e o arroz.", "Frite os bifes de porco.", "Junte a cebola."]),
+  R("bisteca-batata", "Bisteca com batata dourada e salada", "aj", 40, "", "bisteca:190 batata:220 alface:1 tomate:50 oleo:14 alho:4 limao:0.25", ["Cozinhe e doure a batata.", "Frite a bisteca.", "Sirva com salada."]),
+  R("porco-couve", "Arroz com porco e couve", "aj", 35, "", "lombo:120 arroz:80 couve:50 oleo:8 alho:4 cebola:30", ["Doure o porco em cubos.", "Cozinhe o arroz na mesma panela.", "Junte a couve."]),
+  R("calabresa-mandioca", "Calabresa acebolada com mandioca", "aj", 40, "", "calabresa:90 mandioca:250 cebola:50 oleo:5 couve:40 alho:2", ["Cozinhe a mandioca.", "Frite a calabresa com cebola.", "Sirva com couve."]),
+  R("frango-limao", "Frango assado no limão com batata-doce", "aj", 70, "forno", "frango:270 batatadoce:200 limao:0.5 oleo:8 alho:5 cebola:40", ["Tempere o frango.", "Asse com a batata-doce por 50 minutos."]),
+  R("frango-milho", "Frango com creme de milho e arroz", "aj", 35, "", "peito:130 milho:60 leite:70 amido:4 margarina:5 arroz:70 oleo:6 alho:3 cebola:25", ["Faça o arroz.", "Grelhe o frango.", "Bata e engrosse o creme de milho."]),
+  R("frango-mandioca", "Frango ensopado com mandioca", "aj", 55, "", "frango:240 mandioca:180 tomate:60 pimentao:30 arroz:50 oleo:8 alho:4 cebola:30", ["Doure o frango.", "Cozinhe com a mandioca.", "Sirva com arroz."]),
+  R("frango-coco", "Frango ao leite de coco com arroz", "aj", 35, "", "peito:130 leitecoco:60 pimentao:40 tomate:40 arroz:70 oleo:7 alho:4 cebola:30", ["Faça o arroz.", "Doure o frango.", "Cozinhe no leite de coco."]),
+  R("frango-empanado-forno", "Frango empanado de forno com arroz e salada", "aj", 45, "forno", "peito:140 ovo:0.5 rosca:22 oleo:8 arroz:65 repolho:60 cenoura:30 alho:3 limao:0.25", ["Empane o frango.", "Asse por 25 minutos.", "Faça o arroz e a salada."]),
+  R("panqueca-frango", "Panqueca de frango com queijo", "aj", 45, "", "trigo:50 leite:100 ovo:0.5 peito:90 molho:60 mucarela:20 oleo:8 alho:2 cebola:20", ["Cozinhe e desfie o frango.", "Faça os discos de massa.", "Recheie e cubra com molho."]),
+  R("cuscuz-frango", "Cuscuz recheado com frango", "j", 35, "", "flocao:75 peito:90 requeijao:20 tomate:40 oleo:5 alho:2 cebola:20", ["Cozinhe e desfie o frango.", "Faça o cuscuz.", "Recheie e sirva."]),
+  R("peixe-molho", "Peixe ao molho de tomate com arroz", "aj", 30, "", "tilapia:170 tomate:80 molho:40 pimentao:30 arroz:70 oleo:7 alho:4 cebola:35 limao:0.25", ["Tempere o peixe.", "Faça o molho.", "Cozinhe o peixe no molho."]),
+  R("peixe-empanado", "Peixe empanado com arroz, feijão e salada", "aj", 45, "pressao", `${AF} tilapia:150 trigo:12 ovo:0.5 rosca:18 oleo:22 tomate:50 limao:0.25`, ["Cozinhe o feijão e o arroz.", "Empane o peixe.", "Frite e sirva com salada."]),
+  R("peixe-forno", "Peixe assado com batata", "aj", 50, "forno", "tilapia:180 batata:220 tomate:60 pimentao:30 cebola:40 oleo:10 alho:4 limao:0.5", ["Cozinhe a batata.", "Monte em camadas.", "Asse por 25 minutos."]),
+  R("atum-arroz", "Arroz cremoso com atum e milho", "aj", 25, "", "arroz:80 atum:0.75 milho:30 requeijao:20 tomate:40 oleo:6 alho:3 cebola:25", ["Faça o arroz.", "Aqueça o atum com milho.", "Misture o requeijão."]),
+  R("sardinha-batata", "Batata assada com sardinha e queijo", "aj", 50, "forno", "batata:260 sardinha:0.6 leite:40 margarina:6 mucarela:25 tomate:40 cebola:25 alho:2 oleo:4", ["Faça o purê.", "Refogue a sardinha.", "Monte e gratine."]),
+  R("ovos-molho", "Ovos no molho de tomate com arroz", "aj", 30, "", "ovo:2 molho:80 tomate:60 pimentao:30 arroz:75 oleo:8 alho:4 cebola:35", ["Faça o arroz.", "Faça o molho.", "Cozinhe os ovos no molho."]),
+  R("torta-legumes", "Torta de legumes de liquidificador", "aj", 60, "forno", "trigo:55 leite:90 ovo:0.75 oleo:18 fermento:3 abobrinha:70 cenoura:40 milho:25 mucarela:25 cebola:20", ["Bata a massa.", "Misture os legumes.", "Asse por 40 minutos."]),
+  R("bolinho-lentilha", "Bolinho de lentilha com arroz e salada", "aj", 50, "", "lentilha:60 aveia:20 arroz:65 tomate:60 cenoura:30 oleo:14 alho:4 cebola:30", ["Cozinhe a lentilha.", "Modele e doure os bolinhos.", "Sirva com arroz e salada."]),
+  R("chili-soja", "Feijão apimentado com soja e arroz", "aj", 50, "pressao", "feijao:55 soja:30 molho:60 pimentao:30 arroz:65 oleo:9 alho:4 cebola:30", ["Cozinhe o feijão.", "Refogue a soja no molho.", "Junte tudo e sirva com arroz."]),
+  R("macarrao-grao", "Macarrão com grão-de-bico e tomate", "aj", 45, "pressao", "macarrao:80 graobico:50 molho:60 tomate:60 oleo:9 alho:5 cebola:25", ["Cozinhe o grão-de-bico.", "Faça o molho.", "Junte o macarrão."]),
+  R("cuscuz-queijo", "Cuscuz com queijo e café", "c", 15, "", "flocao:60 mucarela:30 margarina:5 cafe:8 acucar:8", ["Faça o cuscuz.", "Ponha o queijo.", "Passe o café."]),
+  R("pao-tomate", "Pão na frigideira com queijo e tomate", "cl", 10, "", "pao:1 mucarela:25 tomate:40 margarina:4", ["Recheie o pão.", "Doure na frigideira tampada."]),
+  R("bolo-banana", "Bolo de banana com aveia", "cl", 50, "forno", "banana:0.75 aveia:20 trigo:20 ovo:0.5 acucar:15 oleo:8 fermento:2", ["Amasse a banana e misture os líquidos.", "Junte os secos.", "Asse por 35 minutos."]),
+  R("bolo-milho", "Bolo cremoso de milho", "cl", 55, "forno", "milho:45 leite:50 ovo:0.5 fuba:15 acucar:22 oleo:10 fermento:2", ["Bata tudo no liquidificador.", "Asse por 40 minutos."]),
+  R("salada-frutas", "Salada de frutas com aveia", "clmn", 10, "", "banana:0.75 maca:0.75 limao:0.25 aveia:15", ["Pique as frutas.", "Regue com limão e cubra com aveia."]),
+  R("arroz-doce", "Arroz-doce cremoso", "s", 40, "", "arroz:25 leite:150 leitecond:25 acucar:5", ["Cozinhe o arroz em água.", "Junte o leite aos poucos.", "Adoce e engrosse."]),
+  R("mousse-chocolate", "Mousse simples de chocolate", "s", 15, "", "creme:50 leitecond:35 chocolate:10", ["Bata tudo.", "Gele por 3 horas."]),
+];
+RECEITAS.push(...MAIS);
 const POR_ID = new Map(RECEITAS.map((r) => [r.id, r]));
 export const receitaDe = (id) => POR_ID.get(id) || null;
 /* Quem já servia no café da manhã e também cai bem à tarde. */
@@ -305,17 +345,27 @@ export const temProteina = (r) => { const n = nutre(r); return n.kcal > 0 && (n.
 /* Boas de levar: aguentam a geladeira e esquentam bem. Fritura, ovo mole e salada crua ficam de fora. */
 const LEVA = new Set(["marmita-frango", "frango-panela", "frango-batata", "bife-moido", "carne-panela", "strogonoff", "frango-abobrinha", "picadinho", "almondega", "lentilha-calabresa", "lentilha-legumes", "galinhada", "arroz-carreteiro", "arroz-forno", "frango-xadrez", "macarrao-bolonhesa", "macarrao-frango", "macarrao-legumes",
   "escondidinho", "pure-frango", "frango-doce", "frango-arroz-brocolis", "carne-moida-fit", "soja-bolonhesa", "soja-arroz-feijao", "grao-curry", "grao-salada", "tofu-legumes", "lentilha-soja", "atum-macarrao", "bife-frango",
-  "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja", "lasanha-branca", "feijoada-completa", "vaca-atolada", "bife-role", "yakisoba", "empadao-frango"]);
+  "lasanha-carne", "lasanha-frango", "lasanha-abobrinha", "lasanha-legumes", "estrogonofe-carne", "fricasse-frango", "rocambole-carne", "nhoque-carne", "escondidinho-soja", "lasanha-branca", "feijoada-completa", "vaca-atolada", "bife-role", "yakisoba", "empadao-frango",
+  "iscas-pimentao", "cozido-carne", "moida-repolho", "moida-arroz-panela", "kafta-frigideira", "bolo-carne", "lombo-acebolado", "porco-couve", "frango-limao", "frango-mandioca", "frango-coco", "panqueca-frango", "atum-arroz", "chili-soja", "bolinho-lentilha", "macarrao-grao"]);
 export const ehMarmita = (r) => LEVA.has(r.id);
 
 /** O que a pessoa não quer ou não pode comer. Cada marca olha os ingredientes da receita. */
 export const EVITAR = [["boi", "Carne de boi"], ["porco", "Carne de porco"], ["frango", "Frango"], ["peixe", "Peixe"], ["camarao", "Camarão"], ["ovo", "Ovo"], ["leite", "Leite e queijo"], ["gluten", "Trigo e glúten"]];
 export const PANELAS = [["forno", "Forno"], ["pressao", "Panela de pressão"]];
 const marcasDe = (r) => new Set(Object.keys(r.ing).flatMap((k) => INGREDIENTES[k].tem));
-/** O que a pessoa prefere no almoço e no jantar. É preferência: se faltar receita ou dinheiro, entram os outros pratos. */
-export const PREFERE = [["", "Variado"], ["carne", "Carne ou frango"], ["boi", "Mais carne"], ["frango", "Mais frango"]];
+/** As misturas: o que acompanha o arroz e o feijão. A pessoa escolhe quantas quiser; sem escolha, vem de tudo. */
+export const MISTURAS = [["bife", "Carne", ["acem", "coxao", "costela"], ["boi"]], ["moida", "Carne moída", ["moida"], ["boi"]], ["frango", "Frango", ["frango", "peito"], ["frango"]], ["porco", "Porco e linguiça", ["calabresa", "bisteca", "lombo", "bacon", "presunto"], ["porco"]],
+  ["peixe", "Peixe", ["sardinha", "atum", "tilapia", "camarao", "bacalhau"], ["peixe"]], ["ovo", "Ovo", ["ovo"], ["ovo"]], ["graos", "Soja, lentilha e grão-de-bico", ["soja", "lentilha", "graobico", "tofu"], []]];
+/** A mistura principal do prato: a que mais põe proteína nele. "" = nenhuma (o ovo da massa não conta). */
+export function misturaDe(r) {
+  let m = "", maior = 0;
+  for (const [k, , ings] of MISTURAS) { const p = ings.reduce((t, i) => { const q = r.ing[i] || 0; return t + (i === "ovo" && q < 1 ? 0 : (NUT[i][1] * q) / (["g", "ml"].includes(INGREDIENTES[i].med) ? 100 : 1)); }, 0); if (p > maior) { maior = p; m = k; } }
+  return m;
+}
+/** Preferência é preferência: se faltar receita ou dinheiro, entram os outros pratos. Aceita a lista de misturas ou um dos grupos antigos. */
 const CARNES = { carne: ["boi", "porco", "frango", "peixe"], boi: ["boi", "porco"], frango: ["frango"] };
-export const ehDaPreferencia = (r, prefere) => !CARNES[prefere] || CARNES[prefere].some((m) => marcasDe(r).has(m));
+export const ehDaPreferencia = (r, prefere) => (Array.isArray(prefere) ? !prefere.length || prefere.includes(misturaDe(r)) : !CARNES[prefere] || CARNES[prefere].some((m) => marcasDe(r).has(m)));
+const temPreferencia = (p) => (Array.isArray(p) ? p.length > 0 : Boolean(CARNES[p]));
 export function receitasQueServem({ ref = "", evitar = [], panelas = ["forno", "pressao"], tempo = 0, proteico = false, marmita = false } = {}) {
   const l = RECEITAS.filter((r) => (!tempo || r.min <= tempo) && (!ref || r.ref.includes(ref)) && (!r.usa || panelas.includes(r.usa)) && !evitar.some((e) => marcasDe(r).has(e)));
   // Preferência não é proibição: só vale quando ainda sobra variedade.
@@ -390,13 +440,13 @@ function maisBarata(vagas, opcoes, k) {
  * @returns {{ slots: {dia:number, ref:string, id:string}[], total:number, cabe:boolean, falta:string[] }}
  */
 export function montaSemana(o = {}) {
-  const pref = CARNES[o.prefere] ? o.prefere : "", esp = o.especiais?.length ? o.especiais : [];
+  const pref = temPreferencia(o.prefere) ? o.prefere : "", esp = o.especiais?.length ? o.especiais : [];
   // Do que a pessoa mais quer para o que mais economiza. Só o que ela escolheu cai fora quando o dinheiro não dá, e o app avisa.
   const tent = [[pref, 1, esp], [pref, 1, []], [pref, 0.5, []], ["", 0, []]].filter(([p, f, e], i, l) => i === 0 || p !== l[i - 1][0] || (p && f !== l[i - 1][1]) || e.length !== l[i - 1][2].length);
   let r; for (const [prefere, forca, especiais] of Number(o.orcamento) > 0 ? tent : tent.slice(-1)) { r = monta1({ ...o, prefere, forca, especiais }); if (r.cabe) return { ...r, cedeu: Boolean((pref && forca < 1) || (esp.length && !especiais.length)) }; }
   return { ...r, cedeu: false };
 }
-function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [], prefere = "", forca = 1, especiais = [] } = {}) {
+function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], evitar = [], panelas, tempo = 0, casa = [], precos = PRECOS_REF, semente = 1, despensa = {}, proteico = false, marmita = false, diasSem = [], evitarNoDia = [], doces = [], prefere = "", forca = 1, especiais = [], recentes = [] } = {}) {
   const rnd = sorteio(semente), refs = ORDEM.filter((x) => refeicoes.includes(x) || (x === "s" && doces.length)), limite = centavos(orcamento);
   // Dia com restrição ("sexta sem carne") tem a sua própria lista de receitas: a chave da vaga é a refeição mais um asterisco.
   // "+" é a vaga da preferência (carne ou frango); "!" é a do prato especial. Sem 3 receitas para variar, vale a lista comum.
@@ -404,7 +454,7 @@ function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], 
   for (const r of refs) for (const s of ["", "*"]) {
     const l = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas, tempo, proteico, marmita }), comum = l.filter((x) => !ehEspecial(x)); opcoes[r + s] = comum.length ? comum : l;
     if (r === refEsp) { const e = receitasQueServem({ ref: r, evitar: s ? [...evitar, ...evitarNoDia] : evitar, panelas }).filter(ehEspecial), ep = e.filter((x) => ehDaPreferencia(x, prefere)); if (e.length) opcoes[r + s + "!"] = ep.length ? ep : e; }
-    if (prefere && "aj".includes(r)) { const p = opcoes[r + s].filter((x) => ehDaPreferencia(x, prefere)), p2 = opcoes[r + s].filter((x) => ehDaPreferencia(x, "carne")); if (p.length >= 3) opcoes[r + s + "+"] = p; else if (p2.length >= 3) opcoes[r + s + "+"] = p2; }
+    if (prefere && "aj".includes(r)) { const p = opcoes[r + s].filter((x) => ehDaPreferencia(x, prefere)), p2 = opcoes[r + s].filter((x) => ehDaPreferencia(x, "carne")); if (p.length >= 3) opcoes[r + s + "+"] = p; else if (!Array.isArray(prefere) && p2.length >= 3) opcoes[r + s + "+"] = p2; }
   }
   for (let d = 0; d < dias; d++) for (const r of refs) { if (r === "s" && !doces.includes(d)) continue; const b = diasSem.includes(d) ? r + "*" : r, quer = forca >= 1 || (d + (r === "j" ? 1 : 0)) % 2 === 0, k = r === refEsp && especiais.includes(d) && opcoes[b + "!"] ? b + "!" : quer && opcoes[b + "+"] ? b + "+" : b; if (opcoes[k].length) vagas.push({ dia: d, ref: r, k }); else if (!falta.includes(r)) falta.push(r); }
   if (!vagas.length) return { slots: [], total: 0, cabe: false, falta, minimo: 0 };
@@ -413,10 +463,14 @@ function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], 
   const vizinha = (ids, id, i) => vagas.some((v, j) => j !== i && ids[j] === id && Math.abs(v.dia - vagas[i].dia) <= 1);
   // 1) variado e trocando o que mais economiza
   for (let tent = 0; tent < (limite > 0 ? 3 : 0); tent++) {
-    const ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i);
+    // Nas duas primeiras tentativas, nada do que foi servido há pouco volta. Almoço e jantar procuram uma mistura diferente da refeição anterior.
+    const velhas = new Set(tent < 2 ? recentes : []), ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i) && !velhas.has(id); let ultima = "";
     vagas.forEach((v, i) => {
-      const l = opcoes[v.k], novas = l.filter((r) => !usos.get(r.id)), boas = novas.length ? novas : l.filter((r) => pode(r.id, i)), de = boas.length ? boas : l;
-      const id = de[Math.floor(rnd() * de.length)].id; ids[i] = id; usos.set(id, (usos.get(id) || 0) + 1);
+      const l = opcoes[v.k], novas = l.filter((r) => !usos.get(r.id)), frescas = novas.filter((r) => !velhas.has(r.id)), boas = frescas.length ? frescas : novas.length ? novas : l.filter((r) => pode(r.id, i)); let de = boas.length ? boas : l;
+      if ("aj".includes(v.ref)) {   // sorteia primeiro a mistura e depois o prato: a que tem mais receitas não toma a semana
+        const ms = [...new Set(de.map(misturaDe))].filter((m) => m !== ultima); if (ms.length) { const m = ms[Math.floor(rnd() * ms.length)]; de = de.filter((r) => misturaDe(r) === m); }
+      }
+      const id = de[Math.floor(rnd() * de.length)].id; ids[i] = id; if ("aj".includes(v.ref)) ultima = misturaDe(POR_ID.get(id)); usos.set(id, (usos.get(id) || 0) + 1);
     });
     const t = k.soma(ids); let total = k.total(t);
     for (let volta = 0; volta < 40 && total > limite; volta++) {
@@ -440,6 +494,24 @@ function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], 
     if (melhor) { k.troca(t, ids[i], melhor.id); ids[i] = melhor.id; total = melhor.c; }
   }
   return { ...fecha(ids, total, cabe), minimo: reais(minimo) };
+}
+/** O que fica em casa depois da compra e dos pratos: a semana seguinte usa isso antes de comprar de novo. */
+function sobraDepois(ids, { pessoas = 1, casa = [], despensa = {} } = {}) {
+  const d = { ...despensa }; for (const x of compraDetalhada(ids, { pessoas, casa, despensa }).itens) { const s = x.vem - x.usa; if (!casa.includes(x.ing)) { if (s > 1e-6) d[x.ing] = s; else delete d[x.ing]; } } return d;
+}
+/**
+ * Várias semanas de uma vez. O valor é por semana. Cada semana aproveita a sobra da anterior e foge dos pratos das duas últimas.
+ * `semanas`: uma lista de pedidos ({ dias, diasSem, doces, especiais }); o `dia` de cada prato é contado do começo de tudo.
+ */
+export function montaSemanas(o, semanas) {
+  let despensa = { ...(o.despensa || {}) }, antes = [...(o.recentes || [])], ini = 0; const r = { slots: [], total: 0, cabe: true, falta: [], cedeu: false };
+  semanas.forEach((s, n) => {
+    if (!s.dias) return;
+    const m = montaSemana({ ...o, ...s, despensa, recentes: antes, semente: (Number(o.semente) || 1) + n * 7919 }), ids = m.slots.map((x) => x.id);
+    r.slots.push(...m.slots.map((x) => ({ ...x, dia: x.dia + ini }))); r.total += m.total; r.cabe &&= m.cabe; r.cedeu ||= m.cedeu; for (const f of m.falta) if (!r.falta.includes(f)) r.falta.push(f);
+    despensa = sobraDepois(ids, { ...o, despensa }); antes = [...(n ? r.slots.filter((x) => x.dia >= ini - semanas[n - 1].dias).map((x) => x.id) : [...antes, ...ids])]; ini += s.dias;
+  });
+  return { ...r, total: Math.round(r.total * 100) / 100 };
 }
 /** Para a régua do valor: a semana mais barata possível (repetindo bastante) e uma semana bem variada. Em reais, o mínimo arredondado para cima. */
 export function faixaDaSemana(o) {
@@ -568,6 +640,7 @@ export function fatorDaPorcao(kcalMeta, refeicoes, o = {}) {
 
 /* O prato pronto, em medida de casa: [quanto rende depois de cozido, gramas da medida, nome, plural]. Sem medida, vai em gramas. */
 const PRONTO = { arroz: [2.5, 25, "colher de sopa", "colheres de sopa"], feijao: [2.3, 100, "concha", "conchas"], lentilha: [2.3, 100, "concha", "conchas"], graobico: [2.3, 100, "concha", "conchas"], macarrao: [2.4, 110, "pegador", "pegadores"],
+  soja: [2.5, 25, "colher de sopa", "colheres de sopa"], tofu: [0.95], brocolis: [0.95], abobrinha: [0.85],
   peito: [0.75], moida: [0.75], acem: [0.65], bisteca: [0.75], tilapia: [0.8], calabresa: [0.85], frango: [0.75], batata: [0.95], batatadoce: [0.95], mandioca: [1.1],
   feijaopreto: [2.3, 100, "concha", "conchas"], camarao: [0.8], costela: [0.6], lombo: [0.75], bacalhau: [0.85] };
 /** Quanto servir para uma pessoa: [{ ing, texto }]. Só o que dá para ver no prato; tempero e o que some na massa ficam de fora. */
@@ -575,8 +648,15 @@ export function noPrato(r, fator = 1) {
   return Object.entries(r.ing).flatMap(([k, q]) => {
     const p = PRONTO[k], g = INGREDIENTES[k]; if (!p) return ["un", "fatia", "lata"].includes(g.med) && q >= 1 ? [{ ing: k, texto: textoDaMedida(k, q * fator) }] : [];
     const pronto = q * fator * p[0]; if (!p[1]) return [{ ing: k, texto: `${Math.max(10, Math.round(pronto / 10) * 10)} g` }];
-    const bruto = pronto / p[1], n = bruto >= 3 ? Math.round(bruto) : Math.max(0.5, Math.round(bruto * 2) / 2); return [{ ing: k, texto: `${String(n).replace(".", ",")} ${n > 1 ? p[3] : p[2]}` }];
+    const bruto = pronto / p[1], n = bruto >= 3 ? Math.round(bruto) : Math.max(0.5, Math.round(bruto * 2) / 2); return [{ ing: k, texto: `${n === 0.5 ? "meia" : String(n).replace(".", ",")} ${n > 1 ? p[3] : p[2]}` }];
   });
+}
+
+/** A porção média de cada um: criança come perto da metade do adulto. Prato de forma vai em pedaços: 2 do adulto, 1 da criança. */
+export function porcoesMedias(r, adultos = 1, criancas = 0) {
+  const kcal = nutre(r).kcal, meia = Math.round(kcal / 20) * 10, forma = emPedacos(r);
+  const linhas = forma ? [] : noPrato(r, 1).map((x) => ({ ing: x.ing, adulto: x.texto, crianca: noPrato({ ing: { [x.ing]: r.ing[x.ing] } }, 0.5)[0]?.texto || "" })).filter((x) => x.crianca);
+  return { kcal, meia, linhas, corte: forma ? Math.max(2, Math.round(adultos) * 2 + criancas) : 0 };
 }
 
 /* ---------- comer com mais gente, sem sair da dieta ---------- */
