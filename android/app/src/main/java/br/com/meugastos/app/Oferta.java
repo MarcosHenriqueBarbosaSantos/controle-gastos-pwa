@@ -25,6 +25,7 @@ final class Oferta {
     /** "Solicitações de viagem pausadas" é da viagem em andamento: não conta como oferta. Igual a PEDIDOS_PAUSADOS. */
     private static final Pattern PEDIDOS_PAUSADOS = Pattern.compile("solicita[çc][õo]es de viagem pausadas", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern NOSSO_CARTAO = Pattern.compile("(?:[ÓO]tima|Mediana|Ruim)\\s+R\\$|^(?:UBER|99|INDRIVE)\\s*[·.•-]|^\\s*/\\s*(?:hora|min)\\s*$");
+    private static final Pattern DUAS_NUMA_LINHA = Pattern.compile("(?<!\\+)R\\$\\s?\\d{1,4},\\d{2}(?!\\s*/).*?\\d\\s*min.*?\\d\\s*km\\b.*?(?<!\\+)R\\$\\s?\\d{1,4},\\d{2}(?!\\d|\\s*/|\\s*inclu).*?\\d\\s*min.*?\\d\\s*km\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern EST_DE = Pattern.compile("est\\.?\\s*de", Pattern.CASE_INSENSITIVE);
     private static final Pattern POR_KM_EMBAIXO = Pattern.compile("^\\s*R\\$\\s?\\d{1,2},\\d{1,2}\\s*/\\s*km", Pattern.CASE_INSENSITIVE);
     private static final Pattern PONTO_DO_TOTAL = Pattern.compile("•|·");
@@ -170,6 +171,8 @@ final class Oferta {
         // 2. só é oferta se tiver algo que só a tela de oferta tem; a viagem em andamento ("Destino de…", "Solicitações de viagem pausadas") não é
         if (!MARCA_DE_OFERTA.matcher(PEDIDOS_PAUSADOS.matcher(tudo).replaceAll("")).find()) return null;
 
+        for (String l : linhas) if (DUAS_NUMA_LINHA.matcher(l).find()) return null;   // duas corridas numa linha só: não dá para saber de quem é cada número
+
         // 3. os pares tempo + distância e o total do Uber ("33 min • 12.4 km • Est. de R$1,78/km"); os pares antes do total não contam
         List<Par> todos = new ArrayList<>();
         for (int i = 0; i < linhas.length; i++) {
@@ -191,6 +194,18 @@ final class Oferta {
         if (lp >= 0) {
             int depois = 0; for (Par p : todos) if (p.linha > lp) depois++;
             if (depois >= 2) for (int k = todos.size() - 1; k >= 0; k--) if (todos.get(k).linha < lp) todos.remove(k);
+        }
+        // uma corrida em cima da outra: a de trás aparece cortada (falta a busca ou a viagem). Vale a primeira que está inteira
+        List<Integer> precos = new ArrayList<>();
+        for (int i = 0; i < linhas.length; i++) if (PRECO_SOZINHO.matcher(linhas[i]).find() && !LINHA_SEM_PRECO.matcher(linhas[i]).find()) precos.add(i);
+        boolean primeira = true;   // os ganhos do dia no alto não têm busca nem viagem: não são cartão
+        for (int c = 0; c < precos.size(); c++) {
+            int desde = precos.get(c), antesDe = c + 1 < precos.size() ? precos.get(c + 1) : Integer.MAX_VALUE, n = 0; boolean est = false;
+            for (Par p : todos) if (p.linha > desde && p.linha < antesDe) { n++; if (EST_DE.matcher(linhas[p.linha]).find()) est = true; }
+            boolean inteira = n >= (est ? 3 : 2);
+            if (n == 0) continue;
+            if (primeira) { if (inteira) break; primeira = false; }
+            else if (inteira) { for (int k = todos.size() - 1; k >= 0; k--) if (todos.get(k).linha < desde) todos.remove(k); break; }
         }
         Par tot = null;
         for (Par p : todos) {

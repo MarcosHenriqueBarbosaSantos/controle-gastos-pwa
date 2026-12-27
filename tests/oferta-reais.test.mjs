@@ -4,6 +4,31 @@ import { leituraDaOferta } from "../js/oferta.js";
 
 const le = (txt) => leituraDaOferta(txt.trim().split("\n"), ["uber", "99"]);
 const casos = [
+  ["inDrive com uma corrida em cima da outra: vale a da frente, inteira", `inDrive · Nova solicitação
+R$ 29,87
+2 min (0,6 km)
+Rua das Violetas, 158, Centro, Campinas
+inDrive · Nova solicitação
+R$ 57,96
+4 min (1,7 km)
+Rua das Violetas, 158, Vila Mariana, São Paulo
+28 min (17,1 km)
+Av. Brasil, 1200, Vila Mariana, São Paulo
+Aceitar por R$ 57,96
+R$ 59,96 R$ 61,96`, { valor: 57.96, km: 18.8, min: 32, dest: /Brasil/ }],
+  ["Uber com uma corrida em cima da outra: a de trás mostra só o total e a busca", `UberX
+R$ 40,00
+33 min • 12.4 km • Est. de R$3,23/km
+4 min (1.2 km)
+Rua Teste, 239
+UberX
+R$ 18,50
+21 min • 8.0 km • Est. de R$2,31/km
+5 min (1.5 km)
+Rua das Violetas, 158, Centro, Campinas
+16 minutos (6.5 km)
+Av. Brasil, 1200, Centro, Campinas
+Tenho interesse`, { valor: 18.5, km: 8, min: 21, dest: /Brasil/ }],
   ["UberX sem total, km com ponto", `R$0,00
 UberX
 R$ 75,36

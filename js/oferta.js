@@ -133,11 +133,14 @@ function porKmDaTela(tudo, ini, fim) {
  * 4. O preço: o "R$" mais perto antes da busca; se não houver, até a viagem (nunca depois dela).
  * 5. Confere o km com o R$/km da tela; se não bater, corrige o km pelo R$/km do app (ou desiste, se o R$/km for de outro preço).
  */
+const DUAS_NUMA_LINHA = /(?<!\+)R\$\s?\d{1,4},\d{2}(?!\s*\/).*?\d\s*min.*?\d\s*km\b.*?(?<!\+)R\$\s?\d{1,4},\d{2}(?!\d|\s*\/|\s*inclu).*?\d\s*min.*?\d\s*km\b/i;
 export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   // 1. tira as linhas do nosso próprio cartão (a foto da tela pega ele por cima do app): "UBER · Ótima R$ 35,05…", "/hora", "/min"
   const ls = juntaPares(linhas.map((l) => corrigeFoto(String(l || "").replace(/\s+/g, " ").trim())).filter((l) => l && !NOSSO_CARTAO.test(l))), tudo = ls.join("\n");
   // 2. a tela da viagem em andamento ("Destino de Letícia", "6 min 1,8 km", os ganhos "R$ 35,05", "Solicitações de viagem pausadas") não é oferta
   if (!MARCA_DE_OFERTA.test(tudo.replace(PEDIDOS_PAUSADOS, ""))) return null;
+
+  if (ls.some((l) => DUAS_NUMA_LINHA.test(l))) return null;   // duas corridas numa linha só: não dá para saber de quem é cada número
 
   // 3. pares tempo + distância: "6 min (3,0 km)", "6 min · 3,0 km", "3 min (800 m)", "1 h e 7 min (49.4 km)" = 67 min,
   //    "6 h • 397.9 km" = 360 min, 99 Negocia: "(7 min 1,8 km) Sesc Pompeia..." (o endereço vem na mesma linha)
@@ -150,6 +153,14 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   // o mapa ou o Waze acima do cartão ("12 min 4,3 km"): o que vem antes do primeiro preço sai, se depois dele houver busca e viagem
   const lp = ls.findIndex((l) => PRECO_SOZINHO.test(l) && !LINHA_SEM_PRECO.test(l));
   if (lp >= 0 && todos.filter((p) => p.linha > lp).length >= 2) for (let k = todos.length - 1; k >= 0; k--) if (todos[k].linha < lp) todos.splice(k, 1);
+  // uma corrida em cima da outra: a de trás aparece cortada (falta a busca ou a viagem). Vale a primeira que está inteira
+  const precos = ls.map((l, i) => i).filter((i) => PRECO_SOZINHO.test(ls[i]) && !LINHA_SEM_PRECO.test(ls[i]));
+  const doCartao = (k) => todos.filter((p) => p.linha > precos[k] && p.linha < (precos[k + 1] ?? Infinity)), inteira = (l) => l.length >= (l.some((p) => /est\.?\s*de/i.test(ls[p.linha])) ? 3 : 2);
+  const c0 = precos.findIndex((_, n) => doCartao(n).length);   // os ganhos do dia no alto não têm busca nem viagem: não são cartão
+  if (c0 >= 0 && !inteira(doCartao(c0))) {
+    const k = precos.findIndex((_, n) => n > c0 && inteira(doCartao(n)));
+    if (k > 0) for (let n = todos.length - 1; n >= 0; n--) if (todos[n].linha < precos[k]) todos.splice(n, 1);
+  }
   // o total do Uber: a linha com "Est. de", ou um par com "•" logo acima de "R$2,38/km" (a foto quebra a linha).
   // Os pares antes dele (a navegação da viagem em andamento, por exemplo) não contam.
   let tot = todos.find((p) => /est\.?\s*de/i.test(ls[p.linha]) || (/^\s*R\$\s?\d{1,2},\d{1,2}\s*\/\s*km/i.test(ls[p.linha + 1] || "") && /•|·/.test(ls[p.linha]))) || null;
