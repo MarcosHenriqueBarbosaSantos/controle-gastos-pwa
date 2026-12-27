@@ -1397,3 +1397,5 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 /* Azul-noite: o azul do texto e do botão escolhido fica um pouco mais claro, para ler sem esforço */
 :root[data-tema="noite"] .car-odo .sc-odo:not(.velho),:root[data-tema="noite"] .ar-filtro .rc-chip:not([aria-pressed="true"]){color:color-mix(in srgb,var(--series) 84%,var(--branco))}
 #ctNova{width:100%;margin:0 0 4px}
+@media (max-width:400px){.fx-resumo:has(small:nth-of-type(2)){flex-wrap:wrap} .fx-resumo:has(small:nth-of-type(2)) p{flex:1 1 auto;padding-inline:0 8px}}   /* com "atrasado" embaixo, o terceiro número desce em vez de sair da tela */
+@media (max-width:360px){html #lFiltros .seg button:not(#_){padding-inline:0;font-size:var(--f1);letter-spacing:-.02em;min-width:0} #lFiltros .seg{padding:3px;gap:0}}

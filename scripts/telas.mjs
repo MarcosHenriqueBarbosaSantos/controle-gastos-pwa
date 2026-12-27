@@ -222,7 +222,7 @@ await teste("Motorista: jornada inteira (iniciar, pausar, continuar, encerrar, l
   confere(!(await pg.locator("#mtForm").count()), "encerrar abriu formulário (devia salvar na hora)");
   await clica("#fjLanca"); await w(800);
   await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
-  confere(/atualizado/i.test(await aviso()), "não salvou os ganhos lançados depois");
+  confere(/atualizad/i.test(await aviso()), "não salvou os ganhos lançados depois");
 });
 // Jornada que diz onde cada lançamento entrou (v362): ganho ao vivo, Lançar o dia e aviso na lista de jornadas.
 await teste("Motorista: jornada diz onde o ganho entrou e Lançar o dia mostra onde entra", "#motorista", async ({ pg, w, clica, aviso, texto }) => {
@@ -249,7 +249,7 @@ await teste("Madrugada: às 02:00 o hoje do motorista ainda é o dia anterior, e
   await clica("#motParar"); await w(200); await clica("#motParar"); await w(900);
   await clica("#fjLanca"); await w(800);
   await pg.locator("[data-app]").first().fill("150"); await clica("#meForm button[type=submit]"); await w(900);
-  confere(/atualizado/i.test(await aviso()), "não salvou os ganhos");
+  confere(/atualizad/i.test(await aviso()), "não salvou os ganhos");
   // Início: "Hoje" é sábado, só com o que caiu depois das 04:00 (o ganho foi lançado às 05:30)
   await clica('#bnav [data-nav="inicio"]'); await w(800);
   const inicio = limpa(await pg.locator(".hero-mot").first().innerText());
