@@ -28,7 +28,7 @@ test("6) o mínimo por hora da jornada é o do Leitor (R$ 35 se a pessoa não mu
 test("7) 'depois do combustível' no lugar de 'livre de combustível'; o mínimo por km é explicado em uma frase", () => {
   assert.equal(POR_HORA_LIVRE, "Por hora (depois do combustível)");
   assert.doesNotMatch(app, /livre de combustível/);
-  assert.match(app, /O mínimo por km, \$\{brl\(regra\.minimo\)\}, é este custo mais \$\{brl\(1\)\} que sobra para você/);
+  assert.match(app, /É a sugestão do app: o que o carro custa por km mais R\$ 1,00 para você\./);   // v405: no quadro "Entender e mudar" de Que corrida eu aceito
 });
 
 test("8) Iniciar jornada: uma tela só; Abastecer, Pedágio e Mapa logo abaixo do círculo; Encerrar longe dele", () => {

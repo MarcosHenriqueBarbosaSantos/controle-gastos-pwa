@@ -7,6 +7,7 @@
 import { APPS, duracaoMs, ganhoDoTurno } from "./motorista.js";
 import { diaDoTurno, fatiaTurnos } from "./dia.js";
 import { linhasDoAno, pdfDeLinhas } from "./extras.js";
+import { ensina, sinal } from "./porque.js";
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const MESES_A = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -194,28 +195,28 @@ export function criaResumoAnual(app) {
     const anos = [anoHoje - 1, anoHoje];
     host.innerHTML = `<div id="motRoot" class="rc an">
       <button class="mot-voltar" type="button" id="anVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
-      <p class="hint">Tudo o que você ganhou e gastou com o carro no ano, organizado para o Imposto de Renda, o MEI ou o contador.</p>
+      <p class="hint">Para o Imposto de Renda, o MEI ou o contador.</p>
       <div class="an-anos" role="group" aria-label="Ano">${anos.map((a) => `<button type="button" class="chip" data-an-ano="${a}" aria-pressed="${a === ano}">${a}</button>`).join("")}</div>
       ${r.temDados ? `<div class="rc-previa an-previa" aria-live="polite">
-        <div class="rc-topo"><small>Ganhos menos gastos com o veículo em ${ano}${ano === anoHoje ? " (até hoje)" : ""}</small><b>${brl(r.resultado)}</b><span>${r.dias} dias rodados · ${r.horas} horas · ${kmBr(r.km)} km</span></div>
+        <div class="rc-topo"><small>Ganhos menos gastos com o veículo em ${ano}${ano === anoHoje ? " (até hoje)" : ""}</small><b>${brl(r.resultado)}</b><span>${r.dias} dias rodados · ${r.horas} horas · ${kmBr(r.km)} km</span>${sinal("car-ano")}</div>
         <h3 class="an-h">Ganhos</h3>
         <ul class="rc-linhas">${r.apps.map((a) => lin(esc(a.nome), brl(a.ganho))).join("")}${r.particular ? lin(`Corridas particulares <small>${r.nRecibos} ${r.nRecibos === 1 ? "recibo" : "recibos"}</small>`, brl(r.particular)) : ""}${lin("Total de ganhos", brl(r.ganho), "tot")}</ul>
         <h3 class="an-h">Gastos com o veículo</h3>
         <ul class="rc-linhas">${GRUPOS_CARRO.filter(([k]) => r.gastos[k]).map(([k, n]) => { const it = r.itensCarro.filter((x) => x.grupo === k);
           return `<li class="an-grupo"><details><summary><span>${n} <small>${it.length} ${it.length === 1 ? "gasto" : "gastos"}</small></span><b>${brl(r.gastos[k])}</b></summary>
             <ul>${agrupaGastosDoCarro(it).slice(0, 8).map((x) => `<li><span>${esc(x.nome)}${x.n > 1 ? ` <small>${x.n} vezes</small>` : ""}</span><b>${brl(x.valor)}</b></li>`).join("")}${agrupaGastosDoCarro(it).length > 8 ? `<li><span>e mais ${agrupaGastosDoCarro(it).length - 8} no PDF</span></li>` : ""}</ul></details></li>`; }).join("") || lin("Nenhum gasto do carro lançado", brl(0))}${lin("Total de gastos", brl(r.gastoCarro), "tot")}</ul>
-        ${r.parcelaCarro > 0 ? `<ul class="rc-linhas an-parcela">${lin(`Parcela do carro <small>fora do total, não é gasto dedutível: confirme com o contador</small>`, brl(r.parcelaCarro))}</ul>` : ""}
+        ${r.parcelaCarro > 0 ? `<ul class="rc-linhas an-parcela">${lin(`Parcela do carro <small>fora do total</small>`, brl(r.parcelaCarro))}</ul>` : ""}
       </div>
       ${av.length ? `<section class="rc-bloco an-confira" aria-label="Confira antes de mandar"><h3>Confira antes de mandar</h3><ul>${av.map((a) => `<li><p>${a.t}</p><button class="btn sm" type="button" data-an-ir="${a.onde}">${a.onde === "jornada" ? "Lançar os ganhos" : "Lançar combustível"}</button></li>`).join("")}</ul></section>` : ""}
       <details class="rc-bloco an-meses"><summary>Mês a mês</summary><ul class="rc-linhas">${r.meses.filter((m) => m.ganho || m.carro).map((m) => `<li><span>${MESES_A[Number(m.m.slice(5)) - 1]}<small>ganhou ${brl(m.ganho)} · carro ${brl(m.carro)}</small></span><b>${brl(r2(m.ganho - m.carro))}</b></li>`).join("")}</ul></details>
       <div class="rc-bts"><button class="btn primary" type="button" id="anPdf">Baixar PDF para o contador</button><button class="btn" type="button" id="anWhats">Mandar no WhatsApp</button><button class="btn" type="button" id="anCsv">Baixar planilha (Excel)</button></div>
-      <details class="rc-bloco an-como"><summary>Como esse resumo é feito</summary><ul>
-        <li>Os ganhos de cada app vêm das suas jornadas. As corridas particulares vêm dos recibos que você lançou como ganho.</li>
-        <li>Os gastos com o veículo são os lançamentos e as contas fixas com combustível, pedágio, oficina, IPVA, seguro e parecidos. Gasto de "Transporte" sozinho não entra, porque pode ser um ônibus seu.</li>
-        <li>Faltou alguma coisa? Lance o gasto com a data certa e ele entra aqui na hora.</li>
-        <li>Não é declaração de imposto. Leve o PDF para o seu contador conferir.</li></ul></details>`
+      <p class="hint">Não é declaração de imposto: leve o PDF para o contador.</p>`
       : `<div class="rc-bloco an-vazio"><b>Ainda não há nada de ${ano} para resumir.</b><p class="hint">Use a Jornada para registrar os ganhos de cada app e lance os gastos do carro. Eles aparecem aqui, já organizados.</p></div>`}
     </div>`;
+    ensina("car-ano", () => ({ titulo: `Resultado de ${ano}`, valor: brl(r.resultado), por: "São os ganhos das suas jornadas e dos recibos que você lançou, menos os gastos com o veículo: combustível, pedágio, oficina, IPVA, seguro e parecidos.",
+      conta: [["Ganhos", brl(r.ganho)], ["Gastos com o veículo", `− ${brl(r.gastoCarro)}`], ["Resultado", brl(r.resultado)]], ate: ano === anoHoje ? `Conta de 01/01 até hoje, ${dataBr(h)}. O ano fecha em 31/12.` : `Conta de 01/01 a 31/12 de ${ano}.`,
+      mudar: [{ nome: "Lançar um gasto que faltou", fn: () => app.lancar?.() }, { nome: "Ver e lançar os ganhos", fn: () => (app.ganhos || app.voltar)() }],
+      nota: `Gasto de "Transporte" sozinho não entra, porque pode ser um ônibus seu.${r.parcelaCarro > 0 ? " A parcela do carro também fica fora, porque não é gasto que se desconta do imposto: confirme com o contador." : ""}` }));
     $("anVolta").onclick = () => app.voltar();
     host.querySelectorAll("[data-an-ano]").forEach((b) => (b.onclick = () => { ano = Number(b.dataset.anAno); tela(host); }));
     if (!r.temDados) return;

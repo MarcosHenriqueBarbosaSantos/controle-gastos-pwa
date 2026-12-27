@@ -2779,6 +2779,51 @@ await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva a
   await clica("#mlComparar"); await w(300); confere(/Comparar mercados/.test(await titulo()), "não abriu a comparação"); await fecha();
   await clica('[data-ar="gastomerc"]'); await w(300); confere(/Mercado em/.test(await titulo()) && await pg.locator("#limForm").count(), "o gasto do mercado não abriu a conta dele");
 });
+// ---------- v405: "Entender e mudar" na parte do carro. SO="v405 carro" npm run telas ----------
+/** Toca no sinal, confere o porquê (e a soma, quando é toda em reais) e devolve o texto; com `mudar`, segue pelo botão. */
+const quadroDoCarro = async ({ pg, w, clica }, id, onde, mudar = "") => {
+  await clica(`${onde} [data-pq="${id}"]`); await w(300);
+  const q = await pg.evaluate(() => { const d = document.getElementById("pq"); return { aberto: d.open, porque: d.querySelector("h4 + p")?.innerText || "", texto: d.innerText.replace(/\s+/g, " "), conta: [...d.querySelectorAll(".pq-conta b")].map((b) => b.innerText), larga: d.scrollWidth > d.clientWidth, erro: /undefined|NaN|\[object/.test(d.innerText) }; });
+  confere(q.aberto && q.porque.length > 20 && !q.larga && !q.erro, `${id}: o quadro não abriu com o porquê: ${JSON.stringify(q).slice(0, 140)}`);
+  if (q.conta.length > 1 && q.conta.every((x) => /R\$/.test(x))) {
+    const v = q.conta.map((x) => (/[−-]/.test(x) ? -1 : 1) * Number(x.replace(/[^\d,]/g, "").replace(",", "."))), tot = v.pop();
+    confere(Math.abs(v.reduce((a, b) => a + b, 0) - tot) < 0.011, `${id}: a conta não soma: ${q.conta.join(" | ")}`);
+  }
+  if (mudar) { await pg.locator("#pq [data-pqm]", { hasText: mudar }).first().evaluate((e) => e.click()); await w(700); confere(!(await pg.evaluate(() => document.getElementById("pq").open)), `${id}: o quadro ficou aberto depois de ${mudar}`); }
+  else { await clica("#pq [data-pqx]"); await w(400); }
+  return q.texto;
+};
+const abreDaBusca = async ({ pg, w, clica }, id, termo) => { await pg.evaluate(() => document.getElementById("btnBuscarM")?.click() || document.getElementById("btnBuscar")?.click()); await w(500); await pg.locator("#bgQ").fill(termo); await w(400); await clica(`#bgRes [data-go="${id}"]`); await w(700); };
+await teste("v405 carro: Carro, custo por km, veículo, reserva e peça explicam o número e levam para mudar", "#motorista", async (t) => {
+  const { pg, w, clica, fecha } = t, titulo = () => t.texto("#dlgBody h3"), carro = async () => { await fecha(); await w(300); await clica('#bnav [data-nav="mot"]'); await w(700); await clica('[data-mot-aba="carro"]'); await w(600); };
+  await carro();
+  await quadroDoCarro(t, "car-km", "#pane-mot", "Anotar o km"); confere(await pg.locator("#odoAg").count(), "não abriu o campo do km"); await pg.locator("#odoAg").fill("84120"); await clica("#odoAgForm button[type=submit]"); await w(700);
+  await quadroDoCarro(t, "car-pecas", "#pane-mot", "Mudar o combustível"); confere(await pg.locator("#fcForm").count(), "não abriu a ficha"); await carro();
+  await clica("#mabCusto"); await w(500); await quadroDoCarro(t, "car-custo", "#dlg", "Mudar os números do carro"); confere(/Meu carro ou moto/.test(await titulo()), "não abriu os números do carro");
+  confere(await pg.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)).color; return c("#rcTopo .rc-topo b") === c("#rcTopo"); }), "o custo do mês voltou a sumir no cartão escuro");
+  await quadroDoCarro(t, "car-veic", "#dlg", "Mudar os km rodados"); confere(await pg.evaluate(() => document.activeElement?.dataset.k === "kmMes"), "não levou ao campo dos km"); await carro();
+  await clica("#mabCusto"); await w(500); await quadroDoCarro(t, "car-vazio", "#dlg", "Mudar que corrida"); await quadroDoCarro(t, "car-corrida", "#dlg", "Mudar que corrida"); confere(await pg.locator("#fx-km-r").count(), "não abriu as faixas"); await quadroDoCarro(t, "car-faixas", "#dlg"); await carro();
+  await clica('[data-peca="pastilhas"]'); await w(500); await quadroDoCarro(t, "car-peca", "#dlg", "Mudar de quantos"); confere(await pg.evaluate(() => document.activeElement?.id === "pecaCada"), "não levou ao intervalo da peça"); await carro();
+  await clica("#mabReserva"); await w(700); const dia = async () => dinheiro(await t.texto("#rsTitulo")), v0 = await dia();
+  confere((await quadroDoCarro(t, "car-reserva-tela", "#pane-mot")).replace(/\s/g, " ").includes(v0), "o quadro mostra outro valor por dia");
+  await clica('[data-rs-parte="seguro"]'); await w(200); const v1 = await dia(), q = limpa(await quadroDoCarro(t, "car-reserva-tela", "#pane-mot", "Mudar os números do carro")); confere(v1 !== v0 && q.includes(v1) && !/Seguro R\$/.test(q), "o quadro não acompanhou a parte desmarcada");
+  confere(/Meu carro ou moto/.test(await titulo()), "a reserva não levou aos números do carro");
+});
+await teste("v405 carro: pôr o mês em ordem, planos, recibo, resumo do ano, ranking e desafio explicam e levam para mudar", "#motorista", async (t) => {
+  const { pg, w, clica, fecha } = t, jornada = async () => { await fecha(); await w(300); await clica('#bnav [data-nav="mot"]'); await w(700); };
+  await abreDaBusca(t, "ordem", "ordem"); for (const id of ["car-virar", "car-repor", "car-ordem"]) await quadroDoCarro(t, id, "#dlg");
+  await quadroDoCarro(t, "car-guardado", "#dlg", "Guardar ou retirar"); confere(!(await pg.evaluate(() => document.getElementById("dlg").open)) && await pg.locator("#pane-m").isVisible(), "não abriu as caixinhas");
+  await clica('#bnav [data-nav="inicio"]'); await w(500); await abreDaBusca(t, "planos", "planos"); await quadroDoCarro(t, "car-planos", "#dlg", "Ver e mudar as contas"); confere(await pg.locator("#pane-f").isVisible(), "não abriu as contas");
+  await clica('#bnav [data-nav="inicio"]'); await w(500); await jornada(); await clica('[data-mot-sub="recibo"]'); await w(600); await pg.locator("#rcValor").fill("180,00"); await pg.locator("#rcPed").fill("14,60"); await pg.locator("#rcDesc").fill("10"); await w(200);
+  await quadroDoCarro(t, "car-recibo", "#pane-mot", "Dar um desconto"); confere(await pg.evaluate(() => document.activeElement?.id === "rcDesc"), "não levou ao desconto");
+  await jornada(); await clica('[data-mot-aba="resumo"]'); await w(500); await clica('[data-mot-sub="anual"]'); await w(700); confere(/12\/2026|31\/12/.test(await quadroDoCarro(t, "car-ano", "#pane-mot")), "não diz quando o ano acaba");
+  await quadroDoCarro(t, "car-ano", "#pane-mot", "Lançar um gasto"); confere(await pg.evaluate(() => document.body.classList.contains("lancando")), "não abriu o Lançar");
+  await pg.goBack(); await w(600); await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="salas"]'); await w(800); await clica('#comAbas [data-com="desafios"]'); await w(1200); await clica('[data-ds-vista="ranking"]'); await w(800);
+  confere(/últimos 7 dias/.test(await quadroDoCarro(t, "car-rank", "#pane-mot")), "o ranking não diz o período"); await clica('[data-ds-vista="grupos"]'); await w(600);
+  await pg.locator("#dsApelido").fill("Teste"); await clica("#dsIrCriar"); await pg.locator("#dsNome").fill("Turma"); await clica("#dsCriar"); await w(1500);
+  confere(/Termina em \d\d\/\d\d/.test(await quadroDoCarro(t, "car-desafio", "#pane-mot", "Trocar o jeito")) && await pg.evaluate(() => document.querySelector(".ds-crit").open), "o desafio não diz quando termina ou não abriu o Comparar");
+});
+
 await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para o outro, e repetir não duplica", async ({ cel, tab }) => {
   const saude = { perfil: { sexo: "f", idade: 30, altura: 165, peso: 60 }, medidas: [{ data: "2026-12-01", peso: 60 }], agua: { "2026-12-02": 3 }, outros: [{ id: "o1", nome: "Ana" }] }, le = () => tab.pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude")));
   await cel.pg.evaluate((s) => localStorage.setItem("cg-saude", JSON.stringify(s)), saude);

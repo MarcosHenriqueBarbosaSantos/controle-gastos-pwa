@@ -3107,26 +3107,26 @@ function metaTela() {
 }
 /** De onde vem o custo por km e a regra das corridas, contando o que a pessoa roda sem passageiro. */
 function custoKmTela() {
-  const d = painelDoMotorista(), v = d.veicD, km = Number(v.kmMes), c = custoDoVeiculo(v), custoKm = custoTotalPorKm(v), vazio = vazioDoMotorista(d.m.turnos, d.hj), regra = d.regra;
-  openDlg(`<h3>De onde vem o valor por km</h3>
-    ${c && km > 0 ? `<ul class="ct-soma">${c.partes.filter((p) => p.valor / km >= 0.005).map((p) => linhaCt(esc(p.nome), brl(p.valor / km))).join("")}${linhaCt("Custo por km", brl(custoKm), "tot")}</ul><p class="hint">É o custo do mês dividido pelos ${virg(km)} km do <b>Meu carro ou moto</b>. Quanto mais você roda, menor fica a parte fixa.${regra.pessoal ? "" : ` O mínimo por km, ${brl(regra.minimo)}, é este custo mais ${brl(1)} que sobra para você.`}</p>` : `<p class="hint">Preencha o <b>Meu carro ou moto</b> para o app calcular o custo real de cada km. Por enquanto, o mínimo é ${brl(1)} por km.</p>`}
+  const d = painelDoMotorista(), v = d.veicD, km = Number(v.kmMes), c = custoDoVeiculo(v), custoKm = custoTotalPorKm(v), vazio = vazioDoMotorista(d.m.turnos, d.hj), regra = d.regra, fx = faixasEmTexto(faixasDoMotorista(regra)).km;
+  openDlg(`<h3>Quanto custa cada km</h3>
+    ${c && km > 0 ? `<p class="car-num ocultavel">${brl(custoKm)}</p>${sinal("car-custo")}<ul class="ct-soma">${c.partes.map((p) => linhaCt(esc(p.nome), brl(p.valor))).join("")}${linhaCt("Custo do mês", brl(c.total), "tot")}</ul>` : `<p class="hint">Preencha os números do carro para o app calcular o custo de cada km.</p>`}
+    <button class="btn primary car-largo" type="button" id="ctVeic">Mudar os números do carro</button>
     <h4 class="ferr-h">Que corrida eu aceito</h4>
-    <ul class="ct-soma">${linhaCt("Boa", faixasEmTexto(faixasDoMotorista(regra)).km.boa)}${linhaCt("Ruim", faixasEmTexto(faixasDoMotorista(regra)).km.ruim)}</ul>
-    <p class="hint">${regra.pessoal ? "São as faixas que você escolheu." : `Sugestão do app: ruim até o custo mais ${brl(1)} de lucro.`} Conte também o caminho até o passageiro. Para mudar, use o <button type="button" class="link" data-leitor="1">Botão flutuante</button>.</p>
+    <ul class="ct-soma">${linhaCt("Boa", fx.boa)}${linhaCt("Ruim", fx.ruim)}</ul>
+    <button type="button" class="btn car-largo" data-leitor="1">Mudar que corrida eu aceito</button>
     <h4 class="ferr-h">Km sem passageiro</h4>
-    ${vazio === null ? `<p class="hint">Estimativa: se ${VAZIO_PADRAO}% dos seus km forem sem passageiro, as corridas precisam pagar <b class="ocultavel">${brl(porKmComVazio(regra.minimo, VAZIO_PADRAO))}</b> por km com passageiro. Informe esse km em 3 jornadas para o app usar o seu número.</p>` : `<p class="hint">Nos últimos 30 dias, <b>${vazio}%</b> dos seus km foram sem passageiro. Para fechar o dia com ${brl(regra.minimo)} por km rodado, as corridas precisam pagar <b class="ocultavel">${brl(porKmComVazio(regra.minimo, vazio))}</b> por km com passageiro.</p>`}
-    <div class="actions"><button class="btn" type="button" id="ctVeic">Meu carro ou moto</button><button class="btn" type="button" data-close>Fechar</button></div>`);
+    <ul class="ct-soma">${linhaCt(vazio === null ? "Estimativa do app" : "Últimos 30 dias", `${vazio ?? VAZIO_PADRAO}%`)}</ul>${sinal("car-vazio")}
+    <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("ctVeic").onclick = () => meuVeiculo();
 }
 /** Como chegamos no "Cabem hoje": o que está livre no mês, dividido pelos dias que faltam. */
 function cabeHojeTela() {
   const hj = hoje(), c = calcMes(S.data, mKey(hj), hj), pg = podeGastarHoje(c, gastoAVistaDoDia(S.data, hj));
   if (!pg) return abrirLancar();
-  openDlg(`<h3>Como chegamos nesse valor</h3>
-    <ul class="ct-soma">${linhaCt("Entrou no mês", brl(c.rec))}${linhaCt("Contas e gastos", `− ${brl(round2(c.custo - pg.gasto))}`)}${c.res > 0 ? linhaCt("Guardado", `− ${brl(c.res)}`) : ""}${linhaCt("Livre no mês", brl(round2(c.saldo + pg.gasto)), "tot")}</ul>
-    <ul class="ct-soma">${linhaCt("Dias que faltam, com hoje", `÷ ${pg.restam}`)}${linhaCt("Para cada dia", brl(pg.fatia))}${pg.gasto > 0 ? linhaCt("Gasto hoje", `− ${brl(pg.gasto)}`) : ""}${linhaCt(pg.resta >= 0 ? "Cabem hoje" : "Passou hoje", brl(Math.abs(pg.resta)), "tot")}</ul>
-    <p class="hint">O que você não gastar hoje volta para os próximos dias.</p>
-    <div class="actions"><button class="btn primary" type="button" data-close>Entendi</button><button class="btn" type="button" id="ctLanca" aria-label="Lançar um gasto" title="Lançar um gasto">${ico("mais")}</button></div>`);
+  ensina("car-cabe", () => ({ titulo: pg.resta >= 0 ? "Cabem hoje" : "Passou hoje", valor: brl(Math.abs(pg.resta)), por: `É o que está livre no mês dividido por ${pg.restam} ${pg.restam === 1 ? "dia" : "dias"}, contando hoje: ${brl(pg.fatia)} para cada dia.${pg.gasto > 0 ? ` Hoje você já gastou ${brl(pg.gasto)}.` : ""} O que não gastar hoje volta para os próximos dias.`,
+    conta: [["Entrou no mês", brl(c.rec)], ["Contas e gastos", `− ${brl(round2(c.custo - pg.gasto))}`], ...(c.res > 0 ? [["Guardado", `− ${brl(c.res)}`]] : []), ["Livre no mês", sgn(round2(c.saldo + pg.gasto))]], ate: `Vale só para hoje. Amanhã o app refaz a conta, até ${fimDoMes(hj)}.`, mudar: [{ nome: "Ver e mudar as contas do mês", fn: carVai(() => abrirSub("f")) }, { nome: "Lançar um gasto", fn: carVai(() => abrirLancar()) }] }));
+  openDlg(`<h3>${pg.resta >= 0 ? "Quanto cabe gastar hoje" : "Quanto passou hoje"}</h3><p class="car-num ocultavel">${brl(Math.abs(pg.resta))}</p>${sinal("car-cabe")}
+    <div class="actions"><button class="btn primary" type="button" id="ctLanca">Lançar um gasto</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("ctLanca").onclick = () => { $("dlg").close(); abrirLancar(); };
 }
 /** De onde vem o número do alto: cada conta, o que entrou, o que é meta e o que ficou de meses passados. Dá para corrigir ali mesmo. */
@@ -3134,14 +3134,17 @@ function contaDoMesTela() {
   const hj = hoje(), c = calcMes(S.data, mKey(hj), hj), m = motDados(), mes = nomeMes(mKey(hj)), d = painelDoMotorista(), contas = contasDoExtrato(c).sort((a, b) => a.data.localeCompare(b.data));
   const extra = Number(m.extra) || 0, ativas = Object.entries(S.prefs.reservasMot || {}), soma = round2(ativas.reduce((t, [, x]) => t + x.porMes, 0)), propria = round2(extra - soma);
   const atrasoAntes = contasEmAtraso(S.data, hj, S.prefs.saldoDesde).itens.filter((x) => x.mes < mKey(hj)), totalAntes = round2(atrasoAntes.reduce((t, x) => t + x.valor, 0));
-  const linha = linhaCt;
   const conta = (x, i) => `<li><button type="button" class="ct-linha" data-ct="${i}"${x.id ? "" : " disabled"}><span><b>${esc(x.descricao)}</b><small>${x.fora ? "fora do mês" : x.aPagar ? `vence ${ddmm(x.data)}` : "paga"}</small></span><b class="ocultavel">${brl(x.valor)}</b></button></li>`;
-  openDlg(`<h3>Como chegamos nesse valor</h3>
-    <ul class="ct-soma">${linha(`Contas e gastos de ${mes}`, brl(c.custo))}${c.res > 0 ? linha("Guardado no mês", brl(c.res)) : ""}${extra > 0 ? linha("Metas que você escolheu", brl(extra)) : ""}${linha("Entradas do mês", `− ${brl(c.rec)}`)}${d.meta.falta > 0 ? linha("Falta ganhar", brl(d.meta.falta), "tot") : linha("Coberto", brl(0), "tot")}</ul>
-    <p class="hint">O que você ganhou hoje entra quando encerra a jornada.</p>
-    <h4 class="ferr-h">Contas de ${mes}</h4>${htmlFaltaPagar("", mKey(hj))}<p class="hint" style="margin:0 0 6px">Toque em uma conta para marcar como paga, deixar fora do mês ou editar.</p>
+  // Para a soma fechar: o ganho de hoje conta na meta de hoje (não abate o que falta) e o combustível rodado e ainda não lançado entra.
+  const falta = d.meta.falta, carro = d.ajuste?.ajuste || 0, deHoje = falta > 0 ? round2(falta + carro - (c.custo + c.res + extra - c.rec)) : 0;
+  ensina("car-mes", () => ({ titulo: "Falta ganhar no mês", valor: brl(falta), por: falta > 0 ? "É o que ainda precisa entrar para pagar as contas e os gastos do mês. O app divide esse valor pelos dias de trabalho que restam e chega na meta do dia." : "O que entrou já paga as contas e os gastos do mês. O que você ganhar agora é sobra.",
+    conta: falta > 0 ? [[`Contas e gastos de ${mes}`, brl(c.custo)], ...(c.res > 0 ? [["Guardado no mês", `+ ${brl(c.res)}`]] : []), ...(extra > 0 ? [["Metas que você escolheu", `+ ${brl(extra)}`]] : []), ["Entradas do mês", `− ${brl(c.rec)}`],
+      ...(Math.abs(deHoje) >= 0.01 ? [["Ganho de hoje, contado na meta de hoje", `${deHoje > 0 ? "+" : "−"} ${brl(Math.abs(deHoje))}`]] : []), ...(Math.abs(carro) >= 0.01 ? [[carro < 0 ? "Gasto do carro que falta lançar" : "Gasto do carro já adiantado", `${carro < 0 ? "+" : "−"} ${brl(Math.abs(carro))}`]] : []), ["Falta ganhar", brl(falta)]] : null, ate: `Até ${fimDoMes(hj)}. No mês seguinte a conta recomeça.`,
+    mudar: [{ nome: "Cadastrar outra conta", fn: carVai(() => guiaPasso("contas")) }, { nome: "Mudar a meta", fn: () => irParaMetas() }], nota: "O que você ganha entra na conta quando a jornada é encerrada." }));
+  openDlg(`<h3>Falta ganhar em ${mes}</h3><p class="car-num ocultavel">${brl(falta)}</p>${sinal("car-mes")}
+    <h4 class="ferr-h">Contas de ${mes}</h4>${htmlFaltaPagar("", mKey(hj))}<p class="hint" style="margin:0 0 6px">Toque em uma conta para pagar ou mudar.</p>
     <ul class="ct-lista">${contas.map(conta).join("")}${c.vari > 0 ? `<li><span class="ct-linha"><span><b>Gastos do dia a dia</b><small>o que você lançou</small></span><b class="ocultavel">${brl(c.vari)}</b></span></li>` : ""}</ul>
-    ${extra > 0 ? `<h4 class="ferr-h">Metas na conta</h4><ul class="ct-lista">${ativas.map(([k, x]) => `<li><span class="ct-linha"><span><b>${esc(x.nome)}</b><small class="ocultavel">${brl(x.porMes)} por mês</small></span><button class="btn sm" type="button" data-ct-tira="${esc(k)}">Tirar</button></span></li>`).join("")}${propria > 0 ? `<li><span class="ct-linha"><span><b>Quanto quero sobrar</b><small class="ocultavel">${brl(propria)} por mês</small></span><button class="btn sm" type="button" id="ctMeta">Ajustar</button></span></li>` : ""}</ul>` : ""}
+    ${extra > 0 ? `<h4 class="ferr-h">Metas na conta</h4><ul class="ct-lista">${ativas.map(([k, x]) => `<li><span class="ct-linha"><span><b>${esc(x.nome)}</b><small class="ocultavel">${brl(x.porMes)} por mês</small></span><button class="btn sm" type="button" data-ct-tira="${esc(k)}">Tirar</button></span></li>`).join("")}${propria > 0 ? `<li><span class="ct-linha"><span><b>Quanto quero sobrar</b><small class="ocultavel">${brl(propria)} por mês</small></span><button class="btn sm" type="button" id="ctMeta">Mudar</button></span></li>` : ""}</ul>` : ""}
     ${atrasoAntes.length ? `<h4 class="ferr-h">De meses passados</h4><p class="hint" style="margin:0 0 8px">${atrasoAntes.length === 1 ? "1 conta ficou" : `${atrasoAntes.length} contas ficaram`} sem pagar, no total de <b class="ocultavel">${brl(totalAntes)}</b>. Elas não entram no valor de ${mes}.</p><button class="btn" type="button" id="ctAtrasadas">Ver e resolver</button>` : ""}
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("dlgBody").querySelectorAll("[data-ct]").forEach((b) => (b.onclick = () => { const x = contas[Number(b.dataset.ct)]; if (x.aPagar || x.fora) opcoesDaConta(x.id, x.chave, x.data); else editarFixo(x.id); }));
@@ -3188,9 +3191,9 @@ function htmlCombustivel() {
   if (!r) return "";
   const valor = Math.round(r.falta);
   return `<section class="comb-aviso" aria-label="Combustível"><h3>Falta lançar combustível?</h3>
-    <p class="ocultavel">Pelos ${Math.round(r.km).toLocaleString("pt-BR")} km rodados em ${nomeMes(mKey(hoje()))}, o combustível deve ter custado uns <b>${brl(r.estimado)}</b>. Você lançou <b>${brl(r.lancado)}</b>.${r.passouDoKm ? ` Você já passou dos ${Math.round(r.kmMes).toLocaleString("pt-BR")} km por mês que está no seu carro.` : ""}</p>
+    <p class="ocultavel">Pelos km rodados, deve ter custado uns <b>${brl(r.estimado)}</b>. Você lançou <b>${brl(r.lancado)}</b>.</p>
     <div class="comb-acoes"><button type="button" class="btn primary" id="combLanca" data-v="${valor}">Lançar ${brl(valor)} de combustível</button><button type="button" class="btn" id="combDepois">Agora não</button></div>
-    <small>É uma estimativa pelos km. Se foi outro valor, é só editar o lançamento depois, no Extrato.</small></section>`;
+    ${sinal("car-comb")}</section>`;
 }
 async function lancaCombustivelEstimado(valor) {
   const row = { data: hoje(), descricao: "Combustível (pelos km rodados)", tipo: "Despesa", categoria: catDoGastoMot("Combustível"), forma: "Pix", valor: round2(valor), import_key: null };
@@ -3241,33 +3244,33 @@ function htmlReservaDiaria(r) {
     const acao = x.estado === "ok" ? `<span class="dia-ok">Guardei ✓</span>${x.id ? `<button type="button" class="link" data-res="desfaz" ${dado}>Desfazer</button>` : ""}`
       : x.estado === "nao" ? `<span class="dia-nao">Não guardei</span><button type="button" class="link" data-res="volta" ${dado}>Desfazer</button>`
       : `<button type="button" class="btn sm primary" data-res="guardei" ${dado}>Guardei</button><button type="button" class="btn sm" data-res="nao" ${dado}>Hoje não</button>`;
-    return `<li><span class="dia-q"><b>Guardar para a ${esc(NOME_RESERVA_CARRO)}</b><small>${quando(x)} · <span class="ocultavel">${brl(r.porDia)}</span></small></span><span class="dia-acao">${acao}</span></li>`;
+    return `<li><span class="dia-q"><b>${quando(x)[0].toUpperCase()}${quando(x).slice(1)}</b></span><span class="dia-acao">${acao}</span></li>`;
   };
-  return `<section class="diarios res-dia" aria-label="Reserva do carro"><h3>Nunca passe perrengue</h3><ul>${dias.map(linha).join("")}</ul></section>`;
+  return `<section class="diarios res-dia" aria-label="Reserva do carro"><h3>Guarde <span class="ocultavel">${brl(r.porDia)}</span> por dia rodado para o carro</h3><ul>${dias.map(linha).join("")}</ul>${sinal("car-reserva")}</section>`;
 }
 function htmlReservaCarro(dMot) {
   const r = reservaDoCarroAgora(), mes = nomeMes(mKey(hoje())), aviso = avisoDaReserva();
   let reserva = "";
   if (r?.estado === "sem" && (S.prefs.resSemAte || "") <= hoje()) {
-    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Reserva do carro: <span class="ocultavel">${brl(r.porDia)}</span> por dia rodado</h3>
-      <p>Para a manutenção, o IPVA e o seguro não pegarem você de surpresa.</p>
-      <div class="comb-acoes"><button type="button" class="btn primary" id="resLiga">Começar a separar</button><button type="button" class="btn" id="resVer">Ver detalhes</button><button type="button" class="btn" id="resSemDepois">Agora não</button></div></section>`;
+    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Guarde <span class="ocultavel">${brl(r.porDia)}</span> por dia rodado para o carro</h3>
+      ${sinal("car-reserva")}
+      <div class="comb-acoes"><button type="button" class="btn primary" id="resLiga">Começar a separar</button><button type="button" class="btn" id="resVer">Escolher o que entra</button><button type="button" class="btn" id="resSemDepois">Agora não</button></div></section>`;
   } else if (r?.ligado && aviso === "diario") reserva = htmlReservaDiaria(r);
   else if (r?.ligado && aviso === "mensal" && r.guardou < r.porMes) {
     const falta = Math.round(r.porMes - r.guardou);
-    if (falta >= 1) reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Guarde a Reserva do carro</h3>
-      <p class="ocultavel">Este mês a reserva pede <b>${brl(r.porMes)}</b>. Você guardou <b>${brl(r.guardou)}</b>. Faltam <b>${brl(falta)}</b>.</p>
-      <div class="comb-acoes"><button type="button" class="btn primary" id="resGuarda" data-v="${falta}">Guardar ${brl(falta)} agora</button></div></section>`;
+    if (falta >= 1) reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Reserva do carro de ${mes}</h3>
+      <p class="ocultavel">Você guardou <b>${brl(r.guardou)}</b> de <b>${brl(r.porMes)}</b>.</p>
+      <div class="comb-acoes"><button type="button" class="btn primary" id="resGuarda" data-v="${falta}">Guardar ${brl(falta)} agora</button></div>${sinal("car-reserva")}</section>`;
   } else if (r?.estado === "abaixo" && !aviso && r.falta >= (Number(S.prefs.resOculto?.[mKey(hoje())]) || 0) + 30) {
-    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Reserva do carro abaixo</h3>
-      <p class="ocultavel">Rodando ${r.diasRodados} ${r.diasRodados === 1 ? "dia" : "dias"} em ${mes}, você devia ter <b>${brl(r.devia)}</b> separados para o carro. Tem <b>${brl(r.guardou)}</b>. Faltam <b>${brl(r.falta)}</b>.</p>
+    reserva = `<section class="res-carro" aria-label="Reserva do carro"><h3>Falta guardar para o carro</h3>
+      <p class="ocultavel">Pelos ${r.diasRodados} ${r.diasRodados === 1 ? "dia rodado" : "dias rodados"} em ${mes}, seriam <b>${brl(r.devia)}</b>. Você guardou <b>${brl(r.guardou)}</b>.</p>
       <div class="comb-acoes"><button type="button" class="btn primary" id="resGuarda" data-v="${Math.round(r.falta)}">Guardar ${brl(Math.round(r.falta))} agora</button><button type="button" class="btn" id="resDepois">Agora não</button></div>
-      <small>Esse dinheiro paga a manutenção, o IPVA e o seguro quando chegarem.</small></section>`;
+      ${sinal("car-reserva")}</section>`;
   }
   const m = motDados(), k = dMot ? metaVsKm({ meta: dMot.meta, turnos: m.turnos, hoje: hojeMot(), veic: S.prefs.veiculo, diasSemana: m.diasSemana }) : null;
   const km = k && S.prefs.kmOculto !== mKey(hoje()) ? `<section class="res-carro km" aria-label="Meta e km"><h3>Com esses km, a meta não fecha</h3>
-      <p class="ocultavel">No seu ritmo (${brl(k.ganhoPorKm)} por km e ${Math.round(k.kmAtual)} km por dia) você faz uns <b>${brl(k.fazPorDia)}</b> por dia. A meta é <b>${brl(k.brutoDia)}</b>. Para chegar: rodar uns <b>${Math.round(k.kmPreciso)} km por dia</b> (${Math.round(k.faltaKm)} a mais), ou fazer <b>${brl(k.ganhoKmPreciso)} por km</b>.</p>
-      <div class="comb-acoes"><button type="button" class="btn" id="kmVer">Ver minha meta</button><button type="button" class="btn" id="kmEntendi">Entendi</button></div></section>` : "";
+      <p class="ocultavel">No seu ritmo você faz uns <b>${brl(k.fazPorDia)}</b> por dia. A meta é <b>${brl(k.brutoDia)}</b>.</p>
+      <div class="comb-acoes"><button type="button" class="btn" id="kmVer">Ver minha meta</button><button type="button" class="btn" id="kmEntendi">Não mostrar este mês</button></div>${sinal("car-metakm")}</section>` : "";
   return { reserva, km };
 }
 /**
@@ -5017,6 +5020,54 @@ function hubTela(id) {
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   $("dlg").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const alvo = b.dataset.go; $("dlg").close(); setTimeout(() => vaiPara(alvo), 120); }));
 }
+/* ---------- "Entender e mudar" do carro: por que cada número existe, até quando vale e onde muda ----------
+   Os números saem das mesmas funções das telas. Os temas que dependem do que está aberto ficam dentro da própria tela. */
+/** Sai do quadro aberto e só então abre a outra tela (o Voltar do celular fica certo). */
+const carVai = (fn) => () => { const d = $("dlg"); if (d.open) { d.close(); setTimeout(fn, 120); } else fn(); };
+/** "30/11": o último dia do mês de uma data. */
+const fimDoMes = (iso) => ddmm(toISO(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0, 12)));
+/** Por que guardar para o carro: as partes somam o mês, e o mês dividido pelos dias rodados dá o valor do dia. */
+function temaDaReserva(itens, diasMes, mudar) {
+  const mes = round2(itens.reduce((t, x) => t + x.porMes, 0)), dia = round2(mes / diasMes), ate = metasDe()[NOME_RESERVA_CARRO]?.ate, ligada = Boolean(S.prefs.reservasMot?.carro);
+  return { titulo: "Guardar para o carro, por dia rodado", valor: brl(dia), por: `Essas contas chegam de uma vez só. Guardando um pouco a cada dia rodado, o dinheiro já está separado. São ${brl(mes)} por mês, divididos por ${diasMes} dias rodados.`, conta: itens.length ? [...itens.map((x) => [x.nome, brl(x.porMes)]), ["Por mês", brl(mes)]] : null,
+    ate: `${ligada && ate ? `A caixinha junta 12 meses e chega na meta em ${nomeMes(ate)} de ${ate.slice(0, 4)}. ` : ""}Não tem data para parar: vale enquanto você rodar e não desligar.`, mudar, nota: ligada ? "Esse valor já está dentro da sua meta do dia." : "Se você ligar, esse valor entra na sua meta do dia." };
+}
+ensina("car-reserva", () => { const r = reservaDoCarroAgora(); return r && temaDaReserva(r.itens, reservasDoMotorista(S.prefs.veiculo || {}, { diasSemana: motDados().diasSemana }).diasMes, [{ nome: "Escolher o que entra", fn: () => { motoristaTela(); motEntra("reservas"); } }, { nome: "Mudar os números do carro", fn: () => meuVeiculo() }]); });
+ensina("car-custo", () => {
+  const v = S.prefs.veiculo || {}, c = custoDoVeiculo(v), km = Number(v.kmMes); if (!c || !(km > 0)) return null;
+  return { titulo: "Custo por km", valor: brl(custoTotalPorKm(v)), por: `É o custo do mês dividido pelos ${km.toLocaleString("pt-BR")} km que você roda por mês. Quanto mais você roda, menos pesa cada km. Corrida que paga menos que isso dá prejuízo.`, conta: [...c.partes.map((p) => [p.nome, brl(p.valor)]), ["Custo do mês", brl(c.total)]],
+    ate: "Vale até você mudar os números do carro. Confira quando o preço do combustível mudar.", mudar: [{ nome: "Mudar os números do carro", fn: () => meuVeiculo() }] };
+});
+ensina("car-vazio", () => {
+  const { m, hj, regra } = painelDoMotorista(), meu = vazioDoMotorista(m.turnos, hj), pct = meu ?? VAZIO_PADRAO;
+  return { titulo: "Km sem passageiro", valor: `${pct}%`, por: `São os km até buscar o passageiro e os rodados esperando corrida. Para o dia fechar com ${brl(regra.minimo)} por km rodado, as corridas precisam pagar ${brl(porKmComVazio(regra.minimo, pct))} por km com passageiro.`,
+    ate: meu === null ? "É uma estimativa do app. Informe o km com passageiro em 3 jornadas para ele usar o seu número." : "Conta os últimos 30 dias, até hoje.", mudar: [{ nome: "Mudar que corrida eu aceito", fn: () => leitorTela() }] };
+});
+/** O mínimo por km: o custo do carro mais R$ 1,00, ou o que o motorista escolheu. */
+const temaDaCorrida = (mudar) => {
+  const { regra } = painelDoMotorista(), t = faixasEmTexto(faixasDoMotorista(regra)), sua = !!S.prefs.faixasCorrida, sug = regra.sugestao.minimo;
+  return { titulo: "Que corrida eu aceito", valor: `Ruim ${t.km.ruim}`, por: sua ? `São os números que você escolheu.${regra.custoKm > 0 ? ` Seu carro custa ${brl(regra.custoKm)} por km.` : ""} O app sugere ruim até ${brl(sug)} por km.` : regra.custoKm > 0 ? "É a sugestão do app: o que o carro custa por km mais R$ 1,00 para você." : "É a sugestão do app enquanto os números do carro não estão preenchidos.",
+    conta: !sua && regra.custoKm > 0 ? [["Custo do carro por km", brl(regra.custoKm)], ["Sobra para você", brl(round2(sug - regra.custoKm))], ["Mínimo por km", brl(sug)]] : null, ate: "Vale até você mudar.", mudar,
+    nota: "Conte também o km até o passageiro. Entre a ruim e a boa, a corrida é média. Se uma medida for boa e outra ruim, a nota também fica média." };
+};
+ensina("car-corrida", () => temaDaCorrida([{ nome: "Mudar que corrida eu aceito", fn: () => faixasTela() }, { nome: "Mudar os números do carro", fn: () => meuVeiculo() }]));
+ensina("car-faixas", () => ({ ...temaDaCorrida([{ nome: "Mudar os números do carro", fn: () => meuVeiculo() }]), nota: "Os campos vazios usam a sugestão do app. Quando a oferta toca, cada número aparece na cor da nota." }));
+ensina("car-comb", () => {
+  const v = S.prefs.veiculo || {}, r = combustivelDoMes(motDados().turnos, v, S.data.lancamentos, hojeMot()); if (!r) return null;
+  return { titulo: "Combustível que falta lançar", valor: brl(r.falta), por: `Você rodou ${Math.round(r.km).toLocaleString("pt-BR")} km em ${nomeMes(mKey(hoje()))}. Pelo consumo e pelo preço do litro do seu carro, o app estima o gasto e compara com o que você lançou.`, conta: [["Estimado pelos km", brl(r.estimado)], ["Já lançado", `− ${brl(r.lancado)}`], ["Falta lançar", brl(r.falta)]], ate: `Conta o mês, até ${fimDoMes(hoje())}.`,
+    mudar: [{ nome: "Mudar o consumo e o preço do litro", fn: () => meuVeiculo() }], nota: `Se foi outro valor, mude o lançamento depois, no Extrato.${r.passouDoKm ? ` Você já passou dos ${Math.round(r.kmMes).toLocaleString("pt-BR")} km por mês anotados no seu carro.` : ""}` };
+});
+ensina("car-metakm", () => {
+  const d = painelDoMotorista(), k = metaVsKm({ meta: d.meta, turnos: d.m.turnos, hoje: hojeMot(), veic: S.prefs.veiculo, diasSemana: d.m.diasSemana }); if (!k) return null;
+  return { titulo: "Meta e km por dia", valor: brl(k.brutoDia), por: `Você ganha ${brl(k.ganhoPorKm)} por km e roda ${Math.round(k.kmAtual)} km por dia, uns ${brl(k.fazPorDia)}. Para chegar na meta: rodar uns ${Math.round(k.kmPreciso)} km por dia ou ganhar ${brl(k.ganhoKmPreciso)} por km.`, ate: `O ritmo é o dos últimos 30 dias. A meta do dia é refeita todo dia, até ${fimDoMes(hoje())}.`, mudar: [{ nome: "Mudar a meta", fn: () => irParaMetas() }, { nome: "Mudar que corrida eu aceito", fn: () => leitorTela() }] };
+});
+ensina("car-km", () => {
+  const m = motDados(), pn = painelAtual(m.painel, m.turnos);
+  return { titulo: "Km do painel", valor: pn ? `${odoTxt(pn.odo)} km` : "", por: "Com ele o app sabe quanto cada peça já rodou e avisa a hora da troca. Entre uma anotação e outra, ele soma os km das jornadas.", conta: pn?.estimado ? [["Anotado por você", `${odoTxt(pn.base)} km`], ["Km das jornadas", `+ ${odoTxt(Math.round(pn.kmDepois))} km`], ["Agora", `${odoTxt(pn.odo)} km`]] : null, ate: "Vale até você anotar de novo.", mudar: [{ nome: pn ? "Atualizar o km" : "Anotar o km", fn: () => anotaOdoAgora() }] };
+});
+ensina("car-pecas", () => ({ titulo: "Saúde do carro", por: "Cada peça tem um número de km para rodar. O app conta desde a última troca e avisa antes de vencer, para o conserto não sair mais caro.", ate: "Conta até a próxima troca. Quando trocar, toque na peça e anote.", mudar: [{ nome: "Atualizar o km do painel", fn: () => anotaOdoAgora() }, { nome: "Mudar o combustível do carro", fn: () => fichaCarroTela() }] }));
+ensina("car-rank", () => ({ titulo: "Como o ranking funciona", por: `Compara o ganho de quem participa, informado por cada um. Para entrar na lista, é preciso ter rodado pelo menos ${{ dia: 2, semana: 10, mes: 30 }[rkPer]} horas no período.`, ate: { dia: "Conta só hoje.", semana: "Conta os últimos 7 dias, até hoje.", mes: "Conta os últimos 30 dias, até hoje." }[rkPer], nota: "Use um apelido que não identifique você." }));
+
 /* ---------- Pôr o mês em ordem: contas, atrasos, recomeço e reserva, sem culpa ---------- */
 function equilibrioTela(mesPedido) {
   const hj = hoje(), m = mesPedido || (S.mes > mKey(hj) ? mKey(hj) : S.mes), mes = nomeMes(m), viradas = S.prefs.mesesVirados || [];
@@ -5025,38 +5076,44 @@ function equilibrioTela(mesPedido) {
   const li = (t, v, forte = false, sub = "") => `<li class="${forte ? "tot" : ""}"><span></span><span>${t}${sub ? `<span class="mini">${sub}</span>` : ""}</span><b>${v}</b></li>`;
   const dias1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
   // 1) o mês
-  const mesHtml = `<ul class="itens">${li("Entradas", "+ " + brl(p.entradas))}${li("Contas do mês", "− " + brl(p.contasDoMes), false, p.aPagar > 0 ? `${brl(p.aPagar)} ainda a pagar` : "tudo pago")}${li("Dia a dia", "− " + brl(p.diaADia))}${p.guardadoNoMes > 0 ? li("Guardado", "− " + brl(p.guardadoNoMes)) : ""}${li("Saldo do mês", sgn(p.saldoDoMes), true)}</ul>
-    <p class="hint" style="margin:8px 0 0">${fechamentoDoMes(S.data, m, hj).frase}${p.saldoDoMes < 0 && p.fase !== "futuro" ? " Acontece, e dá para arrumar passo a passo." : ""}</p>`;
+  ensina("car-ordem", () => ({ titulo: `Saldo de ${mes}`, valor: sgn(p.saldoDoMes), por: "É o que entrou menos as contas, os gastos e o que você guardou no mês, contando as contas que ainda vão vencer.",
+    conta: [["Entradas", `+ ${brl(p.entradas)}`], ["Contas do mês", `− ${brl(p.contasDoMes)}`], ["Dia a dia", `− ${brl(p.diaADia)}`], ...(p.guardadoNoMes > 0 ? [["Guardado", `− ${brl(p.guardadoNoMes)}`]] : []), ["Saldo do mês", sgn(p.saldoDoMes)]],
+    ate: `Conta tudo até ${fimDoMes(`${m}-01`)}.`, mudar: [{ nome: "Mudar as contas do mês", fn: carVai(() => abrirSub("f")) }, { nome: "Lançar uma entrada ou um gasto", fn: carVai(() => abrirLancar()) }], nota: p.aPagar > 0 ? `Das contas do mês, ${brl(p.aPagar)} ainda estão por pagar.` : "As contas do mês estão pagas." }));
+  const mesHtml = `<p class="car-num ocultavel">${sgn(p.saldoDoMes)}</p><p class="hint" style="margin:0">${fechamentoDoMes(S.data, m, hj).frase}</p>${sinal("car-ordem")}`;
   // 2) atrasos
   const porMes = at.porMes.map((g) => `<details class="mes-bloco"${at.porMes.length === 1 ? " open" : ""}><summary><span class="mes-nome"><b>${nomeMes(g.mes)} de ${g.mes.slice(0, 4)}</b><span class="hint">${plural(g.n, "conta", "contas")} · ${brl(g.total)}</span></span></summary>
       <ul class="itens">${at.itens.map((i, k) => ({ i, k })).filter((x) => x.i.mes === g.mes).map(({ i, k }) => `<li><span></span><span>${esc(i.titulo)}<span class="mini">venceu dia ${ddmm(i.data)}</span></span><b>${brl(i.valor)}</b><button class="btn sm" type="button" data-pg="${k}">Já paguei</button></li>`).join("")}</ul>
       <p style="margin:6px 0 0"><button class="link" type="button" data-pgm="${g.mes}">Marcar ${nomeMes(g.mes)} todo como pago</button></p></details>`).join("");
-  const atrasoHtml = at.itens.length ? `<p class="hint" style="margin:0 0 6px">${plural(at.itens.length, "conta venceu e ainda não foi marcada como paga", "contas venceram e ainda não foram marcadas como pagas")}. Se você já pagou, marque aqui para o app ficar certo.</p>${porMes}` : `<p class="hint" style="margin:0">Nenhuma conta em atraso. Tudo em dia.</p>`;
+  const atrasoHtml = at.itens.length ? `<p class="hint" style="margin:0 0 6px">Já pagou alguma? Marque aqui.</p>${porMes}` : `<p class="hint" style="margin:0">Nenhuma conta em atraso. Tudo em dia.</p>`;
   // 3) o que falta
   let falta = "";
   if (p.fase === "atual" && p.faltaNoMes > 0) {
     falta += p.soCortarResolve
-      ? `<p>Para fechar ${mes} sem faltar nada, dá para gastar cerca de <b>${brl(p.mediaDia - p.porDiaParaFechar)} por dia</b> no dia a dia (hoje a média é ${brl(p.mediaDia)}). Faltam ${plural(p.diasRestantes, "dia", "dias")}.</p>`
-      : `<p>Mesmo sem gastar nada no dia a dia até o fim de ${mes}, ainda faltariam <b>${brl(p.faltaEntrar)}</b>. Nesse caso o caminho é entrar um dinheiro extra ou combinar o adiamento de uma conta.</p>`;
+      ? `<p>Gaste até <b>${brl(p.mediaDia - p.porDiaParaFechar)} por dia</b> e ${mes} fecha sem faltar. Hoje a sua média é ${brl(p.mediaDia)}.</p>`
+      : `<p>Precisam entrar <b>${brl(p.faltaEntrar)}</b> até o fim de ${mes}, ou uma conta precisa ser adiada.</p>`;
   }
   if (p.recomeco.length) {
-    falta += `<p style="margin:10px 0 6px"><b>Um jeito calmo de repor ${brl(p.devido)}:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">sugerido</span>` : ""}<span class="mini">${brl(o.porMes)} por mês · ${brl(o.porSemana)} por semana · ${o.cabe ? "cabe no seu ritmo" : "mais do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>
-      <p class="hint" style="margin:8px 0 0">${p.sobraMedia > 0 ? `Nos últimos meses sobraram, em média, ${brl(p.sobraMedia)} por mês.` : "Nos últimos meses não sobrou dinheiro em média, por isso o prazo maior é o mais leve."} "Por dia" é quanto deixar sobrar a cada dia (o que você não gasta) para repor o que faltou.</p>`;
+    const sug = p.recomeco.find((o) => o.sugerida) || p.recomeco[p.recomeco.length - 1];
+    ensina("car-repor", () => ({ titulo: "Repor o que faltou", valor: brl(p.devido), por: `É o que ficou faltando. "Por dia" é quanto deixar sobrar a cada dia, sem gastar. ${p.sobraMedia > 0 ? `Nos últimos meses sobraram, em média, ${brl(p.sobraMedia)} por mês.` : "Como nos últimos meses não sobrou dinheiro, o prazo maior é o mais leve."}`, ate: `No prazo sugerido, ${sug.meses === 1 ? "1 mês" : `${sug.meses} meses`}.`,
+      nota: `No prazo sugerido são ${brl(sug.porMes)} por mês, ${brl(sug.porSemana)} por semana ou ${brl(sug.porDia)} por dia.`, mudar: [{ nome: "Guardar numa caixinha", fn: carVai(() => vaiPara("m")) }] }));
+    falta += `<p style="margin:10px 0 6px"><b>Para repor ${brl(p.devido)}, escolha um prazo:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">sugerido</span>` : ""}<span class="mini">${o.cabe ? "cabe no que costuma sobrar" : "passa do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>${sinal("car-repor")}`;
   }
-  if (!falta) falta = `<p class="hint" style="margin:0">Nada falta por enquanto. Cada mês que fecha com sobra aumenta a sua tranquilidade.</p>`;
+  if (!falta) falta = `<p class="hint" style="margin:0">Nada falta por enquanto.</p>`;
   // 4) reserva
   const un = p.gastoPorDia >= 50 ? 500 : 100;
   const reservaHtml = p.reserva > 0
-    ? `<p>Você tem <b>${brl(p.reserva)}</b> guardado${p.diasDeReserva ? `. Isso paga cerca de <b>${plural(p.diasDeReserva, "dia", "dias")}</b> dos seus gastos` : ""}.${p.gastoPorDia > 0 ? ` Cada ${brl0(un)} que você guarda a mais compra mais ${dias1(un / p.gastoPorDia)} ${un / p.gastoPorDia >= 2 ? "dias" : "dia"} de tranquilidade.` : ""}</p>`
-    : `<p>Você ainda não tem dinheiro guardado. Uma caixinha com só R$ 20 já começa a sua reserva para imprevistos.</p>`;
+    ? `<p>Você tem <b>${brl(p.reserva)}</b> guardado${p.diasDeReserva ? `, cerca de <b>${plural(p.diasDeReserva, "dia", "dias")}</b> dos seus gastos` : ""}.</p>`
+    : `<p>Você ainda não tem dinheiro guardado.</p>`;
+  ensina("car-guardado", () => ({ titulo: "Reserva para imprevistos", valor: brl(p.reserva), por: `É o dinheiro que paga as contas se o carro parar ou se você ficar doente.${p.gastoPorDia > 0 ? ` Cada ${brl0(un)} guardados pagam mais ${dias1(un / p.gastoPorDia)} ${un / p.gastoPorDia >= 2 ? "dias" : "dia"} dos seus gastos.` : " Uma caixinha com R$ 20 já é um começo."}`, ate: "Sem prazo: você guarda no seu ritmo.", mudar: [{ nome: "Guardar ou retirar nas caixinhas", fn: carVai(() => vaiPara("m")) }] }));
   // 5) virar a página
   const virar = p.virado
-    ? `<p>Você virou a página de ${mes}. O saldo dele (${sgn(p.saldoDoMes)}) não passa para os próximos meses. Os lançamentos e as contas continuam todos aqui.</p><button class="btn" type="button" id="ordDesvirar" style="margin-left:0">Desfazer</button>`
-    : p.saldoDoMes < 0 ? `<p>Virar a página tira o saldo de ${mes} (${sgn(p.saldoDoMes)}) da conta que passa para os meses seguintes, para você recomeçar limpo. Nada é apagado: lançamentos, contas e atrasos continuam aqui. Dá para desfazer quando quiser.</p><button class="btn primary" type="button" id="ordVirar" style="margin-left:0">Virar a página de ${mes}</button>`
-    : `<p class="hint" style="margin:0">Se um mês fechar no vermelho, você pode virar a página dele aqui para recomeçar sem carregar esse saldo.</p>`;
+    ? `<p>O saldo de ${mes} não passa para os próximos meses.</p><button class="btn" type="button" id="ordDesvirar" style="margin-left:0">Voltar a levar o saldo</button>${sinal("car-virar", { muda: false })}`
+    : p.saldoDoMes < 0 ? `<p>Comece o próximo mês sem carregar ${sgn(p.saldoDoMes)}.</p><button class="btn primary" type="button" id="ordVirar" style="margin-left:0">Virar a página de ${mes}</button>${sinal("car-virar", { muda: false })}`
+    : `<p class="hint" style="margin:0">Se um mês fechar no vermelho, aqui dá para recomeçar sem carregar esse saldo.</p>`;
+  ensina("car-virar", () => ({ titulo: "Virar a página", valor: sgn(p.saldoDoMes), por: `Tira o saldo de ${mes} da conta que passa para os meses seguintes, para você recomeçar limpo.`, ate: "Vale até você desfazer, nesta mesma tela.", nota: "Nada é apagado: lançamentos, contas e atrasos continuam aqui." }));
   const bloco = (t, h) => `<h4 class="ferr-h">${t}</h4>${h}`;
-  openDlg(`<h3>Pôr o mês em ordem</h3><p class="hint" style="margin:0 0 10px">Veja o tamanho das contas, o que ficou para trás e um jeito leve de recomeçar. Nada aqui apaga os seus lançamentos.</p>
-    <div class="ordem">${bloco(`Como está ${mes}`, mesHtml)}${bloco("Contas em atraso", atrasoHtml)}${bloco("O que falta para sobrar", falta)}${bloco("Sua reserva para imprevistos", reservaHtml)}<p style="margin:6px 0 0"><button class="link" type="button" id="ordCaixinhas">Abrir minhas caixinhas</button></p>${bloco("Virar a página", virar)}</div>
+  openDlg(`<h3>Pôr o mês em ordem</h3>
+    <div class="ordem">${bloco(`Como está ${mes}`, mesHtml)}${bloco("Contas em atraso", atrasoHtml)}${bloco("O que falta para sobrar", falta)}${bloco("Sua reserva para imprevistos", reservaHtml)}<div class="car-lado"><button class="btn sm" type="button" id="ordCaixinhas">Abrir minhas caixinhas</button>${sinal("car-guardado")}</div>${bloco("Virar a página", virar)}</div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   const reabre = () => equilibrioTela(m);
   $("ordCaixinhas").onclick = () => { $("dlg").close(); setTimeout(() => vaiPara("m"), 120); };
@@ -7007,8 +7064,8 @@ function minhaHoraTela() {
 }
 function meuVeiculo() {
   const c = calcMes(S.data, mKey(hoje()), hoje());
-  ferramentaDeConta({ titulo: "Meus veículos", chave: "veiculo", semDinheiro: ["desvalPct", "restantes"], varios: { nome: "Meu veículo", rotulo: "Veículo", reabre: meuVeiculo },
-    intro: "Descubra quanto o seu veículo custa de verdade. Preencha o que souber: o que ficar em branco não entra na conta, e o que você digitar fica salvo.",
+  ferramentaDeConta({ titulo: "Meu carro ou moto", chave: "veiculo", semDinheiro: ["desvalPct", "restantes"], varios: { nome: "Meu veículo", rotulo: "Veículo", reabre: meuVeiculo },
+    intro: `Preencha o que souber. Fica salvo sozinho.<br>${sinal("car-veic")}`,
     grupos: [
       ["Combustível", [["kmMes", "Km rodados por mês", "1000"], ["consumo", "Km por litro no álcool", "8"], ["precoLitro", "Preço do álcool (R$)", "4,00"], ["consumoGas", "Km por litro na gasolina", "11"], ["precoGas", "Preço da gasolina (R$)", "6,00"]]],
       ["Gastos do ano (R$)", [["ipvaAno", "IPVA", "1.200"], ["seguroAno", "Seguro", "2.400"], ["licAno", "Licenciamento", "180"], ["manutAno", "Manutenção e pneus", "2.000"]]],
@@ -7022,8 +7079,11 @@ function meuVeiculo() {
       const real = kmRealPorMes(motDados().turnos, hojeMot()), usado = Number(v.kmMes) || 0;
       const aviso = real && Math.abs(real - usado) / Math.max(usado, 1) >= 0.1 ? `<p class="hint" style="margin:10px 0 0">Pelos seus turnos, você roda cerca de <b>${real.toLocaleString("pt-BR")} km por mês</b>${usado ? ` (aqui está ${usado.toLocaleString("pt-BR")})` : ""}. <button class="link" type="button" data-usa-km="${real}">Usar ${real.toLocaleString("pt-BR")} km</button></p>` : "";
       const cb = combustivelPorKm(v), compara = cb.alcool !== null && cb.gasolina !== null ? `<p class="hint" style="margin:10px 0 0">Por km: álcool ${brl(cb.alcool)}, gasolina ${brl(cb.gasolina)}. A conta usa ${cb.melhor === "alcool" ? "o álcool" : "a gasolina"}, que está mais em conta.</p>` : "";
+      ensina("car-veic", () => ({ titulo: "Quanto o carro custa por mês", valor: brl(r.total), por: `É tudo o que o carro ou a moto custa num mês.${r.desval > 0 ? ` Inclui ${brl(r.desval)} que ele perde de valor: isso não sai do bolso, mas faz falta na hora de trocar.` : ""}`, conta: [...r.partes.map((p) => [p.nome, brl(p.valor)]), ["Custo do mês", brl(r.total)]], ate: "Vale até você mudar um número aqui.",
+        mudar: [{ nome: "Mudar os km rodados por mês", fn: () => document.querySelector('#dlgBody [data-k="kmMes"]')?.focus() }, { nome: "Mudar os gastos do ano", fn: () => document.querySelector('#dlgBody [data-k="ipvaAno"]')?.focus() }],
+        nota: [pctRenda !== null ? `O que sai do bolso é ${pctRenda}% do que entrou neste mês.` : "", transp > 0 ? `No app, você lançou ${brl(transp)} em Transporte neste mês.` : "", r.faltaFinanciamento > 0 ? `Ainda falta pagar ${brl(r.faltaFinanciamento)} do financiamento.` : ""].filter(Boolean).join(" ") }));
       return { rotulo: "Custa por mês", valor: brl(r.total), mini: [["Por dia", brl(r.porDia)], [r.porKm ? "Por km" : "Por ano", r.porKm ? brl(r.porKm) : brl(r.porAno)], ["Do seu bolso", brl(r.bolso)]],
-        fim: aviso + compara + barrasDe(r.partes) + `<p class="hint" style="margin:10px 0 0">${r.desval > 0 ? `Dos ${brl(r.total)}, ${brl(r.desval)} é o valor que o veículo perde (não sai do bolso). ` : ""}${r.faltaFinanciamento > 0 ? `Ainda falta pagar ${brl(r.faltaFinanciamento)} do financiamento. ` : ""}${pctRenda !== null ? `O que sai do bolso equivale a <b>${pctRenda}%</b> do que entrou neste mês. ` : ""}${transp > 0 ? `No app, você lançou ${brl(transp)} em Transporte neste mês.` : ""}</p>` };
+        fim: aviso + compara + barrasDe(r.partes) };
     } });
   // "Usar N km": atualiza o campo e a conta na hora, e guarda.
   $("rcFim").addEventListener("click", (e) => {
@@ -7276,8 +7336,10 @@ function contasMotTela() {
   const hj = hoje(), at = contasEmAtraso(S.data, hj, S.prefs.saldoDesde), chave = (x) => `${x.tipo}|${x.id || x.cartao_id}|${x.data}`, ja = new Set(at.itens.map(chave));
   const prox = proximosVencimentos(S.data, hj, 30).filter((x) => x.dias >= 0 && x.valor > 0 && !ja.has(chave(x)) && eDoCarroApp(x)), lista = [...at.itens.filter(eDoCarroApp), ...prox], { meta, semContas } = painelDoMotorista();
   const quando = (x) => (x.dias === undefined || x.dias < 0 ? `venceu ${ddmm(x.data)}` : quandoVence(x.dias));
-  openDlg(`<h3>Contas do carro</h3><p class="hint ocultavel" style="margin:0 0 12px">${!lista.length ? "Nada do carro a pagar nos próximos 30 dias." : meta.coberto ? "O que entrou já cobre o mês." : `Para pagar tudo em dia, sua meta de hoje é <b>${brl(meta.brutoDia)}</b>.`}</p>
-    ${lista.length ? `<ul class="itens atras-lista">${lista.map((x, i) => `<li><span><b>${esc(x.titulo)}</b><small>${quando(x)}</small></span><b class="ocultavel">${brl(x.valor)}</b><button class="btn sm" type="button" data-pg="${i}">Já paguei</button></li>`).join("")}</ul>` : ""}
+  const total = round2(lista.reduce((t, x) => t + Number(x.valor), 0)), lim = new Date(`${hj}T12:00:00`); lim.setDate(lim.getDate() + 30);
+  ensina("car-contas", () => ({ titulo: "Contas do carro a pagar", valor: brl(total), por: `São as contas do carro atrasadas e as que vencem nos próximos 30 dias. As contas da casa ficam em Contas.${meta.coberto ? " O que entrou já cobre o mês." : ` Para pagar tudo em dia, a sua meta de hoje é ${brl(meta.brutoDia)}.`}`, conta: lista.length > 1 ? [...lista.map((x) => [x.titulo, brl(x.valor)]), ["Total", brl(total)]] : null, ate: `Mostra até ${ddmm(toISO(lim))}.`, mudar: [{ nome: "Cadastrar outra conta", fn: () => guiaPasso("contas") }, { nome: "Ver no calendário", fn: () => calendario(mKey(hj)) }] }));
+  openDlg(`<h3>Contas do carro</h3>${lista.length ? `<p class="car-num ocultavel">${brl(total)}</p><p class="hint" style="margin:0">a pagar nos próximos 30 dias</p>${sinal("car-contas")}` : `<p class="hint" style="margin:0 0 12px">Nada do carro a pagar nos próximos 30 dias.</p>`}
+    ${lista.length ? `<ul class="itens atras-lista car-pagar">${lista.map((x, i) => `<li><span><b>${esc(x.titulo)}</b><small>${quando(x)}</small></span><b class="ocultavel">${brl(x.valor)}</b><button class="btn sm" type="button" data-pg="${i}">Já paguei</button></li>`).join("")}</ul>` : ""}
     <div class="actions"><button class="btn primary" type="button" id="mcNova">${semContas ? "Cadastrar minhas contas" : "Cadastrar outra conta"}</button><button class="btn" type="button" id="mcCal" aria-label="Ver no calendário" title="Calendário">${ico("agenda")}</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   document.querySelectorAll("#dlgBody [data-pg]").forEach((b) => (b.onclick = async () => { b.disabled = true; await pagarConta(lista[Number(b.dataset.pg)]); contasMotTela(); }));
   $("mcNova").onclick = () => guiaPasso("contas");
@@ -7457,22 +7519,22 @@ function panePerfilMot(host) {
   const fim = () => { if (motSub) motSai(); else render(); if (primeiraVez && semContasCadastradas()) setTimeout(() => guiaPasso("contas"), 250); };
   const custo = () => {   // só na primeira vez: com o consumo e o preço do litro, o lucro já desconta o combustível
     const v = S.prefs.veiculo || {}, nome = veiculo === "moto" ? "a moto" : "o carro";
-    host.innerHTML = `<div id="motRoot" class="mot-perfil"><h2 class="mot-frase">Quanto custa rodar?</h2><p class="mot-ver">Com esses números, o app mostra quanto sobra de verdade, não só quanto entrou.</p>
-      <p class="mot-ver">Preencha o que ${nome} usa. Com os dois, o app usa o mais barato por km.</p><div class="rc-campos"><label class="f">Km por litro no álcool<input class="in" id="pcConsumo" inputmode="decimal" placeholder="ex.: 8" value="${v.consumo || ""}"></label>
+    host.innerHTML = `<div id="motRoot" class="mot-perfil"><h2 class="mot-frase">Quanto custa rodar?</h2><p class="mot-ver">Com esses números, o app mostra quanto sobra de verdade.</p>
+      <p class="mot-ver">Preencha o combustível que ${nome} usa. Com os dois, o app usa o mais barato.</p><div class="rc-campos"><label class="f">Km por litro no álcool<input class="in" id="pcConsumo" inputmode="decimal" placeholder="ex.: 8" value="${v.consumo || ""}"></label>
       <label class="f">Preço do álcool (R$)<input class="in money" id="pcLitro" inputmode="decimal" placeholder="ex.: 4,00" value="${v.precoLitro || ""}"></label>
       <label class="f">Km por litro na gasolina<input class="in" id="pcConsumoG" inputmode="decimal" placeholder="ex.: 11" value="${v.consumoGas || ""}"></label>
       <label class="f">Preço da gasolina (R$)<input class="in money" id="pcLitroG" inputmode="decimal" placeholder="ex.: 6,00" value="${v.precoGas || ""}"></label>
       <label class="f">Km rodados por mês<input class="in" id="pcKm" inputmode="numeric" placeholder="ex.: 4000" value="${v.kmMes || ""}"></label></div>
-      <button class="mot-dia-bt" type="button" id="pcOk">Começar</button><button class="link link-toque" type="button" id="pcDepois">Preencher depois</button></div>`;
+      <button class="mot-dia-bt" type="button" id="pcOk">Salvar e continuar</button><button class="link link-toque" type="button" id="pcDepois">Preencher depois</button></div>`;
     $("pcDepois").onclick = fim;
     $("pcOk").onclick = () => { S.prefs.veiculo = { ...v, consumo: nm($("pcConsumo").value), precoLitro: nm($("pcLitro").value), consumoGas: nm($("pcConsumoG").value), precoGas: nm($("pcLitroG").value), kmMes: nm($("pcKm").value) }; salvaPrefs(); fim(); };
   };
   const desenha = () => {
     const opcoes = veiculo ? appsDoPerfil({ veiculo, apps: APPS_POR_VEICULO[veiculo] }) : [];
-    host.innerHTML = `<div id="motRoot" class="mot-perfil"><h2 class="mot-frase">Você roda de quê?</h2><p class="mot-ver">O app mostra só o que faz sentido para você. Dá para mudar quando quiser.</p>
+    host.innerHTML = `<div id="motRoot" class="mot-perfil"><h2 class="mot-frase">Você roda de quê?</h2><p class="mot-ver">O app mostra só os apps e as contas do que você usa.</p>
       <div class="mot-escolha">${[["carro", "Carro"], ["moto", "Moto"]].map(([k, n]) => `<button type="button" data-veic="${k}" aria-pressed="${veiculo === k}">${n}</button>`).join("")}</div>
       ${veiculo ? `<h3 class="mot-h">Em quais apps?</h3><div class="mot-escolhe-apps">${opcoes.map(([k, n]) => `<button type="button" data-papp="${k}" aria-pressed="${apps.includes(k)}">${n}</button>`).join("")}</div>
-      <button class="mot-dia-bt" type="button" id="perfilOk">Pronto</button>` : ""}</div>`;
+      <button class="mot-dia-bt" type="button" id="perfilOk">${primeiraVez ? "Continuar" : "Salvar"}</button>` : ""}</div>`;
     host.querySelectorAll("[data-veic]").forEach((b) => (b.onclick = () => { veiculo = b.dataset.veic; apps = APPS_POR_VEICULO[veiculo].filter((k) => k !== "outros"); desenha(); }));
     host.querySelectorAll("[data-papp]").forEach((b) => (b.onclick = () => { const k = b.dataset.papp; apps = apps.includes(k) ? apps.filter((x) => x !== k) : [...apps, k]; desenha(); }));
     if ($("perfilOk")) $("perfilOk").onclick = () => { if (primeiraVez) { S.prefs.boasVindas = true; guiaDe().semRenda = true; } gravaMot({ ...motDados(), perfil: { veiculo, apps } }); if (primeiraVez && !custoTotalPorKm(S.prefs.veiculo || {})) custo(); else fim(); };
@@ -7536,18 +7598,17 @@ function paneRanking(host) {
   const veiculo = motDados().perfil?.veiculo || "carro", cats_ = CATEGORIAS_DESAFIO[veiculo], minha = rkDados.lista.find((x) => x.eu);
   const crits = CRITERIOS_DESAFIO.filter(([k]) => k !== "dia"), nomeCrit = NO_CRITERIO[rkCrit], fmt = (v) => `${brl(v)}${rkCrit === "hora" ? "/h" : rkCrit === "km" ? "/km" : ""}`;
   const titulo = rkDados.erro ? "O ranking não está disponível agora." : minha ? `Você está em ${minha.pos}º ${nomeCrit}.` : rkDados.participo ? "Rode mais um pouco para entrar na lista." : "Quem está rendendo mais de verdade?";
-  host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">${titulo}</h2>
+  host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">${titulo}</h2>${sinal("car-rank", { muda: false })}
     <div class="ds-chips" role="group" aria-label="Período">${[["dia", "Hoje"], ["semana", "Semana"], ["mes", "Mês"]].map(([k, n]) => `<button type="button" data-rkper="${k}" aria-pressed="${k === rkPer}">${n}</button>`).join("")}</div>
     <div class="ds-chips" role="group" aria-label="Comparar por">${crits.map(([k, n]) => `<button type="button" data-rk="${k}" aria-pressed="${k === rkCrit}">${n}</button>`).join("")}</div>
     <div class="ds-chips" role="group" aria-label="Categoria">${[["", "Todas"], ...cats_.map((k) => [k, k])].map(([k, n]) => `<button type="button" data-rkcat="${esc(k)}" aria-pressed="${k === rkCat}">${esc(n)}</button>`).join("")}</div>
     ${rkDados.lista.length ? `<ol class="ds-rank">${rkDados.lista.map((x) => `<li class="${x.eu ? "eu" : ""}"><span class="p">${x.pos}</span><span class="n"><b>${esc(x.eu ? `${x.apelido} (você)` : x.apelido)}</b><small>${esc([x.carro, x.categoria].filter(Boolean).join(" · "))}</small></span><span class="v">${fmt(x.valor)}</span></li>`).join("")}</ol>` : `<p class="mot-ver">Ainda não há ninguém nessa lista.</p>`}
-    <p class="mot-ver">Valores informados por quem participa. Entra na lista quem rodou pelo menos ${{ dia: 2, semana: 10, mes: 30 }[rkPer]} horas no período.</p>
     ${rkDados.participo ? `<button class="link link-toque" type="button" id="rkSair">Sair do ranking</button>` : `<section class="ds-bloco"><h3 class="mot-h" style="margin-top:0">Participar do ranking</h3>
       <label class="f">Seu apelido<input class="in" id="rkApelido" maxlength="24" placeholder="ex.: Falcão" value="${esc(S.prefs.apelidoDesafio || "")}"></label>
       <label class="f">Veículo<input class="in" id="rkCarro" maxlength="30" value="${esc(cadastrosDe(S.prefs, "veiculo", veiculo === "moto" ? "Minha moto" : "Meu carro").ativo.nome)}"></label>
       <label class="f">Categoria<select class="in" id="rkMinhaCat">${cats_.map((k) => `<option>${k}</option>`).join("")}</select></label>
-      <p class="mot-ver">Todos no ranking veem o seu apelido, veículo, categoria e resultado. Use um apelido que não identifique você.</p>
-      <button class="btn primary" type="button" id="rkEntrar">Participar</button><p class="auth-msg err" id="rkMsg" role="alert"></p></section>`}</div>`;
+      <p class="mot-ver">Todos veem o seu apelido, veículo, categoria e resultado.</p>
+      <button class="btn primary" type="button" id="rkEntrar">Entrar no ranking</button><p class="auth-msg err" id="rkMsg" role="alert"></p></section>`}</div>`;
   ligaAbasDesafio(host);
   host.querySelectorAll("[data-rkper]").forEach((b) => (b.onclick = () => { rkPer = b.dataset.rkper; rkDados = null; paneRanking(host); }));
   host.querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => { rkCrit = b.dataset.rk; rkDados = null; paneRanking(host); }));
@@ -7705,10 +7766,10 @@ function paneDesafios(host) {
       <button class="btn primary" type="button" id="dsCriar">Criar desafio</button></details><p class="auth-msg err" id="dsMsg" role="alert"></p></section>`;
   const avisoTopo = dsErro ? `<div class="ds-caixa-erro" role="alert"><b>${esc(dsErro)}</b></div>` : ""; dsErro = "";
   if (!atual) {
-    host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">Quem está ganhando mais de verdade?</h2><p class="mot-ver">Crie o primeiro desafio e chame os amigos. Vocês comparam um dia, uma semana ou um mês. Só entra quem tem o código, e ninguém vê as suas contas.</p>
+    host.innerHTML = `<div id="motRoot" class="ds">${abasDesafio()}<h2 class="mot-frase">Quem está ganhando mais de verdade?</h2><p class="mot-ver">Só entra quem tem o código, e ninguém vê as suas contas.</p>
       ${avisoTopo}
       ${novo}
-      <details class="ds-como"><summary>Como funciona</summary><ol class="ds-passos"><li><b>1</b><span><strong>Crie ou entre.</strong> Chame os amigos pelo WhatsApp ou use um código.</span></li><li><b>2</b><span><strong>Lance o seu dia.</strong> O app calcula por hora, por km e o que sobrou, só com os totais.</span></li><li><b>3</b><span><strong>Veja o ranking.</strong> Todos veem o mesmo placar.</span></li></ol></details></div>`;
+      <details class="ds-como"><summary>Como funciona</summary><ol class="ds-passos"><li><b>1</b><span><strong>Crie ou entre.</strong> Vale por um dia, uma semana ou um mês. Chame pelo WhatsApp ou use um código.</span></li><li><b>2</b><span><strong>Lance o seu dia.</strong> O app calcula por hora, por km e o que sobrou, só com os totais.</span></li><li><b>3</b><span><strong>Veja o ranking.</strong> Todos veem o mesmo placar.</span></li></ol></details></div>`;
   } else {
     if (dsCritDe !== atual.id) { dsCrit = atual.regras?.vence || "km"; dsCritDe = atual.id; }   // abre no critério que decide este desafio
     const cats = [...new Set(atual.membros.map((m) => m.categoria).filter(Boolean))].sort(), catAtiva = cats.includes(dsCat) ? dsCat : "";
@@ -7745,23 +7806,24 @@ function paneDesafios(host) {
     };
     const EXPLICA_CRIT = { geral: "Pontos somados em todos os critérios.", hora: "Vence quem ganha mais por hora rodada.", km: "Vence quem sobra mais por km rodado.", sobra: "Vence quem fica com mais dinheiro depois dos custos.", total: "Vence quem fatura mais, sem descontar nada.", dia: "Vence quem fez o melhor dia do desafio." };
     const nomesCrit = Object.fromEntries([["geral", "Geral"], ...CRITERIOS_DESAFIO]), faltaPass = faltaParaPassar(rank), qtd = rank.filter((x) => x.pos).length;
+    ensina("car-desafio", () => ({ titulo: atual.nome, valor: minha?.pos ? `${minha.pos}º de ${qtd}` : "", por: `${EXPLICA_CRIT[atual.regras?.vence || "km"]} O placar usa só os totais das suas jornadas.`, ate: `${acabou ? "Terminou" : "Termina"} em ${ddmm(atual.fim)}.`, mudar: [{ nome: "Trocar o jeito de comparar", fn: () => { const x = host.querySelector(".ds-crit"); if (x) { x.open = true; x.scrollIntoView({ block: "center" }); } } }], nota: "Trocar muda só a lista que você vê. As regras de quem vence não mudam depois que o desafio é criado." }));
     const quandoTxt = acabou ? "encerrado" : faltam === 0 ? "termina hoje" : `faltam ${faltam} ${faltam === 1 ? "dia" : "dias"}`;
     host.innerHTML = `<div id="motRoot" class="ds ds2">${abasDesafio()}
       ${dsLista.length > 1 ? `<div class="ds-meus" role="group" aria-label="Meus desafios"><p class="ds-meus-t">Meus desafios · toque para abrir</p>${dsLista.map((d) => { const r = resumoDoDesafio(d, hj); return `<button type="button" class="ds-meu${d.id === atual.id ? " on" : ""}" data-ds="${esc(d.id)}" aria-pressed="${d.id === atual.id}" aria-label="${esc(d.nome)}: ${r.pos ? `você está em ${r.pos}º de ${r.qtd}` : "sem posição ainda"}"><span class="n"><b>${esc(d.nome)}</b><small>${r.acabou ? "encerrado" : r.faltam === 0 ? "termina hoje" : `faltam ${r.faltam} ${r.faltam === 1 ? "dia" : "dias"}`} · por ${r.critNome}</small></span><span class="p">${r.pos ? `<b class="${r.pos === 1 ? "um" : ""}">${r.pos}º</b><small>de ${r.qtd}</small>` : `<small>sem posição</small>`}</span></button>`; }).join("")}</div>` : ""}
-      ${avisoTopo}${convidarNoTopo ? `<section class="ds-novo"><span class="tx"><b>${dsNovo === atual.id ? "Desafio criado! Agora chame a galera." : "Você está sozinho aqui. Chame a galera."}</b><span>Mande o convite: quem tocar no link entra direto. Ou passe o código.</span></span><p class="ds-codigo" aria-label="Código do desafio">${esc(atual.codigo)}</p><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button><button class="btn" type="button" id="dsLinkTopo">Copiar o convite</button></section>` : ""}
+      ${avisoTopo}${convidarNoTopo ? `<section class="ds-novo"><span class="tx"><b>${dsNovo === atual.id ? "Desafio criado! Agora chame a galera." : "Você está sozinho aqui. Chame a galera."}</b><span>Quem tocar no link do convite já entra.</span></span><p class="ds-codigo" aria-label="Código do desafio">${esc(atual.codigo)}</p><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button><button class="btn" type="button" id="dsLinkTopo">Copiar o convite</button></section>` : ""}
       <section class="ds-hero${minha?.pos === 1 ? " lider" : ""}"><small class="ds-quando">Desafio · ${quandoTxt} · ${atual.membros.length} ${atual.membros.length === 1 ? "pessoa" : "pessoas"}</small><h3 class="ds-nome">${esc(atual.nome)}</h3>
         ${minha?.pos ? `<div class="ds-pos"><b>${minha.pos}º</b><span>de ${qtd} no ranking</span></div>` : ""}
         <h2 class="mot-frase">${titulo}</h2>${mudou}
         ${faltaPass ? `<p class="ds-falta">Para passar <b>${esc(faltaPass.apelido)}</b>: faltam <b>${dsCrit === "geral" ? `${faltaPass.falta} pts` : `${brl(faltaPass.falta)}${dsCrit === "hora" ? "/h" : dsCrit === "km" ? "/km" : ""}`}</b>.</p>` : ""}
-        ${motivoDoPlacar(totais, dsCrit) || destaqueDoDesafio(totais) ? `<p class="mot-ver">${esc(motivoDoPlacar(totais, dsCrit) || destaqueDoDesafio(totais))}</p>` : ""}</section>
-      <button type="button" class="ds-chat-abre" id="dsChat" data-ds-chat="${esc(atual.id)}"><span class="ds-chat-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="tx"><b>Conversa do desafio</b><span>Fale com a galera enquanto roda: onde está tocando, quem vai vencer.</span></span><span class="ir" aria-hidden="true">›</span></button>
+        ${motivoDoPlacar(totais, dsCrit) || destaqueDoDesafio(totais) ? `<p class="mot-ver">${esc(motivoDoPlacar(totais, dsCrit) || destaqueDoDesafio(totais))}</p>` : ""}${sinal("car-desafio")}</section>
+      <button type="button" class="ds-chat-abre" id="dsChat" data-ds-chat="${esc(atual.id)}"><span class="ds-chat-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="tx"><b>Conversa do desafio</b><span>Fale com quem está no desafio.</span></span><span class="ir" aria-hidden="true">›</span></button>
       <details class="ds-crit"><summary><span class="tx"><b>Ranking por: ${nomesCrit[dsCrit]}${dsCrit === (atual.regras?.vence || "km") ? " ★" : ""}</b><span>${EXPLICA_CRIT[dsCrit]} Toque para trocar.</span></span></summary>
         <div class="ds-chips" role="group" aria-label="Comparar por">${[["geral", "Geral"], ...CRITERIOS_DESAFIO].map(([k, n]) => `<button type="button" data-crit="${k}" aria-pressed="${k === dsCrit}">${n}${k === (atual.regras?.vence || "km") ? " ★" : ""}</button>`).join("")}</div>
         <p class="hint" style="margin:6px 0 0">A estrela ★ é o que decide quem vence este desafio.</p></details>
       ${cats.length > 1 ? `<div class="ds-chips ds-cats" role="group" aria-label="Categoria"><button type="button" data-dscat="" aria-pressed="${!catAtiva}">Todas as categorias</button>${cats.map((k) => `<button type="button" data-dscat="${esc(k)}" aria-pressed="${catAtiva === k}">${esc(k)}</button>`).join("")}</div>` : ""}
       ${acabou && rank[0]?.pos ? `<section class="ds-fim"><b>Desafio encerrado</b><span>Vencedor${catAtiva ? ` em ${esc(catAtiva)}` : ""}: <b>${esc(rank[0].apelido)}</b> (${fmt(rank[0])})</span><button class="btn primary" type="button" id="dsRevanche">Fazer uma revanche</button></section>` : ""}
       ${blocoRanking()}
-      ${acabou || convidarNoTopo ? "" : `<section class="ds-conv"><span class="tx"><b>Chame os amigos</b><span>Quanto mais gente no desafio, mais divertido.</span></span><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button></section>`}
+      ${acabou || convidarNoTopo ? "" : `<section class="ds-conv"><span class="tx"><b>Chame os amigos</b></span><button class="btn primary" type="button" id="dsWhats">Convidar amigos</button></section>`}
       <details class="ds-mais"><summary><span class="tx"><b>Mais opções</b><span>Código, placar, regras e outros desafios</span></span></summary><div class="ds-mais-corpo">
         ${acabou ? "" : `<p class="ds-codigo">${esc(atual.codigo)}</p><p class="hint" style="margin:0;text-align:center">O código do desafio, para quem não usa o link.</p><button class="btn" type="button" id="dsLink">Copiar link do desafio</button>`}
         <button class="btn" type="button" id="dsPlacar">Compartilhar o placar</button>
@@ -7955,16 +8017,17 @@ function planosTela() {
   const media = (k, reserva) => (passados.length ? round2(passados.reduce((t, x) => t + x[k], 0) / passados.length) : reserva);
   const sobraMes = Math.max(0, media("sobra", round2(c.rec - c.proj))), metas = metasDe();
   const lista = planosSugeridos({ custoMes: media("custo", c.proj), rendaMes: media("rec", c.rec), sobraMes });
-  const fala = (porMes) => (porMes <= sobraMes ? `Cabe no que costuma sobrar (${brl(sobraMes)} por mês).` : sobraMes > 0 ? `Passa ${brl(porMes - sobraMes)} do que costuma sobrar. Tente mais meses.` : (emMot() ? "Com o que entrou até agora o mês fica apertado, e o que você ainda vai ganhar rodando não está contado. Comece com um valor menor ou com mais meses, e vá guardando aos poucos." : "Hoje não sobra dinheiro depois das contas. Comece com um valor menor ou com mais meses, e vá guardando aos poucos."));
-  openDlg(`<h3>Meus planos</h3><p class="hint">Diga o que você quer. O app faz a conta e mostra se cabe no seu mês.</p>
-    ${lista.length ? `<ul class="rs-lista">${lista.map((x, i) => `<li><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small><small class="ocultavel">${brl(x.alvo)} em ${x.meses} meses: ${brl(x.porMes)} por mês</small><small class="ocultavel">${fala(x.porMes)}</small></span>${metas[x.nome] ? `<span class="tag">já tem</span>` : `<button class="btn sm primary" type="button" data-plano="${i}">Guardar</button>`}</li>`).join("")}</ul>` : ""}
+  const fala = (porMes) => (porMes <= sobraMes ? "Cabe no que costuma sobrar." : sobraMes > 0 ? `Passa ${brl(porMes - sobraMes)} do que costuma sobrar. Tente mais meses.` : "Passa do que costuma sobrar. Comece com menos ou com mais meses.");
+  ensina("car-planos", () => ({ titulo: "Quanto costuma sobrar", valor: brl(sobraMes), por: `${passados.length ? `É a média do que sobrou ${passados.length === 1 ? "no último mês" : `nos últimos ${passados.length} meses`}` : "É o que deve sobrar neste mês"}, já descontadas as contas. Com ela o app diz se um plano cabe no seu mês.${sobraMes > 0 ? "" : emMot() ? " O que você ainda vai ganhar rodando não está contado." : ""}`, ate: "A conta é refeita todo mês.", mudar: [{ nome: "Ver e mudar as contas", fn: carVai(() => abrirSub("f")) }] }));
+  openDlg(`<h3>Meus planos</h3><p class="hint">Costuma sobrar <b class="ocultavel">${brl(sobraMes)}</b> por mês.</p>${sinal("car-planos")}
+    ${lista.length ? `<ul class="rs-lista">${lista.map((x, i) => `<li><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small><small class="ocultavel"><b>${brl(x.porMes)} por mês</b> durante ${x.meses} meses, até ${brl(x.alvo)}</small><small class="ocultavel">${fala(x.porMes)}</small></span>${metas[x.nome] ? `<span class="tag">já tem</span>` : `<button class="btn sm primary" type="button" data-plano="${i}">Criar</button>`}</li>`).join("")}</ul>` : ""}
     <h4 class="ferr-h">Quero juntar para</h4>
     <form id="plForm" class="dlg-form" autocomplete="off">
       <label class="f wide">O quê<select class="in" id="plNome">${["Entrada da casa", "Carro novo", "Viagem", "Casamento", "Estudos"].map((n) => `<option>${n}</option>`).join("")}</select></label>
       <label class="f">Quanto (R$)<input class="in money" id="plValor" inputmode="decimal" placeholder="ex.: 30.000,00"></label>
       <label class="f">Em quantos meses<input class="in" id="plMeses" inputmode="numeric" maxlength="3" placeholder="ex.: 24"></label>
       <p class="hint wide ocultavel" id="plConta" aria-live="polite" style="margin:0"></p>
-      <button class="btn primary wide" type="submit">Guardar para isso</button></form>
+      <button class="btn primary wide" type="submit">Criar esta caixinha</button></form>
     <div class="actions"><button class="btn" type="button" id="plLiberdade">Simular minha liberdade financeira</button><button class="btn" type="button" data-close>Fechar</button></div>`);
   const sonho = () => { const alvo = parseMoney($("plValor").value), meses = Number($("plMeses").value), q = alvo > 0 && meses >= 1 ? quantoGuardarPorMes({ alvo, meses }) : null; return q && { nome: $("plNome").value, alvo, meses, porMes: q.porMes }; };
   $("plValor").oninput = $("plMeses").oninput = () => { const s = sonho(); $("plConta").textContent = s ? `${brl(s.porMes)} por mês, ou ${brl(round2(s.porMes / 30))} por dia. ${fala(s.porMes)}` : ""; };
@@ -8002,25 +8065,25 @@ function paneReservas(host) {
   const rc = reservaDoCarro(veic, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hj, diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas, partes: rp.partes, lucroMes: r30.comCarro ? r30.lucro : 0 });
   const antigas = PARTES_DO_CARRO.filter((k) => ativas[k]);
   const guardadoTotal = round2(S.data.lancamentos.filter((x) => x.tipo === "Reserva" && x.categoria === NOME_RESERVA_CARRO).reduce((s, x) => s + (x.forma === RETIRADA ? -1 : 1) * (Number(x.valor) || 0), 0));
-  const parte = (x) => `<li><label class="rs-parte"><input type="checkbox" data-rs-parte="${x.k}"${flags[x.k] ? " checked" : ""}><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small><small class="ocultavel">${brl(x.porDia)} por dia rodado · ${brl(x.porMes)} por mês</small></span></label></li>`;
+  const parte = (x) => `<li><label class="rs-parte car-parte"><input type="checkbox" data-rs-parte="${x.k}"${flags[x.k] ? " checked" : ""}><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small></span><b class="ocultavel">${brl(x.porDia)}<small>/dia</small></b></label></li>`;
   const blocoCarro = !rc ? `<h2 class="mot-frase">Guarde para o carro e para você.</h2><p class="mot-ver">Preencha o seu veículo e o app calcula quanto separar por dia rodado.</p><button class="btn primary" type="button" id="rsVeic">Preencher meu veículo</button>`
     : `<h2 class="mot-frase ocultavel" id="rsTitulo">Guarde ${brl(rc.porDia)} por dia rodado.</h2>
-    <p class="mot-ver" id="rsSub">São ${brl(rc.porMes)} por mês, numa caixinha só: a ${esc(NOME_RESERVA_CARRO)}. Quem é autônomo paga o próprio carro, as próprias férias e o próprio 13º: o app faz a conta para você.</p>
+    <p class="mot-ver" id="rsSub">São ${brl(rc.porMes)} por mês, na caixinha ${esc(NOME_RESERVA_CARRO)}.</p>${sinal("car-reserva-tela")}
     <ul class="rs-lista">${rc.todas.map(parte).join("")}</ul>
-    <label class="f wide">Quero ser lembrado de guardar<select class="in" id="rsAviso">${[["diario", "Todo dia rodado (eu marco Guardei no Início)"], ["mensal", "Uma vez por mês"], ["nenhum", "Não me lembrar"]].map(([v, n]) => `<option value="${v}"${(rp.aviso || "diario") === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-    ${ligada ? `<p class="mot-ver bom ocultavel">Guardado até agora na ${esc(NOME_RESERVA_CARRO)}: ${brl(guardadoTotal)}.</p>` : ""}
-    <button class="btn primary" type="button" id="rsSalva">${ligada ? "Salvar mudanças" : "Ligar a reserva do carro"}</button>
-    ${antigas.length ? `<p class="mot-ver">Você ainda tem ${antigas.length} ${antigas.length === 1 ? "caixinha separada" : "caixinhas separadas"} de antes. Juntas numa só, fica mais fácil de acompanhar.</p><button class="btn" type="button" id="rsJunta">Juntar numa caixinha só</button>` : ""}`;
+    <label class="f wide">Quero ser lembrado de guardar<select class="in" id="rsAviso">${[["diario", "Todo dia rodado"], ["mensal", "Uma vez por mês"], ["nenhum", "Não me lembrar"]].map(([v, n]) => `<option value="${v}"${(rp.aviso || "diario") === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    ${ligada ? `<p class="mot-ver ocultavel">Guardado até agora: <b>${brl(guardadoTotal)}</b></p>` : ""}
+    <button class="btn primary car-largo" type="button" id="rsSalva">${ligada ? "Salvar o que mudei" : "Começar a guardar"}</button>
+    ${antigas.length ? `<p class="mot-ver">Você ainda tem ${antigas.length} ${antigas.length === 1 ? "caixinha separada" : "caixinhas separadas"} de antes.</p><button class="btn" type="button" id="rsJunta">Juntar numa caixinha só</button>` : ""}`;
   host.innerHTML = `<div id="motRoot" class="rs"><button class="mot-voltar" type="button" id="motVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
     ${blocoCarro}
-    ${somaAtiva ? `<p class="mot-ver bom ocultavel">${brl(somaAtiva)} por mês já entram na sua meta do dia.</p>` : ""}
+    ${somaAtiva ? `<p class="mot-ver ocultavel"><b>${brl(somaAtiva)}</b> por mês já entram na sua meta do dia.</p>` : ""}
     <h3 class="mot-h">Quero juntar para</h3>
     <form id="rsForm" class="dlg-form" autocomplete="off">
       <label class="f wide">O quê<select class="in" id="rsNome">${["Carro novo", "Entrada da casa", "Viagem", "Reserva de emergência"].map((n) => `<option>${n}</option>`).join("")}</select></label>
       <label class="f">Quanto (R$)<input class="in money" id="rsValor" inputmode="decimal" placeholder="ex.: 30.000,00"></label>
       <label class="f">Em quantos meses<input class="in" id="rsMeses" inputmode="numeric" maxlength="3" placeholder="em branco: o app sugere"></label>
       <p class="mot-ver wide ocultavel" id="rsConta" aria-live="polite"></p>
-      <button class="btn primary wide" type="submit">Guardar para isso</button></form>
+      <button class="btn primary wide" type="submit">Criar esta caixinha</button></form>
     <button class="link link-toque" type="button" id="rsLiberdade">Simular minha liberdade financeira</button></div>`;
   // Sem prazo, o app sugere: 10% do que a pessoa ganha por mês, e diz em quanto tempo ela compra à vista.
   const sugeridoMes = round2(r30.ganho * 0.1);
@@ -8034,7 +8097,8 @@ function paneReservas(host) {
   if ($("rsVeic")) $("rsVeic").onclick = () => meuVeiculo();
   if (rc) {
     const marcadas = () => Object.fromEntries(rc.todas.map((x) => [x.k, host.querySelector(`[data-rs-parte="${x.k}"]`).checked]));
-    const recalcula = () => { const f = marcadas(), mes = round2(rc.todas.filter((x) => f[x.k]).reduce((s, x) => s + x.porMes, 0)); $("rsTitulo").textContent = `Guarde ${brl(round2(mes / d.diasMes))} por dia rodado.`; $("rsSub").textContent = `São ${brl(mes)} por mês, numa caixinha só: a ${NOME_RESERVA_CARRO}.`; };
+    const recalcula = () => { const f = marcadas(), mes = round2(rc.todas.filter((x) => f[x.k]).reduce((s, x) => s + x.porMes, 0)); $("rsTitulo").textContent = `Guarde ${brl(round2(mes / d.diasMes))} por dia rodado.`; $("rsSub").textContent = `São ${brl(mes)} por mês, na caixinha ${NOME_RESERVA_CARRO}.`; };
+    ensina("car-reserva-tela", () => { const f = marcadas(); return temaDaReserva(rc.todas.filter((x) => f[x.k]), d.diasMes, [{ nome: "Mudar os números do carro", fn: () => meuVeiculo() }, { nome: "Mudar os dias que eu rodo", fn: () => irParaMetas() }]); });
     host.querySelectorAll("[data-rs-parte]").forEach((b) => (b.onchange = recalcula));
     $("rsSalva").onclick = () => {
       const f = marcadas(), tem = Object.values(f).some(Boolean);
@@ -8064,7 +8128,8 @@ function corridaValeTela() {
     <div class="cv-teclado">${teclas.map((k) => `<button type="button" class="cv-tecla" data-cv-tecla="${k}" ${k === "apaga" ? 'aria-label="Apagar"' : ""}>${k === "apaga" ? "⌫" : k}</button>`).join("")}</div>
     <div class="cv-linha"><button type="button" class="btn" data-cv-tecla="limpa">Limpar</button>${Reconhecedor ? `<button class="btn" type="button" id="cvFalar">${ico("mic")}Falar</button>` : ""}<button type="button" class="btn" data-cv-tecla="prox">Próximo ▸</button></div>
     <div class="cv-acoes" id="cvAcoes" hidden><button class="btn primary" type="button" data-cv-acao="aceitei">Aceitei</button><button class="btn" type="button" data-cv-acao="recusei">Recusei</button></div>
-    <p class="hint cv-dica" id="cvVozTxt">Boa ${faixasEmTexto(faixasDoMotorista(regra)).km.boa}; ruim ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}${minimoHora ? `, e pelo menos <b>${brl(minimoHora)} por hora</b>` : ""}${regra.pessoal ? " (suas faixas)" : " (sugestão do app)"}. <button type="button" class="link" id="cvFaixas">Botão flutuante</button> A conta é feita aqui no celular; o app não lê nem mexe no app da Uber ou da 99.</p>
+    <p class="hint cv-dica" id="cvVozTxt">Boa ${faixasEmTexto(faixasDoMotorista(regra)).km.boa}; ruim ${faixasEmTexto(faixasDoMotorista(regra)).km.ruim}.</p>
+    <div class="car-lado">${sinal("car-corrida")}<button type="button" class="link" id="cvFaixas">Botão flutuante</button></div>
     <div id="cvHist"></div>
     <div class="actions"><button class="btn primary" type="button" data-close>Fechar</button></div>`);
   $("cvFaixas").onclick = () => leitorTela();
@@ -8082,7 +8147,7 @@ function corridaValeTela() {
   const pinta = () => {
     ["valor", "km", "min"].forEach((k) => { $("cv" + k[0].toUpperCase() + k.slice(1)).textContent = campos[k] || "–"; document.querySelector(`[data-cv-campo=${k}]`).classList.toggle("ativo", k === ativo); });
     const r = leitura();
-    if (!r) { $("cvRes").innerHTML = `<div class="cv cv-vazio"><b>Toque nos números</b><span>Valor e km da oferta. O resultado aparece aqui.</span></div>`; $("cvAcoes").hidden = true; return; }
+    if (!r) { $("cvRes").innerHTML = `<div class="cv cv-vazio"><b>Digite o valor e os km</b></div>`; $("cvAcoes").hidden = true; return; }
     const [cls, titulo] = nome[r.veredito];
     $("cvRes").innerHTML = `<div class="cv ${cls}"><b>${titulo}</b><span>${brl(r.porKm)} por km${r.porHora !== null ? ` · ${brl(r.porHora)} por hora` : ""}</span><small>Seu mínimo: ${brl(r.minKm)} por km${r.veredito === "nao" || r.veredito === "limite" ? ` · para passar, teria que pagar uns ${brl(r.valorMinimo)}` : ""}</small></div>`;
     $("cvAcoes").hidden = false;
@@ -8348,6 +8413,7 @@ function paneCarro(host) {
   let corpo = "";
   {   // Carro: km do painel grande, ficha técnica, saúde das peças, custos e reservas
     const pn = painelAtual(m.painel, m.turnos), custoKm = custoTotalPorKm(d.veicD), c = custoDoVeiculo(d.veicD), sd = saudeDoCarro(pn?.odo, m.painel, m.ficha.combustivel);
+    const rs = reservaDoCarroAgora();
     const cor = (n) => (n === "passou" ? "ruim" : n === "perto" ? "atencao" : n === "ok" ? "bom" : "sem");
     // A barra mostra quanto já rodou desde a troca: vazia logo depois de trocar, cheia no km da próxima.
     const linha = (x) => `<button type="button" class="sc-peca ${cor(x.nivel)}" data-peca="${x.id}"><span class="sc-nome">${esc(x.nome)}</span><span class="sc-info">${x.nivel === "sem" ? "Anotar a última troca" : x.nivel === "passou" ? `Passou ${odoTxt(-x.falta) || 0} km da troca` : `Faltam ${odoTxt(x.falta)} km`}</span>${x.nivel === "sem" ? "" : `<span class="sc-rodou">Rodou ${odoTxt(x.rodou) || 0} de ${odoTxt(x.cada)} km desde a troca</span><span class="sc-barra" aria-hidden="true"><i style="width:${Math.max(3, Math.round(x.usado * 100))}%"></i></span>`}</button>`;
@@ -8355,13 +8421,13 @@ function paneCarro(host) {
     const dSem = diasSemKmDoPainel(pn), lembra = S.prefs.lembraOdoDias ?? 3;
     const pilulas = [[sd.emDia, "em dia", "bom"], [sd.perto, "perto da troca", "perto"], [sd.passou, "passou da troca", "ruim"]].filter(([n]) => n > 0).map(([n, t, k]) => `<span class="sc-pill ${k}"><b>${n}</b> ${t}</span>`).join("");
     corpo = `<section class="mot-aba-pane">
-      <div class="mot-aba-topo car-odo pn-num"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} <small>km</small>` : "—"}</b><span>${!pn ? "As peças contam por ele." : pn.estimado ? `Estimado: ${odoTxt(pn.base)} km anotados${dSem >= 1 ? ` há ${dSem} dia${dSem > 1 ? "s" : ""}` : " hoje"} + ${odoTxt(Math.round(pn.kmDepois))} km das jornadas. Toque em Atualizar para corrigir.` : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
-        <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${ico("carro")}${pn ? "Atualizar o km" : "Anotar o km"}</button></div>
-      <section class="pn-grupo" aria-label="Saúde do carro"><h4 class="pn-h">Saúde do carro</h4>
-      ${pn && anotados.length ? `<p class="sc-contagem">${pilulas}</p>` : `<p class="sc-resumo">${pn ? "Anote a última troca de cada peça." : "Anote o km para ver as peças."}</p>`}
+      <div class="mot-aba-topo car-odo pn-num"><small>Km do painel</small><b>${pn ? `${odoTxt(pn.odo)} <small>km</small>` : "—"}</b><span>${!pn ? "Ainda não anotado" : pn.estimado ? "Estimado pelas jornadas" : dSem >= 1 ? `Anotado há ${dSem} dia${dSem > 1 ? "s" : ""}` : "Anotado hoje"}</span>
+        <button type="button" class="sc-odo${lembra > 0 && (dSem ?? 0) >= lembra ? " velho" : ""}" id="mabOdo">${ico("carro")}${pn ? "Atualizar o km" : "Anotar o km"}</button>${sinal("car-km")}</div>
+      <section class="pn-grupo" aria-label="Saúde do carro"><div class="pn-h-linha"><h4 class="pn-h">Saúde do carro</h4>${sinal("car-pecas")}</div>
+      ${pn && anotados.length ? `<p class="sc-contagem">${pilulas}</p>` : (pn ? `<p class="sc-resumo">Anote a última troca de cada peça.</p>` : "")}
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
-      ${faltam.length ? `<details class="sc-mais"><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : `Peças do carro (${faltam.length})`}</summary><p class="hint">Toque na peça e anote a última troca.</p><div class="sc-chips">${faltam.map((x) => `<button type="button" class="sc-chip" data-peca="${x.id}">${esc(x.nome)}</button>`).join("")}</div></details>` : ""}</section>
-      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabFicha"', "Ficha técnica", esc(fichaEmTexto(m.ficha) || "Marca, modelo, ano e combustível"), "carro"), linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`, "grafico"), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa", "agenda"), linhaMot('id="mabVeic"', "Meu carro ou moto", "Consumo, km por mês, parcela e seguro", "carro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, "Quanto guardar por dia", "cofre"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`, "pessoa")])}</section>`;
+      ${faltam.length ? `<details class="sc-mais"><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : `Peças do carro (${faltam.length})`}</summary><div class="sc-chips">${faltam.map((x) => `<button type="button" class="sc-chip" data-peca="${x.id}">${esc(x.nome)}</button>`).join("")}</div></details>` : ""}</section>
+      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabFicha"', "Ficha técnica", esc(fichaEmTexto(m.ficha) || "Marca, modelo, ano e combustível"), "carro"), linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`, "grafico"), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa", "agenda"), linhaMot('id="mabVeic"', "Meu carro ou moto", "Consumo, parcela e seguro", "carro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, rs ? `<span class="ocultavel">${brl(rs.porDia)}</span> por dia rodado${rs.ligado ? "" : " (desligada)"}` : "Quanto guardar por dia", "cofre"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`, "pessoa")])}</section>`;
   }
   host.innerHTML = `<div id="motRoot" class="mot-comecar">${htmlAbasMot("carro", !m.ativo)}${corpo}</div>`;
   ligaAbasMot(host);
@@ -8497,14 +8563,14 @@ function nivelNovo() {
 /** Ficha do carro: marca, modelo, ano e combustível. O combustível decide as peças da saúde do carro. */
 function fichaCarroTela() {
   const f = motDados().ficha; let comb = f.combustivel;
-  openDlg(`<h3>Ficha do carro</h3><p class="hint">O combustível decide as peças que o app acompanha: carro elétrico, por exemplo, não tem troca de óleo.</p>
+  openDlg(`<h3>Ficha do carro</h3><p class="hint">O combustível define quais peças o app acompanha.</p>
     <form id="fcForm" class="dlg-form" autocomplete="off">
       <label class="f">Marca<input class="in" id="fcMarca" maxlength="30" placeholder="Ex.: Chevrolet" value="${esc(f.marca)}"></label>
       <label class="f">Modelo<input class="in" id="fcModelo" maxlength="30" placeholder="Ex.: Onix" value="${esc(f.modelo)}"></label>
       <label class="f wide">Ano<input class="in" id="fcAno" inputmode="numeric" maxlength="4" placeholder="Ex.: 2021" value="${f.ano || ""}"></label>
       <div class="wide fc-comb"><p class="fc-rot" id="fcCombRot">Combustível</p><div class="ds-chips" role="group" aria-labelledby="fcCombRot">${COMBUSTIVEIS.map(([k, n]) => `<button type="button" data-fc-comb="${k}" aria-pressed="${comb === k}">${n}</button>`).join("")}</div></div>
       <p class="auth-msg err wide" id="fcMsg" role="alert"></p>
-      <div class="actions wide"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar a ficha</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
   $("dlgBody").querySelectorAll("[data-fc-comb]").forEach((b) => (b.onclick = () => { comb = comb === b.dataset.fcComb ? "" : b.dataset.fcComb; $("dlgBody").querySelectorAll("[data-fc-comb]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fcComb === comb)); }));
   $("fcForm").onsubmit = (e) => {
     e.preventDefault();
@@ -12837,8 +12903,7 @@ function faixasTela() {
       <label><span class="fx-boa">Boa</span> a partir de<input id="fx-${k}-o" inputmode="decimal" data-roda="${RODA_FX[k]}" readonly placeholder="${val(sg[k].otima)}" value="${tem ? val(f[k].otima) : ""}"><small>${unid}</small></label></fieldset>`; };
   
   openDlg(`<h3>Que corrida eu aceito</h3>
-    <p class="hint">Você decide o que é ruim e o que é bom em cada medida. Entre as duas, a corrida é <b>média</b>. Quando a oferta toca, cada número aparece em vermelho, amarelo ou verde. Se uma medida for boa e outra ruim, a nota fica média.</p>
-    <div class="fx-sug"><b>Sugestão do app</b><span>${r.custoKm > 0 ? `Seu carro custa <b>${brl(r.custoKm)} por km</b>. ` : "Preencha o seu carro para o app saber quanto custa cada km. "}Os campos vazios usam a sugestão.</span></div>
+    <p class="hint">Entre a ruim e a boa, a corrida é <b>média</b>.</p>${sinal("car-faixas")}
     ${linha("km", "Por km rodado", "R$ por km")}${linha("hora", "Por hora", "R$ por hora")}${linha("min", "Por minuto", "R$ por minuto")}
     <p class="fx-ver-tit">Como a corrida aparece quando toca</p>
     <div class="fx-ver" aria-hidden="true"><span class="fv ruim"><b>Ruim</b><small>vermelho</small></span><span class="fv med"><b>Média</b><small>amarelo</small></span><span class="fv boa"><b>Boa</b><small>verde</small></span></div>
@@ -12877,9 +12942,9 @@ function htmlQueCorridaAceito(regra) {
   const t = faixasEmTexto(faixasDoMotorista(regra)), nomes = { km: "Por km", hora: "Por hora", min: "Por minuto" };
   return `<section class="lt-aceito" aria-label="Que corrida eu aceito"><h4>Que corrida eu aceito</h4>
     <ul>${["km", "hora", "min"].map((k) => `<li><span class="lt-med">${nomes[k]}</span><span><b class="lt-boa">Boa:</b> ${t[k].boa}</span><span><b class="lt-ruim">Ruim:</b> ${t[k].ruim}</span></li>`).join("")}</ul>
-    <p class="hint">Entre a ruim e a boa, a corrida é <b>média</b>.${S.prefs.faixasCorrida ? "" : " Estes números são a sugestão do app."}</p>
+    ${sinal("car-corrida")}
     ${regra.aviso ? `<p class="fx-aviso ${regra.aviso.nivel}" role="status">${esc(regra.aviso.texto)}</p>` : ""}
-    <button type="button" class="btn primary lt-ajusta" id="ltFiltros">Ajustar boa, média e ruim</button></section>`;
+    <button type="button" class="btn primary lt-ajusta" id="ltFiltros">Mudar que corrida eu aceito</button></section>`;
 }
 /** O nome de cada nota da corrida, igual no Leitor, na prévia do cartão, no histórico e no cartão do app Android. */
 const NOME_DA_NOTA = { otima: "Boa", mediana: "Média", ruim: "Ruim" };
@@ -13000,13 +13065,14 @@ function pecaTela(id) {
   const peca = PECAS_DO_CARRO.find((p) => p.id === id); if (!peca) return;
   const m = motDados(), pn = painelAtual(m.painel, m.turnos), p = m.painel || {};
   const atual = id === "oleo" ? { km: p.oleoKm, cada: p.oleoCada } : p.pecas?.[id] || {}, cada = Number(atual.cada) || peca.cada;
-  openDlg(`<h3>${esc(peca.nome)}</h3><p class="hint">O app avisa quando faltar 10% (ou 1.000 km) para a próxima troca. O intervalo vem do manual do seu carro; ${odoTxt(peca.cada)} km é o mais comum.</p>
+  ensina("car-peca", () => ({ titulo: peca.nome, valor: `A cada ${odoTxt(cada)} km`, por: `Trocar na hora certa evita um conserto mais caro. ${odoTxt(peca.cada)} km é o intervalo mais comum; o certo é o do manual do seu carro.`, ate: atual.km ? `Próxima troca no km ${odoTxt(Number(atual.km) + cada)}. O app avisa quando faltar 10% do intervalo, ou 1.000 km.` : "O app avisa quando faltar 10% do intervalo, ou 1.000 km.", mudar: [{ nome: "Mudar de quantos em quantos km", fn: () => $("pecaCada")?.focus() }, { nome: "Mudar o km da última troca", fn: () => $("pecaKm")?.focus() }] }));
+  openDlg(`<h3>${esc(peca.nome)}</h3>${sinal("car-peca")}
     <form id="pecaForm" class="dlg-form" autocomplete="off">
       <label class="f wide">Em que km do painel você trocou?<input class="in" id="pecaKm" inputmode="numeric" maxlength="9" placeholder="ex.: ${odoTxt(pn?.odo) || "80.000"}" value="${odoTxt(atual.km)}"></label>
-      ${pn ? `<button type="button" class="btn wide peca-hoje" id="pecaHoje">Troquei hoje: zerar no km ${odoTxt(pn.odo)}</button><p class="hint wide">Ou digite o km de uma troca antiga e toque em Registrar serviço.</p>` : ""}
+      ${pn ? `<button type="button" class="btn wide peca-hoje" id="pecaHoje">Troquei hoje: zerar no km ${odoTxt(pn.odo)}</button>` : ""}
       <label class="f wide">Trocar a cada (km)<input class="in" id="pecaCada" inputmode="numeric" maxlength="7" value="${odoTxt(cada)}"></label>
       <label class="f wide">Quanto pagou (opcional)<input class="in" id="pecaValor" inputmode="decimal" placeholder="entra no extrato como gasto do carro"></label>
-      <div class="actions wide"><button class="btn primary" type="submit">Registrar serviço</button>${atual.km ? '<button class="btn" type="button" id="pecaTira">Parar de acompanhar</button>' : '<button class="btn" type="button" data-close>Fechar</button>'}</div></form>`);
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar a troca</button>${atual.km ? '<button class="btn" type="button" id="pecaTira">Parar de acompanhar</button>' : '<button class="btn" type="button" data-close>Fechar</button>'}</div></form>`);
   if ($("pecaHoje")) $("pecaHoje").onclick = () => { $("pecaKm").value = odoTxt(pn.odo); $("pecaForm").requestSubmit(); };   // um toque: a peça volta a zero no km atual (o valor pago, se digitado, vai junto)
   const salva = (painel) => { const mm = motDados(); gravaMot({ ...mm, painel }); $("dlg").close(); render(); };
   // O que a peça tinha antes: o "Desfazer" devolve só a peça (o km do painel, que pode ter mudado depois, não é tocado).

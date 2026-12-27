@@ -1318,3 +1318,18 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .cm-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin-top:12px} .cm-total span{display:grid} .cm-total small{font-size:var(--f2);color:var(--ink-2)} .cm-total b{font-size:var(--f5)}
 .mlx .mk-est{color:var(--ink-2)} .cm-tipo .rc-chip{padding-inline:12px}
 @media (min-width:701px){.cm-todo{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* ---------- v405 carro: Carro, Reservas, contas do motorista, desafios, recibo e resumo do ano ---------- */
+.car-num{margin:0;font-family:var(--display);font-size:var(--f6);font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.car-largo{width:100%;min-height:48px;margin:4px 0 8px} .car-lado{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.car-odo .pq,.ds-hero .pq{color:inherit;justify-self:center} .ds2 .ds-hero .pq{justify-self:start;color:var(--branco)} .ds2 .ds-hero.lider .pq{color:var(--p-1f1300)}
+.car-parte{width:100%} .car-parte>b{white-space:nowrap;font-size:var(--f3)} .car-parte>b small{font-size:var(--f1);font-weight:500;color:var(--ink-2)}
+#dlg .rc-card .rc-topo :is(small,b,span){color:inherit}   /* o valor sumia: tinta escura sobre o cartão marinho */
+.comb-aviso,.res-carro.km{background:var(--surface)}
+.ordem .mes-bloco .itens li{grid-template-columns:minmax(0,1fr) auto auto;align-items:center} .ordem .mes-bloco .itens li>span:empty,.ordem .recomeco li>span:empty{display:none} .ordem .recomeco li{grid-template-columns:minmax(0,1fr) auto}
+.rc-form .dlg-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:10px} .rc-form .dlg-form>.wide{grid-column:1/-1} .rc-form .dlg-form>*{min-width:0}
+#dlg .car-pagar{margin:0 0 12px!important} #dlg .car-pagar li{grid-template-columns:minmax(0,1fr) auto auto!important}
+/* celular estreito com letra grande: o valor desce de linha em vez de sair do cartão */
+.rs-lista{grid-template-columns:minmax(0,1fr)} .car-parte{flex-wrap:wrap;min-width:0} .car-parte>.rs-tx{flex:1 1 7em;min-width:0} .car-parte>b{margin-left:auto}
+.cv-linha{grid-template-columns:repeat(3,minmax(0,1fr))} .cv-linha .btn{min-width:0;padding-inline:6px}
+.ordem .mes-bloco .itens li{display:flex;flex-wrap:wrap} .ordem .mes-bloco .itens li>span:not(:empty):not(.v){flex:1 1 7em;min-width:0} .ordem .mes-bloco .itens li>button{margin-left:auto}
+#motRoot.rc{grid-template-columns:minmax(0,1fr)} .an-meses .rc-linhas,.an-grupo ul{grid-template-columns:minmax(0,1fr)} .an-meses .rc-linhas li span{min-width:0} .rc-linhas li b{white-space:nowrap}
