@@ -756,7 +756,7 @@ async function startApp(store, quem) {
     if (S.recuperando) pedirNovaSenha();
     else if (S.compartilhado || S.atalho || temConviteGuardado() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = temConviteGuardado() ? "desafios" : veioDoSiteMotorista() ? "motorista" : ""; try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
     else if (S.casal?.situacao === "convidado") conviteDeCasal();
-    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = true; salvaPrefs(); perguntaTrabalho(area ? null : () => comecoDasFinancas()); }
+    else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = S.prefs.trabalhoPerguntado = true; salvaPrefs(); if (!area) comecoDasFinancas(); }   // v404: a escolha é nos quatro blocos; sem pergunta antes deles
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
     else if (store.kind !== "local" && !S.prefs.trabalho && !S.prefs.trabalhoPerguntado && !S.prefs.motorista?.usa && !S.prefs.motoristaOculto) { S.prefs.trabalhoPerguntado = true; salvaPrefs(); perguntaTrabalho(() => conviteAvisos()); }   // conta antiga que nunca respondeu: pergunta uma vez
     else conviteAvisos();
@@ -3447,7 +3447,7 @@ function mudaArea(k) {
   try { sessionStorage.setItem("cg-area", k); } catch { /* nada */ }
 }
 /** Primeira vez nas Finanças: o passo a passo de sempre, só quando a pessoa escolhe essa área. */
-const comecoDasFinancas = () => tourInicial(() => setTimeout(() => guiaPasso("renda", true), 250));
+const comecoDasFinancas = () => { S.prefs.tourVisto = true; salvaPrefs(); setTimeout(() => guiaPasso("renda", true), 250); };
 function irArea(k) {
   if (k === "hub") {
     if (history.state?.aba || history.state?.sub || history.state?.area) { S.paraHub = true; return history.back(); }   // volta o histórico até o começo (popstate)
@@ -3481,7 +3481,7 @@ function pintaArea() {
 function areaComida() {
   const pr = proximoPrato(), slots = cardapio.slots().filter((s) => s.data >= hoje()), falta = listaDe().itens.filter((x) => !x.pego).length, an = vida.anelDoDia(), cat = cats("Despesa").includes("Mercado") ? "Mercado" : "", mes = cat ? new Map(catMap(calcMes(S.data, mKey(hoje()), hoje()))).get(cat) || 0 : 0;
   return htmlArea({ titulo: "Comida", filtro: areaFiltro,
-    topo: pr ? htmlTopo({ des: pr.des, peq: `${pr.refNome} · ${pr.min} min`, nome: pr.nome, acao: `prato:${pr.i}`, botao: "Ver como faz" }) : slots.length ? htmlTopo({ des: "🍽️", peq: "Sua semana está montada", nome: "Veja os próximos pratos", acao: "receitas", botao: "Abrir a semana" }) : htmlTopo({ des: "🍲", peq: "Pratos e compra prontos", nome: "O que comer esta semana?", acao: "receitas", botao: "Montar minha semana" }),
+    topo: pr ? htmlTopo({ des: pr.des, peq: `${pr.refNome} · ${pr.min} min`, nome: pr.nome, acao: `prato:${pr.i}`, botao: "Ver como faz" }) : slots.length ? htmlTopo({ des: "🍽️", peq: "Sua semana está montada", nome: "Veja os próximos pratos", acao: "receitas", botao: "Abrir a semana" }) : htmlTopo({ des: "🍲", peq: "Pratos e compra prontos", nome: "O que comer esta semana?", acao: "semana", botao: "Montar minha semana" }),
     grupos: [
       { id: "coz", nome: "Cozinhar", itens: [["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["receitas", "📅", "Comida da semana", slots.length ? `${slots.length} ${slots.length === 1 ? "prato" : "pratos"} pela frente` : "O app monta para você", slots.length > 0], ["todas", "📖", "Todas as receitas", "Fit, marmita, lanche e doce"], ["tenho", "🥫", "Tenho em casa", "O que sobrou das compras"], ["especiais", "🍝", "Pratos especiais", "Lasanha, parmegiana, pizza"], slots.length ? ["lembrar", "⏰", "Lembrar de cozinhar", "No calendário do celular"] : null] },
       { id: "com", nome: "Comprar", itens: [["mercado", "🛒", "Lista de mercado", falta ? `${falta} ${falta === 1 ? "item para comprar" : "itens para comprar"}` : "Escreva ou fale o que falta", falta > 0], ["comparar", "🏷️", "Mercado mais barato", "Compare a sua lista"], falta ? ["precos", "✏️", "Anotar preços", "De qualquer mercado"] : null, mes > 0 ? ["gastomerc", "💸", "Gasto no mercado", `${brl0(mes)} neste mês`, 1] : null] },
@@ -3500,7 +3500,7 @@ function areaTreino() {
 }
 const ACOES_AREA = {
   lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), mais: () => previaDoMais($("arMais")),
-  agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
+  agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), semana: () => cardapio.deFora(() => cardapio.comeca()), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
   copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => paraOndeFoiTela(mKey(hoje())),
   meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
@@ -9722,11 +9722,6 @@ async function restauraCopia(arquivo) {
 }
 
 /* ---------- Tour da primeira vez ---------- */
-const TOUR = [
-  ["plus", "Lance em segundos", "Toque no + e anote um gasto: digite, fale ou use a câmera."],
-  ["saldo", "Veja quanto sobra", "O número grande é quanto ainda dá para gastar no mês."],
-  ["cofre", "Guarde para o que importa", "Crie uma caixinha com uma meta e veja quanto guardar por mês."],
-];
 /** Primeiro ensinamento da demonstração: o que a pessoa está vendo e o que fazer primeiro. O último passo leva a criar a conta. */
 const TOUR_DEMO = [
   ["pessoa", "Este é um mês de exemplo", "Tudo aqui é de exemplo: pode mexer à vontade. Recomeçar volta ao começo."],
@@ -9753,7 +9748,7 @@ function escolheTrabalho(k) {
   if (k === "nao") { salvaPrefs(); } else gravaMot(motDados());
   render();
 }
-function tourInicial(depois, passos = TOUR) {
+function tourInicial(depois, passos = TOUR_DEMO) {
   S.prefs.tourVisto = true; salvaPrefs();
   const TOUR = passos;
   let i = 0, fim = false;
@@ -10816,12 +10811,6 @@ function openDlg(html) {
 $("dlg").addEventListener("close", () => {
   const volta = S.voltaDet; S.voltaDet = "";
   if (volta) setTimeout(() => { if (!$("dlg").open) detalheKpi(volta); }, 60);
-});
-// "Pular e lançar um gasto agora", nos primeiros passos: fecha o guia e abre o lançamento, já no valor.
-$("dlgBody").addEventListener("click", (e) => {
-  if (!e.target.closest("[data-ja-lancar]")) return;
-  $("dlg").close(); S.tipo = "Despesa"; renderForm();
-  setTimeout(() => { if (noCelular() || comMenuLateral()) abrirLancar(); else { $("fValor").scrollIntoView({ block: "center" }); $("fValor").focus(); } }, 200);   // depois de o Voltar do quadro terminar
 });
 // Todo quadro tem o mesmo "Fechar" no canto de cima, além do botão de baixo.
 $("dlgX").onclick = () => { if (comMenuLateral()) S.voltaPasso = null; fechaDlg(); };   // no celular é "Voltar" (um passo); na tela larga é um X, e X fecha
@@ -12446,14 +12435,14 @@ function renderGuia() {
   const g = guiaDe(), p = primeirosPassos(S.data, g), feito = Object.fromEntries(p.itens.map((i) => [i.k, i.feito]));
   const nomes = (tipo) => S.data.fixos.filter((f) => (f.tipo || "Despesa") === tipo).map((f) => f.descricao);
   const ITENS = [
-    ["renda", "Quanto você recebe", "Salário e outras entradas fixas. É daqui que sai o quanto sobra.", nomes("Receita").length ? lista3(nomes("Receita")) : g.semRenda ? "Você lança as entradas quando elas chegam" : "Entrada lançada"],
-    ["contas", "Suas contas de todo mês", "Aluguel, luz, internet. Você cadastra uma vez e elas entram sozinhas.", lista3(nomes("Despesa"))],
-    ["cartao", "Seu cartão de crédito", "Com o dia em que a fatura fecha e o dia em que vence, o app monta a fatura.", S.data.cartoes.length ? lista3(S.data.cartoes.map((k) => k.nome)) : g.semCartao ? "Você não usa cartão" : "Fatura lançada à mão"],
-    ["gasto", "Seu primeiro gasto", "Anote um gasto de hoje. Leva dez segundos.", "Feito"],
+    ["renda", "Quanto você recebe", "Salário e outras entradas", nomes("Receita").length ? lista3(nomes("Receita")) : g.semRenda ? "Você lança as entradas quando elas chegam" : "Entrada lançada"],
+    ["contas", "Suas contas de todo mês", "Aluguel, luz, internet", lista3(nomes("Despesa"))],
+    ["cartao", "Seu cartão de crédito", "Dia que fecha e dia que vence", S.data.cartoes.length ? lista3(S.data.cartoes.map((k) => k.nome)) : g.semCartao ? "Você não usa cartão" : "Fatura lançada à mão"],
+    ["gasto", "Seu primeiro gasto", "Leva dez segundos", "Feito"],
   ];
   host.hidden = false;
   host.innerHTML = `<div class="guia">
-    <div class="guia-topo"><div><b>Comece por aqui</b><span>${p.feitos} de ${p.total} feitos${p.feitos ? "" : " · leva uns 3 minutos"}. Com eles, o app mostra quanto sobra no seu mês.</span></div><button class="link" type="button" id="guiaFechar">Dispensar</button></div>
+    <div class="guia-topo"><div><b>Comece por aqui</b><span>${p.feitos} de ${p.total} feitos. Assim o app mostra quanto sobra.</span></div><button class="link" type="button" id="guiaFechar">Dispensar</button></div>
     <div class="guia-barra" role="img" aria-label="${p.feitos} de ${p.total} passos feitos"><i style="width:${(p.feitos / p.total) * 100}%"></i></div>
     <ul>${ITENS.map(([k, titulo, falta, pronto]) => feito[k]
       ? `<li><div class="gi feito"><span class="m">${ico("ok")}</span><span class="tx"><b>${titulo}</b><span>${esc(pronto)}</span></span></div></li>`
@@ -12483,13 +12472,13 @@ function guiaPasso(k, todos = false) {
   // Quem roda de aplicativo não tem renda fixa para informar: o caminho dele são as contas e o cartão.
   const mot = Boolean(emMot()), passos = mot ? GUIA_PASSOS.slice(1) : GUIA_PASSOS, etapa = `<p class="guia-etapa">Passo ${passos.indexOf(k) + 1} de ${passos.length}</p>`;
   // Em todo passo: quem quer só anotar um gasto pula tudo e já lança (os passos ficam em "Comece por aqui").
-  const depois = `<div class="guia-pular">${mot ? "" : `<button class="btn" type="button" data-ja-lancar>Pular e lançar um gasto agora</button>`}<button class="link gdepois" type="button" data-close>Fazer depois</button></div>`;
+  const depois = `<div class="guia-pular"><button class="link gdepois" type="button" data-close>Fazer depois</button></div>`;
   const erro = (t) => { $("gMsg").textContent = t; };
 
   if (k === "cartao") {
     const ja = S.data.cartoes;
     openDlg(`<div class="guiad">${etapa}<h3>Você usa cartão de crédito?</h3>
-      <p class="gsub">Diga o dia em que a fatura fecha e o dia em que vence. Com isso, cada compra entra sozinha na fatura certa, com as parcelas.</p>
+      <p class="gsub">Com os dois dias, cada compra entra sozinha na fatura certa.</p>
       ${ja.length ? `<p class="gja">Já cadastrado: ${esc(lista3(ja.map((x) => x.nome)))}.</p>` : ""}
       <form id="gForm" autocomplete="off">
         <div class="dlg-form">
@@ -12497,7 +12486,7 @@ function guiaPasso(k, todos = false) {
           <label class="f">Dia que a fatura fecha<input class="in" id="gkFech" type="number" inputmode="numeric" min="1" max="31" placeholder="Ex.: 3"></label>
           <label class="f">Dia que a fatura vence<input class="in" id="gkVenc" type="number" inputmode="numeric" min="1" max="31" placeholder="Ex.: 10"></label>
         </div>
-        <p class="hint" style="margin:10px 0 0">As duas datas estão na fatura ou no aplicativo do banco. Se não tiver agora, toque em Fazer depois.</p>
+        <p class="hint" style="margin:10px 0 0">As datas estão na fatura ou no aplicativo do banco.</p>
         <p class="gmsg" id="gMsg" role="alert"></p>
         <div class="actions"><button class="btn primary" type="submit">${ja.length ? "Continuar" : "Cadastrar cartão"}</button><button class="btn" type="button" id="gAlt">${ja.length ? "Pular" : "Não uso cartão"}</button></div>
         ${depois}
@@ -12526,8 +12515,8 @@ function guiaPasso(k, todos = false) {
   const campos = (nome) => `<input class="in money" data-v inputmode="decimal" placeholder="0,00" aria-label="Valor de ${esc(nome)}"><input class="in" data-d type="number" inputmode="numeric" min="1" max="31" placeholder="${diaPadrao}" aria-label="Dia ${ent ? "em que recebe" : "do vencimento de"} ${esc(nome)}">`;
   const livre = () => `<div class="glin"><input class="in" data-n maxlength="40" placeholder="${ent ? "Ex.: Pensão" : "Ex.: Academia"}" aria-label="${ent ? "Nome da entrada" : "Nome da conta"}">${campos(ent ? "outra entrada" : "outra conta")}</div>`;
   openDlg(`<div class="guiad">${etapa}<h3>${ent ? "Quanto você recebe por mês?" : "Quais contas você paga todo mês?"}</h3>
-    <p class="gsub">${ent ? `${todos && !ja.length ? "São três perguntas rápidas. No fim, o app já mostra quanto sobra no seu mês. " : ""}Digite o valor que cai na conta e o dia em que você recebe.`
-      : "Preencha só as que você tem, com o valor de um mês normal. Elas passam a entrar sozinhas em todo mês."}</p>
+    <p class="gsub">${ent ? `${todos && !ja.length ? "São só três perguntas. " : ""}Digite o valor que cai na conta e o dia.`
+      : "Preencha só as que você tem. Elas entram sozinhas todo mês."}</p>
     ${ja.length ? `<p class="gja">Já cadastrado: ${esc(lista3(ja.map((f) => f.descricao)))}. Para mudar um valor, use a tela Contas (em Mais).</p>` : ""}
     <form id="gForm" autocomplete="off">
       <div class="glinhas" id="gLinhas">

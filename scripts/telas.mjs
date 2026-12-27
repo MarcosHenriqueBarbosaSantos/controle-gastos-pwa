@@ -2720,6 +2720,26 @@ await teste("v402 treino para outra pessoa não mexe no meu", "#demo", async ({ 
   confere(o.perfil.peso === 80 && !o.plano && o.outros[0].perfil.altura === 165 && o.outros[0].plano, "misturou os dois: " + JSON.stringify([o.perfil.peso, o.outros]).slice(0, 160));
 });
 
+// ---------- v404: primeiro uso e troca de celular (conta de mentira). SO="v404" npm run telas ----------
+await testeDois("v404: conta nova escolhe a área sem pergunta antes; Finanças vai direto às três perguntas; a semana de comida também", async ({ cel }) => {
+  confere(/Passo 1 de 3/.test(await cel.texto("#dlgBody")) && /Quanto você recebe/.test(await cel.texto("#dlgBody")), "não abriu a primeira pergunta: " + (await cel.texto("#dlgBody")).slice(0, 120));
+  await cel.clica("#dlgBody .gdepois"); await cel.w(500); confere(/Comece por aqui/.test(await cel.texto("#guia")), "sem a lista Comece por aqui");
+  await cel.clica("#modoAreas"); await cel.w(700); confere(await cel.pg.locator("#hub [data-area]").count() === 4, "não voltou aos quatro blocos");
+  await cel.clica('[data-area="comida"]'); await cel.w(400); await cel.clica('#hub [data-ar="semana"]'); await cel.w(500);
+  confere(!/O que comer esta semana/.test(await cel.texto("#dlgBody")) && await cel.pg.evaluate(() => document.getElementById("dlg").open), "a semana não abriu direto na pergunta");
+}, { prefs: {} });
+await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para o outro, e repetir não duplica", async ({ cel, tab }) => {
+  const saude = { perfil: { sexo: "f", idade: 30, altura: 165, peso: 60 }, medidas: [{ data: "2026-12-01", peso: 60 }], agua: { "2026-12-02": 3 }, outros: [{ id: "o1", nome: "Ana" }] }, le = () => tab.pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude")));
+  await cel.pg.evaluate((s) => localStorage.setItem("cg-saude", JSON.stringify(s)), saude);
+  const abre = async (d) => { await d.pg.evaluate(() => document.querySelector('#bnav [data-nav="menu"]').click()); await d.w(500); await d.clica('#mais [data-mais="copia"]'); await d.w(500); };
+  await abre(cel); const [b] = await Promise.all([cel.pg.waitForEvent("download", { timeout: 5000 }), cel.clica("#cpBaixar")]), arq = await b.path();
+  const restaura = async () => { await abre(tab); const [f] = await Promise.all([tab.pg.waitForEvent("filechooser", { timeout: 5000 }), tab.pg.locator("#cpRest").click()]); await f.setFiles({ name: "copia.json", mimeType: "application/json", buffer: (await import("node:fs")).readFileSync(arq) }); await tab.w(700); };
+  await restaura(); confere(/itens de treino, dieta e medidas/.test(await tab.texto("#dlgBody")), "não ofereceu: " + (await tab.texto("#dlgBody")).slice(0, 200));
+  await tab.clica("#rsSim"); await tab.w(900); confere(/Pronto/.test(await tab.texto("#dlgBody")), "não terminou: " + (await tab.texto("#dlgBody")).slice(0, 160));
+  const r = await le(); confere(r.perfil.peso === 60 && r.medidas.length === 1 && r.agua["2026-12-02"] === 3 && r.outros[0].nome === "Ana", "faltou algo: " + JSON.stringify(r).slice(0, 200));
+  await tab.pg.evaluate(() => document.getElementById("dlg").close()); await tab.w(400); await restaura(); confere(/Está tudo aqui/.test(await tab.texto("#dlgBody")), "repetir devia dizer que está tudo aqui");
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

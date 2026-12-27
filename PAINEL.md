@@ -8,7 +8,8 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
-- **27/12/2026 (v403, pronta, não publicada):** Mais com todas as funções à vista por assunto e filtro (`gruposDoMais` em `js/app.js`), botão "Ver todas as funções" no Início e cópia de segurança com treino e dieta (`js/copia-saude.js`).
+- **27/12/2026 (v404, pronta, não publicada):** primeiro uso mais curto (sem a pergunta inicial e sem os 3 cartões; textos menores em Comece por aqui) e teste de levar a cópia de um celular para outro (`scripts/telas.mjs`, "v404").
+- **27/12/2026 (v403, publicada):** Mais com todas as funções à vista por assunto e filtro (`gruposDoMais` em `js/app.js`), botão "Ver todas as funções" no Início e cópia de segurança com treino e dieta (`js/copia-saude.js`).
 - **26/12/2026 (v402, pronta, não publicada):** áreas com todas as funções à vista, perguntas do treino em 5 passos com o erro ao lado do campo, mudar só um dia, treino para outra pessoa (`outros` em `cg-saude`) e compra separada do que já tem.
 - **26/12/2026 (v401, pronta, não publicada):** comida falada no Lançar, semana da dieta em barras, comidas que a pessoa ensina e postar treino antigo (`js/comida.js`, `js/vida.js`).
 - **26/12/2026 (v400, publicada):** postar conquistas, treino, semana, dia de dieta e prato (`js/postal.js`, imagem feita no aparelho, sem dinheiro, peso ou calorias); anotar comida por texto ou voz e dizer se está dentro da dieta (`js/comida.js`); receita para N pessoas com o prato de quem está na dieta separado; preferência de carne ou frango; 15 pratos especiais, só no dia escolhido (padrão domingo).
