@@ -34,6 +34,8 @@ import { linhaDaSemana } from "./semana.js";
 import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
+import { criaGrupo } from "./grupo.js";
+import { RECEITAS } from "./receitas.js";
 import { criaRecibo } from "./recibo.js";
 import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
 import { criaVida } from "./vida.js";
@@ -368,6 +370,7 @@ async function boot() {
   else if (location.hash === "#sou-motorista") { try { localStorage.setItem("cg-sou-mot", "1"); } catch { /* nada */ } S.querCriar = true; S.atalho = "motorista"; history.replaceState(null, "", location.pathname); }
   else if (location.hash.startsWith("#desafio=")) { try { localStorage.setItem("cg-desafio-cod", location.hash.slice(9).toUpperCase()); } catch { /* nada */ } S.atalho = "desafios"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash.startsWith("#sala=")) { try { localStorage.setItem("cg-sala-cod", location.hash.slice(6).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)); } catch { /* nada */ } S.atalho = "comunidade"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
+  else if (location.hash.startsWith("#grupo=")) { try { localStorage.setItem("cg-grupo-cod", location.hash.slice(7).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)); } catch { /* nada */ } S.atalho = "grupo"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash === "#criar") { S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash === "#entrar") { S.querEntrar = true; history.replaceState(null, "", location.pathname); }   // o "Entrar" do site: quem já tem conta cai direto na aba Entrar
   try { localStorage.removeItem("cg-modo"); } catch { /* nada */ }   // versões antigas guardavam a demonstração para sempre
@@ -1058,7 +1061,7 @@ async function aoChegar() {
   if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
   if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa da jornada pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "grupo") grupo.abrir(); if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const t = Date.now(), parou = !mm.ativo.pausaIni; if (mm.ativo.pausaIni) { mm.ativo.pausado += t - mm.ativo.pausaIni; mm.ativo.pausaIni = null; } else mm.ativo.pausaIni = t; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -3576,7 +3579,7 @@ function areaComida() {
     grupos: [
       { id: "coz", nome: "Cozinhar", itens: [fim ? null : ["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["todas", "📖", "Receitas", "Especiais, com proteína, marmita", 1], ["tenho", "🥫", "O que tenho em casa", "O que sobrou das compras"], slots.length ? ["lembrar", "⏰", "Lembrar de cozinhar", "No calendário do celular"] : null] },
       { id: "com", nome: "Comprar", itens: [["comparar", "🏷️", "Mercado mais barato", "Compare a sua lista"], falta ? ["precos", "✏️", "Anotar preços", "De qualquer mercado"] : null, mes > 0 ? ["gastomerc", "💸", "Gasto no mercado", `${brl0(mes)} neste mês`, 1] : null] },
-      { id: "die", nome: "Dieta", itens: [["comi", "🍌", "Anotar o que comi", "Escreva, fale ou toque"], ["corpo", "🎯", "Quanto comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"]] },
+      { id: "die", nome: "Dieta", itens: [["comi", "🍌", "Anotar o que comi", "Escreva, fale ou toque"], ["corpo", "🎯", "Quanto comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["grupo", "👥", "Meu grupo", "Coma bem junto", 1]] },
     ] });
 }
 function areaTreino() {
@@ -3584,7 +3587,7 @@ function areaTreino() {
   return htmlArea({ titulo: "Treino", filtro: areaFiltro,
     topo: tem ? htmlTopo({ des: t.feito ? "✅" : "🏋️", peq: t.dica, nome: t.nome, acao: "treino", botao: "Abrir o treino" }).replace(/<\/div>$/, `${sinal("tre-semana")}</div>`) : htmlTopo({ des: "🏋️", peq: "Em casa ou na academia", nome: "Seu treino em poucos toques", dica: "O app monta, mostra como faz e marca o que você já fez.", acao: "monta", botao: "Montar meu treino" }),
     grupos: [
-      { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios", n > 0] : null, tem ? ["monta", "🔄", "Mudar o treino", "Um dia ou tudo"] : null, ["outra", "👥", "Treino para alguém", "Monte e envie"], ["vitorias", "🏆", "Vitórias", "Metas e recompensa"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi mais", "Caminhada, futebol, faxina"] : null, ["conquistas", "📸", "Postar conquistas", "Imagem pronta para o Instagram"]] },
+      { id: "tre", nome: "Treinar", itens: [tem ? ["treino", "📋", "Meus treinos", n ? `${n} ${n === 1 ? "treino feito" : "treinos feitos"}` : "Dias e exercícios", n > 0] : null, tem ? ["monta", "🔄", "Mudar o treino", "Um dia ou tudo"] : null, ["grupo", "👥", "Meu grupo", "Treine e coma bem junto", 1], ["outra", "📤", "Treino para alguém", "Monte e envie"], ["vitorias", "🏆", "Vitórias", "Metas e recompensa"], vida.contaCalorias() ? ["mexi", "🚶", "Me mexi mais", "Caminhada, futebol, faxina"] : null, ["conquistas", "📸", "Postar conquistas", "Imagem pronta para o Instagram"]] },
       { id: "cor", nome: "Corpo", itens: [["plano", "🎯", "Meu plano", "O peso que eu quero"], ["medir", "⚖️", "Anotar peso", p ? `${String(p.peso).replace(".", ",")} kg em ${ddmm(p.data)}` : "Ou a foto da bioimpedância", p], ["corpo", "📏", "Meta e medidas", "Quanto comer, medidas e whey"], ["copia", "📲", "Trocar de celular", "Leve treino e dieta com você"]] },
       { id: "ali", nome: "Comida", itens: [["meudia", "🥗", "Meu dia", "O que comer hoje e a água"], ["proteina", "🍗", "Com proteína", "Na medida do treino"]] },
     ] });
@@ -3594,7 +3597,7 @@ const ACOES_AREA = {
   agora: () => cardapio.deFora(() => cardapio.agora()), receitas: () => cardapio.abrir(), semana: () => cardapio.deFora(() => cardapio.comeca()), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
   copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => { S.mes = mKey(hoje()); detalheCategoria("Mercado"); },
-  meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
+  grupo: () => grupo.abrir(), meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
 };
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#modoAreas, [data-areas]")) return irArea("hub");
@@ -3604,7 +3607,7 @@ document.addEventListener("click", (e) => {
   if (f) { areaFiltro = f.dataset.arf; return pintaArea(); }
   if (b) { const [k, x] = b.dataset.ar.split(":"); if (k === "prato") cardapio.abrirPrato(Number(x), () => $("dlg").close()); else ACOES_AREA[k]?.(); }
 });
-$("dlg").addEventListener("close", () => { cardapio.fechou(); vida.fechou(); if (area) pintaArea(); });   // o que mudou no quadro aparece na área
+$("dlg").addEventListener("close", () => { cardapio.fechou(); vida.fechou(); grupo.fechou(); if (area) pintaArea(); });   // o que mudou no quadro aparece na área
 /** O anel do Início: quanto do dinheiro livre do mês ainda resta (o arco) e onde deveria estar pelo dia de hoje (o tracinho). */
 function anelDoLivre(usado, tempo) {
   const resta = Math.max(0, 100 - usado), r = 26, c = 2 * Math.PI * r, arco = (c * resta) / 100;
@@ -5057,6 +5060,7 @@ const GRUPOS_FERR = [
     { id: "receitas", k: "receita receitas cardapio almoco jantar cafe lanche comida cozinhar marmita fit dieta vegano vegetariano sobremesa proteina caloria nutricao despensa", ico: "talher", t: "Receitas da semana", s: "O que cozinhar, quanto gastar e o que comprar" },
     { id: "treino", k: "treino academia musculacao casa exercicio personal personal gym peso emagrecer massa muscular bulking cutting bioimpedancia proteina suplemento whey creatina imc", ico: "halter", t: "Treino e corpo", s: "Treino em casa ou na academia, meta do dia e medidas" },
     { id: "meudia", k: "hoje dia comida comi caloria calorias kcal proteina agua copo dieta refeicao comer nutricionista macro", ico: "sol", t: "Meu dia", s: "O que comer, calorias, água e o treino de hoje" },
+    { id: "grupo", k: "grupo turma amigos academia treino dieta comida compartilhar juntos convite placar desafio", ico: "casal", t: "Meu grupo", s: "Treine e coma bem com a sua turma" },
     { id: "vitorias", k: "vitoria meta semana conquista premio desafio merito dia do lixo sobremesa recompensa", ico: "trofeu", t: "Vitórias da semana", s: "Cumpra o que você escolheu e ganhe uma receita especial" },
     { id: "veiculo", k: "gasolina combustivel ipva seguro oficina moto", ico: "carro", t: "Custo do carro ou moto", s: "Quanto custa por mês, por dia e por km" },
     { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Valor da hora", s: "Veja quantas horas de trabalho cada compra custa" },
@@ -5248,7 +5252,7 @@ function vaiPara(k) {
   if (k === "lancardia") return lancarDiaMot();
   if (["recibo", "prints", "anual", "ganhos", "jornadas", "mapa"].includes(k)) { motoristaTela(); return motEntra(k); }
   if (k === "vale") return corridaValeTela();
-  const FER = { planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
+  const FER = { grupo: () => grupo.abrir(), planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
 /* ---------- Busca geral: uma lupa que acha tanto telas e ferramentas quanto lançamentos ---------- */
@@ -5301,7 +5305,7 @@ function gruposDoMais() {
     { id: "mes", nome: "Meu mês", itens: [f("graficos", "Análise do mês"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
     { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("calc", "Calculadoras"), f("hora", "Valor da hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
     motorista,
-    { id: "vida", nome: "Comida e treino", itens: [f("mercado", "Mercado"), f("receitas", "Receitas"), f("meudia", "Meu dia"), f("treino", "Treino"), f("vitorias", "Vitórias"), f("conq", "Conquistas")] },
+    { id: "vida", nome: "Comida e treino", itens: [f("mercado", "Mercado"), f("receitas", "Receitas"), f("meudia", "Meu dia"), f("treino", "Treino"), f("grupo", "Meu grupo"), f("vitorias", "Vitórias"), f("conq", "Conquistas")] },
     { id: "assunto", nome: "Gastos por assunto", curto: "Por assunto", itens: Object.entries(ASSUNTOS).map(([k, a]) => ({ assunto: k, nome: a.nome, ico: a.ic, dica: a.diz, vivo: "" })) },
     { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir ou avisar erro", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
   if (emMot()) g.unshift(...g.splice(3, 1));   // no lado Motorista, o carro vem primeiro
@@ -6530,7 +6534,7 @@ function qtdDoNome(texto) {
 }
 /** Receitas (js/cardapio.js): sugere a semana dentro do valor e manda a compra para esta mesma lista. */
 const postar = criaPostar({ $, esc, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), baixa: (n, b) => baixaArquivo(n, b), uso: (n) => uso(n) });
-const cardapio = criaCardapio({ postar, resta: () => vida.resta(), $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
+const cardapio = criaCardapio({ postar, praOGrupo: (nome) => grupo.receita(nome), resta: () => vida.resta(), $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, prefs: () => S.prefs, salvaPrefs: () => salvaPrefs(), mercado: () => mercado(), uso: (n) => uso(n),
   baixa: (nome, blob) => { baixaArquivo(nome, blob); toast("Abra o arquivo que baixou e confirme no calendário."); }, pratoFeito: (s, f) => vida.pratoFeito(s, f), comeuReceita: (x) => vida.comeuReceita(x), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, meta: () => vida.meta(), pedeMeta: (f) => vida.pedeMeta(f), usaSuplemento: () => vida.usaSuplemento(),
   /** O aviso de cozinhar por notificação: só quando o servidor de avisos já tem essa rotina (ele responde `cozinha`). */
   avisoNoApp: {
@@ -6569,8 +6573,14 @@ const cardapio = criaCardapio({ postar, resta: () => vida.resta(), $, esc, brl, 
     return true;
   } });
 /** Treino, corpo e vitórias (js/vida.js). O que é do corpo mora só neste aparelho; na demonstração, separado e apagado com ela. */
+/* Meu grupo: quem treina e come junto. Mora em js/grupo.js e usa as salas privadas que já existem. */
+const grupo = criaGrupo({ $, esc, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (m, f) => toastDesfazer(m, f), armDelete, uso, hoje, isoLocal: (t) => isoLocal(t), hhmm: (t) => hhmm(t), ddmm: (d) => ddmm(d), store: () => S.store,
+  temConta: () => !S.semLogin && typeof S.store?.salasLista === "function", criarConta: () => contaAPartirDaDemo(), apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a),
+  dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.nomeDoFeitoHoje(), receitas: () => cardapio.deFora(() => cardapio.todas()),
+  temReceita: (n) => RECEITAS.some((r) => r.nome === n), abreReceita: (n, volta) => cardapio.receita(RECEITAS.find((r) => r.nome === n).id, volta),
+  convite: () => { try { return localStorage.getItem("cg-grupo-cod") || ""; } catch { return ""; } }, limpaConvite: () => { try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } } });
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
-const vida = criaVida({ postar, ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
+const vida = criaVida({ postar, praOGrupo: (nome) => grupo.mandarTreino(nome), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
   le: () => { try { return JSON.parse(localStorage.getItem(chaveVida())); } catch { return null; } },
   grava: (o) => { try { localStorage.setItem(chaveVida(), JSON.stringify(o)); return true; } catch { return false; } },
   lerFoto: async (arq) => (await lerImagem(arq, () => {}, hoje())).texto,

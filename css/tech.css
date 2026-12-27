@@ -1399,3 +1399,11 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 #ctNova{width:100%;margin:0 0 4px}
 @media (max-width:400px){.fx-resumo:has(small:nth-of-type(2)){flex-wrap:wrap} .fx-resumo:has(small:nth-of-type(2)) p{flex:1 1 auto;padding-inline:0 8px}}   /* com "atrasado" embaixo, o terceiro número desce em vez de sair da tela */
 @media (max-width:360px){html #lFiltros .seg button:not(#_){padding-inline:0;font-size:var(--f1);letter-spacing:-.02em;min-width:0} #lFiltros .seg{padding:3px;gap:0}}
+
+/* Meu grupo: placar da semana, dois botões grandes e a conversa */
+.gp-placar{padding:14px 16px;border-radius:20px;background:var(--series-soft)} .gp-placar h4{margin:0 0 8px} .gp-placar p{margin:0} .gp-zero b{display:block;font-size:var(--f4)}
+.gp-placar ol{list-style:none;margin:0;padding:0;display:grid;gap:6px} .gp-placar li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:40px;font-size:var(--f3);font-variant-numeric:tabular-nums} .gp-placar li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600} .gp-placar li.eu b{font-weight:800;color:var(--series)}
+.gp-feitos{display:grid;grid-template-columns:1fr 1fr;gap:10px} .gp-feitos .btn{min-height:56px;padding-inline:6px;margin:0} .gp-feitos .btn:disabled{background:var(--surface);color:var(--good);border:1px solid var(--border);box-shadow:none;opacity:1}
+.gp #gpForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px} .gp #gpForm .btn{width:auto;margin:0;padding-inline:18px} .gp .chat-m .link{margin-right:16px} .gp #gpConvida{margin:0}
+.gp .gp-lista{max-height:42vh;flex:none} .gp-fim{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px} .gp .link{min-height:44px} .gp .chat-x{min-height:44px}
+@media (max-width:350px){html[data-letra] .gp-feitos{grid-template-columns:1fr}}

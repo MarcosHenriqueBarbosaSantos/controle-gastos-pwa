@@ -2969,6 +2969,16 @@ await testeDois("v404: a cópia de um celular traz treino, dieta e medidas para 
   const r = await le(); confere(r.perfil.peso === 60 && r.medidas.length === 1 && r.agua["2026-12-02"] === 3 && r.outros[0].nome === "Ana", "faltou algo: " + JSON.stringify(r).slice(0, 200));
   await tab.pg.evaluate(() => document.getElementById("dlg").close()); await tab.w(400); await restaura(); confere(/Está tudo aqui/.test(await tab.texto("#dlgBody")), "repetir devia dizer que está tudo aqui");
 });
+await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita e sair", "#demo", async ({ pg, w, clica, texto }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="grupo"]'); await w(700);
+  await clica("#gpCria button"); confere(/apelido/.test(await texto("#gpMsg")), "não pediu o apelido");
+  await pg.locator("#gpAp").fill("Teste"); await pg.locator("#gpNome").fill("Turma"); await clica("#gpCria button"); await w(800);
+  confere(/Bia/.test(await texto("#gpPlacar")), "o placar da semana não apareceu");
+  await clica("#gpTreinei"); await w(700); confere(/Você/.test(await texto("#gpPlacar")) && await pg.locator("#gpTreinei").isDisabled(), "o treino não contou, ou contaria duas vezes");
+  await pg.locator("button", { hasText: "Desfazer" }).first().click(); await w(600); confere(!/Você/.test(await texto("#gpPlacar")), "o Desfazer não tirou do placar");
+  await clica("[data-gp-r]"); await w(700); await clica("#rcGrupo"); await w(700); confere(/Mandada/.test(await texto("#rcGrupo")), "a receita não foi para o grupo");
+  await clica(".rc-volta"); await w(600); await clica("#gpSai"); await clica("#gpSai"); await w(800); confere(await pg.locator("#gpCria").count(), "sair não voltou para a entrada");
+});
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

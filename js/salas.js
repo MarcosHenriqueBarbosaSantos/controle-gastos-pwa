@@ -49,10 +49,14 @@ export function codigoLimpo(txt) {
   return String(txt || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 }
 
+/** Os grupos de treino e comida (js/grupo.js) são salas privadas com esta marca no nome: não aparecem na Comunidade dos motoristas. */
+export const MARCA_GRUPO = "💪";
+export const ehGrupo = (s) => s?.tipo === "privada" && String(s.nome || "").startsWith(MARCA_GRUPO);
+
 /** Separa a lista do servidor nos três grupos da tela, cada um na ordem do servidor. */
 export function agrupaSalas(lista) {
   const g = { cidade: [], local: [], privada: [] };
-  for (const s of Array.isArray(lista) ? lista : []) if (g[s.tipo]) g[s.tipo].push(s);
+  for (const s of Array.isArray(lista) ? lista : []) if (g[s.tipo] && !ehGrupo(s)) g[s.tipo].push(s);
   return g;
 }
 
