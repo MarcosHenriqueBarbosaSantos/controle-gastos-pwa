@@ -25,7 +25,7 @@ export function chaveDoCampo(el) {
   for (const k of ["app", "viag", "ag"]) if (el.dataset?.[k]) return `${k}:${el.dataset[k]}`;
   return el.name || "";
 }
-const guardavel = (el) => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !["password", "file", "submit", "button", "hidden"].includes(el.type) && chaveDoCampo(el);
+const guardavel = (el) => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !["password", "file", "submit", "button", "hidden"].includes(el.type) && !(el.dataset && "semRasc" in el.dataset) && chaveDoCampo(el);   // data-sem-rasc: campo que é conta de outro
 const ligavel = (el) => el.type === "checkbox" || el.type === "radio";
 /** Só o que a pessoa mudou: campo igual ao que a tela já trazia não entra. */
 export function camposMudados(campos) {

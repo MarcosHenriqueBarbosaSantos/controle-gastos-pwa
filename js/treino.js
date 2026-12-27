@@ -117,7 +117,7 @@ export function ultimaVez(feitos, id) { for (let i = feitos.length - 1; i >= 0; 
 /** O que tentar hoje: completou todas no máximo, sobe um passo; não chegou ao mínimo na maioria, baixa; senão repete. */
 export function proxima(feitos, x, p, hoje = "") {
   const e = exercicio(x.id), s = ultimaVez(feitos, x.id);
-  if (!s) return { carga: cargaInicial(x.id, p), alvo: x.min, nota: e?.carga ? "Comece leve: devem sobrar 3 repetições." : "" };
+  if (!s) return { carga: cargaInicial(x.id, p), alvo: x.min, nota: e?.carga ? "Comece leve: pare quando ainda der para fazer mais 3." : "" };
   const c = Math.max(...s.map((y) => y[0])), parado = hoje && feitos.length ? diasEntre(feitos[feitos.length - 1].data, hoje) : 0;
   if (parado >= 21) return { carga: c > 0 ? Math.max(passoDaCarga(e), arred(c * 0.8, passoDaCarga(e))) : 0, alvo: x.min, nota: "Você ficou um tempo parado. Volte mais leve." };
   const fez = s.filter((y) => y[1] >= x.max).length, fraco = s.filter((y) => y[1] < x.min).length;

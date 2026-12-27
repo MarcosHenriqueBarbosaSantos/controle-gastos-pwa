@@ -24,7 +24,8 @@ test("Hoje: Lançar o dia, Recibo e Mapa (parado); Abastecer, Pedágio, Mapa e M
 
 test("Ganhos: a lista de linhas curtas leva a cada tela que saiu das outras abas", () => {
   const lista = app.slice(app.indexOf('const extrasGanhos = htmlGrupoMot("Detalhes"'), app.indexOf('const extrasGanhos = htmlGrupoMot("Detalhes"') + 900);
-  for (const t of ['data-mot-sub="mapa"', '"Minhas jornadas"', "data-hist-ofertas", '"Resumo do ano (IR)"', 'data-mot-sub="metaconta"', "htmlNivelMot()"]) assert.ok(lista.includes(t), `a lista de Ganhos perdeu ${t}`);
+  for (const t of ['data-mot-sub="mapa"', "data-hist-ofertas", '"Resumo do ano (IR)"', 'data-mot-sub="metaconta"', "htmlNivelMot()"]) assert.ok(lista.includes(t), `a lista de Ganhos perdeu ${t}`);
+  assert.match(app, /data-mot-sub="jornadas"', "Corrigir um ganho"/, "corrigir um ganho mora logo abaixo da semana");
   assert.match(app, /"Conquistas e nível"/);
   assert.match(app, /if \(motSub === "metaconta"\) return paneMetaConta\(host\)/);
   assert.match(app, /<details class="jn-mais jn-periodo"><summary>Hoje, semana e mês/, "o seletor Hoje/Semana/Mês mora em Ganhos");

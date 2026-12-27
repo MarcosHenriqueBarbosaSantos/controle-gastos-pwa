@@ -626,6 +626,7 @@ button.lt{cursor:pointer;min-height:44px;border-radius:12px} button.lt:focus-vis
 .mm-form .in{min-height:52px;font-size:var(--f4);font-weight:700;color:var(--ink)}
 .mm-form .in:disabled{opacity:.45}
 .mm-form .hint{margin:0}
+@media (max-width:700px){.mm-salva,#limCats>[type=submit]{position:sticky;bottom:8px;z-index:4;box-shadow:0 0 0 8px var(--bg)} #limCats>[type=submit]{min-height:52px;bottom:calc(var(--bnav-h,69px) + 8px);box-shadow:0 0 0 8px var(--surface)}} .pl-det[open]:has(#limCats){overflow:clip} .fx-nova{margin:12px 0 16px}   /* salvar sempre à vista */
 .mm-salva{min-height:56px;font-size:var(--f3);border-radius:16px;margin-top:6px}
 
 /* Contas: três abas e linhas limpas */
@@ -1283,7 +1284,7 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 /* v402: o que falta aparece ao lado do campo; o botão preso tem fundo, para nada espiar por baixo */
 .vd-erro{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--bad);font-size:var(--f2);font-weight:700} .vd-un .in[aria-invalid],#vpNome[aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
 .vd-passo{display:grid;gap:8px} .vd-passo small{font-size:var(--f2);color:var(--ink-2)}
-#dlg .rc-pe{isolation:isolate} #dlg .rc-pe::before{content:"";position:absolute;inset:-12px -4px -60px;z-index:-1;background:linear-gradient(transparent,var(--dlg-fundo,var(--bg)) 12px);pointer-events:none}
+#dlg .rc-pe{isolation:isolate} #dlg .rc-pe:not(:last-child)::before{bottom:-8px!important} #dlg .rc-pe::before{content:"";position:absolute;inset:-12px -4px -60px;z-index:-1;background:linear-gradient(transparent,var(--dlg-fundo,var(--bg)) 12px);pointer-events:none}
 .vd-dois .rc-chip{justify-content:center;text-align:center}
 @media (max-width:700px){#dlg:has(#vdRoot):not(:has(.rc-pe))>.toast.com-acao{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}   /* no treino, sem botão preso embaixo: o aviso não cobre o título */
 @media (min-width:701px){#dlg{--dlg-fundo:var(--surface)}}
@@ -1392,3 +1393,7 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 @media (min-width:701px){.wrap[data-view="mais"] .monthnav .iconbtn{display:none} .btn.sm,.voltar-pill{min-height:44px}}
 .ic path[d^="M5 12h.01"]{stroke-width:3.4}
 @media (min-width:701px){#fOk{position:sticky;bottom:-22px;z-index:3;min-height:60px}}   /* tablet e celular deitado: o botão de lançar fica à vista */
+
+/* Azul-noite: o azul do texto e do botão escolhido fica um pouco mais claro, para ler sem esforço */
+:root[data-tema="noite"] .car-odo .sc-odo:not(.velho),:root[data-tema="noite"] .ar-filtro .rc-chip:not([aria-pressed="true"]){color:color-mix(in srgb,var(--series) 84%,var(--branco))}
+#ctNova{width:100%;margin:0 0 4px}
