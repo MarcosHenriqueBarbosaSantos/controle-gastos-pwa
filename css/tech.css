@@ -1353,3 +1353,4 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 #dlg h3+p.hint+.pq{margin:-8px 0 8px}
 @media (max-width:700px){.ok-outro{grid-column:1/-1;width:100%} .wrap[data-view="mais"] #btnMaisM{display:none}}
 #fCatChips .chip-op{hyphens:auto}
+@media (max-width:350px){:root[data-letra] .modo-troca{flex:1 1 0;min-width:0;padding-inline:2px} :root[data-letra] .modo-troca button{padding-inline:2px;font-size:var(--f1);overflow:hidden;text-overflow:ellipsis} :root[data-letra] .modo-barra>.modo-perfil,:root[data-letra] .modo-barra>.modo-areas{padding:0}}   /* celular estreito com letra grande: o nível cabe no topo */
