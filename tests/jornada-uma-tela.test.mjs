@@ -7,7 +7,8 @@ const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), c
 test("Jornada parada: botão Iniciar em formato livre e quatro números à vista (feito hoje, por hora, por km, meta)", () => {
   assert.match(app, /class="jn-circulo jn-inicia"[^>]*id="motIniciar"/);
   assert.match(app, /function htmlEssenciaisParada\(d\)/);
-  for (const rot of ["Feito hoje", "${POR_HORA_BRUTO}", "Por km", "Meta"]) assert.ok(app.includes(`<small>${rot}</small>`) || app.includes(`${rot}</small>`), `faltou ${rot}`);   // v363: o por hora diz que é bruto
+  for (const rot of ["Feito hoje", "${POR_HORA_BRUTO}", "Por km"]) assert.ok(app.includes(`<small>${rot}</small>`) || app.includes(`${rot}</small>`), `faltou ${rot}`);   // v363: o por hora diz que é bruto
+  assert.match(app, /"Faltam para a meta de hoje"/, "v405: a meta virou o número grande"); assert.match(app, /class="jor-num ocultavel" data-ir-metas/, "o número da meta leva a Minhas metas com um toque");
   assert.match(app, /<details class="jn-mais jn-periodo"><summary>Hoje, semana e mês<\/summary>/, "o seletor Hoje/Semana/Mês mora em Ganhos");
   assert.ok(!/<details class="jn-mais"><summary>Hoje, semana e mês/.test(app), "o seletor voltou ao Hoje");
 });

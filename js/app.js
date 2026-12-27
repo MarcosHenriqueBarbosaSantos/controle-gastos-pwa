@@ -934,7 +934,7 @@ function render(modo) {
   { // motorista: as contas saíram da Jornada; a bolinha vermelha de "tem conta atrasada" vai para o Mais da barra de baixo (onde moram as Contas)
     const nAtraso = motUsa && S.loaded ? contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length : 0, maisBar = $("bnav").querySelector('[data-nav="menu"]');
     maisBar.dataset.alerta = nAtraso ? "1" : "0"; maisBar.setAttribute("aria-label", nAtraso ? `Mais: ${nAtraso} conta${nAtraso > 1 ? "s" : ""} atrasada${nAtraso > 1 ? "s" : ""}` : "Mais"); }
-  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Lançamentos" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : motFechando ? "Encerrar a jornada" : motSub === "dia" ? "Lançar o dia" : motSub === "metas" || motSub === "ajustes" ? "Minhas metas" : motSub === "ganho" ? "Quanto fiz até agora" : "Jornada") : "";
   $("listaTitulo").hidden = false;
   $("listaVoltar").hidden = !sub;
   if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
@@ -1480,7 +1480,7 @@ function htmlMetaDoHero(dMot, mesNome) {
   return `<button type="button" class="hero-valor hero-valor-bt" data-acao="meta-dia" aria-label="Minhas metas: ${brl(alvo)} por dia. Abrir"><span class="v ocultavel">${brl(alvo)}</span>${ico("chev")}</button>
       <div class="hm-bar ocultavel${pct >= 100 ? " ok" : ""}" role="img" aria-label="Hoje você fez ${brl(feito)} de ${brl(alvo)}, ${pct}% da meta"><i style="width:${pct}%"></i></div>
       <span class="hm-hoje ocultavel">${feito >= alvo ? `<b>Meta de hoje batida</b> com ${brl(feito)}` : feito > 0 ? `Hoje: <b>${brl(feito)}</b>. Faltam ${brl(round2(alvo - feito))}` : dMot.m?.ativo ? "Jornada rodando, ainda sem ganho lançado" : jornadasSemGanho().some((t) => diaT(t) === hojeMot()) ? "Você rodou hoje. Falta lançar o ganho" : "Hoje você ainda não rodou"}</span>
-      <span class="hm-mes ocultavel">${meta.propria ? (meta.recomendada > 0 ? `Você escolheu essa meta. Pelas contas, o app recomenda ${brl(meta.recomendada)}` : semContas ? "Você escolheu essa meta" : `Você escolheu essa meta. As contas de ${mesNome} já estão cobertas`) : `Faltam ${brl(meta.falta)} para cobrir ${mesNome}`}</span>
+      <span class="hm-mes ocultavel">${meta.propria ? "Você escolheu essa meta" : `Faltam ${brl(meta.falta)} para cobrir ${mesNome}`}</span>${sinal("jor-meta")}
 `;
 }
 /** A meta mora numa tela só: Minhas metas (por dia, por hora e por km, mais semana, mês e ano). Os outros lugares só levam até ela, com um ícone. */
@@ -7313,7 +7313,7 @@ function paneGanhos(host) {
   const proxima = andaPeriodo(per, iso, 1), temProxima = periodoDe(per, proxima).de <= hj, tr = (v, f = brl) => (v === null ? "—" : f(v)), porKm = custoTotalPorKm(veic);
   const stat = (rot, v) => `<p><b class="ocultavel">${v}</b><small>${rot}</small></p>`, tile = (rot, v) => `<div class="mot-t"><small>${rot}</small><b class="ocultavel">${v}</b></div>`;
   const ehHoje = per === "dia" && iso === hj, d = ehHoje ? painelDoMotorista() : null, feito = d ? round2(r.ganho + (m.ativo?.parcial || 0)) : 0, pctMeta = d?.meta.brutoDia > 0 ? Math.min(100, Math.round((feito / d.meta.brutoDia) * 100)) : 0;
-  const metaCard = d && !d.meta.coberto ? `<button type="button" class="gan-meta" id="ganMeta"><span class="t"><b>Meta de hoje</b><b class="ocultavel">${brl(d.meta.brutoDia)}</b></span><span class="tbar"><i style="width:${pctMeta}%"></i></span><small class="ocultavel">${feito >= d.meta.brutoDia ? "Meta batida. O que passar disso adianta os próximos dias." : `Faltam ${brl(round2(d.meta.brutoDia - feito))}. Toque para ver como chegamos nesse valor.`}</small></button>` : "";
+  const metaCard = d && !d.meta.coberto ? `<div class="gan-meta jor-cartao" id="ganMeta"><span class="t"><b>Meta de hoje</b><b class="ocultavel">${brl(d.meta.brutoDia)}</b></span><span class="tbar"><i style="width:${pctMeta}%"></i></span><small class="ocultavel">${feito >= d.meta.brutoDia ? "Meta batida." : `Faltam ${brl(round2(d.meta.brutoDia - feito))}.`}</small>${sinal("jor-meta")}</div>` : "";
   const graf = max > 0 ? `<section class="gan-graf" aria-label="Ganhos por período"><p class="gan-max ocultavel"><span>${brl(max)}</span></p><ol class="gan-barras" style="--n:${barras.length}">${barras.map((b) => `<li><button type="button" class="gan-b${b.atual ? " atual" : ""}" data-gan-per="${b.per}" data-gan-iso="${b.iso}" aria-label="${b.rot} ${b.sub}: ganho ${brl(b.ganho)}"><i style="height:${b.ganho > 0 ? Math.max(4, Math.round((b.ganho / max) * 100)) : 0}%"></i></button><span class="${b.iso === hj ? "hoje" : ""}">${b.rot}</span>${b.sub ? `<small>${b.sub}</small>` : ""}</li>`).join("")}</ol></section>` : "";
   const detalhe = r.n ? `<section class="gan-sec"><h4 class="mot-h">Detalhamento</h4><p class="gan-rot">Recebido</p>
     <ul class="gan-ls">${apps.map((a) => `<li><span>${esc(nomeApp[a.app] || a.app)}${a.viagens ? `<small>${a.viagens} ${a.viagens === 1 ? "viagem" : "viagens"} · ${brl(a.porViagem)} por viagem</small>` : ""}</span><b class="ocultavel">${brl(a.ganho)}</b></li>`).join("")}<li class="tot"><span>Ganhos totais</span><b class="ocultavel">${brl(r.ganho)}</b></li></ul>
@@ -7332,14 +7332,14 @@ function paneGanhos(host) {
     <div class="gan-valor"><button type="button" class="gan-seta" id="ganAnt" aria-label="Período anterior"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b class="ocultavel">${brl(r.ganho)}</b><button type="button" class="gan-seta" id="ganProx" aria-label="Próximo período"${temProxima ? "" : " disabled"}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     ${r.n ? `<button class="btn mot-compartilha" type="button" id="motImagem">Compartilhar ${per === "semana" ? "a semana" : "meu resultado"}</button>` : ""}
     <p class="gan-sub">Ganhos que caíram nos apps</p>
-    ${r.n ? `<p class="gan-sobra ocultavel${r.lucro < 0 ? " neg" : ""}"><b>${r.lucro < 0 ? `Faltaram ${brl(-r.lucro)}` : `Sobrou ${brl(r.lucro)}`} na jornada</b> ${r.comCarro ? "depois do custo do veículo, calculado pelo km rodado. O \"Sobrou\" das Finanças usa só o que foi lançado" : "depois dos gastos lançados"}</p>` : ""}
+    ${r.n ? `<div class="gan-sobra jor-sobra${r.lucro < 0 ? " neg" : ""}"><p class="ocultavel"><b>${r.lucro < 0 ? `Faltaram ${brl(-r.lucro)}` : `Sobrou ${brl(r.lucro)}`}</b> ${r.comCarro ? "depois do custo do carro" : "depois dos gastos lançados"}</p>${sinal("jor-sobra", { arg: `${per}|${iso}` })}</div>` : ""}
     ${metaCard}
     <div class="gan-stats">${stat("Viagens", r.viagens || "—")}${stat("Km rodados", r.km ? virg(r.km) : "—")}${stat("Por km", tr(r.ganhoPorKm))}</div>
     ${graf}
     ${r.n ? `<section class="gan-sec"><h4 class="mot-h">Estatísticas</h4><div class="mot-grid">${tile("Horas trabalhadas", horasCurtas(r.ms))}${tile(POR_HORA_BRUTO, tr(r.ms >= 1800000 ? r.ganhoPorHora : null))}${tile("Por viagem", tr(r.ganhoPorViagem))}${tile("Lucro por hora", tr(r.ms >= 1800000 ? r.lucroPorHora : null))}</div></section>` : `<p class="gan-vazio">Sem jornada nesse período.</p><button class="btn" type="button" data-mot-sub="dia">Lançar o dia</button>`}
     ${blocoKm(r, vazioDoMotorista(m.turnos, hj) ?? VAZIO_PADRAO, porKm)}${detalhe}
     ${(() => { const g = blocoGastosMot(de, fim); return g ? `${g}<button class="link link-toque" type="button" id="ganExtrato">Ver e corrigir esses gastos no Extrato</button>` : ""; })()}${blocoPorCategoria(m, de, ate, veic)}
-    ${melhor ? `<p class="hint">Nos seus turnos, ${melhor.dia === 0 || melhor.dia === 6 ? "o" : "a"} <b>${DIAS[melhor.dia]}</b> rende mais por hora: ${brl(melhor.ganhoPorHora)} de faturamento.</p>` : ""}
+    ${melhor ? `<p class="hint">Seu melhor dia para rodar: <b>${DIAS[melhor.dia]}</b>, com ${brl(melhor.ganhoPorHora)} por hora (bruto).</p>` : ""}
     ${lista ? `<h4 class="mot-h">Jornadas</h4><ul class="itens apagaveis mot-hist">${lista}</ul>` : ""}
   </div>`;
   if ($("ganVolta")) $("ganVolta").onclick = motSai;
@@ -7349,7 +7349,6 @@ function paneGanhos(host) {
   $("ganProx").onclick = () => abrirGanhos(per, proxima);
   host.querySelectorAll("[data-gan-per]").forEach((b) => (b.onclick = () => abrirGanhos(b.dataset.ganPer, b.dataset.ganIso)));
   host.querySelectorAll("[data-mot-sub]").forEach((b) => (b.onclick = () => motEntra(b.dataset.motSub)));
-  if ($("ganMeta")) $("ganMeta").onclick = () => metaTela();
   if ($("ganCusto")) $("ganCusto").onclick = () => custoKmTela();
   if ($("motVeic")) $("motVeic").onclick = () => meuVeiculo();
   if ($("motImagem")) $("motImagem").onclick = () => compartilharResultadoMot(tituloDoPeriodo(per, iso), r);
@@ -7579,13 +7578,13 @@ function htmlFraseMot({ m, hj, doDia, meta, alc, ritmo, regra, semContas, ativa 
     <button class="mot-iniciar" type="button" id="motIniciar">${ico("carro")}<span><b>Iniciar jornada</b><small>O relógio começa a contar agora</small></span></button>
     `}${compacto ? `</div></section>` : `<div class="mot-dia-links"><button class="mot-dia-2" type="button" data-mot-sub="dia">Lançar o dia</button><button class="mot-dia-2" type="button" id="motVerMais">Ver meus ganhos</button><button class="mot-dia-2" type="button" data-mot-sub="recibo">Recibo para cliente</button><button class="mot-dia-2" type="button" data-mot-sub="prints">Lançar por prints</button><button class="mot-dia-2" type="button" data-mot-sub="anual">Resumo do ano (IR)</button><button class="mot-dia-2" type="button" data-mot-sub="salas">Comunidade</button></div></div></section>`}`;
 }
-const htmlTresMot = (tit, hora, km, viagem, pe = "") => `<section class="mot-tres" aria-label="${tit}"><h3>${tit}</h3><div>${[[POR_HORA_BRUTO, hora], ["Por km", km], ["Por viagem", viagem]].map(([r, v]) => `<p><small>${r}</small><b class="ocultavel">${v === null ? "—" : brl(v)}</b></p>`).join("")}</div>${pe ? `<small class="ocultavel">${pe}</small>` : ""}</section>`;
+const htmlTresMot = (tit, hora, km, viagem, pe = "", sinalDe = "") => `<section class="mot-tres" aria-label="${tit}"><h3>${tit}</h3><div>${[[POR_HORA_BRUTO, hora], ["Por km", km], ["Por viagem", viagem]].map(([r, v]) => `<p><small>${r}</small><b class="ocultavel">${v === null ? "—" : brl(v)}</b></p>`).join("")}</div>${pe ? `<small class="ocultavel">${pe}</small>` : ""}${sinalDe}</section>`;
 /** Quanto está rendendo: hoje, ou os últimos 7 dias enquanto hoje não tem jornada. */
 function htmlRitmoMot({ m, hj, veicD, doDia }) {
   const r = doDia.n ? doDia : resumoTurnos(m.turnos, diaMAntes(6), hj, veicD);
   const media = resumoTurnos(fatiaTurnos(m.turnos).filter((t) => diaT(t) !== hj), diaMAntes(30), hj, veicD), dif = doDia.n && r.ms >= 1800000 && media.ms >= 3600000 ? round2(r.ganhoPorHora - media.ganhoPorHora) : null;
   const pe = [r.lucroPorHora === null || r.ms < 1800000 ? "" : `Depois dos custos, ${brl(r.lucroPorHora)} por hora.`, dif === null || !dif ? "" : `${brl(Math.abs(dif))} ${dif > 0 ? "acima" : "abaixo"} da sua média por hora.`].filter(Boolean).join(" ");
-  return r.n ? htmlTresMot(doDia.n ? "Hoje você está ganhando" : "Seus últimos 7 dias", r.ms >= 1800000 ? r.ganhoPorHora : null, r.ganhoPorKm, r.ganhoPorViagem, pe) : "";
+  return r.n ? htmlTresMot(doDia.n ? "Hoje você está ganhando" : "Seus últimos 7 dias", r.ms >= 1800000 ? r.ganhoPorHora : null, r.ganhoPorKm, r.ganhoPorViagem, pe, sinal("jor-ritmo", { arg: doDia.n ? "hoje" : "7" })) : "";
 }
 /** Carro ou moto e os apps em que a pessoa roda: os formulários e os desafios mostram só o que faz sentido para ela. */
 function panePerfilMot(host) {
@@ -7988,9 +7987,9 @@ function paneLancarDia(host) {
   const hj = hojeMot();
   const faltam = diasSemGanho(motDados().turnos, hj), DS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const rotDia = (iso) => `${DS[new Date(iso + "T12:00:00").getDay()]} ${ddmm(iso)}`;
-  host.innerHTML = `<div id="motRoot"><h3 class="mot-h" style="margin-top:0">Lançar o dia</h3><p class="hint" style="margin:0 0 10px">Copie o que cada app mostra. Não conta nos desafios.</p>
-    <button type="button" class="ganho-falta md-prints" id="mdPrints"><span class="tx"><b>Lançar por prints</b><span>Tirou print da tela de ganhos de cada app? Escolha todos de uma vez.</span></span><span class="ir" aria-hidden="true">›</span></button>
-    ${faltam.length ? `<div class="md-faltam"><p>Dias desta semana sem ganho. Toque no dia que você rodou:</p><div class="md-dias" role="group" aria-label="Dias sem ganho">${faltam.map((d) => `<button type="button" class="chip" data-md-dia="${d}" aria-pressed="${d === (diaParaLancar || "")}">${rotDia(d)}</button>`).join("")}</div></div>` : ""}
+  host.innerHTML = `<div id="motRoot"><p class="hint" style="margin:0 0 10px">Copie o que cada app mostra. Não conta nos desafios.</p>
+    <button type="button" class="ganho-falta md-prints jor-neutro" id="mdPrints"><span class="tx"><b>Lançar por prints</b><span>Escolha os prints e o app lê os valores.</span></span><span class="ir" aria-hidden="true">›</span></button>
+    ${faltam.length ? `<div class="md-faltam"><p>Em qual destes dias sem ganho você rodou?</p><div class="md-dias" role="group" aria-label="Dias sem ganho">${faltam.map((d) => `<button type="button" class="chip" data-md-dia="${d}" aria-pressed="${d === (diaParaLancar || "")}">${rotDia(d)}</button>`).join("")}</div></div>` : ""}
     <form id="mdForm" data-rascunho="dia-${diaParaLancar || hj}" class="dlg-form" autocomplete="off">
       <label class="f">Dia<input class="in" type="date" id="mdData" value="${diaParaLancar || hj}" max="${hj}"></label>
       ${campoCategoria("mdCat", categoriaAtual())}
@@ -8288,7 +8287,7 @@ function camposGanhoAgora(a) {
   const proprio = {}; lista.forEach(([k], i) => { const v = pa[k] > 0 ? pa[k] : semApp && i === 0 ? a.parcial : 0; if (v > 0) proprio[k] = v; });
   const total = totalDoDiaPorApp(proprio, contado), jaSalvo = somaValores(contado);
   return `<div class="ag-grid${lista.length === 1 ? " um" : ""}">${lista.map(([k, n]) => `<label class="ag">Total que o ${esc(n)} mostra hoje (R$)<input class="in money" data-ag="${k}" inputmode="decimal" placeholder="0,00" enterkeyhint="next" value="${total[k] > 0 ? esc(virg(total[k])) : ""}"></label>`).join("")}</div>
-    ${jaSalvo > 0 ? `<p class="hint ag-salvo">Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.</p>` : `<p class="hint ag-salvo">Digite o total que o app mostra hoje, não só a última corrida. O que você digitar troca o que estava anotado.</p>`}
+    ${jaSalvo > 0 ? `<p class="hint ag-salvo">Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.</p>` : `<p class="hint ag-salvo">Digite o total de hoje, não só a última corrida.</p>`}
     <p class="ag-tot" id="agTot" aria-live="polite"></p>
     <label class="ag">Km rodados até agora (opcional)<input class="in" id="agKm" inputmode="decimal" maxlength="7" placeholder="ex.: 62" value="${a.kmAgora > 0 ? esc(virg(a.kmAgora)) : ""}"></label>
     ${a.odoIni ? `<label class="ag">Ou o km do painel agora (começou em ${esc(odoTxt(a.odoIni))})<input class="in" id="agPainel" inputmode="numeric" maxlength="9" placeholder="ex.: ${esc(odoTxt(a.odoIni + 60))}"></label>` : ""}`;
@@ -8446,10 +8445,19 @@ function linhaDaJornada(t) {
   const pts = decodificaTrilha(tr.tr, t.ini);
   return linhaDoTurno(pts, paradasDaTrilha(pts), { de: t.ini, ate: t.fim || null });
 }
-/** Jornada parada: os quatro números que importam (ganho de hoje, por hora, por km e a meta, que leva a Minhas metas). O resto fica em "Hoje, semana e mês". */
+/** O número que manda na Jornada: quanto falta hoje. O toque nele leva a Minhas metas; o sinal explica por que a meta existe e até quando vale. */
+function htmlFaltaHoje(d, linha = false) {
+  const { meta, semContas } = d, feito = feitoNoDia(d.doDia.ganho, d.m.ativo?.parcial), alvo = (semContas && !meta.propria) || meta.coberto ? 0 : meta.brutoDia, bateu = alvo > 0 && feito >= alvo;
+  const cx = meta.coberto && !semContas ? caixaFalta() : null;   // a mesma frase do Início quando o dinheiro de hoje não paga as contas
+  const rot = bateu ? "Meta de hoje batida" : alvo ? "Faltam para a meta de hoje" : "Hoje sem meta", num = bateu ? brl(feito) : alvo ? brl(round2(alvo - feito)) : "";
+  const sub = bateu ? `A meta era ${brl(alvo)}` : alvo ? `de ${brl(alvo)}` : semContas ? "Cadastre as contas do mês e a meta aparece aqui." : cx ? cx.frase : "As contas do mês estão cobertas.";
+  return `<section class="jor-falta${linha ? " linha" : ""}${bateu ? " ok" : ""}" aria-label="Meta de hoje"><button type="button" class="jor-num ocultavel" data-ir-metas title="Minhas metas"><small>${rot}</small>${num ? `<b>${num}</b>` : ""}${!alvo || feito > 0 || linha ? `<span>${sub}</span>` : ""}</button>${sinal("jor-meta")}
+    ${alvo && (feito > 0 || linha) ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${Math.min(100, Math.round((feito / alvo) * 100))}% da meta de hoje"><i style="width:${Math.min(100, Math.round((feito / alvo) * 100))}%"></i></div>` : ""}</section>`;
+}
+/** Jornada parada: depois da primeira jornada do dia, os três números dela (feito hoje, por hora e por km). Antes disso seriam só zeros, então não aparecem. */
 function htmlEssenciaisParada(d) {
-  const p = painelDoPeriodo(d.m.turnos, "dia", d.hj, d.veicD), tr = (v) => (v === null || v === undefined ? "—" : brl(v)), v = (d.semContas && !d.meta.propria) || d.meta.coberto ? 0 : d.meta.brutoDia;
-  return `<section class="jn-nums ocultavel" aria-label="Hoje"><p><b>${brl(p.faturamento)}</b><small>Feito hoje</small></p><p><b>${tr(p.porHora)}</b><small>${POR_HORA_BRUTO}</small></p><p><b>${tr(p.porKm)}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas title="Minhas metas"><b>${v ? brl(v) : "Minhas metas"}</b><small>${ico("alvo")}Meta</small></button></section>`;
+  const p = painelDoPeriodo(d.m.turnos, "dia", d.hj, d.veicD), tr = (v) => (v === null || v === undefined ? "—" : brl(v));
+  return p.faturamento > 0 || d.doDia.n ? `<section class="jn-nums jor-tres ocultavel" aria-label="Hoje"><p><b>${brl(p.faturamento)}</b><small>Feito hoje</small></p><p><b>${tr(p.porHora)}</b><small>${POR_HORA_BRUTO}</small></p><p><b>${tr(p.porKm)}</b><small>Por km</small></p></section>` : "";
 }
 /** Faturamento grande no centro (com a linha fina do período), custo do carro e lucro lado a lado e quatro números menores (as contas ficam em painelDoPeriodo). */
 function htmlPainelTopo(d) {
@@ -8526,13 +8534,12 @@ function metasMot(d = painelDoMotorista()) {
   return metasDoMotorista({ turnos: m.turnos, hoje: d.hj, metaDia: semMeta ? 0 : meta.brutoDia, metaDiaPropria: meta.propria, parcial: m.ativo?.parcial || 0, diasSemana: m.diasSemana, proprias: m.metas });
 }
 const NOME_DA_META = { dia: "de hoje", semana: "da semana", mes: "do mês", ano: "do ano" };
-function htmlMetaPer(x, d, md) {
-  if (!(x.meta > 0)) return `<p class="mm-vazio">${x.per !== "dia" ? `Sem meta ${NOME_DA_META[x.per]}. Toque em Editar para escolher a sua.` : d.semContas && !d.meta.propria ? "Sem meta para hoje. Cadastre as suas contas ou toque em Editar para escolher a sua." : "As contas do mês estão cobertas: hoje não há meta a cumprir. Quer uma? Toque em Editar."}</p>`;
-  // Meta escolhida: quanto por dia falta. Meta calculada: a conta dela, com a meta do dia (o "por dia" é a própria meta do dia).
-  const dias = `${x.diasFaltam} ${x.diasFaltam === 1 ? "dia" : "dias"} de trabalho que ${x.diasFaltam === 1 ? "sobra" : "sobram"}, com hoje`;
+function htmlMetaPer(x, d) {
+  if (!(x.meta > 0)) return `<p class="mm-vazio">${x.per !== "dia" ? `Sem meta ${NOME_DA_META[x.per]}. Escolha a sua logo abaixo.` : d.semContas && !d.meta.propria ? "Sem meta para hoje. Cadastre as suas contas ou escolha a sua logo abaixo." : "As contas do mês estão cobertas: hoje não há meta a cumprir. Quer uma? Escolha logo abaixo."}</p>`;
+  // Meta escolhida: quanto falta por dia. A conta da meta calculada fica no quadro Entender e mudar (tema jor-meta).
   const pe = x.bateu ? `Meta ${NOME_DA_META[x.per]} batida.${x.feito > x.meta ? ` Passou ${brl(round2(x.feito - x.meta))}.` : ""}`
-    : x.propria && x.per !== "dia" ? `Faltam ${brl(x.falta)}: ${brl(x.porDia)} por dia nos ${dias}.` : `Faltam ${brl(x.falta)}.`;
-  const como = x.propria ? "Meta escolhida por você." : x.per === "dia" ? "Recomendada pelas suas contas do mês." : `Calculada pelo app: ${x.antes > 0 ? `${brl(x.antes)} que você já fez + ` : ""}${brl(md)} por dia × ${dias}.`;
+    : x.propria && x.per !== "dia" ? `Faltam ${brl(x.falta)}: ${brl(x.porDia)} por dia de trabalho até ${ddmm(x.ate)}.` : `Faltam ${brl(x.falta)}.`;
+  const como = x.propria ? "Meta escolhida por você." : x.per === "dia" ? "Calculada pelas suas contas do mês." : "Calculada pelo app pela meta do dia.";
   return `<p class="mm-num ocultavel"><b>${brl(x.feito)}</b><span>de ${brl(x.meta)}</span></p>
     <div class="mm-bar${x.bateu ? " ok" : ""}" role="img" aria-label="${x.pct}% da meta ${NOME_DA_META[x.per]}"><i style="width:${x.barra}%"></i></div>
     <p class="mm-pe ocultavel"><b>${x.pct}%</b> ${pe}</p><small class="mm-como">${como}</small>`;
@@ -8543,18 +8550,13 @@ function htmlMetasMot(d) {
   return `<section class="mm-card" id="mmCard" aria-label="Como estão as metas">
     <div class="mm-topo"><h3>Como estão as metas</h3></div>
     <div class="mm-abas" role="group" aria-label="Período da meta">${PERIODOS_DA_META.map(([k, n]) => `<button type="button" data-mm-per="${k}" aria-pressed="${k === x.per}">${n}</button>`).join("")}</div>
-    <div class="mm-corpo">${htmlMetaPer(x, d, r.dia.meta)}${parcial > 0 ? `<small class="mm-como ocultavel">Já conta os ${brl(parcial)} da jornada em andamento.</small>` : ""}</div>
+    <div class="mm-corpo">${htmlMetaPer(x, d)}${parcial > 0 ? `<small class="mm-como ocultavel">Já conta os ${brl(parcial)} da jornada em andamento.</small>` : ""}${sinal("jor-meta", { arg: x.per })}</div>
     <div class="mm-ano"><p class="ocultavel"><span>Em ${d.hj.slice(0, 4)}</span><b>${brl(ano.feito)}</b>${ano.meta > 0 ? `<span>de ${brl(ano.meta)} (${ano.pct}%)</span>` : ""}</p>${ano.meta > 0 ? `<div class="mm-bar fino" role="img" aria-label="${ano.pct}% da meta do ano"><i style="width:${ano.barra}%"></i></div>` : ""}</div>
   </section>`;
 }
 function ligaMetasMot(host) {
   const card = host.querySelector("#mmCard"); if (!card) return;
   card.querySelectorAll("[data-mm-per]").forEach((b) => (b.onclick = () => { metaPer = b.dataset.mmPer; card.outerHTML = htmlMetasMot(painelDoMotorista()); ligaMetasMot(host); host.querySelector(`[data-mm-per="${metaPer}"]`)?.focus(); }));
-}
-/** O ícone com o número da meta de hoje: um toque leva à tela Minhas metas. */
-function htmlIconeMeta(d = painelDoMotorista()) {
-  const v = (d.semContas && !d.meta.propria) || d.meta.coberto ? 0 : d.meta.brutoDia;
-  return `<button type="button" class="icone-atalho com-num" data-ir-metas aria-label="Minhas metas${v ? `: ${brl(v)} por dia` : ""}" title="Minhas metas">${ico("alvo")}<b class="ocultavel">${v ? brl(v) : "Minhas metas"}</b></button>`;
 }
 /**
  * A tela Minhas metas: como estão as metas, o que a pessoa quer fazer por dia, por hora e por km (lado a lado, uma só conta),
@@ -8569,7 +8571,6 @@ function paneMetas(host) {
   const ph = (x, ex) => (x.meta > 0 ? String(val(x.meta)) : ex);
   const opts = (lista, atual) => lista.map((n) => `<option${n === atual ? " selected" : ""}>${n}</option>`).join("");
   host.innerHTML = `<div id="motRoot"><button class="mot-voltar" type="button" id="motVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>
-    <h3 class="mot-h" style="margin:6px 0 14px">Minhas metas</h3>
     ${htmlMetasMot(d)}
     <form id="mmForm" class="mm-form" autocomplete="off">
       <h4 class="pn-h">Quanto quero ganhar</h4>
@@ -8578,13 +8579,13 @@ function paneMetas(host) {
         ${campo("mmHora", "Por hora", d.meta.propria ? val(ref.hora) : "", ref.hora ? String(val(ref.hora)) : "0,00")}
         ${campo("mmKm", "Por km", d.meta.propria ? val(ref.km) : "", ref.km ? String(val(ref.km)) : "0,00", kmDia > 0 ? "" : " disabled")}
       </div>
-      <p class="hint" id="mmDica">${kmDia > 0 ? "Mude um e os outros dois acompanham." : "Para a meta por km, preencha o Meu carro ou moto (km por mês)."} Em branco, o app calcula pelas contas do mês${rec ? ` e hoje dá ${brl(rec)}` : ""}.</p>
+      <p class="hint" id="mmDica">${kmDia > 0 ? "Mude um e os outros dois acompanham." : "Para a meta por km, preencha o Meu carro ou moto (km por mês)."} Deixe vazio para o app calcular.</p>
       <h4 class="pn-h">Quanto eu rodo</h4>
       <div class="mm-dois"><label class="f">Dias por semana<select class="in" id="mmDias">${opts([1, 2, 3, 4, 5, 6, 7], m.diasSemana)}</select></label>
       <label class="f">Horas por dia<select class="in" id="mmHoras">${opts([4, 5, 6, 7, 8, 9, 10, 11, 12, 14], m.horasDia)}</select></label></div>
-      <h4 class="pn-h">Semana, mês e ano</h4><p class="hint">Em branco, o app soma o que você já fez com a meta do dia nos dias que sobram.</p>
+      <h4 class="pn-h">Semana, mês e ano</h4>
       <div class="mm-tres">${campo("mmSem", "Semana", val(p.semana), ph(calc.semana, "1.500"))}${campo("mmMes", "Mês", val(p.mes), ph(calc.mes, "6.000"))}${campo("mmAno", "Ano", val(p.ano), ph(calc.ano, "72.000"))}</div>
-      ${campo("mmExtra", "Quero sobrar a mais no mês (R$)", m.extra ? esc(virg(m.extra)) : "", "0,00")}
+      ${campo("mmExtra", "Quanto quero que sobre no mês, além das contas (R$)", m.extra ? esc(virg(m.extra)) : "", "0,00")}
       <button class="btn primary mm-salva" type="submit">Salvar metas</button>
     </form></div>`;
   $("motVolta").onclick = motSai;
@@ -8659,17 +8660,16 @@ function fichaCarroTela() {
 function htmlMetaExplicada(d, tela = false) {
   const { m, meta, veicD, ajuste: aj, semContas } = d;
   if (semContas) return "";
-  const cvk = custoVariavelPorKm(veicD) || 0, kmDia = kmPorDia(m.turnos, veicD, m.diasSemana), kmMes = Number(veicD.kmMes) || 0;
-  const l = (a, b, cls = "") => `<li class="${cls}"><span>${a}</span><b class="ocultavel">${b}</b></li>`;
+  const cvk = custoVariavelPorKm(veicD) || 0, kmDia = kmPorDia(m.turnos, veicD, m.diasSemana); const l = (a, b, cls = "") => `<li class="${cls}"><span>${a}</span><b class="ocultavel">${b}</b></li>`;
   const conta = meta.coberto ? "<p>As contas do mês estão cobertas, então hoje não há meta de contas: o que entrar é sobra.</p>"
-    : `<ul>${l("Falta ganhar no mês", brl(meta.falta))}${l(`Dividido por ${meta.dias} dias rodados`, `${brl(meta.liquidoDia)} por dia`)}${meta.custoDia > 0 ? l(`Mais o carro: ${brl(cvk)} por km × ${virg(kmDia)} km`, `+ ${brl(meta.custoDia)}`) : ""}${l("Meta de hoje", brl(meta.brutoDia), "tot")}</ul>`;
+    : `<ul>${l("Falta ganhar no mês", brl(meta.falta))}${l(`Dividido por ${meta.dias} ${meta.dias === 1 ? "dia" : "dias"} de trabalho até o fim do mês`, `${brl(meta.liquidoDia)} por dia`)}${meta.custoDia > 0 ? l(`Mais o carro: ${brl(cvk)} por km × ${virg(kmDia)} km`, `+ ${brl(meta.custoDia)}`) : ""}${l("Meta de hoje", brl(meta.brutoDia), "tot")}</ul>`;
   const carro = aj.custoKm > 0
     ? `Neste mês: lançou ${brl(aj.lancado)} e rodou ${virg(aj.km)} km (${brl(aj.rodado)}). ${aj.ajuste >= 0 ? `Os ${brl(aj.ajuste)} pagos a mais adiantam os próximos km.` : `Faltam ${brl(-aj.ajuste)} de combustível, que já entram na meta.`}`
     : "Preencha o Meu carro ou moto (km por mês e consumo) para o app fazer essa conta.";
   return `<${tela ? "section" : "details"} class="mot-meta-ex${tela ? " tela" : ""}">${tela ? "" : "<summary>Como a sua meta é montada</summary>"}${conta}
-    <h4>O que entra na meta</h4><p>Contas e faturas a pagar, o que você já guardou, o quanto quer sobrar e o custo do carro por km (combustível, manutenção, pneus, estacionamento e pedágio).</p>
-    <h4>O que não aumenta a meta</h4><p>Abastecer, pedágio e estacionamento já estão no custo por km${kmMes > 0 ? ` (com ${virg(kmMes)} km por mês)` : ""}. ${carro}</p>
-    <div class="mot-ex-bts"><button class="btn sm" type="button" id="motExMeta">Ver a conta completa</button><button class="btn sm" type="button" id="motEntKm">Entenda o seu valor por km</button></div></${tela ? "section" : "details"}>`;
+    <h4>O que entra na meta</h4><p>As contas do mês, o que você guardou, o quanto quer que sobre e o custo do carro por km.</p>
+    <h4>O que não aumenta a meta</h4><p>Abastecer, pedágio e estacionamento: já estão no custo por km. ${carro}</p>
+    <div class="mot-ex-bts"><button class="btn sm primary" type="button" id="motExMuda">Mudar a meta</button><button class="btn sm" type="button" id="motExMeta">Comparar com o meu ritmo</button><button class="btn sm" type="button" id="motEntKm">Ver o custo do meu km</button></div></${tela ? "section" : "details"}>`;
 }
 /** Tela cheia "Como a meta é feita" (a lista de Ganhos leva até ela): quanto as contas custam por dia de trabalho, a conta da meta e o que entra nela. */
 function paneMetaConta(host) {
@@ -8677,13 +8677,53 @@ function paneMetaConta(host) {
   const c = calcMes(S.data, mes, hj), cd = custoPorDiaDeTrabalho({ contasMes: round2(c.fxCusto + c.fatT), diasNoMes: c.n, diasSemana: m.diasSemana });
   host.innerHTML = `<div id="motRoot" class="mot-meta-tela">
     ${semContas ? `<p class="hint">Cadastre as contas do mês para ver como a sua meta é feita.</p><button class="btn primary" type="button" id="mcContas">Cadastrar minhas contas</button>`
-      : `<div class="pn-custo"><small>Suas contas custam por dia de trabalho</small><b class="ocultavel">${brl(cd.porDia)}</b><span class="ocultavel">${brl(cd.total)} de contas em ${nomeMes(mes).toLowerCase()} ÷ ${cd.dias} dias de trabalho</span></div>
+      : `<div class="pn-custo"><small>Suas contas custam por dia de trabalho</small><b class="ocultavel">${brl(cd.porDia)}</b><span class="ocultavel">${brl(cd.total)} de contas em ${nomeMes(mes).toLowerCase()} ÷ ${cd.dias} dias de trabalho</span>${sinal("jor-contas")}</div>
       ${htmlMetaExplicada(d, true)}`}
   </div>`;
   if ($("mcContas")) $("mcContas").onclick = () => guiaPasso("contas");
+  if ($("motExMuda")) $("motExMuda").onclick = () => mudaMeta();
   if ($("motExMeta")) $("motExMeta").onclick = () => metaTela();
   if ($("motEntKm")) $("motEntKm").onclick = () => custoKmTela();
 }
+/* ---------- "Entender e mudar" da Jornada (js/porque.js): os números vêm das mesmas contas das telas ---------- */
+/** Vai a Minhas metas já no campo certo. */
+function mudaMeta(per = "dia") {
+  if (!(S.tab === "mot" && motSub === "metas")) irParaMetas();
+  setTimeout(() => { const c = $({ dia: "mmDia", semana: "mmSem", mes: "mmMes", ano: "mmAno" }[per] || "mmDia"); c?.scrollIntoView({ block: "center" }); c?.focus({ preventScroll: true }); }, 120);
+}
+ensina("jor-meta", (per) => {
+  const d = painelDoMotorista(), { m, meta, semContas } = d, x = metasMot(d)[per || "dia"], mes = nomeMes(mKey(d.hj)).toLowerCase(), titulo = `Meta ${NOME_DA_META[x.per]}`, hojeSo = x.per === "dia";
+  const muda = { nome: x.meta > 0 ? "Mudar a meta" : "Escolher uma meta", fn: () => mudaMeta(x.per) }, contas = { nome: "Ver as contas do mês", fn: contaDoMesTela }, cadastra = { nome: "Cadastrar minhas contas", fn: () => guiaPasso("contas") };
+  const fimDoDia = "O dia de trabalho termina às 4 da manhã", ate = hojeSo ? `Vale só para hoje. ${fimDoDia}.` : `Até ${dataPorExtenso(x.ate).toLowerCase()}.`;
+  if (!(x.meta > 0)) return semContas ? { titulo, por: "O app calcula a meta pelas suas contas do mês, e ainda não há conta cadastrada.", mudar: [cadastra, muda] }
+    : { titulo, por: `O que já entrou cobre as contas de ${mes}. Não há meta a cumprir: o que você ganhar agora é sobra.`, ate: `Até ${ddmm(periodoDe("mes", d.hj).ate)}, ou até entrar uma conta nova.`, mudar: [muda, contas] };
+  if (x.propria) return { titulo, valor: brl(x.meta), por: `Foi você que escolheu esse valor.${hojeSo && meta.recomendada > 0 ? ` Pelas contas do mês, o app recomenda ${brl(meta.recomendada)} por dia.` : ""}`, ate: hojeSo ? `Vale todos os dias, até você mudar. ${fimDoDia}.` : ate, mudar: [muda, ...(semContas ? [cadastra] : [contas])], nota: hojeSo ? "Para voltar à meta calculada pelo app, deixe o campo vazio e salve." : "" };
+  if (hojeSo) return { titulo, valor: brl(x.meta), por: `Faltam ${brl(meta.falta)} para cobrir ${mes}${m.extra > 0 ? ", contando o que você quer que sobre" : ""}. O app divide esse valor pelos ${meta.dias} dias de trabalho até o fim do mês${meta.custoDia > 0 ? " e soma o custo do carro" : ""}.`,
+    conta: meta.custoDia > 0 ? [["Para as contas, por dia", brl(meta.liquidoDia)], ["Custo do carro no dia", brl(meta.custoDia)], ["Meta de hoje", brl(x.meta)]] : null,
+    ate: `${ate} Amanhã o app refaz a conta com o que você ganhar.`, mudar: [muda, contas], nota: `A conta usa ${m.diasSemana} ${m.diasSemana === 1 ? "dia" : "dias"} de trabalho por semana. Isso também muda em Minhas metas.` };
+  const dias = `${x.diasFaltam} ${x.diasFaltam === 1 ? "dia" : "dias"}`, aFazer = round2(x.meta - x.antes);
+  return { titulo, valor: brl(x.meta), por: `É a meta de hoje, ${brl(metasMot(d).dia.meta)}, nos ${dias} de trabalho que faltam, contando hoje${x.antes > 0 ? ", mais o que você já fez" : ""}.`,
+    conta: x.antes > 0 ? [["Já feito antes de hoje", brl(x.antes)], [`Para fazer em ${dias}`, brl(aFazer)], [titulo, brl(x.meta)]] : null, ate, mudar: [muda, contas] };
+});
+ensina("jor-ritmo", (de) => {
+  const d = painelDoMotorista(), min = faixasDoMotorista(d.regra).hora.ruim;
+  return { titulo: "Por hora e por km", por: "Mostra se está valendo a pena rodar. O valor por hora (bruto) é tudo o que você ganhou dividido pelas horas, ainda sem descontar o combustível.",
+    ate: de === "7" ? `Conta os últimos 7 dias, desde ${ddmm(diaMAntes(6))}.` : de === "hoje" ? "Conta só as jornadas de hoje." : "Conta só esta jornada. Muda quando você lança quanto fez.",
+    mudar: [{ nome: "Mudar os meus mínimos", fn: leitorTela }, { nome: "Ver o custo do meu km", fn: custoKmTela }],
+    nota: `Seus mínimos: ${brl(min)} por hora, já sem o combustível, e ${brl(d.regra.minimo)} por km. Abaixo disso o app avisa.` };
+});
+ensina("jor-sobra", (arg) => {
+  const [per, iso] = String(arg).split("|"), { de, ate } = periodoDe(per, iso), v = S.prefs.veiculo || {}, r = resumoTurnos(motDados().turnos, de, ate, v); if (!r.n) return null;
+  return { titulo: r.lucro < 0 ? "Quanto faltou" : "Quanto sobrou", valor: brl(Math.abs(r.lucro)), por: r.comCarro ? "É o que fica do ganho depois do custo do carro nos km que você rodou." : "É o que fica do ganho depois dos gastos que você lançou na jornada.",
+    conta: [["Ganhos nos apps", brl(r.ganho)], [r.comCarro ? `Custo do carro em ${virg(r.km)} km` : "Gastos lançados", `− ${brl(r.custo)}`], [r.lucro < 0 ? "Faltaram" : "Sobrou", r.lucro < 0 ? `− ${brl(-r.lucro)}` : brl(r.lucro)]],
+    ate: `Período: ${tituloDoPeriodo(per, iso)}.`, mudar: [{ nome: r.comCarro ? "Mudar os dados do carro" : "Preencher o custo do carro", fn: meuVeiculo }, ...(r.comCarro ? [{ nome: "Ver o custo do meu km", fn: custoKmTela }] : [])],
+    nota: r.comCarro ? "Em Finanças, o Sobrou é outra conta: usa só o dinheiro que entrou e saiu." : "" };
+});
+ensina("jor-contas", () => {
+  const d = painelDoMotorista(), mes = mKey(d.hj);
+  return { titulo: "Suas contas por dia de trabalho", por: "É o total das contas do mês dividido pelos dias em que você trabalha. A meta de hoje é outra conta: usa só o que ainda falta ganhar e soma o custo do carro.",
+    ate: `Vale para ${nomeMes(mes).toLowerCase()}, até ${ddmm(periodoDe("mes", d.hj).ate)}.`, mudar: [{ nome: "Ver as contas do mês", fn: contaDoMesTela }, { nome: "Mudar os dias que eu trabalho", fn: () => { mudaMeta("dia"); setTimeout(() => $("mmDias")?.focus(), 200); } }] };
+});
 function paneMot() {
   clearInterval(motRelogio); const host = $("pane-mot");
   if (motFechando && motDados().ativo) return paneFechar(host);
@@ -8714,34 +8754,32 @@ function paneMot() {
     const v = ritmoAoVivo({ ganho, gastos, ms, liquidoDia: liqRef, horasDia: m.horasDia, minimoHora: faixasDoMotorista(regra).hora.ruim });
     // Ganho de mais de 2 horas atrás contra todas as horas rodadas dá um "abaixo" que não é verdade: aí o app só pede para atualizar.
     if (ganho > 0 && Date.now() - (Number(m.ativo.parcialEm) || Number(m.ativo.ini)) >= 2 * 3600000) { v.veredito = null; v.desatualizado = true; }
-    const alvo = "do mínimo por hora";   // v381: o mesmo mínimo do Leitor de ofertas
     const totalHoje = feitoNoDia(doDia.ganho, ganho), conta = lucroComCusto({ ganho, km: m.ativo.kmAgora, gastos, veic: veicD }), sobra = conta.lucro, temMeta = (!semContas || meta.propria) && meta.brutoDia > 0;
     const bateu = temMeta && totalHoje >= meta.brutoDia && v.veredito !== "abaixo", pctMeta = temMeta ? Math.min(100, Math.round((totalHoje / meta.brutoDia) * 100)) : 0;
     const km = m.ativo.kmAgora, kmVelho = km > 0 && Date.now() - (Number(m.ativo.kmAgoraEm) || 0) >= 2 * 3600000;
     const g = ganho > 0 && km > 0 && !kmVelho ? ganhoPorKmAgora({ ganho, km, minimoKm: regra.minimo }) : null;
     // Uma frase só: a mais importante agora. Os números ficam nos quadros.
     const frase = v.desatualizado ? ""
-      : bateu ? `<p class="mot-ver bom"><b>Meta de hoje batida.</b> O que passar adianta os próximos dias.</p>`
+      : bateu ? ""   // a meta batida já aparece no número grande
       : ganho > 0 && gastos > 0 && ganho < gastos ? `<p class="mot-ver">Faltam <b class="ocultavel">${brl(round2(gastos - ganho))}</b> para pagar os gastos de hoje.</p>`
-      : v.veredito === "bom" ? `<p class="mot-ver bom">Valendo a pena: depois do combustível, acima ${alvo} (${brl(v.minimo)} por hora).</p>`
-      : v.veredito === "abaixo" ? `<p class="mot-ver abaixo">Abaixo ${alvo}: depois do combustível, o mínimo é ${brl(v.minimo)} por hora.</p>`
+      : v.veredito === "bom" ? `<p class="mot-ver bom">Valendo a pena. Tirando o combustível, você passa do seu mínimo de ${brl(v.minimo)} por hora.</p>`
+      : v.veredito === "abaixo" ? `<p class="mot-ver abaixo">Tirando o combustível, você está abaixo do seu mínimo de ${brl(v.minimo)} por hora.</p>`
       : g?.veredito === "abaixo" ? `<p class="mot-ver abaixo">Abaixo do seu mínimo de ${brl(g.minimo)} por km: prefira corridas que paguem mais por km.</p>`
-      : ganho > 0 && v.liquidoPorHora === null ? `<p class="mot-ver">Com 15 minutos de jornada o app mostra quanto você faz por hora.</p>`
+      : ganho > 0 && v.liquidoPorHora === null ? `<p class="mot-ver">Com 15 minutos o app mostra quanto você faz por hora.</p>`
       : !(ganho > 0) ? `<p class="mot-ver">Lance quanto fez para ver se está valendo a pena.</p>`
       : semContas && !meta.propria ? `<p class="mot-ver">Cadastre suas contas para ter uma meta.</p>` : "";
     const kmLembra = v.desatualizado || !(ganho > 0) ? "" : kmVelho ? `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>O km de antes está velho. <b>Atualizar o km</b></span></button>`
       : !(km > 0) ? `<button type="button" class="link link-toque" data-mot-lembra>Somar os km rodados para ver quanto você faz por km</button>` : "";
     const lg = lembraGanho(m.ativo);
     motPctMeta = pctMeta;
-    return `<section class="jn-nums ocultavel" aria-label="Nesta jornada"><p><b>${brl(totalHoje)}</b><small>Feito hoje</small></p><p class="${v.veredito || ""}"><b>${v.desatualizado ? "—" : tracos(v.porHora, brl)}</b><small>${POR_HORA_BRUTO}</small></p><p class="${g?.veredito === "abaixo" ? "abaixo" : g?.veredito === "acima" ? "bom" : ""}"><b>${g ? brl(g.porKm) : "—"}</b><small>Por km</small></p><button type="button" class="jn-meta" data-ir-metas title="Minhas metas"><b>${temMeta ? brl(meta.brutoDia) : semContas && !meta.propria ? "Sem meta" : "Coberta"}</b><small>${ico("alvo")}Meta</small></button></section>
-      ${temMeta ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${pctMeta}% da meta de hoje"><i style="width:${pctMeta}%"></i></div>` : ""}
+    return `<section class="jn-nums jor-tres ocultavel" aria-label="Nesta jornada"><p><b>${brl(totalHoje)}</b><small>Feito hoje</small></p><p class="${v.veredito || ""}"><b>${v.desatualizado ? "—" : tracos(v.porHora, brl)}</b><small>${POR_HORA_BRUTO}</small></p><p class="${g?.veredito === "abaixo" ? "abaixo" : g?.veredito === "acima" ? "bom" : ""}"><b>${g ? brl(g.porKm) : "—"}</b><small>Por km</small></p></section>
       ${v.desatualizado ? (lg ? "" : `<button type="button" class="mot-lembra" data-mot-lembra>${ico("agenda")}<span>Faz tempo que o ganho não é atualizado. <b>Atualizar o ganho</b></span></button>`) : frase}
       ${kmLembra}
       ${lg}
       <details class="jn-mais"${motMaisAberto ? " open" : ""}><summary>Mais números desta jornada</summary><div class="pn-topo pn-vivo"><p class="pn-rot">Faturamento nesta jornada</p><b class="pn-valor ocultavel">${brl(ganho)}</b>
         <div class="pn-dois ocultavel"><p class="neg"><small>${conta.comCarro ? "Custo do carro" : "Gastos"}</small><b>${conta.custo > 0 ? "− " : ""}${brl(conta.custo)}</b></p><p class="${sobra < 0 ? "neg" : "pos"}"><small>Lucro</small><b>${brl(sobra)}</b></p></div>
         <p class="mot-meta-leg ocultavel">${POR_HORA_LIVRE}: <b>${v.desatualizado ? "—" : tracos(v.liquidoPorHora, brl)}</b></p>
-        <small class="mot-meta-leg ocultavel">${temMeta ? (totalHoje >= meta.brutoDia ? "Meta de hoje batida." : `${pctMeta}% da meta de hoje. Faltam ${brl(round2(meta.brutoDia - totalHoje))}.`) : "Sem meta de hoje."} Por km: mínimo de ${brl(regra.minimo)}.</small></div></details>`;
+        ${sinal("jor-ritmo", { arg: "jornada" })}</div></details>`;
   };
   if (m.ativo && motAba !== "resumo") {   // jornada em andamento: uma tela só com o cronômetro, no estilo "dirigindo"
     const a = m.ativo, pausada = Boolean(a.pausaIni), gastosTot = gastosDaJornada(a);
@@ -8754,13 +8792,14 @@ function paneMot() {
     const tile = (id, ic, rot, extra = "") => `<button type="button" class="mot-tile" ${id}${extra}><span class="ic-box">${DES_JORNADA[ic] ? `<i class="emo" aria-hidden="true">${DES_JORNADA[ic]}</i>` : ico(ic)}</span><span>${rot}</span></button>`;
     const vivoIni = vivo();   // antes do desenho: o anel do botão usa o % da meta que ele calcula
     host.innerHTML = `<div id="motRoot" class="mot-jornada${pausada ? " em-pausa" : ""}${motEntrou ? " entra" : ""}">
-      <div class="mot-topo"><span class="mot-estado">${pausada ? "" : `<i class="mot-pulso" aria-hidden="true"></i>`}${pausada ? "Jornada pausada" : "Jornada ativa"}</span></div>
+      <div class="mot-topo so-leitor" role="status"><span class="mot-estado">${pausada ? "" : `<i class="mot-pulso" aria-hidden="true"></i>`}${pausada ? "Jornada pausada" : "Jornada ativa"}</span></div>
       ${htmlAbasMot("agora")}
       ${esq ? `<div class="mot-esquecida" role="alert"><b>Esqueceu a jornada aberta?</b><p>Ela começou ${quando} e está ${esq.tipo === "pausada" ? `pausada há ${esq.horas} horas. As horas de pausa não contam como trabalho.` : `rodando há ${esq.horas} horas. Ao encerrar, você acerta o horário em que parou.`}</p><div class="mot-esq-bts"><button class="btn primary" type="button" id="motEsqEncerra">Encerrar e lançar os ganhos</button><button class="btn" type="button" id="motEsqSegue">${esq.tipo === "pausada" ? "Continuar rodando" : "Ainda estou rodando"}</button></div></div>` : ""}
       <section class="pn-relogio jn-roda${pausada ? " pausa" : ""}" aria-label="Relógio da jornada">
         <button type="button" class="jn-circulo jn-roda-bt" id="motCirc" style="--pct:${motPctMeta}" ><small>${pausada ? "Pausada" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b><span>${pausada ? "Toque para continuar" : "Toque para pausar"}</span></button>
         ${htmlLinhaDoTurno(linhaDaJornada(a))}
         </section>
+      ${htmlFaltaHoje({ m, doDia, meta, semContas }, true)}
       <div class="mot-comandos mot-perto" role="group" aria-label="Gastos e mapa da jornada">
         <div class="mot-tiles">
           ${tile('data-mot-gasto="Combustível"', "bomba", "Abastecer")}
@@ -8815,7 +8854,8 @@ function paneMot() {
     if ($("motEsqSegue")) $("motEsqSegue").onclick = () => { if (esq.tipo === "pausada") alternaPausa(); else $("motEsqSegue").closest(".mot-esquecida").remove(); };
     armDelete($("motParar"), () => encerraJornada(), "Toque de novo para encerrar");
     armDelete($("motDescarta"), () => descartaJornadaAtiva(), "Toque de novo: a jornada some");
-    $("motVivo").onclick = (e) => { if (e.target.closest("[data-mot-lembra]")) motEntra("ganho"); else if (e.target.closest("[data-ir-metas]")) irParaMetas(); };
+    $("motVivo").onclick = (e) => { if (e.target.closest("[data-mot-lembra]")) motEntra("ganho"); };
+    host.querySelector(".jor-num").onclick = irParaMetas;
     $("motVivo").addEventListener("toggle", (e) => { if (e.target.matches?.(".jn-mais")) motMaisAberto = e.target.open; }, true);   // o quadro se refaz a cada segundo: lembra se estava aberto   // o quadro se refaz a cada segundo: o toque é pego aqui
     // Ganho direto na tela, sem abrir outra: com ele o app já diz se está valendo a pena.
     if ($("motGanhoRap")) {
@@ -8830,10 +8870,11 @@ function paneMot() {
   // Aba Ganhos: só o que é de ganho (a semana em barras grandes, o ritmo, o mapa e as ofertas). O começo da jornada fica na aba Hoje.
   const turno = comecar ? "" : `${m.ativo ? `<button class="mot-dia-bt mot-volta-topo" type="button" id="motVoltaJornada">Voltar à jornada em andamento</button>` : ""}<!--ganhos-->${htmlRitmoMot(painelDoMotorista())}<details class="jn-mais jn-periodo"><summary>Hoje, semana e mês</summary>${htmlPainelTopo(painelDoMotorista())}</details>`;
   const nOf = (S.prefs.ofertas || []).length;
+  const metaIr = (semContas && !meta.propria) || meta.coberto ? 0 : meta.brutoDia;
   const extrasGanhos = htmlGrupoMot("Detalhes", [linhaMot('data-mot-sub="mapa"', "Mapa da jornada"), linhaMot('data-mot-sub="jornadas"', "Minhas jornadas"), linhaMot("data-hist-ofertas", "Histórico de corridas"), linhaMot('data-mot-sub="anual"', "Resumo do ano (IR)"), linhaMot('data-mot-sub="metaconta"', "Como a meta é feita"), htmlNivelMot()]);
   const semana = barrasDoPeriodo(m.turnos, "semana", hj, veicD), maxSem = Math.max(1, ...semana.map((b) => b.ganho)), totalSem = round2(semana.reduce((t, b) => t + b.ganho, 0));
   const lucroSem = resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD).lucro;
-  const cartaoGanhos = `<button class="sem-grande" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
+  const cartaoGanhos = `<button class="sem-grande${totalSem > 0 ? "" : " jor-vazia"}" type="button" id="motGanhos" aria-label="Nesta semana: ${brl(totalSem)}. Ver o detalhe"><span class="sg-topo"><small>Nesta semana</small><b class="ocultavel">${brl(totalSem)}</b>${totalSem > 0 && Number.isFinite(lucroSem) ? `<span class="ocultavel">Depois dos custos do carro: ${brl(lucroSem)}</span>` : ""}</span>
     <span class="sg-barras" aria-hidden="true">${semana.map((b) => `<span class="sg-col${b.iso === hj ? " hoje" : ""}"><em class="ocultavel">${b.ganho > 0 ? brl0(b.ganho).replace("R$", "").trim() : ""}</em><i style="height:${b.ganho > 0 ? Math.max(6, Math.round((b.ganho / maxSem) * 100)) : 2}%"></i><small>${esc(String(b.rot).slice(0, 3))}</small></span>`).join("")}</span>
     <span class="sg-ver">Ver o detalhe ${ico("chev")}</span></button>`;
   const fech = fechamentoDaVez(), cartaoFech = fech ? `<button class="mot-rap larga mot-fech" type="button" id="motFech"><small>${nomeMes(fech.m)} fechou</small><b class="ocultavel">${fech.sobra < 0 ? `Saiu ${brl0(-fech.sobra)} a mais do que entrou` : `Sobraram ${brl0(fech.sobra)}`}. Ver o fechamento</b></button>` : "";
@@ -8843,6 +8884,7 @@ function paneMot() {
   if (comecar) {
     host.innerHTML = `<div id="motRoot" class="mot-comecar">
     ${htmlAbasMot("agora", true)}
+    ${htmlFaltaHoje(painelDoMotorista())}
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     ${htmlEssenciaisParada(painelDoMotorista())}
     ${cartaoAgenda}
@@ -8852,7 +8894,7 @@ function paneMot() {
   } else host.innerHTML = `<div id="motRoot">
     ${htmlAbasMot("resumo", !m.ativo)}
     ${turno.replace("<!--ganhos-->", cartaoGanhos + (totalSem > 0 ? `<button class="btn mot-compartilha" type="button" id="motSemanaShare">Compartilhar a semana</button>` : "") + htmlPorAppMot(m.turnos, semana[0].de, semana[6].ate))}
-    <p class="atalho-linha">${htmlIconeMeta()}</p>
+    <div class="pn-lista jor-metas">${linhaMot("data-ir-metas", "Minhas metas", metaIr > 0 ? `<span class="ocultavel">Hoje: ${brl(metaIr)}</span>` : "Dia, semana, mês e ano")}</div>
     ${cartaoFech}
     ${extrasGanhos}
   </div>`;
@@ -9107,7 +9149,7 @@ function paneJornadas(host) {
       ${av ? `<p class="jn-aviso" role="note"><span>${esc(av.texto)}</span><button type="button" class="btn sm" data-${av.acao === "corrigir" ? "jcorr" : "jdesc"}="${esc(t.id)}">${av.acao === "corrigir" ? "Corrigir" : "Descartar"}</button></p>` : ""}
       <div class="jn-bts"><button type="button" class="btn" data-jver="${esc(t.id)}">${semGanho ? "Lançar o ganho" : "Ver e editar"}</button><button type="button" class="btn perigo-leve" data-jdel="${esc(t.id)}">Descartar</button></div></li>`;
   }).join("");
-  host.innerHTML = `${fim.length ? `<p class="jn-resumo">${fim.length} ${fim.length === 1 ? "jornada" : "jornadas"}. Foi teste ou engano? Toque em <b>Descartar</b>: dá para desfazer logo depois.</p>
+  host.innerHTML = `${fim.length ? `<p class="jn-resumo">${fim.length} ${fim.length === 1 ? "jornada" : "jornadas"}, da mais nova para a mais antiga.</p>
     <ul class="jn-lista">${cards}</ul>${fim.length > jornLimite ? `<button type="button" class="btn jn-mais" id="jnMais">Ver mais ${Math.min(20, fim.length - jornLimite)}</button>` : ""}`
     : `<div class="vazio"><p>Nenhuma jornada encerrada ainda.</p><button type="button" class="btn primary" id="jnComeca">Iniciar jornada</button></div>`}`;
   host.querySelectorAll("[data-jver]").forEach((b) => (b.onclick = () => { motEditaDaJornada = false; motEntra("edit-" + b.dataset.jver); }));
@@ -9140,7 +9182,7 @@ function fecharTurno() {
 /** Subtelas da jornada: cada uma ocupa a tela inteira, com Voltar no alto. */
 function paneMotSub(host) {
   const m = motDados(), volta = motSai;
-  const topo = (t, intro) => `<div id="motRoot"><button class="mot-voltar" type="button" id="motVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button><h3 class="mot-h" style="margin:6px 0 4px">${t}</h3><p class="hint" style="margin:0 0 14px">${intro}</p>`;
+  const topo = (t, intro) => `<div id="motRoot"><button class="mot-voltar" type="button" id="motVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button>${t ? `<h3 class="mot-h" style="margin:6px 0 4px">${t}</h3><p class="hint" style="margin:0 0 14px">${intro}</p>` : ""}`;
   if (String(motSub).startsWith("edit-")) {
     const t = m.turnos.find((x) => x.id === motSub.slice(5));
     if (!t) { motSub = null; return render(); }
@@ -9192,9 +9234,9 @@ function paneMotSub(host) {
   }
   if (motSub === "ajustes" || !m.ativo) return paneMetas(host);
   if (motSub === "ganho") {
-    host.innerHTML = topo("Ganho e km até agora", "Copie o total do dia que cada app mostra agora e o km que você já rodou. O app descobre o que foi desta jornada, diz quanto você está rendendo por hora e por km e compara com o seu mínimo. No fim, os valores já vêm preenchidos.") +
+    host.innerHTML = topo("", "") +
       `<form id="motGanho" data-rascunho="ganho-${m.ativo.ini}" class="dlg-form mot-ganho-rap sub" autocomplete="off">${camposGanhoAgora(m.ativo)}
-      <div class="actions wide"><button class="btn primary" type="submit">Ver se vale</button></div></form></div>`;
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar quanto fiz</button></div></form></div>`;
     ligaGanhoAgora($("motGanho"));
     $("motGanho").addEventListener("submit", (e) => { e.preventDefault(); if (guardaGanhoAgora($("motGanho"), { exigeGanho: false })) { rascunhos.limpa($("motGanho").dataset.rascunho); volta(); } });
   }
@@ -9259,7 +9301,7 @@ function paneFechar(host) {
   const m = motDados(); if (!m.ativo) { motFechando = false; return; }
   const ini = m.ativo.ini, fim = Date.now(), pausado = m.ativo.pausado || 0, tempo = (ms) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
   const gastosJ = gastosDaJornada(m.ativo), contado = contadoNoDia(m.turnos, fim), jaSalvo = somaValores(contado), fp = fimProvavel(m.ativo, fim);
-  host.innerHTML = `<div id="motRoot"><h3 class="mot-h" style="margin-top:0">Encerrar a jornada</h3><p class="hint" style="margin:0 0 10px">Você trabalhou <b>${horasCurtas(fim - ini - pausado)}</b>${pausado > 60000 ? ` (sem contar ${horasCurtas(pausado)} de pausa)` : ""}. Informe o <b>total do dia de cada app</b>: o ganho entra no extrato como entrada.${m.ativo.parcial > 0 ? ` Você anotou ${brl(m.ativo.parcial)} até agora.` : ""}${gastosJ > 0 ? ` Os ${brl(gastosJ)} que você gastou na jornada já estão no extrato, não precisa lançar de novo.` : ""}</p>
+  host.innerHTML = `<div id="motRoot"><p class="hint" style="margin:0 0 10px">Você trabalhou <b>${horasCurtas(fim - ini - pausado)}</b>${pausado > 60000 ? ` (sem contar ${horasCurtas(pausado)} de pausa)` : ""}. Digite o <b>total do dia</b> que cada app mostra.${gastosJ > 0 ? ` Os gastos da jornada (${brl(gastosJ)}) já estão lançados.` : ""}</p>
     ${jaSalvo > 0 ? `<p class="hint" style="margin:0 0 10px">Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.</p>` : ""}
     ${fp ? `<div class="mt-fim-prov"><p class="hint" style="margin:0 0 8px">${esc(fp.texto)} Parou nessa hora?</p><button class="btn primary wide" type="button" id="mtFimProv">${esc(fp.botao)}</button></div>` : ""}
     <form id="mtForm" class="dlg-form" autocomplete="off">
