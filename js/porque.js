@@ -11,7 +11,7 @@ export const sinal = (id, { muda = true, arg = "", rotulo = "" } = {}) => `<butt
 /** O miolo do quadro (texto puro; tudo é escapado aqui). `conta` = [[nome, valor]], a última linha é o total. */
 export function htmlPorque(t) {
   const li = ([n, v], i, l) => `<li${i === l.length - 1 ? ' class="total"' : ""}><span>${esc(n)}</span><b>${esc(v)}</b></li>`;
-  return `<h3 id="pqTitulo">${esc(t.titulo)}</h3>${t.valor ? `<p class="pq-valor">${esc(t.valor)}</p>` : ""}
+  return `<h3 id="pqTitulo" tabindex="-1" autofocus>${esc(t.titulo)}</h3>${t.valor ? `<p class="pq-valor">${esc(t.valor)}</p>` : ""}
     <h4>Por quê</h4><p>${esc(t.por)}</p>${t.conta?.length ? `<ul class="pq-conta">${t.conta.map(li).join("")}</ul>` : ""}
     ${t.ate ? `<h4>Até quando</h4><p>${esc(t.ate)}</p>` : ""}
     ${t.mudar?.length ? `<h4>Mudar</h4><div class="pq-mudar">${t.mudar.map((m, i) => `<button type="button" class="btn${i ? "" : " primary"}" data-pqm="${i}">${esc(m.nome)}</button>`).join("")}</div>` : ""}

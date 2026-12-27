@@ -12581,17 +12581,17 @@ function conviteAvisos() {
 function linhaQueExplica(id, html) { return `<button type="button" class="pq lan-ef" data-pq="${id}"><span>${html}</span></button>`; }
 /** Sai do quadro aberto por baixo antes de ir para outra tela. */
 const lanVai = (f) => { if (!$("dlg").open) return f(); $("dlg").close(); setTimeout(f, 150); };
-const fimDoMes = (m) => ddmm(diaNoMes(m, 31));
+const fimDesteMes = (m) => ddmm(diaNoMes(m, 31));
 ensina("lan-sobra", () => {
   const v = valorDoCampo(); if (!(v > 0)) return null;
   const livre = raioX(calcMes(S.data, mKey(hoje()), hoje())).sobra, depois = round2(livre - v), guarda = S.tipo === "Reserva";
   return { titulo: depois < 0 ? "Falta no mês" : "Sobra no mês", valor: brl(Math.abs(depois)), por: "É o que entra no mês menos as contas e os gastos. O valor que você digitou já está descontado, para você ver antes de lançar.",
-    conta: [[livre < 0 ? "Já faltava" : "Sobrava antes", sgn(livre)], [guarda ? "O que vai guardar" : "Este gasto", sgn(-v)], [depois < 0 ? "Vai faltar" : "Vai sobrar", sgn(depois)]], ate: `Até ${fimDoMes(mKey(hoje()))}, o fim do mês.` };
+    conta: [[livre < 0 ? "Já faltava" : "Sobrava antes", sgn(livre)], [guarda ? "O que vai guardar" : "Este gasto", sgn(-v)], [depois < 0 ? "Vai faltar" : "Vai sobrar", sgn(depois)]], ate: `Até ${fimDesteMes(mKey(hoje()))}, o fim do mês.` };
 });
 ensina("lan-limite", () => {
   const l = S.lanLimite; if (!l) return null;
   return { titulo: `Limite de ${l.cat}`, valor: `${brl(l.depois)} de ${brl(l.limite)}`, por: "Você escolheu quanto gastar no máximo por mês nesta categoria. O app avisa quando chega perto; não impede de lançar.",
-    conta: [["Já gasto", brl(l.gasto)], ["Este gasto", brl(l.v)], ["Fica em", brl(l.depois)]], ate: `Até ${fimDoMes(l.mes)}. Depois começa de novo.`, mudar: [{ nome: `Mudar o limite de ${l.cat}`, fn: () => { detalheCategoria(l.cat); $("limValor")?.focus(); } }], nota: l.cartao ? "No cartão, a compra conta no mês em que a fatura vence." : "" };
+    conta: [["Já gasto", brl(l.gasto)], ["Este gasto", brl(l.v)], ["Fica em", brl(l.depois)]], ate: `Até ${fimDesteMes(l.mes)}. Depois começa de novo.`, mudar: [{ nome: `Mudar o limite de ${l.cat}`, fn: () => { detalheCategoria(l.cat); $("limValor")?.focus(); } }], nota: l.cartao ? "No cartão, a compra conta no mês em que a fatura vence." : "" };
 });
 ensina("lan-reserva", () => {
   const v = valorDoCampo(); if (!(v > 0)) return null;
@@ -12668,7 +12668,7 @@ ensina("lan-selo", (id) => {
 ensina("lan-mes", () => {
   const c = calcMes(S.data, mesAtual(), hoje()), saem = round2(c.rec - c.saldo), l = livrePorDia(c);
   return { titulo: `${c.saldo < 0 ? "Falta" : "Sobra"} em ${nomeMes(mesAtual())}`, valor: brl(Math.abs(c.saldo)), por: `É o que entra menos o que sai no mês.${c.saldo > 0 && l ? ` Dividindo pelos ${l.restam} dias que faltam, dá ${brl(l.valor)} por dia. Cada gasto que você lança diminui esse valor.` : ""}`,
-    conta: [["Entram", brl(c.rec)], ["Saem", sgn(-saem)], [c.saldo < 0 ? "Faltam" : "Sobram", sgn(c.saldo)]], ate: `Até ${fimDoMes(mesAtual())}, o fim do mês.`, mudar: [{ nome: "Mudar contas e entradas fixas", fn: () => lanVai(() => vaiPara("f")) }] };
+    conta: [["Entram", brl(c.rec)], ["Saem", sgn(-saem)], [c.saldo < 0 ? "Faltam" : "Sobram", sgn(c.saldo)]], ate: `Até ${fimDesteMes(mesAtual())}, o fim do mês.`, mudar: [{ nome: "Mudar contas e entradas fixas", fn: () => lanVai(() => vaiPara("f")) }] };
 });
 /* ================= primeiros passos =================
    Conta nova: três perguntas (quanto recebe, contas de todo mês, cartão) e, no fim, o "quanto sobra" já calculado.
