@@ -52,6 +52,23 @@ No Claude Code, os cargos aparecem sozinhos como agentes ao abrir esta pasta.
 
 Como falar com um cargo: peça ao diretor "chama o <cargo> e me diga o que está fazendo". Vários estudos podem rodar ao mesmo tempo, mas só um agente edita `js/app.js` por vez.
 
+## Equipes por área (27/12/2026)
+Pedido da pessoa dona: funcionar como uma empresa grande, de muitos usuários. Cada equipe é dona de uma parte do app do começo ao fim e responde por uma pergunta só.
+| Equipe | Cargos | A pergunta que ela responde |
+|---|---|---|
+| Finanças | `financas`, `frontend-estudo-financas`, `usuario-casa`, `usuario-casal` | A pessoa sabe quanto pode gastar hoje e por quê? |
+| Motorista | `android`, `backend-leitura-ofertas`, `frontend-estudo-motorista`, `usuario-motorista`, `acessibilidade-e-carro` | Dá para usar no carro, de relance? |
+| Comida e mercado | `comida-e-mercado`, `nutricao`, `usuario-cozinha` | A pessoa decide o que comer e comprar em poucos toques? |
+| Treino e corpo | `treino-e-corpo`, `nutricao`, `usuario-treino` | Na academia, ela sabe o que fazer agora? |
+| Crescimento | `primeiro-uso`, `retencao`, `usuario-novato`, `marketing`, `suporte` | Quem abriu hoje volta amanhã? |
+| Experiência (atende todas) | `design`, `frontend-ux-fluxos`, `frontend-visual`, `redator` | Tudo parece um app só, simples e claro? |
+| Plataforma (atende todas) | `web`, `frontend-arquitetura`, `backend-banco`, `backend-sync-offline`, `backend-integridade-dinheiro`, `backend-custos`, `ti-infra`, `desempenho-e-bateria`, `dados` | Aguenta muita gente sem perder dado nem ficar lento? |
+| Confiança | `qa`, `auditor-do-qa`, `seguranca-e-privacidade`, `juridico`, `advogado-do-diabo`, `frontend-critico`, `backend-critico` | O que pode dar errado e ninguém olhou? |
+| Gestão | `produto`, `pesquisa`, `administracao`, `rh`, `coordenador-da-reuniao` | Estamos fazendo o que importa primeiro? |
+
+**Ciclo de cada rodada:** verificar no app aberto, escolher até 15 itens, corrigir (uma cópia do projeto por equipe; o diretor junta), conferir com quem não fez, pedir o "sim".
+**Quantos por vez:** de 5 a 7 agentes. Mais do que isso esgota o limite de uso da conta e para todos (aconteceu em 27/12).
+
 ## Quem confere quem (regra de 12/2026)
 Todo trabalho passa por três camadas, com olhares diferentes:
 1. **Quem faz** (web, android, design, financas...).
