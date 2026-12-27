@@ -12748,7 +12748,7 @@ function conviteAvisos() {
 
 /* ================= "Entender e mudar" desta parte (js/porque.js): lançar, Mais, Ajustes, casal, cofrinho e conquistas ================= */
 /** A frase embaixo do valor é o próprio botão que explica (HTML já seguro). */
-function linhaQueExplica(id, html) { return `<button type="button" class="pq lan-ef" data-pol="${id}"><span>${html}</span></button>`; }
+function linhaQueExplica(id, html) { return `<button type="button" class="pq lan-ef" data-pq="${id}"><span>${html}</span></button>`; }
 /** Sai do quadro aberto por baixo antes de ir para outra tela. */
 const lanVai = (f) => { if (!$("dlg").open) return f(); $("dlg").close(); setTimeout(f, 150); };
 const fimDesteMes = (m) => ddmm(diaNoMes(m, 31));
