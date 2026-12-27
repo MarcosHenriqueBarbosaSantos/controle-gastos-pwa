@@ -316,6 +316,9 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   const nivel = (r) => NIVEIS.find(([k]) => k === nivelDe(r))[1], tempoDe = (r) => (r.min < 90 ? `${r.min} min` : `${Math.floor(r.min / 60)} h${r.min % 60 ? ` ${r.min % 60}` : ""}`);
   const emCasa = (k, q) => { const m = medidaDeCozinha(k, q); return m ? `<small>${esc(m)}</small>` : ""; };
   /** `quantos` = para quantos adultos (0 = os da semana). Quem tem meta vê o próprio prato separado do prato dos outros. */
+  /** A receita como imagem para postar: o que leva e como faz, igual à tela, sem preço nem calorias. */
+  const cartao = (r, tanto = 1, gente = 1) => ({ rotulo: "Eu que fiz", emoji: desenhoDaReceita(r.nome), titulo: r.nome, frase: "Receita feita por mim.", info: `${tempoDe(r)} · ${nivel(r)}${gente > 1 ? ` · para ${gente} pessoas` : ""}`, numeros: [[`${r.min}`, "minutos"], [String(passosDe(r, tanto).length), "passos"]],
+    ingredientes: Object.keys(r.ing).map((k) => [desenhoDaCompra(INGREDIENTES[k].nome), nomeCurto(k)]), passos: passosDe(r, tanto).map((p) => p.titulo), estilo: "app", pedeFoto: true });
   function receita(id, i = -1, volta = inicio, quantos = 0) {
     const c = le(), r = receitaDe(id), s = c.slots[i], nomes = Object.keys(r.ing).filter((k) => !ehApoio(k)).slice(0, 3).map(nomeCurto);
     const base = c.pessoas + c.criancas / 2, n = quantos || base, gente = quantos ? Math.ceil(quantos) : c.pessoas + c.criancas, nu = nutre(r), dieta = r.ref === "s" || s?.ref === "s" || !meta()?.kcal ? null : resta(), ref = s?.ref || (r.ref.includes("a") && r.ref.includes("j") ? (new Date().getHours() < 16 ? "a" : "j") : r.ref[0]);
@@ -339,7 +342,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     $("rcMenosG").onclick = () => denovo(Math.max(1, gente - 1)); $("rcMaisG").onclick = () => denovo(gente + 1); cada("[data-igual]", (b) => { igual = Boolean(b.dataset.igual); denovo(); });
     cada("[data-passo]", (b) => { const x = Number(b.dataset.passo), on = !jaFez.passos.has(x); if (on) jaFez.passos.add(x); else jaFez.passos.delete(x); b.setAttribute("aria-pressed", String(on)); });
     $("rcGrupo").onclick = async () => { const b = $("rcGrupo"); b.disabled = true; const foi = await praOGrupo(r.nome); if (!b.isConnected) return; b.disabled = foi; if (foi) b.textContent = "✓ Mandada para o grupo"; };
-    $("rcPosta").onclick = () => postar({ rotulo: "Feito em casa", emoji: desenhoDaReceita(r.nome), titulo: r.nome, frase: "Receita simples, feita por mim.", numeros: [[`${r.min}`, "minutos"], [String(passos.length), "passos"], ...(gente > 1 ? [[String(gente), "pessoas"]] : [])], estilo: "app", pedeFoto: true }, () => receita(id, i, volta, quantos));
+    $("rcPosta").onclick = () => postar(cartao(r, tanto, gente), () => receita(id, i, volta, quantos));
     if ($("rcFeito")) $("rcFeito").onclick = () => {
       marca(i, quantos ? tanto : 0, dieta ? { kcal: kc, prot: pr } : null); igual = false; volta();
     };
@@ -417,7 +420,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     /** Os pratos de hoje, para o Início. */
     metaMudou, montaPelaMeta, usaWhey: () => usaSuplemento(), comWhey: () => { filtro = "whey"; busca = dific = refT = ""; todas(); },
     /** Uma receita com whey que cabe no que falta hoje, uma por dia. null = não usa, ou não cabe. */
-    ideiaWhey: (falta) => { if (!usaSuplemento()) return null; const l = receitasQueServem({ evitar: evitarEm(le(), hoje()) }).filter((r) => temWhey(r) && nutre(r).kcal <= falta); if (!l.length) return null; const r = l[Number(hoje().slice(8)) % l.length]; return { id: r.id, nome: r.nome, des: desenhoDaReceita(r.nome), ...nutre(r) }; },
+    ideiaWhey: (falta) => { if (!usaSuplemento()) return null; const l = receitasQueServem({ evitar: evitarEm(le(), hoje()) }).filter((r) => temWhey(r) && nutre(r).kcal <= falta); if (!l.length) return null; const r = l[Number(hoje().slice(8)) % l.length]; return { cartao: (r) => cartao(r), id: r.id, nome: r.nome, des: desenhoDaReceita(r.nome), ...nutre(r) }; },
     hoje: () => le().slots.map((s, i) => ({ ...s, i })).filter((s) => s.data === hoje()).map((s) => comNome(s, s.i)), marca, evitarHoje: () => evitarEm(le(), hoje()),
     abrirPrato: (i, volta = inicio) => { const s = le().slots[i]; if (s) receita(s.id, i, volta); else volta(); },
   };

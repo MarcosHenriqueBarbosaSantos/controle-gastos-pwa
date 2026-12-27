@@ -1,9 +1,9 @@
 /* ---------- Postal: a imagem de uma conquista para postar (Stories 1080 × 1920 ou post 1080 × 1350) ----------
    Desenhada no aparelho. Nunca leva valor em dinheiro nem peso do corpo: só o que a pessoa fez.
-   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]], lista?: [textos], pedeFoto?: a foto vem antes de postar } */
+   c = { rotulo, emoji, numero?, unidade?, titulo, frase?, nome?, numeros?: [[valor, nome]], lista?: [textos], info?, ingredientes?: [[desenho, nome]], passos?: [títulos], pedeFoto?: a foto vem antes de postar } */
 export const FORMATOS = { story: [1080, 1920], post: [1080, 1350] };
-export const ESTILOS = [["noite", "Medalha"], ["claro", "Claro"], ["foto", "Foto inteira"], ["app", "Tela do app"]];
-const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", tinta: "#0f2747", tinta2: "#41556f" };
+export const ESTILOS = [["app", "Tela do app"], ["foto", "Foto inteira"], ["adesivo", "Adesivo"], ["noite", "Medalha"], ["claro", "Claro"]];
+const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", gelo: "#d8e3f2", tinta: "#0f2747", tinta2: "#41556f" };
 const fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
 
 /** Quebra o texto em linhas que cabem na largura. `mede(texto)` devolve a largura. */
@@ -38,17 +38,33 @@ export function desenhaPostal(c, { formato = "story", estilo = "noite", foto = n
     if (temN) conta(base + 130, COR.branco, "rgba(255,255,255,.8)");
     marca("rgba(255,255,255,.85)", M, pe + 20, "left"); return cv;
   }
-  if (estilo === "app") {   // a telinha do app: cabeçalho, a foto (se houver) e um cartão com o que foi feito
-    g.fillStyle = COR.papel; g.fillRect(0, 0, W, H); g.fillStyle = COR.marinho; g.fillRect(0, 0, W, topo + 40); texto("Meus Gastos", M, topo - 14, 800, 60, COR.branco);
-    let y = topo + 90; const x = 60, L = W - 2 * x, itens = c.lista || [];
-    if (foto) { const h = story ? 600 : 440, e = Math.max(L / foto.width, h / foto.height), w2 = foto.width * e, h2 = foto.height * e; g.save(); g.beginPath(); g.roundRect(x, y, L, h, 44); g.clip(); g.drawImage(foto, x + (L - w2) / 2, y + (h - h2) / 2, w2, h2); g.restore(); y += h + 36; }
-    const fim = pe - 60; g.fillStyle = COR.branco; g.beginPath(); g.roundRect(x, y, L, fim - y, 44); g.fill();
-    texto(`${c.emoji} ${c.rotulo}`, x + 50, y + 88, 700, 42, COR.azul); let z = linhas(c.titulo, x + 50, y + 192, 800, foto ? 76 : 92, COR.tinta, "left", L - 100, 2);
-    if (c.numeros?.length) { conta(z + 34, COR.azul, COR.tinta2, x + 50, L - 100); z += 150; } else if (c.frase && !itens.length) z = linhas(c.frase, x + 50, z, 500, 46, COR.tinta2, "left", L - 100, 3, 1.3);
-    const passo = 72, cabem = Math.max(0, Math.floor((fim - z - 20) / passo)), mostra = itens.length > cabem ? itens.slice(0, Math.max(0, cabem - 1)) : itens;
-    g.font = fonte(600, 42); mostra.forEach((t, i) => { const [l] = emLinhas(t, L - 190, (s) => g.measureText(s).width, 1), yy = z + 40 + i * passo; g.fillStyle = COR.azul; g.beginPath(); g.arc(x + 74, yy - 14, 24, 0, Math.PI * 2); g.fill(); g.strokeStyle = COR.branco; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(x + 63, yy - 14); g.lineTo(x + 71, yy - 5); g.lineTo(x + 86, yy - 23); g.stroke(); texto(l, x + 120, yy, 600, 42, COR.tinta); });
-    if (itens.length > mostra.length && cabem) texto(`e mais ${itens.length - mostra.length}`, x + 120, z + 40 + mostra.length * passo, 500, 40, COR.tinta2);
-    marca(COR.azul, W / 2, pe + 20, "center"); return cv;
+  if (estilo === "app") {   // como a tela da receita no app: a foto em cima (ou o desenho), e embaixo o nome, o que leva e como faz
+    const itens = c.lista || [], ing = c.ingredientes || [], passos = c.passos || [], cheio = ing.length || itens.length, L = W - 2 * M, fim = pe - 50, capa = Math.round(H * (ing.length ? (story ? 0.34 : 0.36) : cheio ? (story ? 0.4 : 0.32) : 0.58));
+    g.fillStyle = COR.papel; g.fillRect(0, 0, W, H); g.fillStyle = COR.gelo; g.fillRect(0, 0, W, capa + 60);
+    if (foto) { const h = capa + 60, e = Math.max(W / foto.width, h / foto.height), w2 = foto.width * e, h2 = foto.height * e; g.save(); g.beginPath(); g.rect(0, 0, W, h); g.clip(); g.drawImage(foto, (W - w2) / 2, (h - h2) / 2, w2, h2); g.restore(); } else emoji(c.emoji, W / 2, capa * (story ? 0.72 : 0.68), story ? 340 : 230);
+    g.fillStyle = COR.papel; g.beginPath(); g.roundRect(0, capa, W, H - capa + 80, 64); g.fill();
+    g.font = fonte(700, 38); const selo = c.rotulo, ls = g.measureText(selo).width + 64; g.fillStyle = COR.azul; g.beginPath(); g.roundRect(M, capa - 38, ls, 76, 38); g.fill(); texto(selo, M + 32, capa + 14, 700, 38, COR.branco);
+    let y = linhas(c.titulo, M, capa + 142, 800, cheio ? 80 : 100, COR.tinta, "left", L, 2, 1.08);
+    if (c.info) { texto(c.info, M, y - 12, 500, 42, COR.tinta2); y += 48; } else if (c.numeros?.length) { conta(y + 40, COR.azul, COR.tinta2); y += 150; } else if (c.frase) y = linhas(c.frase, M, y, 500, 48, COR.tinta2, "left", L, 3, 1.3);
+    const corta = (t, larg) => emLinhas(t, 1e6, () => 0, 1).map((x) => { while (g.measureText(x).width > larg && x.length > 4) x = `${x.replace(/…$/, "").slice(0, -1).trimEnd()}…`; return x; })[0] || "";
+    const cabec = (t) => { texto(t, M, y + 30, 700, 40, COR.azul); y += 58; };
+    if (ing.length) { cabec("Ingredientes"); const col = (L - 40) / 2, max = 6, l = ing.length > max ? ing.slice(0, max - 1) : ing;
+      l.forEach(([e, n], k) => { const x = M + (k % 2) * (col + 40), yy = y + 36 + Math.floor(k / 2) * 64; emoji(e, x + 26, yy, 44); g.font = fonte(600, 40); texto(corta(n, col - 72), x + 68, yy, 600, 40, COR.tinta); });
+      if (l.length < ing.length) texto(`e mais ${ing.length - l.length}`, M + (l.length % 2) * (col + 40) + 68, y + 36 + Math.floor(l.length / 2) * 64, 500, 40, COR.tinta2);
+      y += Math.ceil(Math.min(ing.length, max) / 2) * 64 + 14; }
+    const fila = passos.length ? passos : itens; if (fila.length && fim - y - (passos.length ? 58 : 0) >= 3 * 68) { if (passos.length) cabec("Como fazer"); else y += 4;
+      const passo = 68, cabem = Math.max(0, Math.floor((fim - y) / passo)), l = fila.length > cabem ? fila.slice(0, Math.max(0, cabem - 1)) : fila;
+      l.forEach((t, k) => { const yy = y + 40 + k * passo; g.fillStyle = passos.length ? COR.gelo : COR.azul; g.beginPath(); g.arc(M + 26, yy - 14, 26, 0, Math.PI * 2); g.fill(); if (passos.length) texto(String(k + 1), M + 26, yy - 1, 700, 34, COR.tinta, "center"); else { g.strokeStyle = COR.branco; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); g.moveTo(M + 15, yy - 14); g.lineTo(M + 23, yy - 5); g.lineTo(M + 38, yy - 23); g.stroke(); } g.font = fonte(600, 42); texto(corta(t, L - 76), M + 72, yy, 600, 42, COR.tinta); });
+      if (l.length < fila.length && cabem) texto(`e mais ${fila.length - l.length} ${passos.length ? (fila.length - l.length === 1 ? "passo" : "passos") : ""}`.trim(), M + 72, y + 40 + l.length * passo, 500, 40, COR.tinta2); }
+    texto("Meus Gastos", M, pe + 26, 800, 44, COR.marinho); texto("meugastos.com.br", W - M, pe + 26, 600, 38, COR.azul, "right"); return cv;
+  }
+  if (estilo === "adesivo") {   // só o cartão, sem fundo: a pessoa cola por cima da foto dela
+    const L = 900, I = 64, n = c.numeros || [], info = c.info || (n.length ? "" : c.frase || ""); g.font = fonte(800, 88); const l = emLinhas(c.titulo, L - 2 * I, (t) => g.measureText(t).width, 3), alt = 150 + l.length * 96 + (info ? 70 : 0) + (n.length ? 160 : 0) + 110;
+    cv.width = L; cv.height = alt; g.textBaseline = "alphabetic"; g.fillStyle = COR.marinho; g.beginPath(); g.roundRect(0, 0, L, alt, 72); g.fill();
+    g.font = `52px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = "left"; g.fillStyle = COR.branco; g.fillText(c.emoji, I, 104); texto(c.rotulo, I + 78, 100, 700, 42, COR.ceu);
+    let y = 210; l.forEach((t, i) => texto(t, I, y + i * 96, 800, 88, COR.branco)); y += (l.length - 1) * 96 + 66; if (info) { g.font = fonte(500, 42); texto(emLinhas(info, L - 2 * I, (t) => g.measureText(t).width, 1)[0], I, y, 500, 42, "rgba(255,255,255,.82)"); y += 70; }
+    if (n.length) conta(y + 56, COR.branco, "rgba(255,255,255,.78)", I, L - 2 * I);
+    texto("Meus Gastos", I, alt - 50, 800, 40, COR.ouro); texto("meugastos.com.br", L - I, alt - 50, 600, 34, "rgba(255,255,255,.78)", "right"); return cv;
   }
   if (estilo === "claro") {
     g.fillStyle = COR.papel; g.fillRect(0, 0, W, H);
@@ -84,6 +100,7 @@ export function cartaoDaConquista(c) {
   return { rotulo: "Conquista", emoji: EMOJI[c.icone] || "🏅", titulo, frase: SEM_VALOR[c.id] ? "Um pouco por mês, e está dando certo." : /R\$|reais/i.test(c.texto) ? "Mais uma para a conta." : c.texto, ...(m && m[1].length <= 6 ? { numero: m[1], unidade: m[2] } : {}) };
 }
 
+const DICA = "Sem valores em dinheiro, peso ou calorias. A foto não sai do seu aparelho até você postar.";
 /** A tela: escolhe o jeito, vê a imagem e posta. O arquivo já fica pronto antes do toque: o iPhone só deixa compartilhar na hora do toque. */
 export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = () => {} }) {
   let foto = null, formato = "story";
@@ -95,19 +112,19 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
       const minha = ++vez; arq = null; $("poVai").disabled = $("poBaixa").disabled = true;
       try { await Promise.all([document.fonts?.load('800 100px "Bricolage Grotesque"'), document.fonts?.load('500 40px "Bricolage Grotesque"')]); } catch { /* sem a letra do app, vai a do aparelho */ }
       if (minha !== vez || !$("poImg")) return; const cv = desenhaPostal(c, { formato, estilo, foto });
-      const blob = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.92)); if (minha !== vez || !$("poImg")) return;
+      const png = estilo === "adesivo", blob = await new Promise((ok) => cv.toBlob(ok, png ? "image/png" : "image/jpeg", 0.92)); if (minha !== vez || !$("poImg")) return;
       if (!blob) return toast("Não consegui fazer a imagem neste aparelho.");
-      arq = new File([blob], "minha-conquista.jpg", { type: "image/jpeg" }); const antes = $("poImg").src; $("poImg").src = URL.createObjectURL(blob); if (antes.startsWith("blob:")) URL.revokeObjectURL(antes);
-      $("poImg").dataset.formato = formato; $("poVai").disabled = $("poBaixa").disabled = false;
+      arq = new File([blob], png ? "meu-adesivo.png" : "minha-conquista.jpg", { type: blob.type }); const antes = $("poImg").src; $("poImg").src = URL.createObjectURL(blob); if (antes.startsWith("blob:")) URL.revokeObjectURL(antes);
+      $("poImg").dataset.formato = png ? "adesivo" : formato; $("poVai").disabled = $("poBaixa").disabled = false;
     };
-    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); const pede = Boolean(c.pedeFoto) && !foto; $("poCamBt").textContent = foto ? "📷 Tirar outra" : "📷 Tirar foto"; $("poCamBt").classList.toggle("primary", pede); $("poVai").classList.toggle("primary", !pede); $("poVai").textContent = pede ? "Postar sem foto" : "Postar"; };
+    const marcaChips = () => { document.querySelectorAll("#poRoot [data-poe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.poe === estilo))); document.querySelectorAll("#poRoot [data-pof]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pof === formato))); const pede = Boolean(c.pedeFoto) && !foto; $("poCamBt").textContent = foto ? "📷 Tirar outra" : "📷 Tirar foto"; $("poCamBt").classList.toggle("primary", pede); $("poVai").classList.toggle("primary", !pede); $("poVai").textContent = pede ? "Postar sem foto" : "Postar"; const ad = estilo === "adesivo"; $("poFotos").hidden = $("poForm").hidden = ad; if (ad) { $("poVai").textContent = "Copiar o adesivo"; $("poVai").classList.add("primary"); } $("poBaixa").textContent = ad ? "Baixar o adesivo" : "Baixar imagem"; $("poDica").textContent = ad ? "Abra a sua foto no Stories e cole por cima. Se não colar, baixe e ponha como figurinha." : DICA; };
     openDlg(`<div id="poRoot" class="rcx po-root"><button type="button" class="link rc-volta" id="poVolta">‹ Voltar</button><h3>Postar</h3>
       <img id="poImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="po-img" data-formato="${formato}" alt="Prévia: ${esc(c.rotulo)}. ${esc(c.titulo)}">
       <div class="rc-chips po-chips" role="group" aria-label="Visual">${ESTILOS.map(([k, n]) => chip("data-poe", k, n, k === estilo)).join("")}</div>
-      <div class="po-fotos"><button class="btn" type="button" id="poCamBt">📷 Tirar foto</button><button class="btn" type="button" id="poFotoBt">🖼️ Da galeria</button></div><input type="file" id="poFoto" accept="image/*" hidden><input type="file" id="poCam" accept="image/*" capture="environment" hidden>
-      <div class="rc-chips po-chips dois" role="group" aria-label="Tamanho">${chip("data-pof", "story", "Stories", formato === "story")}${chip("data-pof", "post", "Post", formato === "post")}</div>
+      <div class="po-fotos" id="poFotos"><button class="btn" type="button" id="poCamBt">📷 Tirar foto</button><button class="btn" type="button" id="poFotoBt">🖼️ Da galeria</button></div><input type="file" id="poFoto" accept="image/*" hidden><input type="file" id="poCam" accept="image/*" capture="environment" hidden>
+      <div class="rc-chips po-chips dois" id="poForm" role="group" aria-label="Tamanho">${chip("data-pof", "story", "Stories", formato === "story")}${chip("data-pof", "post", "Post", formato === "post")}</div>
       <div class="rc-pe po-pe"><button class="btn primary" type="button" id="poVai" disabled>Postar</button><button class="btn" type="button" id="poBaixa" disabled>Baixar imagem</button></div>
-      <p class="hint">Sem valores em dinheiro, peso ou calorias. A foto não sai do seu aparelho até você postar.</p></div>`);
+      <p class="hint" id="poDica">${DICA}</p></div>`);
     voltaPasso(volta ? sai : null); $("dlg").scrollTop = 0; marcaChips(); pinta();
     $("poVolta").onclick = sai;
     document.querySelectorAll("#poRoot [data-poe]").forEach((b) => (b.onclick = () => { estilo = b.dataset.poe; marcaChips(); pinta(); }));
@@ -118,6 +135,7 @@ export function criaPostar({ $, esc, openDlg, voltaPasso, toast, baixa, uso = ()
     $("poBaixa").onclick = () => { if (!arq) return; salva(); toast("Imagem baixada."); };
     $("poVai").onclick = async () => {
       if (!arq) return; uso("postou_conquista");
+      if (estilo === "adesivo") { try { await Promise.race([navigator.clipboard.write([new ClipboardItem({ "image/png": arq })]), new Promise((_, nao) => setTimeout(nao, 3000))]); toast("Adesivo copiado. Cole por cima da sua foto."); } catch { salva(); toast("Adesivo baixado. Ponha como figurinha na sua foto."); } return; }
       if (!navigator.canShare?.({ files: [arq] })) { salva(); return toast("Imagem baixada. Agora é só abrir o Instagram ou o Facebook e escolher a foto."); }
       try { await navigator.share({ files: [arq] }); } catch (e) { if (e?.name !== "AbortError") { salva(); toast("Imagem baixada. Agora é só escolher a foto no Instagram ou no Facebook."); } }
     };
