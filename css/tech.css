@@ -1426,3 +1426,29 @@ body.na-area .bnav{display:none!important} body.na-area:has(#app:not([hidden])){
 .cta:has(.cta-pagar)~.cta .cta-pagar,.atras-lista li~li .atras-acoes>.btn.primary{background:var(--series-soft);color:var(--ink);box-shadow:none}
 .ds-acoes~.ds-op:not([open]){display:none}   /* os botões do alto já abrem estas duas */
 @media (max-width:350px){.meses-chips{gap:6px} .meses-chips button{padding-inline:9px}}
+
+/* ---------- onde pagar ---------- */
+.op{display:grid;gap:8px;margin:12px 0} .op .btn{text-decoration:none;width:100%;min-height:50px;justify-content:center;text-align:center} .op-guarda{width:100%;margin:12px 0}
+.op-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px} .op-lista button{min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--f3);text-align:left;cursor:pointer;overflow-wrap:anywhere} .op-lista button[aria-pressed="true"]{background:var(--series);color:var(--on-series);border-color:var(--series)}
+.cta-site{grid-column:1/-1;display:flex;align-items:center;min-height:44px;border-top:1px solid var(--border);color:var(--series);font-size:var(--f3);font-weight:600;text-decoration:none}
+
+/* v406: conferir as atrasadas uma por uma */
+.cf-at{display:flex;flex-direction:column;gap:10px;text-align:center}
+.cf-at h3{margin:6px 0 0;font-size:var(--f5)} .cf-at h3 small{display:block;font-size:var(--f3);font-weight:500;color:var(--ink-2)}
+.cf-n,.cf-quando{margin:0;color:var(--ink-2);font-size:var(--f3)} .cf-valor{margin:0;font:700 var(--f7)/1.1 var(--display);color:var(--ink)}
+.cf-barra{height:6px;border-radius:99px;background:var(--series-soft);overflow:hidden} .cf-barra i{display:block;height:100%;background:var(--series)}
+.cf-perg{margin:8px 0 0;font-size:var(--f4);font-weight:700} .cf-at .btn{min-height:54px;width:100%;font-size:var(--f3)} .cf-at .link{min-height:44px} .cf-at .cta-site{justify-content:center}
+.cf-res{list-style:none;margin:0;padding:0;color:var(--ink-2);font-size:var(--f3)} .cf-abre{width:100%;min-height:52px;margin:0 0 10px}
+
+/* v406: estoque de casa */
+.es-compra{width:100%;min-height:52px;margin:12px 0 0}
+.es-grupo h4{margin:18px 0 8px} .es-grupo.mal h4{color:var(--critical-ink,var(--ink))}
+.es-grupo ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px} .es-grupo li{min-width:0}
+.es-item{display:flex;align-items:center;gap:10px;width:100%;height:100%;min-height:64px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.es-item>span{display:grid;gap:3px;min-width:0;flex:1} .es-item b{font-size:var(--f3);overflow-wrap:anywhere} .es-item small{color:var(--ink-2);font-size:var(--f2)}
+.es-item.zero{border-style:dashed}
+.es-barra{display:block;height:6px;border-radius:99px;background:var(--series-soft);overflow:hidden} .es-barra i{display:block;height:100%;border-radius:99px;background:var(--series)}
+.es-ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0} .es-ops .btn{min-height:64px;display:grid;gap:2px;place-content:center;text-align:center} .es-ops small{color:var(--ink-2)}
+.es-q{display:grid;gap:8px;margin-top:16px} .es-q>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px} .es-q .in{min-height:52px;width:100%}
+.es-tag{flex-basis:100%;font-style:normal;font-size:var(--f2);color:var(--ink-2)} .es-tag.pouco,.es-tag.acabou{font-weight:700;color:var(--ink)} .rc-ing li:has(.es-tag){flex-wrap:wrap}
+.ml-casa{color:var(--ink-2);font-size:var(--f2)}

@@ -540,10 +540,10 @@ export function trocasPara(slots, indice, { orcamento = 0, pessoas = 1, casa = [
 const APOIO = new Set(["oleo", "alho", "cebola", "acucar", "margarina", "fermento"]);
 export const ehApoio = (k) => APOIO.has(k);
 /** Receitas com o que a pessoa tem: `prontas` (não falta nada de principal) e `quase` (falta um ingrediente só), contadas por refeição. */
-export function receitasComOQueTenho(tenho, { evitar = [], panelas } = {}) {
+export function receitasComOQueTenho(tenho, { evitar = [], panelas, pouco = () => [] } = {}) {   // pouco(r) = o que tem em casa mas não chega para esta receita
   const t = new Set(tenho), prontas = [], quase = [];
   if (t.size) for (const r of receitasQueServem({ evitar, panelas })) {
-    const faltam = Object.keys(r.ing).filter((k) => !t.has(k)), principais = faltam.filter((k) => !APOIO.has(k)), usa = Object.keys(r.ing).some((k) => t.has(k) && !APOIO.has(k));
+    const curto = new Set(pouco(r)), faltam = Object.keys(r.ing).filter((k) => !t.has(k) || curto.has(k)), principais = faltam.filter((k) => !APOIO.has(k)), usa = Object.keys(r.ing).some((k) => t.has(k) && !APOIO.has(k));
     if (!usa) continue;
     if (!principais.length) prontas.push({ r, faltam }); else if (principais.length === 1) quase.push({ r, faltam });
   }

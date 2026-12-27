@@ -28,6 +28,8 @@ function fracao(n, finas = FR) {
 }
 const MEIAS = [[0, ""], [0.5, "1/2"], [1, "1"]], QUARTOS = [[0, ""], [0.25, "1/4"], [0.5, "1/2"], [0.75, "3/4"], [1, "1"]];
 const colheres = (n, tipo) => { const f = fracao(n, MEIAS); return `${f.txt} ${f.v >= 2 ? "colheres" : "colher"} de ${tipo}`; };
+/** Quanto pesa uma xícara e uma colher de sopa deste ingrediente; null quando ele não se mede assim. */
+export const pesoDaMedida = (k) => (MEDIDA[k]?.xic ? { xic: MEDIDA[k].xic, cs: MEDIDA[k].cs } : null);
 /** A quantidade em medida de cozinha, sem o nome: "1/2 xícara", "2 colheres de sopa", "1 dente". "" quando só faz sentido em gramas. */
 export function medidaDeCozinha(k, q) {
   const m = MEDIDA[k]; if (!m || !(q > 0)) return "";

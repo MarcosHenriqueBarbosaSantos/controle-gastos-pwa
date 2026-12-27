@@ -55,11 +55,11 @@ export function ehPedidoDeCozinha(txt) {
 }
 export const refDaHora = (h) => (h < 10 ? "c" : h < 15 ? "a" : h < 18 ? "l" : "j");
 /** As receitas para agora, da que mais serve para a que menos serve: { r, faltam }. `casa` = o que o app já sabe que tem. */
-export function receitasParaAgora(p, { evitar = [], panelas, casa = [], hora = 12 } = {}) {
+export function receitasParaAgora(p, { evitar = [], panelas, casa = [], hora = 12, pouco = () => [] } = {}) {   // pouco(r) = o que tem em casa mas não chega (o que a pessoa acabou de dizer que tem não entra)
   const ref = p.ref || refDaHora(hora), sem = new Set(p.sem), tem = new Set([...p.tenho, ...casa].filter((k) => !sem.has(k))), disse = new Set(p.tenho);
   const qual = p.prato && receitasQueServem({ evitar: [...new Set([...evitar, ...p.evitar])], panelas }).filter((r) => ehOPrato(r, p.prato) && !Object.keys(r.ing).some((k) => sem.has(k)));
   const l = (qual?.length ? qual : receitasQueServem({ ref, evitar: [...new Set([...evitar, ...p.evitar])], panelas, tempo: p.rapido ? 20 : 0 })).filter((r) => !Object.keys(r.ing).some((k) => sem.has(k)) && (!p.fit || temProteina(r)) && (!p.marmita || ehMarmita(r)) && (!temWhey(r) || tem.has("whey")))
-    .map((r) => { const ks = Object.keys(r.ing), faltam = ks.filter((k) => !tem.has(k)); return { r, faltam, pesa: faltam.filter((k) => !ehApoio(k)).length, usa: ks.filter((k) => disse.has(k) && !ehApoio(k)).length }; });
+    .map((r) => { const ks = Object.keys(r.ing), curto = new Set(pouco(r)), faltam = ks.filter((k) => !tem.has(k) || (curto.has(k) && !disse.has(k))); return { r, faltam, pesa: faltam.filter((k) => !ehApoio(k)).length, usa: ks.filter((k) => disse.has(k) && !ehApoio(k)).length }; });
   const bons = tem.size && !qual?.length ? l.filter((x) => x.pesa <= 2 && (x.usa || !p.tenho.some((k) => !ehApoio(k)))) : l;
   return bons.sort((a, b) => (!tem.size ? 0 : qual?.length ? b.usa - a.usa || a.pesa - b.pesa : a.pesa - b.pesa || b.usa - a.usa) || a.r.min - b.r.min).slice(0, 12).map(({ r, faltam, pesa }) => ({ r, faltam, pesa }));
 }

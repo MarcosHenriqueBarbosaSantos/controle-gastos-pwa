@@ -19,7 +19,7 @@ final class Oferta {
     long t = System.currentTimeMillis();
 
     // Regras iguais às de js/oferta.js (leituraDaOferta). Cada Pattern tem o mesmo texto da expressão de lá.
-    private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{1,2})?)(?!\\d|,\\d)");
+    private static final Pattern VALOR = Pattern.compile("(\\+?)\\s?R\\$\\s?(\\d{1,4}(?:\\.\\d{3})*(?:,\\d{1,2})?)(?!\\d|,\\d)", Pattern.CASE_INSENSITIVE);
     /** Palavras que só a tela de oferta tem. Da foto do 99 vêm também "CPF verif.", "Preço x1,1" e "R$1,73/krm". Igual a MARCA_DE_OFERTA (js/oferta.js). */
     static final Pattern MARCA_DE_OFERTA = Pattern.compile("aceit|selecionar|tenho interesse|confirmar|recusar|negocia|corridas|est\\.?\\s*de\\s*r\\$|/\\s*kr?m|por deslocamento|inclu[ií]d|exclusivo|verificado|verif\\.|pre[çc]o\\s*x\\s*\\d|perfil (?:premium|essencial)|ofert|solicita", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     /** "Solicitações de viagem pausadas" é da viagem em andamento: não conta como oferta. Igual a PEDIDOS_PAUSADOS. */
@@ -33,6 +33,10 @@ final class Oferta {
     /** Iguais a TOLERANCIA_POR_KM, POR_KM_MIN e POR_KM_MAX (js/oferta.js). */
     static final double TOLERANCIA_POR_KM = 0.15, POR_KM_MIN = 0.3, POR_KM_MAX = 15;
     /** Iguais a KMH_MAX, KMH_MAX_KM_CORRIGIDO, KMH_MIN_LONGO e MIN_LONGO (js/oferta.js). */
+    /** Iguais a PRECO_SOZINHO e KM_CORRIGIDO_ATE (js/oferta.js). */
+    private static final Pattern PRECO_SOZINHO = Pattern.compile("^R\\$\\s?(?!0,00)\\d{1,4}(?:\\.\\d{3})*(?:,\\d{1,2})?(?!\\d|,\\d)(?!\\s*/)(?!\\s*(?:por|incl|km)\\b)", Pattern.CASE_INSENSITIVE);
+    private static final double KM_CORRIGIDO_ATE = 2;
+    private static boolean longeDemais(double a, double b) { return a > 0 && b > 0 && Math.max(a / b, b / a) > KM_CORRIGIDO_ATE; }
     static final double KMH_MAX = 150, KMH_MAX_KM_CORRIGIDO = 90, KMH_MIN_LONGO = 4, MIN_LONGO = 180;
     private static final Pattern FIM_MIN = Pattern.compile("\\b\\d{1,3}\\s*min(?:utos?)?\\.?\\s*[(·•-]?\\s*$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COMECA_KM = Pattern.compile("^[(·•-]?\\s*\\(?\\s*\\d{1,4}(?:[.,]\\d{1,2})?\\s*k?m\\b", Pattern.CASE_INSENSITIVE);
@@ -59,18 +63,47 @@ final class Oferta {
     private static final Pattern FOTO_KM = Pattern.compile("(\\d[.,])[lI](?=\\s*km)");                                    // "9.l km" = "9.1 km"
     private static final Pattern FOTO_RS = Pattern.compile("\\bRS(?=\\s?\\d)");                                            // "RS1,34/km" = "R$1,34/km"
     private static final Pattern FOTO_ZERO = Pattern.compile("(R\\$\\s?\\d{1,4},\\d)O\\b");                                // "R$41,3O" = "R$41,30"
+    private static final Pattern SO_UBER = Pattern.compile("\\buber\\s?x?|comfort|black|priority|envios", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FOTO_OITO = Pattern.compile("(^|[^A-Za-zÀ-ú\\d])B(?=\\s*min)"), FOTO_CINCO = Pattern.compile("(^|[^A-Za-zÀ-ú\\d])S(?=\\s*min)");   // "B min" = "8 min"
+    private static final Pattern FOTO_R_CIFRAO = Pattern.compile("(^|[^A-Za-z])R\\s?[$§]\\s?(?=[\\dOolISB])", Pattern.CASE_INSENSITIVE);          // "R $ 75", "R§75", "r$75"
+    private static final Pattern FOTO_SEM_R = Pattern.compile("(^|[\\s(+])[$§]\\s?(?=\\d{1,4}\\s?[.,]\\s?\\d{2}(?!\\d))");                          // "$ 75,36"
+    private static final Pattern FOTO_MIN = Pattern.compile("([\\dOolISBG]\\s*)(?:rnin|mln|m[íì]n|nin)(?=uto|[^A-Za-zÀ-ú]|$)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);   // "6 rnin", "6 mín"
+    private static final Pattern FOTO_KM_LETRA = Pattern.compile("((?:[\\dOolISB]|/)\\s*)(?:k\\s?rn|k\\sm|kn|krm|lkm)(?![A-Za-zÀ-ú])", Pattern.CASE_INSENSITIVE);   // "3,0 krn", "3,0 k m"
+    private static final Pattern FOTO_BOLA = Pattern.compile("(min(?:utos?)?|\\dh)\\s+[.+*»]\\s+(?=\\d)", Pattern.CASE_INSENSITIVE);               // "38 min . 11.5 km"
+    private static final Pattern NUM_PRECO = Pattern.compile("(R\\$\\s?)([\\dOolISB]{1,4})\\s?([.,])\\s?([\\dOolISB]{2})(?![\\dOolISBA-Za-z])(?!\\s*(?:min|h\\b|km|m\\b|parad|corrid))");
+    private static final Pattern NUM_MEDIDA = Pattern.compile("(^|[^A-Za-zÀ-ú\\d.,])([\\dOolISB]{1,4})(?:\\s?([.,])\\s?([\\dOolISB]{1,2}))?(?=\\s*(?:min|km|m\\)|h\\b))");
+    private static final Pattern ALGARISMO = Pattern.compile("\\d");
+    private static String soNum(String t) { return t == null ? "" : t.replace('O', '0').replace('o', '0').replace('l', '1').replace('I', '1').replace('S', '5').replace('B', '8'); }
+    /** Dentro de um número de verdade, letra parecida é algarismo e espaço sobrando sai. Igual a limpaNumeros (js/oferta.js). */
+    static String limpaNumeros(String l) {
+        Matcher m = NUM_PRECO.matcher(l); StringBuffer b = new StringBuffer();
+        while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(ALGARISMO.matcher(m.group(2) + m.group(4)).find() ? m.group(1) + soNum(m.group(2)) + "," + soNum(m.group(4)) : m.group()));
+        m.appendTail(b);
+        m = NUM_MEDIDA.matcher(b.toString()); b = new StringBuffer();
+        while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(ALGARISMO.matcher(m.group(2) + (m.group(4) == null ? "" : m.group(4))).find()
+            ? m.group(1) + soNum(m.group(2)) + (m.group(3) == null ? "" : m.group(3) + soNum(m.group(4))) : m.group()));
+        m.appendTail(b);
+        return b.toString();
+    }
     static String corrigeFoto(String l) {
+        l = FOTO_R_CIFRAO.matcher(l).replaceAll("$1R\\$ ");
+        l = FOTO_SEM_R.matcher(l).replaceAll("$1R\\$ ");
+        l = FOTO_MIN.matcher(l).replaceAll("$1min");
+        l = FOTO_KM_LETRA.matcher(l).replaceAll("$1km");
+        l = l.replace('[', '(').replace(']', ')');
+        l = FOTO_BOLA.matcher(l).replaceAll("$1 • ");
         Matcher m = FOTO_UM_MIN.matcher(l); StringBuffer b = new StringBuffer();
         while (m.find()) m.appendReplacement(b, Matcher.quoteReplacement(m.group(1) + m.group(2).replaceAll("[lI]", "1")));
         m.appendTail(b);
         String s = b.toString();
         s = FOTO_UMA_HORA.matcher(s).replaceAll("$1" + "1 h e ");
         s = FOTO_SEIS_MIN.matcher(s).replaceAll("$1" + "6");
+        s = FOTO_CINCO.matcher(FOTO_OITO.matcher(s).replaceAll("$1" + "8")).replaceAll("$1" + "5");
         s = FOTO_METROS.matcher(s).replaceAll("$1" + "1");
         s = FOTO_KM.matcher(s).replaceAll("$1" + "1");
         s = FOTO_RS.matcher(s).replaceAll(Matcher.quoteReplacement("R$"));
         s = FOTO_ZERO.matcher(s).replaceAll("$1" + "0");
-        return s;
+        return limpaNumeros(s);
     }
 
     private static final Pattern APP_99 = Pattern.compile("\\b99\\s?(?:pop|poupa|negocia|comfort|top|moto|entrega|t[áa]xi)|negocia|\\d\\s*corridas\\b|cpf[^\\n]{0,20}verif", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -142,6 +175,15 @@ final class Oferta {
         }
         // um par longo demais para o km ("15 h 25 min 4,4 km" = 925 min) é a hora do relógio lida como tempo: sai
         for (int k = todos.size() - 1; k >= 0; k--) if (todos.get(k).min >= MIN_LONGO && todos.get(k).km / todos.get(k).min * 60 < KMH_MIN_LONGO) todos.remove(k);
+        // a foto perdeu o ponto do km: "19 min (114 km)" daria 360 km/h, então são 11,4
+        for (int k = 0; k < todos.size(); k++) { Par p = todos.get(k); if (p.min > 0 && p.km == Math.rint(p.km) && p.km >= 10 && p.km / p.min * 60 > KMH_MAX) todos.set(k, new Par(p.min, r1(p.km / 10), p.linha, p.resto)); }
+        // o mapa ou o Waze acima do cartão: o que vem antes do primeiro preço sai, se depois dele houver busca e viagem
+        int lp = -1;
+        for (int i = 0; i < linhas.length; i++) if (PRECO_SOZINHO.matcher(linhas[i]).find() && !LINHA_SEM_PRECO.matcher(linhas[i]).find()) { lp = i; break; }
+        if (lp >= 0) {
+            int depois = 0; for (Par p : todos) if (p.linha > lp) depois++;
+            if (depois >= 2) for (int k = todos.size() - 1; k >= 0; k--) if (todos.get(k).linha < lp) todos.remove(k);
+        }
         Par tot = null;
         for (Par p : todos) {
             String seguinte = p.linha + 1 < linhas.length ? linhas[p.linha + 1] : "";
@@ -193,18 +235,22 @@ final class Oferta {
             opcoes.add(new double[]{tot.km, tot.min}); if (soma != null) opcoes.add(soma); opcoes.add(new double[]{r1(tot.km / 10), tot.min});
             double[] ok = null;
             if (pk[0] > 0) { for (double[] c : opcoes) if (bate(o.valor, c[0], pk[0])) { ok = c; break; } }
-            else ok = soma != null ? soma : opcoes.get(0);
+            else {   // sem R$/km na tela: a soma, a não ser que uma das partes tenha perdido o ponto ("27 km" = 2,7)
+                boolean semPonto = soma != null && (Math.abs(r1(busca.km / 10 + viagem.km) - tot.km) <= 0.2 || Math.abs(r1(busca.km + viagem.km / 10) - tot.km) <= 0.2);
+                ok = semPonto && Math.abs(soma[0] - tot.km) > 0.2 ? opcoes.get(0) : soma != null ? soma : opcoes.get(0);
+            }
             if (ok != null) { km = ok[0]; min = ok[1]; }
-            else if (pk[1] > 0) { km = r1(o.valor / pk[0]); min = tot.min; kmCorrigido = true; }
+            else if (pk[1] > 0) { km = r1(o.valor / pk[0]); min = tot.min; kmCorrigido = true; if (longeDemais(km, soma != null ? soma[0] : tot.km)) return null; }
             else return null;
         } else {
             km = soma != null ? soma[0] : r1(viagem.km); min = soma != null ? soma[1] : viagem.min;
             if (pk[0] > 0 && !bate(o.valor, km, pk[0])) {
-                if (pk[1] > 0) { km = r1(o.valor / pk[0]); kmCorrigido = true; }   // a foto leu o km errado: vale o do app; os minutos ficam
+                if (pk[1] > 0) { double lido = km; km = r1(o.valor / pk[0]); kmCorrigido = true; if (longeDemais(km, lido)) return null; }   // a foto leu o km errado: vale o do app; os minutos ficam
                 else return null;                         // o R$/km é de outro preço: melhor não mostrar
             }
         }
         if (!(km > 0)) return null;
+        if (tot == null && busca == null && pk[0] <= 0 && SO_UBER.matcher(tudo).find()) return null;   // o Uber mostra sempre a busca e a viagem: falta uma linha
         if (min > 0 && km / min * 60 > (kmCorrigido ? KMH_MAX_KM_CORRIGIDO : KMH_MAX)) return null;   // minutos e km que não cabem numa corrida
         if (pk[0] <= 0 && (o.valor / km > POR_KM_MAX || o.valor / km < POR_KM_MIN)) return null;   // sem R$/km na tela e conta absurda
         // a busca fica como foi lida (se couber no total) e a viagem é o resto

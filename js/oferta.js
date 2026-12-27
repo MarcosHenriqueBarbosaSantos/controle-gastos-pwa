@@ -34,6 +34,10 @@ export const POR_KM_MIN = 0.3, POR_KM_MAX = 15;
 /** Linhas com estas palavras trazem R$ que não é o preço da corrida (saldo, ganhos do dia, preço sugerido, faixa de preço). */
 export const LINHA_SEM_PRECO = /saldo|ganh|hoje|recomend|sugerid|justo|m[ií]nimo|m[aá]ximo|\bentre\b/i;
 /** Velocidade média (km/h) que nenhuma corrida da cidade tem: acima disto, os minutos ou os km foram lidos errado e o cartão não aparece. */
+/** Linha que é só o preço ("R$ 75,36", "R$52,88 x2,0"): marca onde o cartão começa. Igual a PRECO_SOZINHO (Oferta.java). */
+const PRECO_SOZINHO = /^R\$\s?(?!0,00)\d{1,4}(?:\.\d{3})*(?:,\d{1,2})?(?!\d|,\d)(?!\s*\/)(?!\s*(?:por|incl|km)\b)/i;
+/** O km corrigido pelo R$/km do app não pode ficar tão longe do lido: aí quem está errado é o preço, e é melhor não mostrar. */
+const KM_CORRIGIDO_ATE = 2;
 export const KMH_MAX = 150;
 /** Mesmo limite quando o km veio de valor ÷ R$/km do app e os minutos são de um trecho só (a foto perdeu o outro): aqui o limite é menor. */
 export const KMH_MAX_KM_CORRIGIDO = 90;
@@ -50,19 +54,36 @@ export function juntaPares(ls) {
   return out;
 }
 
+/* Dentro de um número de verdade (depois de R$, antes de min, km, m ou h), letra parecida é algarismo e espaço sobrando sai. */
+const LETRA_NUM = { O: "0", o: "0", l: "1", I: "1", S: "5", B: "8" }, soNum = (t) => t.replace(/[OolISB]/g, (c) => LETRA_NUM[c]);
+export function limpaNumeros(l) {
+  return l
+    .replace(/(R\$\s?)([\dOolISB]{1,4})\s?([.,])\s?([\dOolISB]{2})(?![\dOolISBA-Za-z])(?!\s*(?:min|h\b|km|m\b|parad|corrid))/g, (m, r, a, p, b) => (/\d/.test(a + b) ? `${r}${soNum(a)},${soNum(b)}` : m))   // "R$ 75, 36", "R$ 75.36", "R$ 7S,36"
+    .replace(/(^|[^A-Za-zÀ-ú\d.,])([\dOolISB]{1,4})(?:\s?([.,])\s?([\dOolISB]{1,2}))?(?=\s*(?:min|km|m\)|h\b))/g, (m, a, x, p, y) => (/\d/.test(x + (y || "")) ? `${a}${soNum(x)}${p ? p + soNum(y) : ""}` : m));   // "6. 1 km", "4B min"
+}
+
+const longeDemais = (a, b) => a > 0 && b > 0 && Math.max(a / b, b / a) > KM_CORRIGIDO_ATE;
+
 /**
  * Erros comuns da foto da tela (leitor de texto), corrigidos antes de ler. Igual a Oferta.corrigeFoto (Android).
  * "lmin" = "1min", "lhe7min" = "1 h e 7 min", "Gmin" = "6min", "9.l km" = "9.1 km", "RS1,34" = "R$1,34", "R$41,3O" = "R$41,30".
  */
 export function corrigeFoto(l) {
-  return l
+  return limpaNumeros(l
+    .replace(/(^|[^A-Za-z])R\s?[$§]\s?(?=[\dOolISB])/gi, "$1R$$ ")                                               // "R $ 75", "R§75", "r$75"
+    .replace(/(^|[\s(+])[$§]\s?(?=\d{1,4}\s?[.,]\s?\d{2}(?!\d))/g, "$1R$$ ")                                    // "$ 75,36" (o R sumiu)
+    .replace(/([\dOolISBG]\s*)(?:rnin|mln|m[íì]n|nin)(?=uto|[^A-Za-zÀ-ú]|$)/gi, "$1min")                           // "6 rnin", "6 mín"
+    .replace(/((?:[\dOolISB]|\/)\s*)(?:k\s?rn|k\sm|kn|krm|lkm)(?![A-Za-zÀ-ú])/gi, "$1km")                         // "3,0 krn", "3,0 k m", "R$1,97/krn"
+    .replace(/\[/g, "(").replace(/\]/g, ")")
+    .replace(/(min(?:utos?)?|\dh)\s+[.+*»]\s+(?=\d)/gi, "$1 • ")                                                // "38 min . 11.5 km"
     .replace(/(^|[^A-Za-z\d])([lI]{1,2}|[lI]\d|\d[lI])(?=\s*min)/g, (m, a, b) => a + b.replace(/[lI]/g, "1"))   // "lmin", "1l minutos", "ll minutos", "1Imin"
     .replace(/(^|[^A-Za-z])[lI1]\s?h\s?e\s?(?=\d)/g, "$11 h e ")                                                // "lhe7min" = "1 h e 7 min"
     .replace(/(^|[^A-Za-z])G(?=\s*min)/g, "$16")                                                                // "Gmin" = "6min"
+    .replace(/(^|[^A-Za-zÀ-ú\d])([BS])(?=\s*min)/g, (m, a, b) => a + LETRA_NUM[b])                             // "B min" = "8 min"
     .replace(/(\d)[lI](?=m\))/g, "$11")                                                                         // "86lm)" = "861m)"
     .replace(/(\d[.,])[lI](?=\s*km)/g, "$11")                                                                   // "9.l km" = "9.1 km"
     .replace(/\bRS(?=\s?\d)/g, "R$")                                                                            // "RS1,34/km" = "R$1,34/km"
-    .replace(/(R\$\s?\d{1,4},\d)O\b/g, "$10");                                                                  // "R$41,3O" = "R$41,30"
+    .replace(/(R\$\s?\d{1,4},\d)O\b/g, "$10"));                                                                 // "R$41,3O" = "R$41,30"
 }
 
 /**
@@ -124,6 +145,11 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   ls.forEach((l, i) => { for (const m of l.matchAll(re)) todos.push({ min: Number(m[1] || 0) * 60 + Number(m[2] || m[3] || 0), km: m[5].toLowerCase() === "m" ? Math.round(num(m[4]) / 100) / 10 : numKm(m[4]), linha: i, resto: l.slice(m.index + m[0].length).trim() }); });
   // um par longo demais para o km ("15 h 25 min 4,4 km" = 925 min) é a hora do relógio lida como tempo: não é busca nem viagem
   for (let k = todos.length - 1; k >= 0; k--) if (todos[k].min >= MIN_LONGO && todos[k].km / todos[k].min * 60 < KMH_MIN_LONGO) todos.splice(k, 1);
+  // a foto perdeu o ponto do km: "19 min (114 km)" daria 360 km/h, então são 11,4
+  for (const p of todos) if (p.min > 0 && Number.isInteger(p.km) && p.km >= 10 && p.km / p.min * 60 > KMH_MAX) p.km = r1(p.km / 10);
+  // o mapa ou o Waze acima do cartão ("12 min 4,3 km"): o que vem antes do primeiro preço sai, se depois dele houver busca e viagem
+  const lp = ls.findIndex((l) => PRECO_SOZINHO.test(l) && !LINHA_SEM_PRECO.test(l));
+  if (lp >= 0 && todos.filter((p) => p.linha > lp).length >= 2) for (let k = todos.length - 1; k >= 0; k--) if (todos[k].linha < lp) todos.splice(k, 1);
   // o total do Uber: a linha com "Est. de", ou um par com "•" logo acima de "R$2,38/km" (a foto quebra a linha).
   // Os pares antes dele (a navegação da viagem em andamento, por exemplo) não contam.
   let tot = todos.find((p) => /est\.?\s*de/i.test(ls[p.linha]) || (/^\s*R\$\s?\d{1,2},\d{1,2}\s*\/\s*km/i.test(ls[p.linha + 1] || "") && /•|·/.test(ls[p.linha]))) || null;
@@ -166,18 +192,21 @@ export function leituraDaOferta(linhas = [], _apps = [], appDaJanela = "") {
   if (tot) {
     // o total manda. Se o R$/km não bater com ele, tenta a soma da busca com a viagem, e o total com o ponto perdido ("79 km" = 7.9)
     const opcoes = [{ km: tot.km, min: tot.min }, soma, { km: r1(tot.km / 10), min: tot.min }].filter(Boolean);
-    const ok = pk.v ? opcoes.find((o) => bate(o.km)) : soma || opcoes[0];
+    // sem R$/km na tela: a soma, a não ser que uma das partes tenha perdido o ponto ("27 km" = 2,7) e com ele a soma dê o total
+    const semPonto = soma && [r1(busca.km / 10 + viagem.km), r1(busca.km + viagem.km / 10)].some((k) => Math.abs(k - tot.km) <= 0.2);
+    const ok = pk.v ? opcoes.find((o) => bate(o.km)) : semPonto && Math.abs(soma.km - tot.km) > 0.2 ? opcoes[0] : soma || opcoes[0];
     if (ok) ({ km, min } = ok);
-    else if (pk.doPreco) { km = r1(valor / pk.v); min = tot.min; kmCorrigido = true; }   // nenhum bate: vale o km do próprio app (valor ÷ R$/km); os minutos do total
+    else if (pk.doPreco) { km = r1(valor / pk.v); min = tot.min; kmCorrigido = true; if (longeDemais(km, soma ? soma.km : tot.km)) return null; }   // nenhum bate: vale o km do próprio app (valor ÷ R$/km); os minutos do total
     else return null;
   } else {
     km = soma ? soma.km : r1(viagem.km); min = soma ? soma.min : viagem.min;
     if (pk.v && !bate(km)) {
-      if (pk.doPreco) { km = r1(valor / pk.v); kmCorrigido = true; }   // a foto leu o km errado: vale o km do próprio app; os minutos ficam
+      if (pk.doPreco) { const lido = km; km = r1(valor / pk.v); kmCorrigido = true; if (longeDemais(km, lido)) return null; }   // a foto leu o km errado: vale o km do próprio app; os minutos ficam
       else return null;                        // o R$/km é de outro preço (ex.: ganhos do dia lidos como preço): melhor não mostrar
     }
   }
   if (!(km > 0)) return null;
+  if (!tot && !busca && !pk.v && /\buber\s?x?|comfort|black|priority|envios/i.test(tudo)) return null;   // o Uber mostra sempre a busca e a viagem: com um trecho só e sem nada para conferir, falta uma linha
   // minutos e km que não cabem numa corrida (ex.: 20,2 km em 3 min, quando a foto perdeu o segundo trecho): melhor não mostrar do que mostrar R$/hora falso
   if (min > 0 && km / min * 60 > (kmCorrigido ? KMH_MAX_KM_CORRIGIDO : KMH_MAX)) return null;
   // o app vem do cartão lido (do preço até o botão), não da tela toda: no tablet com Uber e 99 lado a lado o texto tem os dois cartões

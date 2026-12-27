@@ -3,9 +3,10 @@
    As contas e as receitas estão em js/receitas.js; aqui é só a tela. O que a pessoa escolhe fica em S.prefs.cardapio. */
 import { INGREDIENTES, REFEICOES, EVITAR, PANELAS, TEMPEROS, receitaDe, receitasQueServem, montaSemanas, trocasPara, itensDaCompra, precosDosIngredientes, custoDaCompra, custoPorPessoa,
   receitasComOQueTenho, ehApoio, textoDaMedida, nomeCurto, linkMaisReceitas, faixaDaSemana, fraseDoValor, compraDetalhada, fraseDoUso, marcaDaCompra, precosDaPessoa, precosDigitados, compraDoPratoAMais,
-  NOME_REF, ordemDaRef, nutre, temWhey, temProteina, ehMarmita, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar, VEZES, noPrato, MISTURAS, misturaDe, ehEspecial, emPedacos, porcoesMedias, porcaoNaDieta, pedacos } from "./receitas.js";
+  NOME_REF, ordemDaRef, nutre, temWhey, temProteina, ehMarmita, chaveDoIngrediente, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar, VEZES, noPrato, MISTURAS, misturaDe, ehEspecial, emPedacos, porcoesMedias, porcaoNaDieta, pedacos } from "./receitas.js";
 import { passosDe, trensDe, medidaDeCozinha, nivelDe, NIVEIS } from "./preparo.js";
 import { entendeCozinha, receitasParaAgora, refQueServe, ehOPrato } from "./cozinha.js";
+import { criaEstoque, naoChega, daParaReceita } from "./estoque.js";
 import { desenhoDaCompra, desenhoDaReceita } from "./desenhos.js";
 import { ensina, sinal } from "./porque.js";
 
@@ -69,7 +70,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   const ateQuando = (c, dia) => (!ehMes(c) || mesTodo ? "" : fimDe(c, semanaDe(c, dia > hoje() ? dia : hoje())));
   /** O valor é por semana: compra que cobre três semanas pode custar três vezes. */
   const limiteDe = (c, ate) => c.orcamento * Math.max(1, (ate ? semanaDe(c, ate) : semanasDe(c) - 1) - semanaDe(c, hoje()) + 1);
-  const despensa = () => limpaDespensa(prefs().despensa, hoje()), gravaDesp = (d) => { prefs().despensa = d; salvaPrefs(); };
+  const despensa = () => limpaDespensa(prefs().despensa, hoje()), gravaDesp = (d) => estoque.poe(d);
   const evitarEm = (c, data) => (data && c.semCarne.includes(diaDaSemana(data)) ? [...new Set([...c.evitar, ...semCarneDe(c)])] : c.evitar);
   /** O que ainda vai para a panela: o que já foi feito e o que ficou para trás não entra mais na compra. */
   const porFazer = (c, ate = "") => c.slots.filter((s) => !s.feito && s.data >= hoje() && (!ate || s.data <= ate)).map((s) => s.id);
@@ -113,6 +114,9 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   ensina("com-casa", () => ({ titulo: "Para que marcar?", por: "O que está marcado fica fora da compra da semana, e o app procura receitas com ele. O que sobra das compras entra aqui sozinho.", ate: "Fica marcado até você desmarcar, ou tocar em Acabou." }));
   let pratoDe = null;
   const tela = (html, volta = null) => { openDlg(`<div id="rcRoot" class="rcx">${volta ? `<button type="button" class="link rc-volta" id="rcVoltar">‹ Voltar</button>` : ""}${html}</div>`); voltaPasso(volta); if ($("rcVoltar")) $("rcVoltar").onclick = () => volta(); $("dlg").scrollTop = 0; if ($("rcLista")) $("rcLista").onclick = () => mercado(); };
+  const estoque = criaEstoque({ $, esc, tela: (h, v) => tela(h, v), cada: (s, f) => cada(s, f), toastDesfazer, prefs, salvaPrefs, hoje, grava: (m) => grava(m), casa: () => le().casa, anotaNaLista, daLista, ouvir, sinal });
+  estoque.cozinha(() => { soTenho = true; tenho(() => estoque.abrir()); });
+  ensina("com-estoque", () => ({ titulo: "Como o estoque funciona?", por: "Pagou a compra da lista? A embalagem inteira entra aqui. Tocou em Já fiz na receita? O app desconta o que ela usa.", ate: "Verdura, carne e leite saem depois de 10 dias. O resto fica até acabar.", nota: "É uma conta aproximada: se não bater com o armário, toque no item e corrija." }));
   const cada = (sel, fn) => $("dlgBody").querySelectorAll(sel).forEach((b) => (b.onclick = () => fn(b)));
   const chip = (attr, k, rot, on, des = "") => `<button type="button" class="rc-chip" ${attr}="${esc(k)}" aria-pressed="${Boolean(on)}">${des ? emo(des) : ""}${esc(rot)}</button>`;
   const quando = (d) => { const n = `${DIAS[diaDaSemana(d)]} ${d.slice(8)}/${d.slice(5, 7)}`; return d === hoje() ? `Hoje, ${n}` : d === somaDias(hoje(), 1) ? `Amanhã, ${n}` : n[0].toUpperCase() + n.slice(1); };
@@ -171,7 +175,8 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     if (poucas) return `Sua meta é de ${m.kcal.toLocaleString("pt-BR")} kcal e ${m.prot} g de proteína por dia: sirva ${tamanhoDoPrato(c.fator)}. Estes pratos dão uns ${prot} g; o resto vem das outras refeições.`;
     return `Sua meta é de ${m.kcal.toLocaleString("pt-BR")} kcal e ${m.prot} g de proteína por dia: sirva ${tamanhoDoPrato(c.fator)}. ${falta > 10 ? `Faltam uns ${falta} g por dia: ${op ? op[2] : "uma porção a mais"}${usaSuplemento() && !c.evitar.includes("leite") ? " ou o seu whey" : ""} ajuda.` : "A proteína está boa."}`;
   }
-  const avisoAcabando = () => { const l = acabando(despensa()).filter((k) => !daLista().some((x) => x.nome === INGREDIENTES[k].nome)); return l.length ? `<div class="rc-acaba"><span><b>Está acabando</b><small>${esc(l.slice(0, 4).map(nomeCurto).join(", "))}</small></span><button type="button" class="btn sm" id="rcAcaba">Pôr na lista</button></div>` : ""; };
+  const paraRepor = () => [...estoque.est().acabou, ...acabando(despensa())].filter((k, i, l) => l.indexOf(k) === i && !le().casa.includes(k) && !daLista().some((x) => x.nome === INGREDIENTES[k].nome));
+  const avisoAcabando = () => { const l = paraRepor(), ac = estoque.est().acabou, n = l.filter((k) => ac.includes(k)).length; return l.length ? `<div class="rc-acaba"><span><b>${n === l.length ? "Acabou" : n ? "Acabou ou está acabando" : "Está acabando"}</b><small>${esc(l.slice(0, 4).map(nomeCurto).join(", "))}</small></span><button type="button" class="btn sm" id="rcAcaba">Pôr na lista</button></div>` : ""; };
   /** A hora de cada refeição e o arquivo para o calendário do celular, que toca mesmo com o app fechado. */
   function lembrar() {
     const c = le(), refs = [...new Set(c.slots.map((s) => s.ref))].sort((a, b) => ordemDaRef(a) - ordemDaRef(b));
@@ -217,9 +222,9 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     };
   }
   const prato = (s, i) => { const r = receitaDe(s.id); return `<li class="rc-prato${s.feito ? " feito" : ""}"><button type="button" class="rc-abre" data-prato="${i}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><small>${NOME_REF[s.ref]} · ${r.min} min${s.feito ? " · feito" : ""}</small><b>${esc(r.nome)}</b></span></button><button type="button" class="rc-troca" data-troca="${i}" aria-label="Trocar ${esc(r.nome)}">Trocar</button></li>`; };
-  const atalhos = () => `<div class="rc-dois"><button type="button" id="rcTenho">${ico("casa")}<span>O que tenho em casa</span></button><button type="button" id="rcTodas">${ico("talher")}<span>Todas as receitas</span></button></div>`;
+  const atalhos = () => `<div class="rc-dois"><button type="button" id="rcTenho">${ico("casa")}<span>Estoque de casa</span></button><button type="button" id="rcTodas">${ico("talher")}<span>Todas as receitas</span></button></div>`;
   const comeca = () => { if (!prefs().cardapio?.estilo && meta()?.kcal) grava({ estilo: "fit", refeicoes: VEZES[vezesPara(meta().kcal)] }); passo = 0; perguntas(); };
-  const ligaInicio = () => { $("rcAgora").onclick = () => agora(); $("rcMontar").onclick = comeca; $("rcTenho").onclick = tenho; if ($("rcAcaba")) $("rcAcaba").onclick = () => { const l = acabando(despensa()); anotaNaLista(l.map((k) => ({ ing: k, nome: INGREDIENTES[k].nome, un: INGREDIENTES[k].un, qtd: quantoComprar(k, INGREDIENTES[k].vem * 0.5), ref: INGREDIENTES[k].preco }))); inicio(); }; $("rcTodas").onclick = () => { filtro = busca = dific = refT = ""; todas(); }; };
+  const ligaInicio = () => { $("rcAgora").onclick = () => agora(); $("rcMontar").onclick = comeca; $("rcTenho").onclick = () => estoque.abrir(inicio); if ($("rcAcaba")) $("rcAcaba").onclick = () => { const l = paraRepor(); anotaNaLista(l.map((k) => ({ ing: k, nome: INGREDIENTES[k].nome, un: INGREDIENTES[k].un, qtd: quantoComprar(k, INGREDIENTES[k].vem * 0.5), ref: INGREDIENTES[k].preco }))); inicio(); }; $("rcTodas").onclick = () => { filtro = busca = dific = refT = ""; todas(); }; };
 
   /* As três perguntas. O que é detalhe fica em "Mais opções", fechado. O valor vem por último: aí o app já sabe tudo e responde na hora, enquanto o dedo arrasta. */
   function perguntas() {
@@ -369,6 +374,11 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   /** Os passos que a pessoa já marcou na receita aberta. Só valem enquanto ela cozinha. */
   let jaFez = { id: "", passos: new Set() };
   const nivel = (r) => NIVEIS.find(([k]) => k === nivelDe(r))[1], tempoDe = (r) => (r.min < 90 ? `${r.min} min` : `${Math.floor(r.min / 60)} h${r.min % 60 ? ` ${r.min % 60}` : ""}`);
+  /** Ao lado de cada ingrediente: se o que tem em casa chega para esta receita. */
+  const temNoEstoque = (k, q) => {
+    const x = daParaReceita(k, q, { despensa: quantoTem(despensa()), casa: le().casa, acabou: estoque.est().acabou });
+    return x.s === "tem" ? `<em class="es-tag tem">✓ tem em casa</em>` : x.s === "pouco" ? `<em class="es-tag pouco">só tem ${esc(medidaDeCozinha(k, x.q) || textoDaMedida(k, x.q))}</em>` : x.s === "acabou" ? `<em class="es-tag acabou">acabou</em>` : "";
+  };
   const emCasa = (k, q) => { const m = medidaDeCozinha(k, q); return m ? `<small>${esc(m)}</small>` : ""; };
   /** `quantos` = para quantos adultos (0 = os da semana). Quem tem meta vê o próprio prato separado do prato dos outros. */
   /** A receita como imagem para postar: o que leva e como faz, igual à tela, sem preço nem calorias. */
@@ -391,7 +401,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
         ${medida !== 1 || igual ? `<div class="rc-chips">${chip("data-igual", "", "Na minha dieta", !igual)}${chip("data-igual", "1", gente > 1 ? "Igual aos outros" : "Porção normal", igual)}</div>` : ""}${gente > 1 && !igual && medida !== 1 ? `<small>Os outros comem a porção normal.</small>` : ""}${sinal("com-prato")}</section>` : meta() && !meta().kcal ? "" : `<p class="rc-info">${kc} kcal · ${pr} g de proteína por porção</p>`}
       ${s ? "" : `<p class="rc-info"><b>${caixa.compra.length ? `${brl(caixa.total)} no mercado` : "Você já tem tudo"}</b></p>${caixa.compra.length ? sinal("com-compra") : ""}`}
       ${media}
-      <h4>Ingredientes, antes de cozinhar</h4><ul class="rc-ing">${Object.entries(r.ing).map(([k, q]) => `<li><span>${emo(desenhoDaCompra(INGREDIENTES[k].nome))}${esc(nomeCurto(k))}</span><b>${esc(textoDaMedida(k, q * tanto))}${emCasa(k, q * tanto)}</b></li>`).join("")}</ul><p class="hint">Mais ${TEMPEROS}.</p>
+      <h4>Ingredientes, antes de cozinhar</h4><ul class="rc-ing">${Object.entries(r.ing).map(([k, q]) => `<li><span>${emo(desenhoDaCompra(INGREDIENTES[k].nome))}${esc(nomeCurto(k))}</span><b>${esc(textoDaMedida(k, q * tanto))}${emCasa(k, q * tanto)}</b>${s?.feito ? "" : temNoEstoque(k, q * tanto)}</li>`).join("")}</ul><p class="hint">Mais ${TEMPEROS}.</p>
       <h4>Como fazer</h4>${trens.length ? `<p class="rc-info"><b>Separe:</b> ${esc(trens.join(", "))}.</p>` : ""}<p class="hint">Toque no passo que já fez.</p><ol class="rc-passos">${passos.map((p, x) => `<li><button type="button" data-passo="${x}" aria-pressed="${jaFez.passos.has(x)}"><span class="n" aria-hidden="true">${x + 1}</span><span><b>${esc(p.titulo)}</b><span>${esc(p.texto)}</span></span></button></li>`).join("")}</ol>
       ${s ? `<button class="btn primary" type="button" id="rcFeito">${s.feito ? "Desmarcar como feito" : "Já fiz"}</button>${s.feito ? "" : `<h4>Mudar o dia</h4><div class="rc-chips">${diasPara(c, s).map((d) => chip("data-muda", d, `${DIAS[diaDaSemana(d)]} ${d.slice(8)}`, d === s.data)).join("")}</div>`}<div class="rc-dois vd-nav"><button type="button" id="rcTroca2"><span>Trocar este prato</span></button><button type="button" id="rcTira2"><span>Tirar este prato</span></button></div>` : `<button class="btn primary" type="button" id="rcFiz">Fiz esta</button><div class="rc-dois vd-nav"><button type="button" id="rcUma"><span>Ver o que comprar</span></button><button type="button" id="rcSem"><span>Pôr na semana</span></button></div>`}
       <button class="btn" type="button" id="rcPosta">Postar este prato</button><button class="btn" type="button" id="rcGrupo">Mandar para o grupo</button>
@@ -412,7 +422,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   /* ---------- O que dá para fazer agora: a pessoa fala ou escreve, e sai uma receita pronta para o tanto de gente ---------- */
   const barraAgora = () => `<button type="button" class="rc-agora" id="rcAgora">${ico(ouvir ? "mic" : "talher")}<span><b>O que dá para fazer?</b><small>“Somos 4, tenho ovo e pão”</small></span>${ico("chev")}</button>`;
   function agora(txt = null) {
-    mesa = 0; const c = le(), opc = { evitar: evitarEm(c, hoje()), panelas: c.panelas, casa: [...c.casa, ...Object.keys(despensa())], hora: new Date().getHours() };
+    mesa = 0; const c = le(), opc = { evitar: evitarEm(c, hoje()), panelas: c.panelas, casa: [...c.casa, ...Object.keys(despensa())], hora: new Date().getHours(), pouco: (r) => poucoPara(ag?.pessoas ? ag.pessoas + ag.criancas / 2 : porcoes(c))(r) };
     if (txt !== null) { agTxt = txt; agI = 0; ag = entendeCozinha(txt); if (!ag.pessoas) { ag.pessoas = c.pessoas; ag.criancas ||= c.criancas; } if (!ag.ref) ag.ref = refQueServe(ag, opc); uso?.("cozinha_agora"); }
     const l = ag ? receitasParaAgora(ag, opc) : [], y = l[agI % (l.length || 1)], tanto = ag ? ag.pessoas + ag.criancas / 2 : 0, achouPrato = Boolean(ag?.prato && y && ehOPrato(y.r, ag.prato));
     const falta = (x) => (x.faltam.length ? `Falta ${x.faltam.map(nomeCurto).join(", ").toLowerCase()}` : "Você tem tudo"), grupos = ag ? ag.tenho.filter((k) => !(k === "frango" && ag.tenho.includes("peito")) && !(k === "moida" && ag.tenho.includes("acem")) && !(k === "forma" && ag.tenho.includes("pao")) && !(k === "fermentobio" && ag.tenho.includes("fermento"))) : [];
@@ -440,17 +450,20 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
 
   /* Com o que eu tenho, e todas */
   const linhaR = (r, extra = "") => `<li class="rc-prato"><button type="button" class="rc-abre" data-rcver="${r.id}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><b>${esc(r.nome)}</b><small>${tempoDe(r)} · ${nivel(r)}${extra ? ` · ${esc(extra)}` : ""}</small></span></button></li>`;
-  function tenho() {
-    const c = le(), desp = despensa(), todosQ = [...new Set([...c.casa, ...Object.keys(desp)])], x = receitasComOQueTenho(todosQ, c), conta = (n) => ["c", "a", "j"].map((k) => `<div><b>${n[k]}</b><small>${REFEICOES[k]}</small></div>`).join("");
+  const poucoPara = (n) => (r) => naoChega(r, n, quantoTem(despensa()));
+  let voltaTenho = null;
+  function tenho(volta = voltaTenho) {
+    voltaTenho = volta;
+    const c = le(), desp = despensa(), todosQ = [...new Set([...c.casa, ...Object.keys(desp)])], x = receitasComOQueTenho(todosQ, { ...c, pouco: poucoPara(porcoes(c)) }), conta = (n) => ["c", "a", "j"].map((k) => `<div><b>${n[k]}</b><small>${REFEICOES[k]}</small></div>`).join("");
     const sel = todosQ.filter((k) => !ehApoio(k)), nd = Object.keys(desp), falta = (y) => (y.faltam.length ? `falta ${y.faltam.map(nomeCurto).join(", ").toLowerCase()}` : "você tem tudo");
     tela(`<h3>O que tenho em casa</h3>
       ${sel.length ? `<div class="rc-conta" role="status">${conta(x.n)}</div><p class="rc-info">${x.prontas.length ? "Receitas que dá para fazer agora." : "Ainda não dá para fechar uma receita. Veja o que falta."}</p>` : `<p class="rc-info">Marque o que tem em casa e veja o que dá para fazer.</p>`}${sinal("com-casa", { muda: false })}
       ${sel.length ? `<button class="btn primary" type="button" id="rcVer">Ver as receitas (${x.prontas.length + x.quase.length})</button>` : ""}
       ${soTenho && sel.length ? `<div id="rcRes">${x.prontas.length ? `<h4>Dá para fazer</h4><ul class="rc-pratos">${x.prontas.map((y) => linhaR(y.r, falta(y))).join("")}</ul>` : ""}${x.quase.length ? `<h4>Falta pouco</h4><ul class="rc-pratos">${x.quase.slice(0, 20).map((y) => linhaR(y.r, falta(y))).join("")}</ul>` : ""}
-        <a class="rc-web" href="${esc(linkMaisReceitas(sel.slice(0, 4).map(nomeCurto)))}" target="_blank" rel="noopener">Procurar mais na internet</a></div>` : `${nd.length ? `<h4>Sobrou das compras</h4><ul class="rc-ing">${nd.map((k) => `<li><span>${emo(desenhoDaCompra(INGREDIENTES[k].nome))}${esc(nomeCurto(k))} · ${esc(textoDaMedida(k, desp[k].q))}${acabando({ [k]: desp[k] }).length ? ` <b class="rc-tag">acabando</b>` : ""}</span><button type="button" class="link" data-dx="${k}" aria-label="Acabou: ${esc(nomeCurto(k))}">Acabou</button></li>`).join("")}</ul>` : ""}${marcaCasa(c.casa)}`}`, () => { if (soTenho) { soTenho = false; tenho(); } else inicio(); });
+        <a class="rc-web" href="${esc(linkMaisReceitas(sel.slice(0, 4).map(nomeCurto)))}" target="_blank" rel="noopener">Procurar mais na internet</a></div>` : `${nd.length ? `<h4>Sobrou das compras</h4><ul class="rc-ing">${nd.map((k) => `<li><span>${emo(desenhoDaCompra(INGREDIENTES[k].nome))}${esc(nomeCurto(k))} · ${esc(textoDaMedida(k, desp[k].q))}${acabando({ [k]: desp[k] }).length ? ` <b class="rc-tag">acabando</b>` : ""}</span><button type="button" class="link" data-dx="${k}" aria-label="Acabou: ${esc(nomeCurto(k))}">Acabou</button></li>`).join("")}</ul>` : ""}${marcaCasa(c.casa)}`}`, () => { if (voltaTenho) { const v = voltaTenho; voltaTenho = null; soTenho = false; v(); } else if (soTenho) { soTenho = false; tenho(); } else inicio(); });
     if ($("rcVer")) { if (soTenho) $("rcVer").textContent = "Mudar o que eu tenho"; $("rcVer").onclick = () => { soTenho = !soTenho; tenho(); }; }
     cada("[data-casa]", (b) => { const y = $("dlg").scrollTop; grava({ casa: alterna(le().casa, b.dataset.casa) }); tenho(); $("dlg").scrollTop = y; });
-    cada("[data-rcver]", (b) => receita(b.dataset.rcver, -1, tenho));
+    cada("[data-rcver]", (b) => { const v = voltaTenho; receita(b.dataset.rcver, -1, () => { soTenho = true; tenho(v); }); });
     cada("[data-dx]", (b) => { const antes = despensa(), d = { ...antes }; delete d[b.dataset.dx]; gravaDesp(d); tenho(); toastDesfazer(`${nomeCurto(b.dataset.dx)} saiu de casa.`, () => { gravaDesp(antes); if ($("rcRoot")) tenho(); }); });
   }
   let busca = "", dific = "", refT = "";
@@ -470,9 +483,9 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     $("rcTipo").onchange = (ev) => { refT = ev.target.value; todas(); }; cada("[data-tipo]", (b) => { filtro = filtro === b.dataset.tipo ? "" : b.dataset.tipo; todas(); }); cada("[data-nv]", (b) => { dific = dific === b.dataset.nv ? "" : b.dataset.nv; todas(); });
   }
   return {
-    nome: () => nomeDo(le()), abrir: () => { fora = false; inicio(); }, deFora: (fn) => { renovaAvisos(); fora = true; fn(); }, fechou: () => { fora = false; }, comeca: () => comeca(), tenho: () => tenho(), lembrar: () => lembrar(), comProteina: () => { filtro = "fit"; busca = dific = refT = ""; todas(); }, agora: (txt) => { ag = null; agTxt = ""; agora(txt ?? null); }, todas: () => { filtro = busca = dific = refT = ""; todas(); }, especiais: () => { filtro = "esp"; busca = dific = refT = ""; todas(); }, receita: (id, volta) => receita(id, -1, volta), evitar: () => le().evitar, precos, slots: () => le().slots,
+    nome: () => nomeDo(le()), abrir: () => { fora = false; inicio(); }, deFora: (fn) => { renovaAvisos(); fora = true; fn(); }, fechou: () => { fora = false; }, comeca: () => comeca(), tenho: () => tenho(null), estoque: () => estoque.abrir(inicio), temEmCasa: (nome) => estoque.temEmCasa(nome), lembrar: () => lembrar(), comProteina: () => { filtro = "fit"; busca = dific = refT = ""; todas(); }, agora: (txt) => { ag = null; agTxt = ""; agora(txt ?? null); }, todas: () => { filtro = busca = dific = refT = ""; todas(); }, especiais: () => { filtro = "esp"; busca = dific = refT = ""; todas(); }, receita: (id, volta) => receita(id, -1, volta), evitar: () => le().evitar, precos, slots: () => le().slots,
     /** A compra da lista foi paga: o que é das receitas entra na despensa, embalagem inteira. */
-    comprou: (itens) => gravaDesp(guardaCompra(despensa(), itens, hoje())),
+    comprou: (itens) => { estoque.comprou(itens, (n) => Boolean(chaveDoIngrediente(n))); gravaDesp(guardaCompra(despensa(), itens, hoje())); },
     protPorDia: () => { const c = le(); if (new Set(c.slots.filter((s) => s.ref !== "s").map((s) => s.ref)).size < 3) return 0; const ds = [...new Set(c.slots.map((s) => s.data))]; return ds.length ? Math.round(ds.reduce((t, d) => t + somaDoDia(c.slots.filter((s) => s.data === d), c.estilo === "fit" ? c.fator : 1).prot, 0) / ds.length) : 0; },
     /** Os pratos de hoje, para o Início. */
     metaMudou, montaPelaMeta, usaWhey: () => usaSuplemento(), comWhey: () => { filtro = "whey"; busca = dific = refT = ""; todas(); },
