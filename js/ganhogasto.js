@@ -13,7 +13,7 @@ export function diasDoMes(mes, hojeISO) {
 /**
  * entradas / custos: [{ data: "AAAA-MM-DD", valor }] do mês.
  * horasTurnos: horas dos turnos do modo motorista no mês (0 se não usa).
- * horasSemana: horas por semana que a pessoa informou em "Quanto vale minha hora" (0 se não informou).
+ * horasSemana: horas por semana que a pessoa informou em "Valor da hora" (0 se não informou).
  * Devolve null se não há nem ganho nem gasto.
  */
 export function ganhoContraGasto({ entradas = [], custos = [], horasTurnos = 0, horasSemana = 0, mes, hojeISO }) {

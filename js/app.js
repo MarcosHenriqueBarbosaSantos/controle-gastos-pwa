@@ -3286,10 +3286,14 @@ async function lancaCombustivelEstimado(valor) {
  * Também diz, quando a meta do dia não fecha com os km de hoje, quantos km a mais (ou quanto a mais por km) são precisos.
  */
 function reservaDoCarroAgora(partes = S.prefs.reservaCarro?.partes) {
-  if (!S.loaded || !emMot()) return null;
-  const m = motDados();
-  return reservaDoCarro(S.prefs.veiculo, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hojeMot(), diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas: S.prefs.reservasMot || {}, partes });
+  return S.loaded && emMot() ? contaDaReserva(partes) : null;
 }
+/** A conta da reserva, uma só para o que a tela mostra e para o que é guardado. Férias e 13º seguem o lucro dos últimos 30 dias (com o mínimo de `reservasDoMotorista`). */
+function contaDaReserva(partes) {
+  const m = motDados();
+  return reservaDoCarro(S.prefs.veiculo || {}, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hojeMot(), diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas: S.prefs.reservasMot || {}, partes, lucroMes: lucroDe30Dias() });
+}
+function lucroDe30Dias() { const r = resumoTurnos(motDados().turnos, diaMAntes(30), hojeMot(), S.prefs.veiculo || {}); return r.comCarro ? r.lucro : 0; }
 /** Como a pessoa quer ser lembrada de guardar: "diario" (marca Guardei todo dia rodado), "mensal", "nenhum" ou "" (nunca escolheu). */
 const avisoDaReserva = () => S.prefs.reservaCarro?.aviso || "";
 /** Para quem acabou de chegar: o objetivo do app em três passos, no lugar dos avisos. Some com "Entendi" ou depois da primeira jornada. */
@@ -4643,7 +4647,7 @@ function mostraLimiteDaCat() {
   el.innerHTML = linhaQueExplica("lan-limite", esc(passa > 0 ? `Passa ${brl(passa)} do limite de ${cat}` : `${cat}: com este, ${pct}% do limite`));
   el.hidden = !(passa > 0 || pct >= 80);   // uma frase só embaixo do valor: o limite fala quando está perto; antes disso, vale o que sobra no mês
 }
-/** Quanto vale 1 hora da pessoa (informado em "Quanto vale minha hora" ou, sem isso, o lucro por hora dos turnos). */
+/** Quanto vale 1 hora da pessoa (informado em "Valor da hora" ou, sem isso, o lucro por hora dos turnos). */
 function minhaHora() {
   const hj = hojeMot(), m = motDados();
   return valorDaHora(S.prefs.hora, m.turnos.length ? resumoTurnos(m.turnos, diaMAntes(30), hj, S.prefs.veiculo || {}) : null);
@@ -5044,7 +5048,7 @@ const GRUPOS_FERR = [
     { id: "meudia", k: "hoje dia comida comi caloria calorias kcal proteina agua copo dieta refeicao comer nutricionista macro", ico: "sol", t: "Meu dia", s: "O que comer, calorias, água e o treino de hoje" },
     { id: "vitorias", k: "vitoria meta semana conquista premio desafio merito dia do lixo sobremesa recompensa", ico: "trofeu", t: "Vitórias da semana", s: "Cumpra o que você escolheu e ganhe uma receita especial" },
     { id: "veiculo", k: "gasolina combustivel ipva seguro oficina moto", ico: "carro", t: "Custo do carro ou moto", s: "Quanto custa por mês, por dia e por km" },
-    { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Quanto vale minha hora", s: "Veja quantas horas de trabalho cada compra custa" },
+    { id: "hora", k: "hora trabalho salario quanto vale quanto custa em horas tempo", ico: "alvo", t: "Valor da hora", s: "Veja quantas horas de trabalho cada compra custa" },
     { id: "casa", k: "aluguel condominio luz agua iptu moradia", ico: "casa", t: "Custo da casa", s: "Quanto a casa custa por mês e quanto pesa na renda" },
     { id: "escanear", k: "escanear ler camera qr code nota fiscal comprovante boleto extrato importar exportar foto pdf", ico: "camera", t: "Escanear e importar", s: "Nota, QR code, extrato ou mensagem do banco" },
     { id: "msg", k: "sms notificacao banco colar importar", ico: "clipe", t: "Colar mensagem do banco", s: "A notificação ou o SMS vira um lançamento" },
@@ -7127,7 +7131,7 @@ function ganhoGastoTela(mes) {
 }
 function minhaHoraTela() {
   const r30 = () => { const m = motDados(); return m.turnos.length ? resumoTurnos(m.turnos, diaMAntes(30), hojeMot(), S.prefs.veiculo || {}) : null; };
-  ferramentaDeConta({ titulo: "Quanto vale minha hora", chave: "hora", semDinheiro: ["horasSemana"],
+  ferramentaDeConta({ titulo: "Valor da hora", chave: "hora", semDinheiro: ["horasSemana"],
     intro: "Veja quanto custa cada compra em horas do seu trabalho. Informe o que você recebe por mês, já líquido, e quantas horas trabalha por semana. Quem dirige por aplicativo pode deixar em branco: o app usa o lucro por hora dos turnos.",
     grupos: [["Seu trabalho", [["renda", "Quanto você recebe por mês (R$)", "3.000"], ["horasSemana", "Horas trabalhadas por semana", "44"]]]],
     calcula: (v) => {
@@ -8131,12 +8135,12 @@ function tiraReserva(k) {
 /** Quem roda por conta própria não tem férias, 13º nem carro novo pagos por ninguém: aqui o app faz a conta e, com o aceite, já deixa guardado na meta. */
 function paneReservas(host) {
   const m = motDados(), hj = hojeMot(), veic = S.prefs.veiculo || {}, r30 = resumoTurnos(m.turnos, diaMAntes(30), hj, veic);
-  const d = reservasDoMotorista(veic, { diasSemana: m.diasSemana, lucroMes: r30.comCarro ? r30.lucro : 0, veiculo: m.perfil?.veiculo }), ativas = S.prefs.reservasMot || {}, ate = addM(mKey(hj), 12);
+  const d = reservasDoMotorista(veic, { diasSemana: m.diasSemana, lucroMes: lucroDe30Dias(), veiculo: m.perfil?.veiculo }), ativas = S.prefs.reservasMot || {}, ate = addM(mKey(hj), 12);
   const linha = (x) => `<li><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small><small class="ocultavel">${brl(x.porDia)} por dia rodado · ${brl(x.porMes)} por mês</small></span>${ativas[x.k] ? `<button class="btn sm" type="button" data-rs-tira="${x.k}">Tirar da meta</button>` : `<button class="btn sm primary" type="button" data-rs-liga="${x.k}">Guardar</button>`}</li>`;
   const somaAtiva = round2(Object.values(ativas).reduce((t, x) => t + x.porMes, 0));
   // A reserva do carro é uma caixinha só, com partes que se ligam e desligam (manutenção, IPVA, seguro, troca, férias, 13º).
   const rp = S.prefs.reservaCarro || {}, ligada = Boolean(ativas.carro), flags = { ...PARTES_PADRAO, ...(rp.partes || {}) };
-  const rc = reservaDoCarro(veic, { turnos: m.turnos, lancamentos: S.data.lancamentos, hoje: hj, diasSemana: m.diasSemana, veiculo: m.perfil?.veiculo, ativas, partes: rp.partes, lucroMes: r30.comCarro ? r30.lucro : 0 });
+  const rc = contaDaReserva(rp.partes);
   const antigas = PARTES_DO_CARRO.filter((k) => ativas[k]);
   const guardadoTotal = round2(S.data.lancamentos.filter((x) => x.tipo === "Reserva" && x.categoria === NOME_RESERVA_CARRO).reduce((s, x) => s + (x.forma === RETIRADA ? -1 : 1) * (Number(x.valor) || 0), 0));
   const parte = (x) => `<li><label class="rs-parte car-parte"><input type="checkbox" data-rs-parte="${x.k}"${flags[x.k] ? " checked" : ""}><span class="rs-tx"><b>${esc(x.nome)}</b><small>${esc(x.sub)}</small></span><b class="ocultavel">${brl(x.porDia)}<small>/dia</small></b></label></li>`;

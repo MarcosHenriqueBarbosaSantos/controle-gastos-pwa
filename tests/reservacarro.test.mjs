@@ -68,3 +68,9 @@ test("reserva do carro numa caixinha só: conta o que foi guardado em 'Reserva d
   const antigo = reservaDoCarro(veic, { turnos, lancamentos: [g("b", "Seguro", 500)], hoje: "2026-11-04", ativas: {} });
   assert.equal(antigo.guardou, 500);   // quem ainda tem a caixinha antiga continua contando
 });
+
+test("v405: a tela da reserva e o que é guardado usam a mesma conta (férias e 13º pelo lucro)", async () => {
+  const { readFileSync } = await import("node:fs"), app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(app.match(/[^\w]reservaDoCarro\(/g).length, 1);
+  assert.match(app, /return reservaDoCarro\([^\n]*lucroMes: lucroDe30Dias\(\)/);
+});
