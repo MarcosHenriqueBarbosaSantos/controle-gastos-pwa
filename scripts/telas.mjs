@@ -2705,6 +2705,14 @@ await teste("v400 postar: a conquista vira imagem, muda de formato e baixa", "#d
   const [d] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.locator("#poBaixa").click()]); confere(/\.jpg$/.test(d.suggestedFilename()), "não baixou");
 });
 
+await teste("v406 dieta: vindo do treino, o app pergunta se é só para a pessoa ou para a casa toda", "#demo", async ({ pg, w, clica, texto }) => {
+  await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('#hub [data-ar="meudia"]'); await w(400);
+  const plano = async () => { await pg.evaluate(() => document.querySelector("#diaPlano").click()); await w(400); await pg.evaluate(() => document.querySelector("#plSemana").click()); await w(500); };
+  if (!(await pg.locator("#diaPlano").count())) { await clica('[data-vaba="corpo"]'); await w(300); }
+  await plano(); confere(/A dieta é para quem/.test(await texto("#dlgBody h3")), "não perguntou para quem é");
+  await clica('[data-dieta="eu"]'); await w(900); const c = await pg.locator("[data-prato]").count(), so = await pg.evaluate(() => Object.keys(localStorage).some((k) => /"soEu":true/.test(localStorage.getItem(k)))); await clica("[data-prato]"); await w(400); confere(c > 0 && so, `pratos ${c}, só eu ${so}`); confere(/Para 1 pessoa/.test(limpa(await texto("#dlgBody"))), "a receita não ficou para 1 pessoa");
+});
+
 await teste("v401 dieta: a comida que a pessoa ensina vira botão, e a semana aparece em barras", "#demo", async ({ pg, w, clica, texto }) => {
   await comMeta(pg, w); await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem("cg-saude-demo")), d = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; }; o.comeu = [{ id: "a", data: d(2), nome: "Bolo de pote", des: "🍽️", kcal: 380, prot: 5 }, { id: "b", data: d(1), nome: "Pizza", des: "🍕", kcal: 5000, prot: 30 }]; localStorage.setItem("cg-saude-demo", JSON.stringify(o)); });
   await clica('[data-area="comida"]'); await w(300); await clica('[data-ar="comi"]'); await w(400); confere(/Bolo de pote/.test(limpa(await texto("[data-minha]"))), "não lembrou da comida");

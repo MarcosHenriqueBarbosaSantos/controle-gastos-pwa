@@ -286,8 +286,16 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   /** O tamanho do prato de quem tem meta, antes de fazer a conta. */
   const acertaFator = () => { const c = le(), m = metaFit(c), f = m?.kcal ? fatorDaPorcao(m.kcal, c.refeicoes, { evitar: c.evitar, panelas: c.panelas, tempo: c.tempo, proteico: proteica(c), marmita: c.marmita }) : 1; if (f !== c.fator) grava({ fator: f }); };
   /** Um toque: a semana na medida da meta, sem perguntas. Usa as escolhas que a pessoa já fez; o que falta entra com o mais comum. */
-  function montaPelaMeta() {
-    const nova = !prefs().cardapio?.slots?.length && !prefs().cardapio?.orcamento; mesa = 0; grava({ estilo: "fit", ...(nova ? { refeicoes: VEZES[vezesPara(meta()?.kcal)] } : {}) }); wheyEmCasa(); acertaFator();
+  /** Vindo do treino, a primeira vez pergunta para quem é: a dieta de um não precisa ser a da casa. */
+  function montaPelaMeta(para = "") {
+    const nova = !prefs().cardapio?.slots?.length && !prefs().cardapio?.orcamento;
+    if (nova && !para) {
+      tela(`<h3>A dieta é para quem?</h3><div class="stack" style="gap:10px"><button type="button" class="btn primary full" data-dieta="eu">Só para mim</button><button type="button" class="btn full" data-dieta="casa">Para a casa toda</button></div><p class="hint">Dá para trocar depois.</p>`);
+      cada("[data-dieta]", (b) => montaPelaMeta(b.dataset.dieta)); return;
+    }
+    if (para === "casa") { grava({ estilo: "fit", soEu: false }); comeca(); return; }
+    if (para) grava({ soEu: true });
+    mesa = 0; grava({ estilo: "fit", ...(nova ? { refeicoes: VEZES[vezesPara(meta()?.kcal)] } : {}) }); wheyEmCasa(); acertaFator();
     if (!le().orcamento) { const c = le(), f = faixaDaSemana({ ...c, ...opcoesDaConta(c), ...pedido(c, datasDaSemana(hoje(), new Date().getHours(), c.semana)) }); grava({ orcamento: Math.max(50, Math.ceil((f.variado || 200) / 10) * 10) }); }
     monta();
   }

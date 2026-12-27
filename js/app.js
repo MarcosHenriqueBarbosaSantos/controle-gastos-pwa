@@ -1688,7 +1688,7 @@ function renderKpis(c) {
     ${atualM && !comDia ? htmlHojeNoHero(c) : ""}
     ${comDia || !S.loaded ? "" : sinal("ini-mes")}
     ${fraseNoCartao(S.mes)}
-    ${frN || fraseDoMes || notaIni || rotaN?.pontos.length ? `<div class="hero-estado">${(() => { const fr = frN ? frN.frase : fraseDoMes, vai = Boolean(rotaN?.pontos.length), t = fr || (vai ? "Ver o mês dia a dia" : ""); return !t ? "<span></span>" : vai ? `<button type="button" class="hero-aviso hero-aviso-bt ocultavel" id="heroRota"><span>${t}</span>${ico("chev")}</button>` : `<p class="hero-aviso ocultavel">${t}</p>`; })()}${notaIni ? `<button type="button" class="hero-nota n-${notaIni.nivel}" id="heroNota" aria-label="Nota ${notaIni.nota} de 100, saúde do dinheiro: ${notaIni.rotulo}. Ver o que conta"><span class="hn-rot" aria-hidden="true">Nota</span><span class="hn-num ocultavel">${notaIni.nota}</span></button>` : ""}</div>` : ""}
+    ${frN || fraseDoMes || notaIni || rotaN?.pontos.length ? `<div class="hero-estado">${(() => { const fr = frN ? frN.frase : fraseDoMes, vai = Boolean(rotaN?.pontos.length), t = fr || (vai ? "Ver o mês dia a dia" : ""); return !t ? "<span></span>" : vai ? `<button type="button" class="hero-aviso hero-aviso-bt ocultavel" id="heroRota"><span>${t}</span>${ico("chev")}</button>` : `<p class="hero-aviso ocultavel">${t}</p>`; })()}${notaIni ? `<button type="button" class="hero-nota n-${notaIni.nivel}" id="heroNota" aria-label="Nota ${notaIni.nota} de 100, saúde do dinheiro: ${notaIni.rotulo}. Ver o que conta"><span class="hn-rot">Nota</span> <span class="hn-num ocultavel">${notaIni.nota}</span></button>` : ""}</div>` : ""}
     ${ficou}
     <button type="button" class="hero-ver" id="heroVer">Ver meu mês</button>
   </div>`}
