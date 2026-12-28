@@ -2321,6 +2321,10 @@ await testeDois("Aba lateral: Ligar manda o pedido ao Android; Desligar manda o 
 await testeDois("Aba lateral: com a resposta 'sem permissão' o app mostra o aviso e o botão abre a configuração (pedido liga)", async ({ cel }) => {
   await cel.jornada(); await cel.inicia(); await cel.w(1500);
   const ini = (await cel.intents()).find((x) => x.host === "bolha").q.ini;
+  await cel.pg.goto(BASE + `?atalho=jornada&ab=ligada&ini=${ini}&le=0`); await cel.w(2600);   // v414: a leitura desligada aparece com o botão que resolve
+  confere(/leitura está desligada/.test(await cel.pg.locator(".jn-aba").innerText()), "não avisou que a leitura está desligada");
+  await cel.clica("[data-leitura-liga]"); await cel.w(300);
+  confere((await cel.intents()).some((x) => x.host === "aba" && x.q.acao === "leitura"), "o botão não pediu para ligar a leitura");
   await cel.pg.goto(BASE + `?atalho=jornada&ab=sem_permissao&ini=${ini}&le=0`); await cel.w(2600);
   confere(/Falta permitir exibir sobre outros apps/.test(await cel.avisos()), "não apareceu o aviso de falta de permissão: " + await cel.avisos());
   await cel.pg.evaluate(() => sessionStorage.removeItem("__i"));

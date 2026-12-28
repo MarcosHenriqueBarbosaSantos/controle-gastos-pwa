@@ -63,7 +63,9 @@ test("o quadro: ligada, desligada, sem permissão e ainda sem resposta, com text
   const n = quadro({ android: true, ativo: ativa, estado: null });
   assert.equal(n.estado, "pedida"); assert.equal(n.ligar, "Ligar a aba lateral"); assert.match(n.texto, /Se ela não aparecer/);
   assert.match(quadro({ android: true, ativo: pausada, estado: "ligada" }).texto, /volta a aparecer quando você continuar/);
-  assert.match(quadro({ android: true, ativo: ativa, estado: "ligada", leitura: false }).texto, /leitura das corridas está desligada/);
+  assert.match(quadro({ android: true, ativo: ativa, estado: "ligada", leitura: false }).texto, /leitura está desligada/);
+  assert.equal(quadro({ android: true, ativo: ativa, estado: null, leitura: false }).ligar, "Ligar a leitura");
+  assert.equal(quadro({ android: true, ativo: ativa, estado: "sem_permissao", leitura: false }).ligar, "Abrir a configuração");
 });
 
 const app = ler("js/app.js"), sw = ler("sw.js"), nov = ler("js/novidades.js"), cfg = ler("js/config.js");
@@ -104,7 +106,7 @@ test("os testes Java da aba compilam e passam (se houver javac)", (t) => {
   if (!ok) return t.skip("sem javac");
   const dir = fs.mkdtempSync("/tmp/aba-java-"), base = new URL("../android/", import.meta.url).pathname;
   const cp = { stdio: "pipe", env: { ...process.env, JAVA_TOOL_OPTIONS: "", _JAVA_OPTIONS: "" } };
-  for (const [fonte, teste] of [["AbaGarante", "AbaGaranteTeste"], ["Aba", "AbaTeste"]]) {
+  for (const [fonte, teste] of [["AbaGarante", "AbaGaranteTeste"], ["Aba", "AbaTeste"], ["LeituraDesligada", "LeituraDesligadaTeste"]]) {
     execFileSync("javac", ["-d", dir, `${base}app/src/main/java/br/com/meugastos/app/${fonte}.java`, `${base}testes/${teste}.java`], cp);
     const saida = execFileSync("java", ["-cp", dir, `br.com.meugastos.app.${teste}`], cp).toString();
     assert.ok(!/FALHOU/.test(saida), saida);

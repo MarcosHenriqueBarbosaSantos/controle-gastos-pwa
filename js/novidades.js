@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "414", itens: ["Motorista: se a leitura das corridas estiver desligada, o app avisa e mostra o botão que liga. Precisa baixar de novo o app do Android."] },
   { versao: "413", itens: ["Entender e mudar e os outros atalhos agora são botões, no app inteiro.", "Contas fixas ficou mais curta: Nova conta ou entrada abre o cadastro só quando você quer.", "O que falta pagar mora em um lugar só: a tela Contas."] },
   { versao: "412", itens: ["Finanças mais simples: no Início, um número grande (quanto dá para gastar hoje), as contas do mês e os últimos gastos.", "Contas: uma lista só do mês, com o que venceu primeiro e um total só. A conta que ficou de outro mês aparece ao entrar nele.", "Extrato: cada dia em um quadro, sem valor repetido."] },
   { versao: "411", itens: ["Meu grupo: ajustes internos para os próximos avisos entre amigos."] },

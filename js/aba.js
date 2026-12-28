@@ -58,9 +58,9 @@ export function quadro({ android, ativo, estado, leitura = null }) {
   if (!android || !jornadaViva(ativo)) return { visivel: false };
   const pausada = Number(ativo.pausaIni) > 0;
   if (estado === "sem_permissao") return { visivel: true, tom: "aviso", estado, texto: "Falta permitir exibir sobre outros apps. Sem isso a aba lateral não aparece.", ligar: "Abrir a configuração", desligar: false };
+  if (leitura === false) return { visivel: true, tom: "aviso", estado: estado || "pedida", leitura: true, texto: "A leitura está desligada. Sem ela, o app não lê as corridas nem soma os seus ganhos.", ligar: "Ligar a leitura", desligar: false };
   if (estado === "ligada") {
-    let t = pausada ? "A aba lateral está ligada e volta a aparecer quando você continuar a jornada." : "A aba lateral está ligada.";
-    if (leitura === false) t += " A leitura das corridas está desligada (Acessibilidade).";
+    const t = pausada ? "A aba lateral está ligada e volta a aparecer quando você continuar a jornada." : "A aba lateral está ligada.";
     return { visivel: true, tom: "ok", estado, texto: t, ligar: "Ligar de novo a aba lateral", desligar: true };
   }
   if (estado === "desligada") return { visivel: true, tom: "neutro", estado, texto: "A aba lateral está desligada.", ligar: "Ligar a aba lateral", desligar: false };

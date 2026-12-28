@@ -28,7 +28,8 @@ public class PermissaoTest {
         toca(c.get(), "Abrir os dados do app"); Assert.assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, proxima().getAction());
         ShadowSettings.setCanDrawOverlays(true); volta(c);   // ligou: segue sozinho e volta ao app
         Assert.assertNotNull(Shadows.shadowOf(app()).getNextStartedService());
-        Assert.assertTrue(proxima().getDataString().contains("ab=ligada")); Assert.assertTrue(c.get().isFinishing());
+        Assert.assertNotNull("a aba ligou com a leitura desligada, sem avisar", acha(c.get(), "Ligue a leitura das corridas"));
+        toca(c.get(), "Agora não"); Assert.assertTrue(proxima().getDataString().contains("ab=ligada")); Assert.assertTrue(c.get().isFinishing());
     }
     @Test public void aTelaRefeitaPeloAndroidNaoSePerde() {
         ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=liga&ini=" + INI).create().start().resume(); proxima();
@@ -61,11 +62,42 @@ public class PermissaoTest {
         Assert.assertFalse(c.get().isFinishing()); Assert.assertNotNull(acha(c.get(), "Tentar de novo"));
         toca(c.get(), "Agora não"); Assert.assertTrue(c.get().isFinishing());
     }
+    static void leitura(boolean on) { Settings.Secure.putString(RuntimeEnvironment.getApplication().getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, on ? "br.com.meugastos.app/.LeitorService" : ""); }
+    @Test public void avisoLevaALigarALeitura() {
+        ShadowSettings.setCanDrawOverlays(true); leitura(false);
+        ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=leitura&aviso=1&ini=" + INI).create().start().resume();
+        toca(c.get(), "Abrir a configuração"); Assert.assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, proxima().getAction());
+        volta(c); Assert.assertNotNull(acha(c.get(), "Ligue a leitura das corridas"));   // voltou sem ligar: continua ensinando
+        toca(c.get(), "Abrir a configuração"); proxima(); leitura(true); volta(c);
+        Assert.assertTrue(c.get().isFinishing()); Assert.assertNull("veio da notificação: não abre o site por cima", proxima()); leitura(false);
+    }
+    @Test public void pedidoSozinhoContaAoSiteUmaVezQueALeituraEstaDesligada() {
+        ShadowSettings.setCanDrawOverlays(true); leitura(false); BolhaService.ligado = true;
+        abre("meusgastos://aba?acao=garante&le=n&ini=" + INI).create(); Assert.assertTrue(proxima().getDataString().contains("le=0"));
+        abre("meusgastos://aba?acao=garante&le=n&ini=" + INI).create(); Assert.assertNull(proxima());
+        leitura(true); abre("meusgastos://aba?acao=garante&le=0&ini=" + INI).create(); Assert.assertTrue(proxima().getDataString().contains("le=1"));
+        leitura(false); BolhaService.ligado = false;
+    }
+    @Test public void notificacaoDaLeituraDesligada() {
+        leitura(false); android.app.NotificationManager nm = app().getSystemService(android.app.NotificationManager.class); ShadowNotificationManager s = Shadows.shadowOf(nm);
+        AvisoLeitura.apaga(app()); long t = System.currentTimeMillis();
+        AvisoLeitura.confere(app(), INI, 0, true, false); Assert.assertNull("avisou antes da espera", s.getNotification(AvisoLeitura.ID));
+        AvisoLeitura.desdeParaTeste(t - 30000);
+        AvisoLeitura.confere(app(), INI, 0, true, false); Assert.assertNotNull(s.getNotification(AvisoLeitura.ID));
+        AvisoLeitura.confere(app(), INI, 1, true, false); Assert.assertNull("a pausa tira o aviso", s.getNotification(AvisoLeitura.ID));
+    }
     @Test public void horariosEsperamARespostaDosAvisos() {
         Shadows.shadowOf(app()).denyPermissions(Manifest.permission.POST_NOTIFICATIONS);
         ActivityController<BolhaActivity> c = abre("meusgastos://agenda?faixas=1,2|07:00|0").create().start().resume();
         Assert.assertFalse("fechava com a pergunta na tela", c.get().isFinishing());
         c.get().onRequestPermissionsResult(1, new String[]{Manifest.permission.POST_NOTIFICATIONS}, new int[]{-1}); Assert.assertTrue(c.get().isFinishing());
+    }
+    @Test @Config(sdk = 34, qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void leituraCabeNaTelaPequena() throws Exception {
+        leitura(false); ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=leitura&aviso=1&ini=" + INI).create().start().resume(); View v = c.get().findViewById(android.R.id.content);
+        v.measure(View.MeasureSpec.makeMeasureSpec(640, 1 << 30), View.MeasureSpec.makeMeasureSpec(1280, 1 << 30)); v.layout(0, 0, 640, 1280);
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(640, 1280, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm)); new java.io.File("build/fotos").mkdirs();
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream("build/fotos/leitura.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o); }
+        Assert.assertTrue(acha(c.get(), "Agora não").getHeight() >= 88);
     }
     @Test @Config(sdk = 34, qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void cabeNaTelaPequena() throws Exception {
         ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=garante&ini=" + INI).create().start().resume(); View v = c.get().findViewById(android.R.id.content);

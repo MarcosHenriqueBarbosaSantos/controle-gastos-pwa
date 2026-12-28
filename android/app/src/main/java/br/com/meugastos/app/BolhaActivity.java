@@ -149,11 +149,18 @@ public class BolhaActivity extends Activity {
             return;
         }
         if ("garante".equals(acao)) { garante(u, ini, sobrepor); return; }
+        if ("leitura".equals(acao)) {   // o aviso "Ligue a leitura" (notificação ou tela Jornada): a tela que ensina, com o botão que leva ao ajuste
+            modoAba = true; perguntouLeitura = true; soAviso = "1".equals(u.getQueryParameter("aviso"));
+            if (!temLeitor() || (leituraLigada(this) && LeitorService.ativo)) { fimDaLeitura(); return; }
+            faltaLeitura();
+            return;
+        }
         // "liga": a pessoa apertou o botão. Vale mesmo que tenha desligado antes e não passa pela trava dos 2 minutos.
         modoAba = true;
         limpaDesligada();
         if (BolhaService.ligado && sobrepor) {   // já ligada: só atualiza o relógio (se a aba tinha sumido da tela, o serviço a põe de volta); nunca cria uma segunda
             startService(comEstado(new Intent(this, BolhaService.class), u));
+            if (perguntaLeitura()) return;
             Toast.makeText(this, "A aba lateral está ligada", Toast.LENGTH_SHORT).show();
             voltaAoApp("ligada", ini);
             return;
@@ -184,6 +191,11 @@ public class BolhaActivity extends Activity {
             }
         }
         if (deuCerto && AbaGarante.avisaQueDeuCerto(u.getQueryParameter("antes"))) { voltaAoApp("ligada", ini); return; }
+        boolean le = leituraLigada(this);
+        if (deuCerto && temLeitor() && !sp.getBoolean("naoPerguntarLeitura", false) && LeituraDesligada.contaAoSite(u.getQueryParameter("le"), le, ini, sp.getLong("leContadaIni", 0))) {
+            if (!le) sp.edit().putLong("leContadaIni", ini).apply();
+            voltaAoApp("ligada", ini); return;
+        }
         finish();
     }
 
@@ -202,6 +214,8 @@ public class BolhaActivity extends Activity {
             naoLigou(this::segueAba);
             return;
         }
+        ligouAgora = true;   // o serviço sobe em seguida: BolhaService.ligado ainda pode estar falso
+        if (perguntaLeitura()) return;
         Toast.makeText(this, "Aba lateral ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
         voltaAoApp("ligada", ini);
     }
@@ -234,7 +248,7 @@ public class BolhaActivity extends Activity {
             if (!saiu) return;   // o ajuste acabou de ser pedido e a tela dele ainda nem abriu: não é a volta (sem isto, a pessoa era mandada embora na hora)
             saiu = false;
             if (foiAosAjustes) { foiAosAjustes = false; segue(); }
-            else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else faltaLeitura(); }
+            else if (foiAcessibilidade) { foiAcessibilidade = false; if (!leituraLigada(this)) faltaLeitura(); else if (modoAba) fimDaLeitura(); else liga(null, 0); }
         } catch (Throwable t) { Registro.erro(this, "BolhaActivity.onResume", t); finish(); }
     }
 
@@ -295,8 +309,23 @@ public class BolhaActivity extends Activity {
             "Abrir a configuração", this::vaiPermitirSobrepor, "A chave não liga?", () -> chaveTravada(() -> foiAosAjustes = true, this::faltaSobrepor), "Agora não", this::agoraNao);
     }
     private void faltaLeitura() {
-        tela("A leitura ainda está desligada", "Toque em \"Meus Gastos: leitura das corridas\" e ligue a chave.",
-            "Abrir a configuração", this::vaiLigarLeitura, "A chave não liga?", () -> chaveTravada(() -> foiAcessibilidade = true, this::faltaLeitura), "Usar print da tela", () -> { limpaTela(); pedePrint(); });
+        boolean chave = leituraLigada(this);
+        tela(modoAba ? LeituraDesligada.titulo(chave) : "A leitura ainda está desligada", LeituraDesligada.frase(chave),
+            "Abrir a configuração", this::vaiLigarLeitura, "A chave não liga?", () -> chaveTravada(() -> foiAcessibilidade = true, this::faltaLeitura),
+            modoAba ? "Agora não" : "Usar print da tela", modoAba ? this::fimDaLeitura : () -> { limpaTela(); pedePrint(); });
+    }
+    private boolean perguntouLeitura = false, soAviso = false, ligouAgora = false;   // soAviso: veio da notificação, então no fim volta para onde a pessoa estava
+    /** Ligou a aba à mão e a leitura está desligada: mostra a tela que ensina, uma vez. true = mostrou. */
+    private boolean perguntaLeitura() {
+        if (perguntouLeitura || !temLeitor() || leituraLigada(this) || getSharedPreferences("bolha", MODE_PRIVATE).getBoolean("naoPerguntarLeitura", false)) return false;
+        perguntouLeitura = true; faltaLeitura(); return true;
+    }
+    private void fimDaLeitura() {
+        boolean le = leituraLigada(this);
+        if (le) { AvisoLeitura.apaga(this); getSharedPreferences("bolha", MODE_PRIVATE).edit().remove("naoPerguntarLeitura").putBoolean("autoOferta", true).apply(); Toast.makeText(this, "Leitura ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show(); }
+        if (soAviso) { finish(); return; }
+        Uri d = getIntent().getData();
+        voltaAoApp(AbaGarante.estado(BolhaService.ligado || ligouAgora, sobrepor()), num(d == null ? null : d.getQueryParameter("ini")));
     }
     /** Android 13 em diante: app instalado fora da loja fica com "configuração restrita" até a pessoa liberar nos dados do app. */
     private void chaveTravada(Runnable aoSair, Runnable volta) {

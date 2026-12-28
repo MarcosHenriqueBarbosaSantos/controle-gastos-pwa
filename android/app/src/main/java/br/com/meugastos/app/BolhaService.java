@@ -99,7 +99,7 @@ public class BolhaService extends Service {
     private final Runnable relogio = new Runnable() { @Override public void run() { try { mostraRelogio(); } catch (Throwable t) { Registro.erro(BolhaService.this, "mostraRelogio", t); } try { confereEsquecida(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereEsquecida", t); } try { confereAba(); } catch (Throwable t) { Registro.erro(BolhaService.this, "confereAba", t); } h.postDelayed(this, 20000); } };
     // Jornada esquecida aberta (AvisoJornada): as posições da jornada, só em memória, para saber se a pessoa está parada. Só a linha principal mexe aqui.
     private final Posicoes posicoes = new Posicoes(); private long posIni = 0;
-    private void confereEsquecida() { AvisoJornada.confere(this, ini, pausaIni, posIni == ini ? posicoes : null); }
+    private void confereEsquecida() { AvisoJornada.confere(this, ini, pausaIni, posIni == ini ? posicoes : null); AvisoLeitura.confere(this, ini, pausaIni, temLeitorDeCorridas(), leitor != null); }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -1832,6 +1832,7 @@ public class BolhaService extends Service {
         if (eu == this) eu = null;
         h.removeCallbacksAndMessages(null);
         ligado = false;
+        AvisoLeitura.apaga(this);
         passo("onDestroy.1", () -> { fechaMenu(); escondeAviso(); escondeCartao(); escondeChips(); desligaGps(); });
         passo("onDestroy.2", () -> { if (leitorTexto != null) leitorTexto.close(); });
         passo("onDestroy.3", () -> { escondeLixeira(); h.removeCallbacks(recolhe); });

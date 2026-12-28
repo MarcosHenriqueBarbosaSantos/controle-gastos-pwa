@@ -392,7 +392,7 @@ async function boot() {
   if (chegada.has("nb")) { S.avisosBanco = leAvisos(chegada.get("nb")); const q = new URLSearchParams(location.search); q.delete("nb"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }   // os avisos do banco que o app Android leu: vão para a fila de conferir
   if (chegada.has("ab")) {   // a resposta do app Android sobre a aba lateral (ligada, desligada ou sem permissão): guarda e mostra na tela Jornada
     const e = estadoDaChegada(chegada.get("ab")), q = new URLSearchParams(location.search); q.delete("ab"); q.delete("le");
-    if (e) { abaGuarda(e, Number(chegada.get("ini")) || 0, chegada.get("le") === "1" ? true : chegada.get("le") === "0" ? false : null); S.abaMsg = e; }
+    if (e) { abaGuarda(e, Number(chegada.get("ini")) || 0, chegada.get("le") === "1" ? true : chegada.get("le") === "0" ? false : null); S.abaMsg = e === "ligada" && chegada.get("le") === "0" ? "sem_leitura" : e; }
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
   }
   if (chegada.has("crash")) {   // o app Android caiu ou pegou um erro: o estado técnico (sem texto de corrida) vai para o aviso de erros, uma vez
@@ -1066,7 +1066,7 @@ function listaBanco(editando = "") {
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
-  if (S.abaMsg) { const m = S.abaMsg; S.abaMsg = ""; setTimeout(() => toast(m === "ligada" ? "Aba lateral ligada. Pode abrir o Uber ou o 99." : m === "desligada" ? "Aba lateral desligada." : "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração."), 700); }
+  if (S.abaMsg) { const m = S.abaMsg; S.abaMsg = ""; setTimeout(() => toast(m === "sem_leitura" ? "A leitura está desligada. Toque em Ligar a leitura." : m === "ligada" ? "Aba lateral ligada. Pode abrir o Uber ou o 99." : m === "desligada" ? "Aba lateral desligada." : "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração."), 700); }
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
   recebeAvisosBanco();   // os avisos do banco: só entram numa fila para conferir (nada é lançado sem um toque)
   if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
@@ -13564,6 +13564,8 @@ function abaIntent(url) { if (typeof window.__abaIntent === "function") { window
 /** A jornada em que a pessoa desligou a aba (o pedido automático respeita e não religa). */
 function abaOff(a) { try { return Number(localStorage.getItem("cg-aba-off")) === Math.round(a?.ini || 0) && Number(a?.ini) > 0; } catch { return false; } }
 function abaGuarda(e, ini, le) { gravaJson(CHAVE_ABA, { e, em: Date.now(), ini: Math.round(ini || 0), le: le ?? null }); }
+/** O que o app já sabe da leitura nesta jornada, para o Android só responder quando mudou: "1", "0" ou "n" (não sabe). */
+function leituraSabida(a) { const g = lerJson(CHAVE_ABA); return g && Math.round(g.ini) === Math.round(a?.ini || 0) ? (g.le === true ? "1" : g.le === false ? "0" : "n") : "n"; }
 function abaEstadoAgora() { return estadoValido(lerJson(CHAVE_ABA), motDados().ativo); }
 /** Manda "garante" (automático), "liga" ou "desliga" ao Android. */
 function pedeAba(acao, a, extra = {}) {
@@ -13572,7 +13574,7 @@ function pedeAba(acao, a, extra = {}) {
   if (acao !== "desliga") try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
   const antes = abaEstadoAgora();
   gravaJson(CHAVE_PEDIDO_ABA, { chave: `${Math.round(a.ini)}|${Number(a.pausaIni) > 0 ? 1 : 0}`, em: Date.now() });
-  abaIntent(urlAba(acao, a, { ...faixasParaBolha(), ...(acao === "garante" && antes ? { antes } : {}), ...extra }));
+  abaIntent(urlAba(acao, a, { ...faixasParaBolha(), ...(acao === "garante" ? { ...(antes ? { antes } : {}), le: leituraSabida(a) } : {}), ...extra }));
 }
 /** Pedido automático: há jornada (rodando ou pausada) e o app está aberto, voltou do segundo plano ou a jornada chegou? Então a aba tem que existir. Idempotente. */
 function garanteAba(motivo = "") {
@@ -13587,7 +13589,7 @@ addEventListener("pageshow", (e) => { if (e.persisted && S.loaded) garanteAba("v
 // O Android só deixa um site abrir o app por um toque: o primeiro toque na tela, com jornada rodando, repete o pedido (uma vez por abertura).
 document.addEventListener("click", (e) => {
   if (garanteAba.toque || !S.loaded || !ehAppAndroid() || !jornadaViva(motDados().ativo)) return;
-  if (e.target.closest?.("[data-aba-liga],[data-aba-desliga]")) return;
+  if (e.target.closest?.("[data-aba-liga],[data-aba-desliga],[data-leitura-liga]")) return;
   garanteAba.toque = true; garanteAba("toque");
 }, true);
 /** O quadro da aba lateral na tela Jornada: o estado em uma linha e os botões (só no app Android, só com jornada). */
@@ -13595,11 +13597,12 @@ function htmlAba() {
   const a = motDados().ativo, saved = lerJson(CHAVE_ABA);
   const q = quadroAba({ android: ehAppAndroid(), ativo: a, estado: abaEstadoAgora(), leitura: saved && saved.le === false && Math.round(saved.ini) === Math.round(a?.ini || 0) ? false : null });
   if (!q.visivel) return "";
-  return `<section class="jn-aba ${q.tom}" aria-label="Aba lateral"><p class="jn-aba-txt">${esc(q.texto)}</p><div class="jn-aba-bt"><button type="button" class="btn${q.estado === "sem_permissao" ? " primary" : ""}" data-aba-liga>${esc(q.ligar)}</button>${q.desligar ? `<button type="button" class="btn" data-aba-desliga>Desligar a aba lateral</button>` : ""}</div></section>`;
+  return `<section class="jn-aba ${q.tom}" aria-label="Aba lateral"><p class="jn-aba-txt">${esc(q.texto)}</p><div class="jn-aba-bt"><button type="button" class="btn${q.leitura || q.estado === "sem_permissao" ? " primary" : ""}" ${q.leitura ? "data-leitura-liga" : "data-aba-liga"}>${esc(q.ligar)}</button>${q.desligar ? `<button type="button" class="btn" data-aba-desliga>Desligar a aba lateral</button>` : ""}</div></section>`;
 }
 document.addEventListener("click", (e) => {
   const a = motDados().ativo;
-  if (e.target.closest?.("[data-aba-liga]")) { try { localStorage.removeItem("cg-aba-off"); } catch { /* nada */ } toast("Ligando a aba lateral..."); pedeAba("liga", a); }
+  if (e.target.closest?.("[data-leitura-liga]")) { if (jornadaViva(a)) { S.abaManual = Date.now(); abaIntent(urlAba("leitura", a, faixasParaBolha())); } }   // app Android antigo: trata como "liga"
+  else if (e.target.closest?.("[data-aba-liga]")) { try { localStorage.removeItem("cg-aba-off"); } catch { /* nada */ } toast("Ligando a aba lateral..."); pedeAba("liga", a); }
   else if (e.target.closest?.("[data-aba-desliga]")) { if (!jornadaViva(a)) return; try { localStorage.setItem("cg-aba-off", String(Math.round(a.ini))); } catch { /* nada */ } toast("Desligando a aba lateral..."); pedeAba("desliga", a); }
 });
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-agenda-trab]")) agendaTela(); });
