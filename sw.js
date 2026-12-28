@@ -58,6 +58,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method === "POST" && url.origin === location.origin && url.pathname.endsWith("/compartilhar")) return void e.respondWith(recebeCompartilhado(e.request));
   if (e.request.method !== "GET") return;
   if (url.hostname.endsWith("supabase.co")) return; // dados: sempre da rede
+  if (url.origin === location.origin && url.pathname.endsWith("/dados/eventos.json")) return; // eventos do dia: sempre da rede (o app guarda a última lista)
   if (url.origin === location.origin && url.pathname.endsWith("/sw.js")) return; // quem confere "tem versão nova" precisa do sw.js de verdade, não da cópia guardada
   if (url.origin !== location.origin && !HOSTS.includes(url.hostname)) return;
   if (url.origin === location.origin && url.pathname.includes("/vendor/")) return void e.respondWith(caches.open(MOTOR).then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })));

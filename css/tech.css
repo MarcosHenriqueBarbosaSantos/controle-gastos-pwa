@@ -1623,3 +1623,5 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .or-recado{margin:0;font-weight:600}
 .or-conta{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2)}.or-conta p{display:flex;justify-content:space-between;gap:12px}.or-conta b{flex:none}.or-conta small{color:var(--ink-2)}
 .or-passos{display:grid;gap:12px;padding-left:22px;margin:12px 0}
+.or-ideia{display:grid;gap:4px;width:100%;padding:16px;border:0;border-radius:18px;background:var(--series);color:var(--surface);font:inherit;text-align:left;cursor:pointer}.or-ideia b{font-size:var(--f5);line-height:1.2}
+.or-ir{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.or-ideia small{font-size:var(--f2);font-weight:600}

@@ -18,7 +18,7 @@ import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
-import { ida, comoCostumaSer, votou, fraseDosVotos, emOrdem, foraDaRegiao, linkWaze, linkWazeNome, DICAS, bairroBomPorPerto, CIDADES, GRUPOS, recadoDaEpoca, contaDeIr, tempoDeIda } from "./onde-rodar.js";
+import { ida, comoCostumaSer, votou, fraseDosVotos, emOrdem, foraDaRegiao, linkWaze, linkWazeNome, DICAS, bairroBomPorPerto, CIDADES, GRUPOS, recadoDaEpoca, contaDeIr, tempoDeIda, eventosProntos, ideiaParaAgora } from "./onde-rodar.js";
 import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon, CORES_MAPA, estiloDoQuadrado, legendaDoMapa, periodoDosDados, textoDosDados, centroDaRegiao, dadosDoCartaoNoMapa, htmlCartaoOferta } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { tocaNoMapa, desenhaEstatico, preparaCena, fundoDoFilme, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
@@ -614,7 +614,7 @@ $("authCodigo").addEventListener("submit", (e) => {
 });
 $("aDemo").addEventListener("click", startDemo);
 /** O que mora só neste aparelho e é pessoal: trajetos, endereços das ofertas, buscas. Não vai para a nuvem. Fica separado por conta e some ao excluir a conta. */
-const SO_DO_APARELHO = ["cg-trilhas", "cg-ofertas-extra", "cg-fotos-ofertas", "cg-buscas", "cg-saude", "cg-grupo-fotos", "cg-grupo-lista", "cg-grupo-placar"];
+const SO_DO_APARELHO = ["cg-trilhas", "cg-ofertas-extra", "cg-fotos-ofertas", "cg-buscas", "cg-saude", "cg-grupo-fotos", "cg-grupo-lista", "cg-grupo-placar", "cg-eventos-prontos"];
 function limpaAparelho() {
   apagaRascunhos();
   try { [...SO_DO_APARELHO, "cg-dono"].forEach((k) => localStorage.removeItem(k)); } catch { /* nada */ }
@@ -14316,33 +14316,49 @@ function dialogoDoVideo(cena, nomeArq) {
 
 /* ---------- Onde rodar: os lugares de movimento, o custo de ir e como costuma ser para a pessoa. Ela decide (contas em js/onde-rodar.js) ---------- */
 let ondeLoc = null, ondeAberto = "", ondeGrupo = "perto";   // a posição fica só na memória, até fechar o app
+let ondeDados = null, ondeBuscou = 0;
+/** Traz os eventos pesquisados (dados/eventos.json) no máximo uma vez por hora; sem internet, valem os últimos que chegaram. */
+function buscaEventosProntos() {
+  if (ondeDados === null) ondeDados = lerLocal("cg-eventos-prontos", {}) || {};
+  if (Date.now() - ondeBuscou < 36e5) return; ondeBuscou = Date.now();
+  fetch(`dados/eventos.json?h=${Math.floor(Date.now() / 36e5)}`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !Array.isArray(d.eventos)) return;
+    const mudou = JSON.stringify(d) !== JSON.stringify(ondeDados); ondeDados = d; gravaLocal("cg-eventos-prontos", d);
+    if (mudou && motSub === "onde" && S.tab === "mot") render();
+  }).catch(() => { ondeBuscou = 0; });
+}
 function paneOnde(host) {
+  buscaEventosProntos();
+  if (DICAS[ondeAberto]) ondeGrupo = ondeAberto === "cajamar" ? "grande" : "perto";
   const d = new Date(), hj = hoje(), agora = `${pad(d.getHours())}:${pad(d.getMinutes())}`, { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}), ex = extrasDasOfertas();
   const bz = Object.assign({}, ...Object.values(trilhas()).map((x) => x.bz || {}));   // nome do bairro por quadrado, guardado pelas jornadas
   const minhas = (S.prefs.ofertas || []).filter((o) => o.t >= Date.now() - 60 * 864e5 && ex[o.t]?.lat).map((o) => ({ ...o, lat: Number(ex[o.t].lat), lng: Number(ex[o.t].lng), bairro: bz[celula(Number(ex[o.t].lat), Number(ex[o.t].lng))] || "" })), nota = (o) => avaliaOferta(o, fx)?.geral || null;
-  const eventos = eventosNoMapa(S.prefs.eventos || [], hj, agora).map((e) => ({ ...e, id: `ev-${e.nome}-${e.data}`, evento: true })), longe = foraDaRegiao([...PONTOS_DE_DEMANDA, ...CIDADES], ondeLoc);
-  if (DICAS[ondeAberto]) ondeGrupo = ondeAberto === "cajamar" ? "grande" : "perto";
+  const eventos = [...eventosProntos(ondeDados, `${hj}T${agora}`).filter((e) => e.g === ondeGrupo), ...(ondeGrupo === "perto" ? eventosNoMapa(S.prefs.eventos || [], hj, agora).map((e) => ({ ...e, id: `ev-${e.nome}-${e.data}`, evento: true })) : [])], longe = foraDaRegiao([...PONTOS_DE_DEMANDA, ...CIDADES], ondeLoc);
   const lugares = [...PONTOS_DE_DEMANDA.filter((p) => ondeGrupo === (p.id === "cajamar" ? "grande" : "perto")), ...CIDADES.filter((c) => c.g === ondeGrupo)], recado = recadoDaEpoca(ondeGrupo, hj);
+  const prontos = eventosProntos(ondeDados, `${hj}T${agora}`), ideia = ideiaParaAgora({ de: ondeLoc, data: d, ofertas: minhas, nota, eventos: prontos, pontos: PONTOS_DE_DEMANDA });
   const cartao = (l) => {
-    const i = ida(ondeLoc, l, regra.custoKm || 0), c = comoCostumaSer(l, minhas, d.getHours(), nota), voto = fraseDosVotos(S.prefs.ondeVotos, l.id), on = ondeAberto === l.id, dica = DICAS[l.id], bom = on ? bairroBomPorPerto(l, minhas, d.getHours(), nota) : null, cr = on && l.cidade ? contaDeIr(i, regra.custoKm || 0, regra.minimo || 0) : null;
+    const i = ida(ondeLoc, l, regra.custoKm || 0), c = comoCostumaSer(l, minhas, d.getHours(), nota), voto = fraseDosVotos(S.prefs.ondeVotos, l.id), on = ondeAberto === l.id, dica = DICAS[l.id], bom = on ? bairroBomPorPerto(l, minhas, d.getHours(), nota) : null, cr = on && (l.cidade || (l.pronto && l.g !== "perto")) ? contaDeIr(i, regra.custoKm || 0, regra.minimo || 0) : null;
     const SELO = { bom: "Costuma ser bom", medio: "Costuma ser médio", fraco: "Costuma ser fraco" };
-    return `<li class="or-card"><button type="button" class="or-topo" data-or="${esc(l.id)}" aria-expanded="${on}"><span><b>${esc(l.nome)}</b><small>${l.evento ? `${l.fim ? `Público sai por volta de ${esc(l.fim)}` : l.ini ? `Começa às ${esc(l.ini)}` : "Hoje"}` : i ? `${virg(i.km)} km · ${tempoDeIda(i.min)}${i.custo !== null ? ` · gasta ${brl(i.custo)}` : ""}` : c.sabe ? SELO[c.tom] : voto || l.sub || "Toque para ver"}</small></span>${c.sabe && i ? `<span class="or-selo ${c.tom}">${c.tom === "bom" ? "Bom" : c.tom === "medio" ? "Médio" : "Fraco"}</span>` : ""}${ico("chev")}</button>
+    return `<li class="or-card"><button type="button" class="or-topo" data-or="${esc(l.id)}" aria-expanded="${on}"><span><b>${esc(l.nome)}</b><small>${l.evento ? `${l.pronto ? esc(l.quando) : l.fim ? `Público sai por volta de ${esc(l.fim)}` : l.ini ? `Começa às ${esc(l.ini)}` : "Hoje"}` : i && i.km < 0.5 ? "Você está aqui" : i ? `${virg(i.km)} km · ${tempoDeIda(i.min)}${i.custo !== null ? ` · gasta ${brl(i.custo)}` : ""}` : c.sabe ? SELO[c.tom] : voto || l.sub || "Toque para ver"}</small></span>${c.sabe && i ? `<span class="or-selo ${c.tom}">${c.tom === "bom" ? "Bom" : c.tom === "medio" ? "Médio" : "Fraco"}</span>` : ""}${ico("chev")}</button>
       ${on ? `<div class="or-mais">${l.evento && i ? `<p>${virg(i.km)} km · ${tempoDeIda(i.min)}${i.custo !== null ? ` · gasta ${brl(i.custo)}` : ""}</p>` : ""}<p>${c.frase}</p>${voto && !l.evento ? `<p>${voto}</p>` : ""}
         ${cr ? `<div class="or-conta"><p><span>Ir e voltar sem corrida</span><b>${brl(cr.vazio)}</b></p>${cr.corrida ? `<p><span>Corrida para lá compensa a partir de</span><b>${brl(cr.corrida)}</b></p>` : ""}<small>Já conta a volta vazia. Falta somar o pedágio.</small></div>` : ""}
+        ${l.pronto && l.dica ? `<p class="or-parar"><b>Bom saber</b>${esc(l.dica)}</p>` : ""}
         ${dica?.parar ? `<p class="or-parar"><b>Onde parar</b>${dica.parar}</p>` : ""}
-        <a class="btn primary" href="${linkWaze(l)}" target="_blank" rel="noopener">Ir com o Waze</a>
+        <div class="or-ir"><a class="btn primary" href="${linkWaze(l)}" target="_blank" rel="noopener">Ir com o Waze</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">Google Maps</a></div>
         ${dica ? `<button type="button" class="btn" data-or-sala="${esc(dica.sala)}">Ver o que falam de lá agora</button>` : ""}
         ${dica?.perto.length || bom ? `<div class="or-perto"><b>Sem corrida lá? Tente por perto</b>${bom ? `<a class="btn" href="${linkWazeNome(bom.nome)}" target="_blank" rel="noopener"><span>${esc(bom.nome)}</span><small>${bom.boas} ofertas boas suas</small></a>` : ""}${(dica?.perto || []).map((x) => `<a class="btn" href="${linkWazeNome(x.nome)}" target="_blank" rel="noopener"><span>${esc(x.nome)}</span><small>${virg(ida(l, x).km)} km de lá</small></a>`).join("")}</div>` : ""}
+        ${l.pronto ? `<a class="btn" href="${esc(l.fonte)}" target="_blank" rel="noopener">Ver a notícia</a>` : ""}
         ${l.evento ? "" : `<div class="or-voto" role="group" aria-label="Você foi? Valeu a pena?"><span>Você foi?</span><button type="button" class="btn" data-or-voto="1">Valeu</button><button type="button" class="btn" data-or-voto="0">Não valeu</button></div>`}</div>` : ""}</li>`;
   };
   host.innerHTML = `<div class="or-tela">
+    ${ideia ? `<button type="button" class="or-ideia" id="orIdeia"><small>Uma ideia para agora</small><b>${esc(ideia.nome)}</b><span>${esc(ideia.porque)}</span></button>` : ""}
     <h2 class="or-h">Compensa ir até lá?</h2>
     ${ondeLoc ? (longe ? `<p class="hint">Por enquanto, os lugares são só do estado de São Paulo.</p>` : `<p class="hint">Distância, tempo e gasto são estimativas, sem o trânsito.</p>`) : `<button type="button" class="btn primary" id="orLoc">Ver a distância e o gasto</button>`}
     <div class="or-grupos" role="group" aria-label="Região">${GRUPOS.map(([k, n]) => `<button type="button" data-or-g="${k}" aria-pressed="${ondeGrupo === k}">${n}</button>`).join("")}</div>
     ${recado ? `<p class="or-recado">${recado}</p>` : ""}
-    ${ondeGrupo === "perto" && eventos.length ? `<h3>Eventos de hoje</h3><ul class="or-lista">${emOrdem(eventos, ondeLoc).map(cartao).join("")}</ul>` : ""}
-    ${ondeGrupo === "perto" && eventos.length ? "<h3>Lugares de movimento</h3>" : ""}<ul class="or-lista">${emOrdem(lugares, ondeLoc).map(cartao).join("")}</ul>
-    <div class="or-pe"><button type="button" class="btn" id="orDin">Dinâmico alto e não toca?</button><button type="button" class="btn" id="orSalas">Perguntar a outros motoristas</button><button type="button" class="btn" id="orEv">Colar eventos do dia</button></div></div>`;
+    ${eventos.length ? `<h3>Eventos</h3><ul class="or-lista">${emOrdem(eventos, ondeLoc).map(cartao).join("")}</ul>` : ""}
+    ${eventos.length ? "<h3>Lugares de movimento</h3>" : ""}<ul class="or-lista">${emOrdem(lugares, ondeLoc).map(cartao).join("")}</ul>
+    <div class="or-pe"><button type="button" class="btn" id="orDin">Dinâmico alto e não toca?</button><button type="button" class="btn" id="orSalas">Perguntar a outros motoristas</button><button type="button" class="btn" id="orEv">Incluir um evento</button></div></div>`;
   if ($("orLoc")) $("orLoc").onclick = () => {
     const b = $("orLoc"), nao = () => { if ($("orLoc")) { b.disabled = false; b.textContent = "Ver a distância e o gasto"; } toast("Não consegui a localização. Permita no celular e tente de novo."); };
     if (!navigator.geolocation) return nao();
@@ -14356,6 +14372,7 @@ function paneOnde(host) {
   }));
   host.querySelectorAll("[data-or-sala]").forEach((b) => (b.onclick = () => { const s = b.dataset.orSala; motEntra("salas"); salas.irPara(s); }));
   host.querySelectorAll("[data-or-g]").forEach((b) => (b.onclick = () => { ondeGrupo = b.dataset.orG; ondeAberto = ""; render(); host.querySelector(`[data-or-g="${ondeGrupo}"]`)?.focus({ preventScroll: true }); }));
+  if ($("orIdeia")) $("orIdeia").onclick = () => { ondeGrupo = ideia.g; ondeAberto = ideia.id; render(); const c = host.querySelector(`[data-or="${CSS.escape(ideia.id)}"]`); c?.focus({ preventScroll: true }); c?.scrollIntoView({ block: "center" }); };
   $("orDin").onclick = () => openDlg(`<h3>Dinâmico alto e não toca?</h3><ol class="or-passos"><li><b>Entre na parte mais forte.</b> O preço sobe por pedaço do mapa. Às vezes, uma ou duas quadras mudam tudo.</li><li><b>Fique onde dá para embarcar.</b> Prefira a saída do lugar, em rua que o passageiro alcança.</li><li><b>Veja os filtros do app da corrida.</b> Destino, categoria ou tipo de pagamento desligado seguram as chamadas.</li><li><b>Dê uns 10 minutos.</b> Se não tocar, mude de lugar: pode haver muito carro parado ali.</li></ol><div class="actions"><button class="btn primary" type="button" data-close>Entendi</button></div>`);
   $("orSalas").onclick = () => motEntra("salas"); $("orEv").onclick = () => eventosTela("");
 }

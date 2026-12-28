@@ -57,3 +57,24 @@ test("Onde rodar: cidades, época e a conta da volta vazia", () => {
 
 import { tempoDeIda } from "../js/onde-rodar.js";
 test("Onde rodar: tempo em horas quando passa de uma", () => assert.deepEqual([50, 60, 65, 220].map(tempoDeIda), ["50 min", "1 h", "1 h 05", "3 h 40"]));
+
+import { eventosProntos } from "../js/onde-rodar.js";
+test("Onde rodar: os eventos prontos estão completos, com fonte, e somem quando acabam", () => {
+  const d = JSON.parse(fs.readFileSync(new URL("../dados/eventos.json", import.meta.url), "utf8"));
+  assert.equal(new Set(d.eventos.map((e) => e.id)).size, d.eventos.length);
+  for (const e of d.eventos) assert.equal(eventosProntos({ eventos: [e] }, `${e.de}T00:00`).length, 1, `evento incompleto: ${e.id}`);
+  const e = { id: "a", nome: "A", g: "praia", lat: -23, lng: -46, quando: "x", de: "2026-12-31", ate: "2027-01-01T06:00", fonte: "https://x.y" }, n = (x, t) => eventosProntos({ eventos: [x] }, t).length;
+  assert.equal(n(e, "2026-12-26T10:00"), 0); assert.equal(n(e, "2026-12-27T10:00"), 1); assert.equal(n(e, "2027-01-01T06:01"), 0);
+  assert.equal(n({ ...e, fonte: "javascript:1" }, "2026-12-31T10:00"), 0); assert.equal(n({ ...e, lat: "x" }, "2026-12-31T10:00"), 0); assert.deepEqual(eventosProntos(null, "2026-12-31T10:00"), []);
+});
+
+import { costumeDaHora, ideiaParaAgora } from "../js/onde-rodar.js";
+test("Onde rodar: a ideia para agora segue evento, depois o histórico da pessoa, depois o costume da hora", () => {
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) assert.ok(P.some((p) => p.id === costumeDaHora(d, h)[0]), `${d} ${h}`);
+  assert.equal(costumeDaHora(6, 2)[0], "pinheiros", "2h de sábado é noite de sexta");
+  const pontos = P, data = new Date(2026, 11, 31, 23, 50), ev = { id: "e", nome: "Fogos", g: "praia", lat: -23.97, lng: -46.333, quando: "Meia-noite", pico: "2027-01-01T00:20" }, santos = { lat: -23.96, lng: -46.33 };
+  assert.equal(ideiaParaAgora({ de: santos, data, eventos: [ev], pontos }).id, "e"); assert.notEqual(ideiaParaAgora({ de: SE, data, eventos: [ev], pontos }).id, "e", "evento a 70 km não é ideia para agora");
+  const of = Array.from({ length: 6 }, () => ({ t: as(23), lat: C.lat, lng: C.lng, n: "otima" }));
+  assert.equal(ideiaParaAgora({ de: SE, data, ofertas: of, nota, pontos }).id, "congonhas");
+  assert.equal(ideiaParaAgora({ de: { lat: -22.9, lng: -43.2 }, data, pontos }), null);
+});

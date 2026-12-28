@@ -105,3 +105,40 @@ export function contaDeIr(i, custoKm = 0, minimo = 0) {
 
 /** 50 vira "50 min"; 220 vira "3 h 40". */
 export const tempoDeIda = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`);
+
+/**
+ * Os eventos que a equipe pesquisa e publica em dados/eventos.json (a pessoa não cola nada). Só passa o que está completo e correto;
+ * aparece de 4 dias antes até acabar. agora = "AAAA-MM-DDTHH:MM" no horário do aparelho.
+ */
+export function eventosProntos(dados, agora) {
+  const antes = (iso) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 4); return d.toISOString().slice(0, 10); };
+  const bom = (e) => e && [e.id, e.nome, e.quando].every((x) => typeof x === "string" && x && x.length <= 120) && GRUPOS.some(([k]) => k === e.g) && Number.isFinite(e.lat) && Number.isFinite(e.lng)
+    && /^\d{4}-\d\d-\d\d$/.test(e.de) && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.ate) && /^https:\/\//.test(e.fonte || "") && (!e.pico || /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.pico));
+  return (Array.isArray(dados?.eventos) ? dados.eventos : []).filter((e) => bom(e) && agora <= e.ate && agora.slice(0, 10) >= antes(e.de))
+    .sort((a, b) => a.de.localeCompare(b.de)).slice(0, 40).map((e) => ({ ...e, dica: String(e.dica || "").slice(0, 200), evento: true, pronto: true }));
+}
+
+/** O que costuma acontecer em cada hora na capital: [ponto, motivo]. É costume, não garantia; a tela diz "uma ideia". dia: 0 = domingo. */
+export function costumeDaHora(dia, h) {
+  const noite = h >= 21 || h < 4, vespera = h < 4 ? (dia + 6) % 7 : dia;   // 2h de sábado ainda é a noite de sexta
+  if (noite) return vespera >= 4 ? ["pinheiros", "Noite de bares: a volta para casa costuma puxar corrida."] : ["tiete", "Ônibus chegando à noite, com menos transporte para seguir."];
+  if (h < 7) return ["tiete", "Muitos ônibus de viagem chegam de madrugada e cedo."];
+  if (h < 10) return ["congonhas", "Começo da manhã costuma ter muito voo."];
+  if (h >= 17) return dia >= 1 && dia <= 5 ? ["pinheiros", "Saída do trabalho na região da Faria Lima."] : ["congonhas", "Fim de semana à tarde e à noite: gente voltando de viagem."];
+  return ["barrafunda", "Durante o dia, o terminal junta ônibus, trem e metrô."];
+}
+
+/**
+ * "Para onde eu vou agora?": uma ideia só, com o motivo. Ordem: evento no auge (de 1 h antes a 2 h depois do `pico`), lugar que costuma ser bom PARA A PESSOA
+ * neste horário, costume da hora na capital. Com a posição, evento só até 40 km e lugar só até 30 km. Longe de tudo: null.
+ * @returns {{id:string, nome:string, g:string, porque:string}|null}
+ */
+export function ideiaParaAgora({ de = null, data, ofertas = [], nota = () => null, eventos = [], pontos = [] }) {
+  const km = (l) => (de ? (distM(de, l) / 1000) * VOLTAS : 0), h = data.getHours(), g = (l) => l.g || (l.id === "cajamar" ? "grande" : "perto");
+  const ev = eventos.filter((e) => { const m = (data - new Date(e.pico || NaN)) / 60000; return m >= -60 && m <= 120 && km(e) <= 40; }).sort((a, b) => km(a) - km(b))[0];
+  if (ev) return { id: ev.id, nome: ev.nome, g: ev.g, porque: `${ev.quando}. O público está saindo ou vai sair em breve.` };
+  const meus = [...pontos, ...CIDADES].map((l) => ({ l, c: comoCostumaSer(l, ofertas, h, nota) })).filter((x) => x.c.tom === "bom" && km(x.l) <= 30).sort((a, b) => b.c.boas / b.c.n - a.c.boas / a.c.n || km(a.l) - km(b.l))[0];
+  if (meus) return { id: meus.l.id, nome: meus.l.nome, g: g(meus.l), porque: meus.c.frase };
+  const [id, porque] = costumeDaHora(data.getDay(), h), p = pontos.find((x) => x.id === id);
+  return p && km(p) <= 30 ? { id, nome: p.nome, g: g(p), porque } : null;
+}
