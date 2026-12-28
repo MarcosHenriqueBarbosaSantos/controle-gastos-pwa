@@ -8591,7 +8591,8 @@ function corridaValeTela(lida = null) {
   const { regra } = painelDoMotorista(), minimoHora = regra.minimoHora || 0;
   const emCampo = (v) => (Number(v) > 0 ? String(round2(v)).replace(".", ",") : "");   // lida: os números que vieram do print, para corrigir só o que estiver errado
   const campos = { valor: emCampo(lida?.valor), km: emCampo(lida?.km), min: emCampo(lida?.min) }; let ativo = "valor", app = lida?.app || "";
-  const nome = { boa: ["cv-boa", "Corrida boa"], vale: ["cv-vale", "Vale"], limite: ["cv-limite", "No limite"], nao: ["cv-nao", "Não vale"] };
+  const nome = { otima: ["cv-boa", "Corrida boa", "boa"], mediana: ["cv-limite", "Corrida média", "média"], ruim: ["cv-nao", "Corrida ruim", "ruim"] };   // v407: a mesma nota do cartão, do mapa e do histórico
+  const notaDela = () => avaliaOferta({ valor: parseMoney(campos.valor), km: Number(campos.km.replace(",", ".")), min: Number(campos.min) }, faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}));
   const teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apaga"];
   openDlg(`<h3>Essa corrida vale?</h3>
     <div class="cv-res" id="cvRes" aria-live="polite"></div>
@@ -8622,8 +8623,8 @@ function corridaValeTela(lida = null) {
     ["valor", "km", "min"].forEach((k) => { $("cv" + k[0].toUpperCase() + k.slice(1)).textContent = campos[k] || "–"; document.querySelector(`[data-cv-campo=${k}]`).classList.toggle("ativo", k === ativo); });
     const r = leitura();
     if (!r) { $("cvRes").innerHTML = `<div class="cv cv-vazio"><b>Digite o valor e os km</b></div>`; $("cvAcoes").hidden = true; return; }
-    const [cls, titulo] = nome[r.veredito];
-    $("cvRes").innerHTML = `<div class="cv ${cls}"><b>${titulo}</b><span>${brl(r.porKm)} por km${r.porHora !== null ? ` · ${brl(r.porHora)} por hora` : ""}</span><small>Seu mínimo: ${brl(r.minKm)} por km${r.veredito === "nao" || r.veredito === "limite" ? ` · para passar, teria que pagar uns ${brl(r.valorMinimo)}` : ""}</small></div>`;
+    const a = notaDela(), [cls, titulo] = nome[a.geral];
+    $("cvRes").innerHTML = `<div class="cv ${cls}"><b>${titulo}</b><span>${brl(r.porKm)} por km${r.porHora !== null ? ` · ${brl(r.porHora)} por hora` : ""}</span><small>${a.geral === "ruim" ? `Para deixar de ser ruim, teria que pagar mais de ${brl(faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}).km.ruim * parseFloat(campos.km.replace(",", ".")))}.` : a.geral === "mediana" && a.cores.hora ? `Por km é ${nome[a.cores.km][2]}. Por hora é ${nome[a.cores.hora][2]}.` : `Seu mínimo: ${brl(r.minKm)} por km.`}</small></div>`;
     $("cvAcoes").hidden = false;
   };
   const tecla = (k) => {

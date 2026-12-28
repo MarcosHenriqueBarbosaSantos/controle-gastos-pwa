@@ -3099,6 +3099,13 @@ await teste("v407 água: a meta em litros fica no alto de Meu dia e os copos con
   confere(await pg.evaluate(() => document.querySelector(".dia-agua").getBoundingClientRect().top < innerHeight - 80), "a água ficou escondida embaixo");
 });
 
+await teste("v407 motorista: Essa corrida vale? dá Boa, Média ou Ruim, a nota do cartão", "#motorista", async ({ pg, w, clica, texto }) => {
+  for (const [v, k, m, nota] of [["30", "10", "20", "Boa"], ["18", "7", "40", "Média"], ["8", "10", "40", "Ruim"]]) {
+    await pg.evaluate(() => { if (document.getElementById("dlg").open) document.getElementById("dlg").close(); }); await w(300); await pg.evaluate(() => { document.querySelector('[data-atalho="vale"]').click(); }); await w(500); for (const [c, x] of [["valor", v], ["km", k], ["min", m]]) { await clica(`[data-cv-campo="${c}"]`); for (const d of x) await clica(`[data-cv-tecla="${d}"]`); }
+    confere(new RegExp("Corrida " + nota, "i").test(await texto("#cvRes")), `${v}/${k}/${m}: ` + await texto("#cvRes"));
+  }
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);
