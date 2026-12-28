@@ -725,18 +725,18 @@ export function juntaLista(a, b, agora = Date.now()) {
 /* ---- corredores, repetir a última compra e variação de preço ---- */
 /** Corredores na ordem em que quase todo mercado é percorrido; cada um com as palavras que o reconhecem no nome do item. */
 export const CORREDORES = [
-  ["Hortifruti", ["banana", "maca", "laranja", "limao", "tomate", "cebola", "alho", "batata", "cenoura", "alface", "abacate", "mamao", "melancia", "abobrinha", "pepino", "pimentao", "couve", "brocolis", "fruta", "verdura", "legume", "manga", "uva", "mandioca", "abobora", "berinjela", "chuchu", "repolho", "vagem", "quiabo", "espinafre", "beterraba"]],
+  ["Hortifruti", ["banana", "maca", "laranja", "limao", "tomate", "cebola", "alho", "batata", "cenoura", "alface", "abacate", "mamao", "melancia", "abobrinha", "pepino", "pimentao", "couve", "brocolis", "fruta", "verdura", "legume", "manga", "uva", "mandioca", "abobora", "berinjela", "chuchu", "repolho", "vagem", "quiabo", "espinafre", "beterraba", "batata doce", "morango", "abacaxi"]],
   ["Padaria", ["pao", "paes", "bolo", "biscoito", "bolacha", "torrada", "broa"]],
-  ["Açougue e peixaria", ["carne", "frango", "peixe", "linguica", "bife", "costela", "file", "coxa", "peito", "moida", "acem", "patinho", "tilapia", "salmao", "camarao", "salsicha"]],
-  ["Frios e laticínios", ["leite", "queijo", "presunto", "mussarela", "iogurte", "manteiga", "margarina", "requeijao", "creme de leite", "mortadela", "nata", "ovo", "ovos"]],
-  ["Mercearia", ["molho de tomate", "extrato de tomate", "leite de coco", "farinha de mandioca", "proteina de soja", "arroz", "feijao", "macarrao", "farinha", "acucar", "sal", "oleo", "azeite", "cafe", "molho", "extrato", "milho", "aveia", "cereal", "fuba", "tempero", "vinagre", "lentilha", "sardinha", "atum", "achocolatado", "gelatina", "maionese", "ketchup"]],
+  ["Açougue e peixaria", ["carne", "frango", "peixe", "linguica", "bife", "costela", "file", "coxa", "peito", "moida", "acem", "patinho", "tilapia", "salmao", "camarao", "salsicha", "bisteca", "lombo", "bacon", "bacalhau", "calabresa"]],
+  ["Frios e laticínios", ["leite", "queijo", "presunto", "mussarela", "iogurte", "manteiga", "margarina", "requeijao", "creme de leite", "mortadela", "nata", "ovo", "ovos", "ricota", "tofu"]],
+  ["Mercearia", ["molho de tomate", "extrato de tomate", "leite de coco", "farinha de mandioca", "proteina de soja", "arroz", "feijao", "macarrao", "farinha", "acucar", "sal", "oleo", "azeite", "cafe", "molho", "extrato", "milho", "aveia", "cereal", "fuba", "tempero", "vinagre", "lentilha", "sardinha", "atum", "achocolatado", "gelatina", "maionese", "ketchup", "ervilha", "mostarda", "mel", "tahine", "cogumelo", "palmito", "grao de bico", "shoyu", "amido", "tapioca", "fermento", "curry", "paprica", "cominho", "oregano", "canela", "gergelim", "castanha", "coco ralado", "uva passa", "pasta de amendoim", "chocolate em po", "trigo para quibe", "azeite de dende", "leite condensado", "massa de lasanha", "whey"]],
   ["Bebidas", ["agua", "suco", "refrigerante", "cerveja", "vinho", "refri", "cha", "energetico"]],
   ["Limpeza", ["detergente", "sabao", "amaciante", "desinfetante", "agua sanitaria", "esponja", "multiuso", "limpa", "saco de lixo", "lixo", "vassoura", "alvejante", "papel aluminio", "guardanapo"]],
   ["Higiene", ["shampoo", "xampu", "condicionador", "sabonete", "creme dental", "pasta de dente", "escova", "papel higienico", "desodorante", "absorvente", "fralda", "algodao", "fio dental", "lenco"]],
 ];
 /** Em que corredor o item costuma estar. Sem pista, "Outros". Compara palavra inteira ou o começo dela ("tomates" acha "tomate"). */
 export function corredorDoItem(nome) {
-  const k = chaveDoItem(nome); if (!k) return "Outros";
+  const k = chaveDoItem(nome).replace(/-/g, " "); if (!k) return "Outros";
   const palavras = k.split(" ");
   for (const [corredor, chaves] of CORREDORES) if (chaves.some((c) => c.includes(" ") && k.includes(c))) return corredor;   // "água sanitária" antes de "água"
   for (const [corredor, chaves] of CORREDORES) {

@@ -153,9 +153,10 @@ export function ultimoDia(comeu, hoje) {
   return d ? l.filter((x) => x.data === d) : [];
 }
 /** Três ideias do que ainda cabe. Falta proteína: ela vem primeiro. Bebida, doce e fritura não são sugeridos, mas podem ser anotados. */
+const E_O = { queijo: "mucarela", frango: "peito", carne: "coxao", peixe: "tilapia", arrozfeijao: "feijao" };   // a comida e o ingrediente que a pessoa pode ter dito que não gosta
 const FORA = new Set(["cafe", "refri", "cerveja", "doce", "sorvete", "bolo", "lanche", "pizza", "salgado", "suco", "whey", "marmita"]);
 export function oQueCabe(r, evitar = []) {
   if (!r.conta || r.falta < 80) return [];
-  const l = COMIDAS.filter((c) => !FORA.has(c.id) && c.kcal <= r.falta && !c.tem.some((t) => evitar.includes(t)));
+  const l = COMIDAS.filter((c) => !FORA.has(c.id) && c.kcal <= r.falta && !c.tem.some((t) => evitar.includes(t)) && !evitar.includes(`i:${E_O[c.id] || c.id}`));
   return l.map((c) => ({ c, p: r.faltaP > 10 ? c.prot / c.kcal : Math.min(c.kcal, 400) / 400 })).sort((a, b) => b.p - a.p).slice(0, 3).map((x) => x.c);
 }

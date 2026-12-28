@@ -141,9 +141,11 @@ export function nutre(r) {
   return { kcal: Math.round(kcal / 10) * 10, prot: Math.round(prot) };
 }
 export const temNutricao = (k) => Boolean(NUT[k]);
+/** O ingrediente não é nada do que a pessoa evita (grupo, como "leite", ou ele mesmo: "i:soja"). */
+export const podeComer = (k, evitar = []) => !evitar.includes(`i:${k}`) && !INGREDIENTES[k].tem.some((t) => evitar.includes(t));
 /** O preço de 20 g de proteína em cada alimento, do mais barato para o mais caro: bater a meta gastando pouco. */
 export function proteinaBarata(precos = PRECOS_REF, evitar = []) {
-  return ["soja", "ovo", "peito", "leite", "frango", "lentilha", "atum", "sardinha", "iogurte", "tofu", "moida"].filter((k) => !INGREDIENTES[k].tem.some((t) => evitar.includes(t))).map((k) => {
+  return ["soja", "ovo", "peito", "leite", "frango", "lentilha", "atum", "sardinha", "iogurte", "tofu", "moida"].filter((k) => podeComer(k, evitar)).map((k) => {
     const g = INGREDIENTES[k], porUn = ["g", "ml"].includes(g.med) ? NUT[k][1] / 100 : NUT[k][1], qtd = 20 / porUn;
     return { ing: k, qtd, preco: Math.round((precos[k] / g.vem) * qtd * 100) / 100 };
   }).sort((a, b) => a.preco - b.preco);
@@ -627,7 +629,7 @@ export function compraDetalhada(ids, { pessoas = 1, casa = [], precos = PRECOS_R
   const emCasa = new Set(casa);
   const itens = Object.entries(precisaDe(ids, pessoas)).map(([k, q]) => {
     const g = INGREDIENTES[k], jaTem = despensa?.[k] || 0, falta = q - jaTem, daDespensa = jaTem > 0 && falta <= g.vem * 0.02, qtd = quantoComprar(k, daDespensa ? q : falta), vem = daDespensa ? jaTem : qtd * g.vem + jaTem, usa = Math.min(vem, redonda(k, q)), c = centavosDaLinha(precos[k], qtd, g.un), parte = Math.min(1, q / vem);
-    return { ing: k, nome: g.nome, un: g.un, qtd, ref: g.preco, preco: precos[k], centavos: c, vem, usa, sobra: vem - usa, parte, usado: Math.round(c * parte), pratos: ids.filter((id) => POR_ID.get(id)?.ing[k]).length, tem: emCasa.has(k) || daDespensa, daDespensa };
+    return { ing: k, nome: g.nome, un: g.un, qtd, ref: g.preco, preco: precos[k], centavos: c, vem, usa, sobra: vem - usa, parte, usado: Math.round(c * parte), pratos: ids.filter((id) => receitaDe(id)?.ing[k]).length, tem: emCasa.has(k) || daDespensa, daDespensa };
   }).sort((a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome, "pt-BR"));
   const compra = itens.filter((x) => !x.tem), soma = (f) => compra.reduce((t, x) => t + x[f], 0), total = soma("centavos"), usado = soma("usado");
   return { itens, compra, total: reais(total), usado: reais(usado), sobra: reais(total - usado) };
@@ -751,12 +753,12 @@ const dobra = (l) => { const p = []; let r = l; while (new TextEncoder().encode(
 /** Um evento por prato, na hora de comer, com alarme na hora de começar a cozinhar. Hora do próprio celular (sem fuso). */
 /** O que o servidor precisa para avisar a hora de cozinhar com o app fechado: só o que falta fazer, com nome, hora e tempo. */
 export const avisosDeCozinhar = (slots, horas) => { const H = limpaHoras(horas); return slots.filter((s) => !s.feito).slice(0, 56).map((s) => ({ data: s.data, ref: s.ref, hora: H[s.ref], nome: receitaDe(s.id)?.nome || "", min: receitaDe(s.id)?.min || 0 })); };
-export function agendaDasRefeicoes(slots, horas, carimbo = "20260101T000000Z") {
+export function agendaDasRefeicoes(slots, horas, carimbo = "20260101T000000Z", naVespera = () => false) {   // naVespera(r) = precisa começar um dia antes: ganha um alarme a mais
   const H = limpaHoras(horas), l = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meus Gastos//Receitas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   for (const s of slots) {
     const r = receitaDe(s.id); if (!r || s.feito) continue; const d = s.data.replace(/-/g, "") + "T" + H[s.ref].replace(":", "") + "00";
     l.push("BEGIN:VEVENT", `UID:${s.data}-${s.ref}@meugastos.com.br`, `DTSTAMP:${carimbo}`, `DTSTART:${d}`, "DURATION:PT30M", `SUMMARY:${icsTexto(`${NOME_REF[s.ref]}: ${r.nome}`)}`, `DESCRIPTION:${icsTexto(`Leva ${r.min} minutos.\n${r.passos.map((p, i) => `${i + 1}. ${p}`).join("\n")}`)}`,
-      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsTexto(`Hora de fazer: ${r.nome}`)}`, `TRIGGER:-PT${r.min + 10}M`, "END:VALARM", "END:VEVENT");
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsTexto(`Hora de fazer: ${r.nome}`)}`, `TRIGGER:-PT${r.min + 10}M`, "END:VALARM", ...(naVespera(r) ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsTexto(`Comece hoje, para amanhã: ${r.nome}`)}`, "TRIGGER:-P1D", "END:VALARM"] : []), "END:VEVENT");
   }
   return [...l, "END:VCALENDAR", ""].map(dobra).join("\r\n");
 }

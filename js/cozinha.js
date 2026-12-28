@@ -1,6 +1,7 @@
 /* ---------- "Somos 4, quero café da manhã, tenho ovo e pão" (puro; testes em tests/v398-cozinha.test.mjs) ----------
    Entende o pedido falado ou escrito e escolhe as receitas que dão para fazer. A tela está em js/cardapio.js. */
-import { receitasQueServem, ehApoio, temProteina, ehMarmita, temWhey } from "./receitas.js";
+import { comecaNaVespera } from "./preparo.js";
+import { INGREDIENTES, receitasQueServem, ehApoio, temProteina, ehMarmita, temWhey } from "./receitas.js";
 const NUM = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
 const limpa = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[.;!?\n]/g, ",").replace(/[^a-z0-9, ]+/g, " ").replace(/,/g, " , ").replace(/\s+/g, " ").trim().split(" ").map((x) => (NUM[x] && !["um", "uma"].includes(x) ? String(NUM[x]) : x)).join(" ");
 /* Do nome mais comprido para o mais curto: "batata-doce" antes de "batata", "leite de coco" antes de "leite". */
@@ -20,6 +21,8 @@ const COMIDA = [
 /* O prato que a pessoa pediu pelo nome: [como ela fala, o que o nome da receita tem]. "Fazer um pão" é a receita do pão, não um sanduíche. */
 const PRATO = [["pao", /pa(?:o|ozinho|es)/, /^pao (de (frigideira|aveia|queijo)|caseiro)/], ["bolo", /bolos?/, /\bbolo\b/], ["bolinho", /bolinhos?/, /bolinho/], ["panqueca", /panquecas?/, /panqueca/], ["torta", /tortas?/, /\btorta/], ["sopa", /sopas?|caldos?/, /sopa|caldo|canja/], ["omelete", /omeletes?/, /omelete/], ["vitamina", /vitaminas?/, /vitamina/], ["mingau", /mingaus?/, /mingau/],
   ["cuscuz", /cuscuz/, /cuscuz/], ["tapioca", /tapiocas?/, /tapioca/], ["macarrão", /macarrao|macarronada/, /macarrao/], ["pudim", /pudim/, /pudim/], ["brigadeiro", /brigadeiros?/, /brigadeiro/], ["sorvete", /sorvetes?/, /sorvete/], ["mousse", /mousses?|musses?/, /mousse/], ["escondidinho", /escondidinho/, /escondidinho/], ["pizza", /pizzas?/, /pizza/], ["hambúrguer", /hamburguer(?:es)?/, /hamburguer/], ["lasanha", /lasanhas?/, /lasanha/], ["parmegiana", /parmegianas?/, /parmegiana/], ["estrogonofe", /estrogonofes?|strogonoffs?/, /estrogonofe/], ["nhoque", /nhoques?/, /nhoque/], ["fricassê", /fricasses?/, /fricasse/], ["rocambole", /rocamboles?/, /rocambole/], ["risoto", /risotos?/, /risoto/], ["feijoada", /feijoadas?/, /feijoada/], ["moqueca", /moquecas?/, /moqueca/], ["bobó", /bobo/, /bobo/], ["paella", /paellas?|paelha/, /paella/], ["yakisoba", /yakisobas?|yakissoba/, /yakisoba/], ["carbonara", /carbonara/, /carbonara/], ["coxinha", /coxinhas?/, /coxinha/], ["empadão", /empadao|empadoes/, /empadao/], ["quiche", /quiches?/, /quiche/], ["bacalhoada", /bacalhoada/, /bacalhoada/], ["vaca atolada", /vaca atolada/, /vaca atolada/], ["banoffee", /banoffees?|banofe/, /banoffee/], ["sanduíche", /sanduiches?/, /sanduiche|misto/]];
+/* "Não como porco" vale para tudo o que tem porco, não só para a bisteca. */
+const PROIBE = { bisteca: ["porco"], tilapia: ["peixe"], peito: ["frango"], leite: ["leite"], ovo: ["ovo"], camarao: ["camarao"] }, QUEIJOS = ["coalho", "ricota", "parmesao", "requeijao"];
 export const ehOPrato = (r, prato) => Boolean(PRATO.find((x) => x[0] === prato)?.[2].test(limpa(r.nome)));
 const REF = [[/cafe da manha|desjejum|hoje de manha/, "c"], [/cafe da tarde|lanche( da tarde)?|merenda/, "l"], [/almoco|almocar/, "a"], [/janta|jantar/, "j"], [/ceia/, "n"], [/sobremesas?|doces?/, "s"]];
 const NADA = new Set("a o as os um uma uns umas de da do das dos e em na no nas nos com sem para pra pro por que eu nos a gente ai aqui la casa geladeira armario dispensa despensa so tambem mais muito muita pouco pouca algum alguma alguns algumas quero queria preciso fazer faz faca comer comida cozinhar receita receitas algo alguma coisa coisas tenho tem temos ter kg quilo quilos g gramas litro litros lata latas pacote pacotes caixa duzia resto sobrou sobra to estou estamos somos pessoas pessoa hoje agora me ajuda ajude sugere sugira monta monte por favor tudo todo toda tipo resto manha noite rapido rapida simples facil pode ser e ou mas nem nao".split(" "));
@@ -32,16 +35,18 @@ export function entendeCozinha(txt) {
   tira(/ (?:(?:nos )?somos|estamos em|(?:to|estou|estamos) com|tenho|tem|com|para|pra|em|e|sao)? ?(\d+) (?:adultos?|pessoas?|visitas?|convidados?|amigos?|amigas?|bocas) /, (_, n) => gente(n));
   tira(/ (?:somos|estamos em) (\d+) /, (_, n) => gente(n)); tira(/ (?:para|pra) (\d+)(?= (?:,|com|e|que|tenho|quero|$))/, (_, n) => gente(n)); tira(/ (?:to|estou) com (\d+)(?= (?:aqui|,|em|$))/, (_, n) => gente(n));
   tira(/ (?:so eu|sozinh[oa]|(?:so )?(?:para|pra) mim) /, () => gente(1));
+  tira(/ vegan[oa]s?(?= )/, () => { r.evitar.push("boi", "porco", "frango", "peixe", "ovo", "leite"); r.sem.push("mel"); }); tira(/ vegetarian[oa]s?(?= )/, () => { r.evitar.push(...["boi", "porco", "frango", "peixe"].filter((x) => !r.evitar.includes(x))); });
+  t = t.replace(/ (?:alergi[a-z]*|intoleran[a-z]*) (?:a |ao |com )?/g, " alergia ");
   tira(/ rapid[oa]s?| com pressa| pouco tempo| correndo/, () => { r.rapido = true; }); tira(/ fit | saudavel | dieta | (?:com |mais |muita )+proteina(?! de soja) /, () => { r.fit = true; }); tira(/ marmitas? /, () => { r.marmita = true; });
   t = t.replace(/batatas? doces?/g, "batata§doce"); for (const [re, k] of REF) { if (r.ref) break; tira(new RegExp(` (?:${re.source}) `), () => { r.ref = k; }); } t = t.replace(/§/g, " ");
   for (const [k, re] of PRATO) { if (r.prato) break; tira(new RegExp(` (?:${k === "pao" ? "" : "quero|queria|comer|"}fazer|faco|preparar|assar|receita de)(?: comer| fazer)?(?: um| uma| uns| umas)? (?:${re.source})(?= (?:,|e|${k === "pao" ? "" : "com|"}de|eu|tenho|mas|que|para|pra|algo|hoje|agora|$)|$)`), () => { r.prato = k; }); }
   t = ` ${t.replace(/\s+/g, " ").trim()} `;
   for (const [re, k] of COMIDA) t = t.replace(new RegExp(` (?:${re.source})(?= )`, "g"), ` #${k.replace(/ /g, "+")}`);
   t = t.replace(/ (?:lactose|laticinios?)(?= )/g, " !leite").replace(/ gluten(?= )/g, " !gluten");
-  let nega = "", ant = "", falta = false;   // falta = "não tenho carne": só não tem; "sem carne" e "não quero carne": não come
+  let nega = "", ant = "", falta = false, alergia = false;   // falta = "não tenho carne": só não tem; "sem carne" e "não quero carne": não come
   for (const p of t.trim().split(" ")) {
-    if (["nao", "nem"].includes(p)) { if (!nega) falta = false; nega = "nao"; } else if (["sem", "acabou", "falta", "faltou"].includes(p)) { nega = "sem"; falta = p !== "sem"; } else if (["tenho", "tem", "temos"].includes(p) && ant === "nao") falta = true; else if (["mas", "tenho", "tem", "temos", "com", "quero", "so"].includes(p) && !["nao", "nem"].includes(ant)) nega = ""; else if (p === "," && nega === "sem") nega = "";
-    else if (p[0] === "#") { const l = p.slice(1).split("+"), onde = nega ? r.sem : r.tenho; if (nega && !falta && l.includes("acem")) { r.evitar.push("boi", "porco", "frango", "peixe"); ant = p; continue; } l.forEach((k) => { if (!onde.includes(k)) onde.push(k); }); }
+    if (p === "alergia") { nega = "sem"; falta = false; alergia = true; } else if (["nao", "nem"].includes(p)) { if (!nega) falta = false; nega = "nao"; } else if (["sem", "acabou", "falta", "faltou"].includes(p)) { nega = "sem"; falta = p !== "sem"; } else if (["tenho", "tem", "temos"].includes(p) && ant === "nao") falta = true; else if (["mas", "tenho", "tem", "temos", "com", "quero", "so"].includes(p) && !["nao", "nem"].includes(ant)) nega = ""; else if (p === "," && nega === "sem") nega = "";
+    else if (p[0] === "#") { const l = p.slice(1).split("+"), onde = nega ? r.sem : r.tenho; if (nega && !falta && l.includes("acem")) { r.evitar.push("boi", "porco", "frango", "peixe"); ant = p; continue; } l.forEach((k) => { if (!onde.includes(k)) onde.push(k); if (nega && !falta) { const g = [...(PROIBE[k] || []), ...(alergia ? INGREDIENTES[k].tem : [])]; g.forEach((x) => { if (!r.evitar.includes(x)) r.evitar.push(x); }); if (k === "mucarela") r.sem.push(...QUEIJOS.filter((x) => !r.sem.includes(x))); } }); }
     else if (p[0] === "!") { if (nega && !r.evitar.includes(p.slice(1))) r.evitar.push(p.slice(1)); }
     else if (!nega && p.length > 3 && !NADA.has(p) && !/\d/.test(p) && r.estranhas.length < 3) r.estranhas.push(p);
     ant = p;
@@ -64,7 +69,8 @@ export function receitasParaAgora(p, { evitar = [], panelas, casa = [], hora = 1
   const l = (qual?.length ? qual : receitasQueServem({ mais, ref, evitar: [...new Set([...evitar, ...p.evitar])], panelas, tempo: p.rapido ? 20 : 0 })).filter((r) => !Object.keys(r.ing).some((k) => sem.has(k)) && (!p.fit || temProteina(r)) && (!p.marmita || ehMarmita(r)) && (!temWhey(r) || tem.has("whey")))
     .map((r) => { const ks = Object.keys(r.ing), curto = new Set(pouco(r)), faltam = ks.filter((k) => !tem.has(k) || (curto.has(k) && !disse.has(k))); return { r, faltam, pesa: faltam.filter((k) => !ehApoio(k)).length, usa: ks.filter((k) => disse.has(k) && !ehApoio(k)).length }; });
   const bons = tem.size && !qual?.length ? l.filter((x) => x.pesa <= 2 && (x.usa || !p.tenho.some((k) => !ehApoio(k)))) : l;
-  return bons.sort((a, b) => (!tem.size ? 0 : qual?.length ? b.usa - a.usa || a.pesa - b.pesa : a.pesa - b.pesa || b.usa - a.usa) || a.r.min - b.r.min).slice(0, 12).map(({ r, faltam, pesa }) => ({ r, faltam, pesa }));
+  const todos = bons.sort((a, b) => (!tem.size ? 0 : qual?.length ? b.usa - a.usa || a.pesa - b.pesa : a.pesa - b.pesa || b.usa - a.usa) || a.r.min - b.r.min), cedo = qual?.length ? [] : todos.filter((x) => comecaNaVespera(x.r)).slice(0, 3);   // é para agora: o que fica de molho de um dia para o outro vem no fim
+  return [...todos.filter((x) => qual?.length || !comecaNaVespera(x.r)).slice(0, 12 - cedo.length), ...cedo].map(({ r, faltam, pesa }) => ({ r, faltam, pesa }));
 }
 /** A pessoa não disse a refeição: vale a da hora, a não ser que outra feche só com o que ela tem. */
 export function refQueServe(p, o) {
