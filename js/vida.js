@@ -59,6 +59,8 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   const inicio = () => { if (quem()) return treino(); if (fora) { fora = false; return $("dlg").close(); } return telaDaAba(); };
   const telaDaAba = () => ({ dia: diaDeHoje, treino, corpo, vitorias }[aba] || diaDeHoje)();
   const ligaAbas = () => cada("[data-vaba]", (b) => { aba = b.dataset.vaba; inicio(); });
+  /** O perfil novo com o treino acertado para ele: comida e treino nunca apontam para lados diferentes. */
+  const comTreino = (perfil) => { const o = le(); return { perfil, ...(o.plano ? { plano: T.mudaObjetivo(o.plano, o.perfil, perfil) } : {}), ...(o.plano && o.andando ? { andando: { ...o.andando, ex: diaFeito(o).ex } } : {}) }; };   // o treino que está aberto agora termina como começou
   /** Apagar com volta: guarda o de antes e oferece o Desfazer. */
   const tira = (frase, muda, refaz = inicio) => { const antes = JSON.parse(JSON.stringify(leBruto() || {})); muda(); refaz(); toastDesfazer(frase, () => { gravaBruto(antes); metaMudou(); if (naTela()) refaz(); }); };
   const seguro = `Isto fica só neste aparelho. Não vai para a nuvem.`;
@@ -138,7 +140,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
       <p class="hint">É uma estimativa. Não substitui nutricionista, médico ou professor.</p>`, () => { aba = "dia"; inicio(); });
     if ($("plAlvo")) $("plAlvo").onclick = () => escolheAlvo(); if ($("plPesa")) $("plPesa").onclick = () => medir(meuPlano);
     if ($("plAjusta")) $("plAjusta").onclick = () => tira("Meta ajustada.", () => { const y = le().perfil; grava({ perfil: { ...y, ajuste: y.ajuste + rv.mais, ajusteEm: hoje() } }); }, meuPlano);
-    if ($("plManter")) $("plManter").onclick = () => tira("Agora a meta é manter.", () => grava({ perfil: { ...le().perfil, objetivo: "manter", alvo: 0, alvoDe: 0, ajuste: 0, ajusteEm: "" } }), meuPlano);
+    if ($("plManter")) $("plManter").onclick = () => tira("Agora a meta é manter.", () => grava(comTreino({ ...le().perfil, objetivo: "manter", alvo: 0, alvoDe: 0, ajuste: 0, ajusteEm: "" })), meuPlano);
     if ($("plVer")) $("plVer").onclick = () => semana.abrir(); if ($("plSemana")) $("plSemana").onclick = () => semana.montaPelaMeta(); if ($("plWhey")) $("plWhey").onclick = () => semana.comWhey();
     $("plTreino").onclick = () => { if (le().plano) { aba = "treino"; inicio(); } else perguntas(); };
     if ($("plVaria")) $("plVaria").onclick = () => tira("Exercícios novos no treino.", () => { const y = le(); grava({ plano: { ...T.montaTreino(y.perfil, y.plano), desde: hoje() } }); }, meuPlano);
@@ -146,7 +148,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
   function escolheAlvo(volta = meuPlano) {
     const p = le().perfil, [a, b] = PL.limitesDoAlvo(p);
     tela(`<h3>Com quanto quer ficar?</h3><p class="rc-info">Hoje você pesa ${f1(p.peso)} kg.</p><form id="alForm" class="vd-form" autocomplete="off"><label class="f">Peso que eu quero<span class="vd-un"><input class="in" id="alPeso" inputmode="decimal" value="${p.alvo ? f1(p.alvo) : ""}" aria-describedby="alD"><i>kg</i></span><small id="alD">De ${f1(a)} a ${f1(b)} kg, para a sua altura</small></label><div class="rc-pe"><button class="btn primary" type="submit">Usar este peso</button></div></form>${p.alvo ? `<button class="btn vd-apaga" type="button" id="alTira">Tirar o peso desejado</button>` : ""}`, volta);
-    $("alForm").addEventListener("submit", (ev) => { ev.preventDefault(); const v = SA.limpaMedida({ peso: $("alPeso").value }).peso; if (!v || v < a || v > b) { $("alPeso").focus(); return toast(`Escolha de ${f1(a)} a ${f1(b)} kg.`); } if (Math.abs(v - p.peso) < 0.5) return toast("Você já está nesse peso."); const novo = PL.comAlvo(p, v); tira(novo.objetivo === p.objetivo ? "Plano ajustado." : `Plano ajustado. Agora a meta é ${novo.objetivo === "ganhar" ? "ganhar músculo" : "perder gordura"}.`, () => grava({ perfil: novo }), volta); });
+    $("alForm").addEventListener("submit", (ev) => { ev.preventDefault(); const v = SA.limpaMedida({ peso: $("alPeso").value }).peso; if (!v || v < a || v > b) { $("alPeso").focus(); return toast(`Escolha de ${f1(a)} a ${f1(b)} kg.`); } if (Math.abs(v - p.peso) < 0.5) return toast("Você já está nesse peso."); const novo = PL.comAlvo(p, v); tira(novo.objetivo === p.objetivo ? "Plano ajustado." : `Plano ajustado. Agora a meta é ${novo.objetivo === "ganhar" ? "ganhar músculo" : "perder gordura"}.`, () => grava(comTreino(novo)), volta); });
     if ($("alTira")) $("alTira").onclick = () => tira("Peso desejado tirado.", () => grava({ perfil: { ...le().perfil, alvo: 0, alvoDe: 0, ajuste: 0, ajusteEm: "" } }), volta);
   }
   const mexeuHoje = (o) => o.mexeu.filter((x) => x.data === hoje());
@@ -636,7 +638,7 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
       { const y = o.perfil; rasc = PL.comAlvo({ ...rasc, alvo: y.alvo, alvoDe: y.alvoDe }, quero); }
       if (rasc.objetivo !== o.perfil.objetivo) rasc.kcalSua = 0;   // mudou o objetivo: o número antigo não serve mais
       if (!soMeta && SA.precisaDeProfissional(rasc) === "gestante") return tira(SA.avisoDeSaude(rasc), () => grava({ perfil: rasc, medidas, plano: null, andando: null }), () => { if (!quem()) aba = "corpo"; inicio(); });
-      if (soMeta) { grava({ perfil: rasc, medidas }); const f = soMeta; soMeta = null; return f(true); }
+      if (soMeta) { grava({ ...comTreino(rasc), medidas }); const f = soMeta; soMeta = null; return f(true); }
       fora = false; tira(guardou(o, o.plano ? "Treino novo montado." : "Treino montado."), () => grava({ perfil: rasc, medidas, plano: { ...T.montaTreino(rasc), desde: hoje() }, ...encerra(o) }), () => { aba = "treino"; if (!le().plano || !agoraComida()) inicio(); });
       const av = SA.avisoDeSaude(rasc); if (av) toast(av);
     };

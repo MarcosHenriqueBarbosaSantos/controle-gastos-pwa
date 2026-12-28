@@ -1,7 +1,7 @@
 /* ---------- Receitas, dentro do Mercado ----------
    Seis perguntas (para quem, que tipo de comida, quando, o que evitar, o que já tem, quanto) e sai a semana, com a compra pronta.
    As contas e as receitas estão em js/receitas.js; aqui é só a tela. O que a pessoa escolhe fica em S.prefs.cardapio. */
-import { emUnidades, emQuilos, INGREDIENTES, serveA, podeComer, REFEICOES, EVITAR, PANELAS, TEMPEROS, receitaDe, receitasQueServem, montaSemanas, trocasPara, itensDaCompra, precosDosIngredientes, custoDaCompra, custoPorPessoa,
+import { RECEITAS, emUnidades, emQuilos, INGREDIENTES, serveA, podeComer, REFEICOES, EVITAR, PANELAS, TEMPEROS, receitaDe, receitasQueServem, montaSemanas, trocasPara, itensDaCompra, precosDosIngredientes, custoDaCompra, custoPorPessoa,
   receitasComOQueTenho, ehApoio, textoDaMedida, nomeCurto, linkMaisReceitas, faixaDaSemana, fraseDoValor, compraDetalhada, fraseDoUso, marcaDaCompra, precosDaPessoa, precosDigitados, compraDoPratoAMais,
   NOME_REF, ordemDaRef, nutre, temWhey, temProteina, ehMarmita, ingredienteDoNome, limpaDespensa, quantoTem, guardaCompra, usaDaDespensa, devolveADespensa, acabando, somaDoDia, fatorDaPorcao, limpaHoras, agendaDasRefeicoes, avisosDeCozinhar, quantoComprar, VEZES, noPrato, MISTURAS, misturaDe, ehEspecial, emPedacos, porcoesMedias, porcaoNaDieta, pedacos } from "./receitas.js";
 import { passosDe, trensDe, medidaDeCozinha, nivelDe, NIVEIS, esperaDe, comecaNaVespera } from "./preparo.js";
@@ -563,6 +563,8 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     $("rcTipo").onchange = (ev) => { refT = ev.target.value; refaz(); }; $("rcCap").onchange = (ev) => { tipoT = ev.target.value; refaz(); }; cada("[data-tipo]", (b) => { filtro = filtro === b.dataset.tipo ? "" : b.dataset.tipo; refaz(); }); cada("[data-nv]", (b) => { dific = dific === b.dataset.nv ? "" : b.dataset.nv; refaz(); });
   }
   return {
+    /** Receita que chegou pelo nome (grupo): as nossas primeiro, depois as do livro. */
+    peloNome: (n) => RECEITAS.find((r) => r.nome === n) || livro().find((r) => r.nome === n) || null,
     nome: () => nomeDo(le()), abrir: () => { fora = false; inicio(); }, deFora: (fn) => { renovaAvisos(); fora = true; fn(); }, fechou: () => { fora = false; }, comeca: () => comeca(), tenho: () => tenho(null), estoque: () => estoque.abrir(inicio), receber: () => receber(), temEmCasa: (nome) => estoque.temEmCasa(nome), lembrar: () => lembrar(), comProteina: () => { filtro = "fit"; busca = dific = refT = tipoT = ""; todas(); }, agora: (txt) => { ag = null; agTxt = ""; agora(txt ?? null); }, todas: () => { filtro = busca = dific = refT = tipoT = ""; todas(); }, especiais: () => { filtro = "esp"; busca = dific = refT = tipoT = ""; todas(); }, receita: (id, volta) => receita(id, -1, volta), evitar: () => le().evitar, precos, slots: () => le().slots,
     /** A compra da lista foi paga: o que é das receitas entra na despensa, embalagem inteira. */
     comprou: (itens) => { estoque.comprou(itens, (n) => Boolean(ingredienteDoNome(n))); gravaDesp(guardaCompra(despensa(), itens, hoje())); },

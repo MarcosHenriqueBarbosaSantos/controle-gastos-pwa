@@ -58,6 +58,11 @@ await teste("treinar juntos: uma marca, a outra diz que vai, e dá para desistir
   await B.pg.waitForSelector("[data-gp-v]", { timeout: 9000 }); await B.foto("11-convite"); await B.clica("[data-gp-v]", 2800); await B.clica("#jtNao", 700); confere(/Vão: Ana e você/.test(await B.texto("#gpJunto")), "B: " + await B.texto("#gpJunto")); await B.foto("12-vou");
   await B.clica("[data-gp-nv]", 200); await B.clica("[data-gp-nv]", 900); confere(/Vai: Ana/.test(await B.texto("#gpJunto")) && await B.pg.locator("[data-gp-v]").count(), "não desistiu: " + await B.texto("#gpJunto")); confere(!(await B.rolaDeLado()), "rola para o lado");
 });
+await teste("receita do livro mandada no grupo abre com um toque", async (ap) => {
+  const s = criaServidorDoGrupo(), A = await ap(s, "A"); await A.abre("#criar"); await A.conta("ana@teste.com", true); await A.grupo(); await A.pg.fill("#gpAp", "Ana"); await A.pg.fill("#gpNome", "Turma"); await A.clica("#gpCria button", 900);
+  const nome = await A.pg.evaluate(async () => (await import("./js/livro.js")).livro()[4321].nome); await A.pg.evaluate((n) => { const c = document.querySelector("#gpTxt, #gpForm input, #gpForm textarea"); c.value = "🍽️ Receita: " + n; c.dispatchEvent(new Event("input", { bubbles: true })); c.closest("form").requestSubmit(); }, nome); await A.w(900);
+  await A.clica("[data-gp-r]", 900); confere((await A.texto("#dlg h3")).includes(nome), "não abriu: " + (await A.texto("#dlg h3"))); confere(!(await A.rolaDeLado()), "rola para o lado");
+});
 await teste("convite não se perde ao confirmar o e-mail, nem em outro navegador, e o link vale com o app aberto", async (ap) => {
   const s = criaServidorDoGrupo({ confirmarEmail: true }); for (const c of ["ABC123", "XYZ999"]) s.salas.push({ id: c, nome: `💪 Turma ${c}`, codigo: c, dono: "uA", membros: new Map([["uA", "Ana"]]), msgs: [] });
   const B = await ap(s, "B"), C = await ap(s, "C"); await B.abre("#grupo=ABC123"); await B.conta("b@b.com", true); confere(/O convite está guardado/.test(await B.texto("#auth")), "não avisou que guardou"); await B.foto("9-confirma");

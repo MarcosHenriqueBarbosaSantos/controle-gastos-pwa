@@ -2786,6 +2786,15 @@ await teste("v405 jornada: quanto falta hoje em um olhar; cada Entender e mudar 
   confere(alvo.includes(falta), "rodando, a meta de hoje mudou: " + alvo); await abreQ("#pane-mot .jor-falta [data-pq]"); await muda("Ver as contas do mês"); confere(await pg.locator("#dlg[open]").count(), "Ver as contas do mês não abriu"); await fecha(); await w(400);
   await clica(".jn-mais summary"); await w(400); await abreQ('#motVivo [data-pq="jor-ritmo"]');
 });
+await teste("v409 treino: mudar o objetivo pelo Corpo acerta o descanso, sem trocar exercício nem o treino aberto", "#demo", async ({ pg, w, clica }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('#hub [data-ar="monta"]'); await w(400); await clica('[data-plocal="academia"]'); await clica('[data-pobj="ganhar"]'); await clica('[data-psexo="m"]');
+  await pg.locator("#pIdade").fill("30"); await pg.locator("#pPeso").fill("80"); await pg.locator("#pAltura").fill("178"); for (let k = 0; k < 4; k++) { await clica("#pSegue"); await w(300); }
+  const G = () => pg.evaluate(() => JSON.parse(localStorage.getItem("cg-saude-demo"))), ids = (g) => g.plano.dias.map((d) => d.ex.map((x) => x.id)), a = await G(); confere(a.plano?.descanso === 90, "ganhar devia descansar 90 s: " + a.plano?.descanso);
+  await pg.evaluate(() => { const g = JSON.parse(localStorage.getItem("cg-saude-demo")); g.andando = { i: 0, ini: Date.now(), feito: [] }; localStorage.setItem("cg-saude-demo", JSON.stringify(g)); document.getElementById("dlg").close(); }); await w(300);
+  await clica('#hub [data-ar="corpo"]'); await w(400); if (!(await pg.locator("#vdMeta").count())) await clica('[data-vaba="corpo"]'); await clica("#vdMeta"); await w(300); await clica('[data-pobj="perder"]'); await w(200); for (let k = 0; k < 3; k++) { await clica("#pSegue"); await w(300); }
+  const d = await G(); confere(d.perfil.objetivo === "perder" && d.plano.descanso === 60, "o treino não acompanhou: " + d.perfil.objetivo + " " + d.plano.descanso); confere(ids(d).every((l, i) => l.every((x) => ids(a)[i].includes(x))), "trocou exercício sozinho");
+  confere(JSON.stringify(d.andando?.ex?.map((x) => x.id)) === JSON.stringify(ids(a)[0]), "o treino aberto mudou no meio: " + JSON.stringify(d.andando));
+});
 await teste("v402 treino para outra pessoa não mexe no meu", "#demo", async ({ pg, w, clica, texto }) => {
   await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="outra"]'); await w(400); await pg.locator("#vpNome").fill("Ana"); await clica("#vpF button"); await w(300);
   await clica('[data-plocal="casa"]'); await clica('[data-pobj="perder"]'); await clica('[data-psexo="f"]'); await pg.locator("#pIdade").fill("30"); await pg.locator("#pPeso").fill("62"); await pg.locator("#pAltura").fill("1,65"); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(200); await clica("#pSegue"); await w(500);

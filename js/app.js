@@ -6882,7 +6882,7 @@ const cardapio = criaCardapio({ postar, praOGrupo: (nome) => grupo.receita(nome)
 const grupo = criaGrupo({ $, esc, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (m, f) => toastDesfazer(m, f), armDelete, uso, hoje, isoLocal: (t) => isoLocal(t), hhmm: (t) => hhmm(t), ddmm: (d) => ddmm(d), store: () => S.store,
   temConta: () => !S.semLogin && typeof S.store?.salasLista === "function", criarConta: () => contaAPartirDaDemo(), apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a),
   dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.feitoHoje(), recebeTreino: (t, de, volta) => vida.recebe(t, de, volta), treinarJunto: (e, volta) => vida.junto(e, volta), receitas: () => cardapio.deFora(() => cardapio.todas()),
-  temReceita: (n) => RECEITAS.some((r) => r.nome === n), abreReceita: (n, volta) => cardapio.receita(RECEITAS.find((r) => r.nome === n).id, volta),
+  temReceita: (n) => Boolean(cardapio.peloNome(n)), abreReceita: (n, volta) => cardapio.receita(cardapio.peloNome(n).id, volta),
   convite: () => lsTexto("cg-grupo-cod"), limpaConvite: () => { const c = lsTexto("cg-grupo-cod"); if (!c) return; try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } if (S.store?.kind === "supabase" && c === S.conviteDaConta) { S.prefs.grupoConvite = c; salvaPrefs(); } },
   demo: () => S.store?.kind === "local", copos: () => { try { return Number(JSON.parse(localStorage.getItem(chaveVida()))?.agua?.[hoje()]) || 0; } catch { return 0; } }, comeuHoje: () => vida.comidasDeHoje().length });
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
@@ -7159,7 +7159,7 @@ function mercado() {
         ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
       </div>
       ${vazia ? "" : `<div class="cm-total"><span><small>Lista inteira${t.todos.naoInformado > 0 || e.pelaMedia > 0 ? ", estimado" : ""}</small><b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "cerca de " + brl(e.pelaMedia) : "Sem preço"}</b></span>${sinal("com-lista")}</div>`}
-      ${cartaoMelhor()}
+      ${cartaoMelhor()}${l.itens.length && dm.mercados.length > 1 ? `<button class="btn ml-comp" type="button" id="mlComparar">Comparar mercados</button>` : ""}
       ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span>${nocar.length ? "" : "<small>Pegou? Toque no carrinho.</small>"}</h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
       ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4><ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
       <details class="ml-opc"><summary>Mais opções</summary>
@@ -7167,7 +7167,7 @@ function mercado() {
         <label class="f">Quanto quero gastar (opcional)<input class="in money" id="mlLimite" inputmode="decimal" placeholder="Ex.: 300,00" value="${l.limite > 0 ? esc(l.limite.toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}"></label>
         <label class="check"><input type="checkbox" id="mlOutra" ${l.outraCat ? "checked" : ""}> Tem item de outra categoria (limpeza, higiene...)</label>
         ${outro ? "" : `<p class="hint">Para outra pessoa ver e marcar a lista junto com você, use a <button class="link" type="button" id="mlCasal">Conta de casal</button>.</p>`}
-        ${l.itens.length ? `<button class="btn ml-opc-bt" type="button" id="mlComparar">Comparar mercados</button>` : ""}
+        ${l.itens.length && dm.mercados.length < 2 ? `<button class="btn ml-opc-bt" type="button" id="mlComparar">Comparar mercados</button>` : ""}
         <button class="btn ml-opc-bt" type="button" id="mlConf"${l.itens.some((x) => x.pego) ? "" : " disabled"}>${ico("camera")}Conferir com a nota (QR code)</button>
         <button class="btn ml-opc-bt" type="button" id="mlManda"${falta.length ? "" : " disabled"}>Mandar a lista por mensagem</button>
         ${l.itens.length ? `<button class="btn ml-opc-bt" type="button" id="mlLimpa">${confirmaLimpar ? "Toque de novo para apagar tudo" : "Limpar a lista"}</button>` : ""}
