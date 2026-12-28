@@ -3889,7 +3889,7 @@ function fraseDoExtrato(c) {
   const IC = { entrou: "M12 19V5M6 11l6-6 6 6", saiu: "M12 5v14M6 13l6 6 6-6", falta: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" };
   const caixa = (rot, v, cls = "", attr = "") => `<div class="ext-num ${cls}"${attr}><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[cls] || IC.saiu}"/></svg>${rot}</small><b class="ocultavel">${v}</b></div>`;
   const saiu = round2(c.custo - faltaPagar);
-  const nums = [caixa("Saiu", brl(saiu), "saiu"), caixa("Entrou", entrou > 0 ? brl(entrou) : "nada ainda", "entrou"), ...(faltaPagar > 0 ? [caixa("Falta pagar", brl(faltaPagar), "falta", ` data-falta-pagar="${faltaPagar}" data-ext-contas role="button" tabindex="0" aria-label="Falta pagar ${brl(faltaPagar)}: ver as contas"`)] : [])];
+  const nums = [caixa("Saiu", brl(saiu), "saiu"), caixa("Entrou", entrou > 0 ? brl(entrou) : "nada ainda", "entrou"), ...(faltaPagar > 0 ? [caixa("Falta pagar", brl(faltaPagar), "falta", ` data-falta-pagar="${faltaPagar}" data-ext-contas role="button" tabindex="0" title="Ver as contas"`)] : [])];
   return `<h2 class="so-leitor ocultavel">Saíram ${brl(saiu)} em ${mes}.</h2><div class="ext-faixa n${nums.length}" role="group" aria-label="Resumo de ${mes}">${nums.join("")}</div>`;   // v412: o que está no cartão fica em "Mais de novembro", no Início; o porquê, em Entender e mudar
 }
 /** A linha fixa "No cartão, vem em dezembro: R$ X": a compra no cartão não entra no custo do mês, mas fica à vista (no Início, em "Mais do mês"). */
