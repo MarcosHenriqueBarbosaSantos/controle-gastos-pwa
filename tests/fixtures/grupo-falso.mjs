@@ -30,7 +30,7 @@ export function criaServidorDoGrupo({ confirmarEmail = false } = {}) {
   const sessao = (g) => ({ access_token: "falso", user: { id: g.id, email: g.email, user_metadata: g.dados } });
   const nega = (m) => { throw new Error(m); };
   const sala = (id, eu) => { const x = s.salas.find((y) => y.id === id); if (!x?.membros.has(eu)) nega("fora_da_sala"); return x; };
-  const msg = (m, eu, dono) => ({ id: m.id, apelido: m.apelido, tipo: "texto", texto: m.texto, duracao: null, criado: m.criado, eu: m.uid === eu, pode_apagar: m.uid === eu || dono });
+  const msg = (m, eu, dono) => ({ id: m.id, apelido: m.apelido, tipo: "texto", texto: m.texto, duracao: null, criado: m.criado, eu: m.uid === eu, pode_apagar: m.uid === eu || dono, ...(s.semQuem ? {} : { quem: `q-${m.uid}` }) });
   const barrado = (a, b) => s.bloqueios.some((k) => (k.de === a && k.para === b) || (k.de === b && k.para === a));
   const foto = (id, eu) => { const f = s.fotos.find((x) => x.id === id && !x.den.has(eu) && !barrado(eu, x.uid)); if (!f || !s.salas.find((x) => x.id === f.sala)?.membros.has(eu)) nega("momento_sumiu"); return f; };
   const agora = () => new Date().toISOString();

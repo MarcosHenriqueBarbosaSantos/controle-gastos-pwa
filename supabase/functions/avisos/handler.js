@@ -6,6 +6,7 @@
 //                                 da meta do dinheiro guardado (lembrete de guardar e parabéns por ter guardado)
 //   POST + x-avisos-segredo     → { rotina: "noite" } (agendamento das 20h): no domingo manda o resumo da semana; nos outros dias,
 //                                 a notificação de lembrete para quem pediu e não anotou nada no dia
+//   POST + x-grupo-segredo      → { origem: "msg"|"foto", id } (gatilho do banco, supabase/grupo-avisos.sql): avisa os amigos do grupo que pediram
 //   POST + login do usuário     → { teste: true }: manda um aviso de teste só para quem pediu
 //                                 { teste: "semana" } ou { teste: "noite" }: manda agora o resumo da semana ou o lembrete, para ver como fica
 // Conta de casal: quem divide as contas com outra pessoa é avisado sobre as contas, o limite e as metas dos dois juntos.
@@ -13,7 +14,7 @@
 import { pendenciasParaAviso, calcMes, usoDoTeto, mKey, faturasDoMes, proximosVencimentos, projetaDiaADia, ocorrencias, diasEntre,
   lembreteDaMeta, parabensDaMeta, andamentoDaMeta, sugestaoDaMeta, diaDaSemana, resumoDaSemana, lembreteDoDia, comumDoCasal, proximaFatura, usoDoLimite, rotaDoMes, round2 } from "./regras.js";
 import { enviaPush, gerarChaves, cifra, b64u, deB64u, cabecalhoVapid } from "./webpush.js";
-import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada, lembreteDeCozinhar, avisoDeCozinhar } from "./mensagem.js";
+import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada, lembreteDeCozinhar, avisoDeCozinhar, avisoDoGrupo } from "./mensagem.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -378,6 +379,22 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
     return res;
   }
 
+  /** Um amigo postou no grupo. Quem avisar, e de quanto em quanto tempo, é o banco que decide (grupo_para_avisar). Não manda entre 22h e 7h de Brasília. */
+  async function rotinaDoGrupo(db, pedido) {
+    const id = Number(pedido?.id), origem = pedido?.origem, res = { rotina: "grupo", avisados: 0, notificacoes: 0, erros: [] };
+    if (!Number.isSafeInteger(id) || id < 1 || !["msg", "foto"].includes(origem)) return { ...res, erros: ["pedido inválido"] };
+    const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(agora()));
+    if (hora >= 22 || hora < 7) return { ...res, pulou: "noite" };
+    const { data, error } = await db.rpc("grupo_para_avisar", { origem, i: id });
+    if (error) throw new Error(`grupo_para_avisar: ${error.message}`);
+    if (!data?.length) return res;
+    const k = await chaves(db);
+    await Promise.all(data.map(async (x) => { try { const p = await mandaPush(db, x.user_id, avisoDoGrupo(x, urlApp()), k); if (p.entregues) res.avisados++; res.notificacoes += p.entregues; } catch (e) { res.erros.push(String(e?.message || e).slice(0, 200)); } }));
+    return res;
+  }
+  /** O banco já tem a parte do grupo? O app só mostra o botão de avisar quando tem. */
+  const temGrupo = async (db) => { try { return !(await db.from("sala_avisos").select("sala_id").limit(1)).error; } catch { return false; } };
+
   async function rotinaDiaria(db) {
     const k = await chaves(db), dia = hoje(), res = { dia, usuarios: 0, avisados: 0, emails: 0, notificacoes: 0, erros: [] };
     await todos(db, async (user) => {
@@ -408,8 +425,14 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
       if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
       if (req.method === "GET" && new URL(req.url).searchParams.has("autoteste")) return json(await autoteste());
       const db = admin();
-      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica, cozinha: true });
+      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica, cozinha: true, grupo: await temGrupo(db) });
       if (req.method !== "POST") return json({ erro: "Método não aceito." }, 405);
+      const doGrupo = req.headers.get("x-grupo-segredo");
+      if (doGrupo) {
+        const { data: confere } = await db.rpc("avisos_confere_segredo", { s: doGrupo });
+        if (confere !== true) return json({ erro: "Segredo inválido." }, 401);
+        return json(await rotinaDoGrupo(db, await req.json().catch(() => ({}))));
+      }
       const segredo = req.headers.get("x-avisos-segredo");
       if (segredo) {
         const { data: confere } = await db.rpc("avisos_confere_segredo", { s: segredo });

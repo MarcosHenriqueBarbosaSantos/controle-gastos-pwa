@@ -33,6 +33,21 @@ async function teste(nome, fn) { if (process.env.SO && !nome.includes(process.en
   try { await fn(ap); const e = abertos.flatMap((d) => d.erros)[0]; if (e) throw new Error("erro na tela: " + e); resultados.push([true, nome]); } catch (e) { resultados.push([false, nome, String(e.message).slice(0, 300)]); }
   for (const d of abertos) await d.ctx.close(); }
 
+await teste("v411 mesmo apelido e aviso no celular", async (ap) => {
+  const s = criaServidorDoGrupo(), A = await ap(s, "A"), B = await ap(s, "B", { w: 320, h: 640, letra: "grande" }), prefsDe = (e) => s.prefs.get(s.gente.get(e).id);
+  for (const d of [A, B]) {
+    await d.ctx.addInitScript(() => { let sub = null; const f = window.fetch; window.fetch = (u, o) => (/functions\/v1\/avisos/.test(String(u)) ? Promise.resolve(new Response(JSON.stringify({ chavePublica: "BAAA", cozinha: true, grupo: !window.__semGrupo }))) : f(u, o)); const pm = { getSubscription: async () => sub, subscribe: async () => (sub = { endpoint: "https://x/1", toJSON: () => ({ endpoint: "https://x/1", keys: { p256dh: "k", auth: "a" } }), unsubscribe: async () => { sub = null; } }) };
+      Object.defineProperty(navigator, "serviceWorker", { value: { ready: Promise.resolve({ pushManager: pm }), register: async () => ({ addEventListener() {}, update: async () => {} }), addEventListener() {}, getRegistration: async () => null, controller: null } });
+      window.PushManager = window.PushManager || function () {}; window.Notification = Object.assign(function () {}, { permission: "granted", requestPermission: async () => "granted" }); }); }
+  await A.abre("#criar"); await A.conta("ana1@teste.com", true); await A.grupo(); await A.pg.fill("#gpAp", "Ana"); await A.pg.fill("#gpNome", "Turma"); await A.clica("#gpCria button", 900);
+  await B.abre("#grupo=" + s.salas[0].codigo); await B.conta("ana2@teste.com", true); await B.w(700); await B.pg.fill("#gpAp", "Ana"); await B.clica("#gpEntra button", 900);
+  await A.clica("#gpTreinei", 900); s.salas[0].msgs.push({ id: 900, uid: "zz", apelido: "Ana", texto: "🏋️ Treinei · 1º treino da semana", criado: new Date().toISOString(), em: 0 });
+  await B.pg.waitForFunction(() => /Ana 2/.test(document.querySelector("#gpPlacar")?.innerText || ""), null, { timeout: 9000 }); confere(await B.pg.locator("#gpPlacar li").count() === 2, "as duas Anas se misturaram");
+  await B.pg.locator("#gpAvisa:not([hidden])").waitFor(); confere(/Me avisar quando postarem/.test(await B.texto("#gpAvisa")), "botão errado"); confere((await B.pg.locator("#gpAvisa").boundingBox()).height >= 44, "botão pequeno"); confere(!(await B.rolaDeLado()), "rola de lado");
+  await B.pg.locator("#gpAvisa").scrollIntoViewIfNeeded(); await B.foto("20-aviso"); await B.clica("#gpAvisa", 900); confere(prefsDe("ana2@teste.com")?.avisos?.grupo === true, "não ligou"); await B.pg.waitForFunction(() => /Parar de me avisar/.test(document.querySelector("#gpAvisa").innerText));
+  await B.clica("#gpAvisa", 900); confere(prefsDe("ana2@teste.com").avisos.grupo === false, "não desligou");
+  await A.pg.evaluate(() => { window.__semGrupo = true; }); await A.grupo(); await A.w(500); confere(await A.pg.locator("#gpAvisa").isHidden(), "ofereceu o aviso sem o servidor saber mandar");
+});
 await teste("caminho inteiro de duas pessoas", async (ap) => {
   const s = criaServidorDoGrupo(), A = await ap(s, "A"), B = await ap(s, "B", { noite: true });
   await A.abre("#criar"); await A.conta("ana@teste.com", true); await A.grupo();

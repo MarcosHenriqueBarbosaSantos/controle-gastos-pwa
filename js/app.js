@@ -6885,6 +6885,9 @@ const grupo = criaGrupo({ $, esc, ico, openDlg: (h) => openDlg(h), voltaPasso: (
   temConta: () => !S.semLogin && typeof S.store?.salasLista === "function", criarConta: () => contaAPartirDaDemo(), apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a),
   dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.feitoHoje(), recebeTreino: (t, de, volta) => vida.recebe(t, de, volta), treinarJunto: (e, volta) => vida.junto(e, volta), receitas: () => cardapio.deFora(() => cardapio.todas()),
   temReceita: (n) => Boolean(cardapio.peloNome(n)), abreReceita: (n, volta) => cardapio.receita(cardapio.peloNome(n).id, volta),
+  avisos: { pode: async () => { if (S.store?.kind !== "supabase" || !AVISOS_URL || !pushDisponivel()) return false; const r = await fetch(AVISOS_URL, { headers: { apikey: SUPABASE_ANON_KEY } }); return Boolean(r.ok && (await r.json()).grupo); },
+    ligado: async () => S.prefs.avisos?.grupo === true && Boolean(await inscricaoPush()) && Notification.permission === "granted",
+    muda: async (on) => { if (on && (!(await inscricaoPush()) || Notification.permission !== "granted")) await ligarPush(); S.prefs.avisos = { ...S.prefs.avisos, grupo: on }; await salvaPrefs(); } },
   convite: () => lsTexto("cg-grupo-cod"), limpaConvite: () => { const c = lsTexto("cg-grupo-cod"); if (!c) return; try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } if (S.store?.kind === "supabase" && c === S.conviteDaConta) { S.prefs.grupoConvite = c; salvaPrefs(); } },
   demo: () => S.store?.kind === "local", copos: () => { try { return Number(JSON.parse(localStorage.getItem(chaveVida()))?.agua?.[hoje()]) || 0; } catch { return 0; } }, comeuHoje: () => vida.comidasDeHoje().length });
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
@@ -13570,8 +13573,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   setInterval(() => { if (document.visibilityState === "visible") confereVersao(); }, 30 * 60 * 1000);
   // Tocou numa notificação com o app já aberto: o lembrete do fim do dia leva direto para o lançamento.
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.tipo !== "notificacao" || !/[?&]atalho=(lancar|cozinhar)\b/.test(String(e.data.url || ""))) return;
-    if (S.loaded && S.store && !$("app").hidden && !document.querySelector("dialog[open]")) { S.atalho = /atalho=cozinhar/.test(e.data.url) ? "cozinhar" : "lancar"; aoChegar(); }
+    if (e.data?.tipo !== "notificacao" || !/[?&]atalho=(lancar|cozinhar|grupo)\b/.test(String(e.data.url || ""))) return;
+    if (S.loaded && S.store && !$("app").hidden && !document.querySelector("dialog[open]")) { S.atalho = /atalho=(\w+)/.exec(e.data.url)[1]; aoChegar(); }
   });
 }
 

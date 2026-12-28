@@ -236,6 +236,12 @@ const REFEICAO = { c: "o café da manhã", a: "o almoço", l: "o lanche", j: "o 
 export function avisoDeCozinhar(l, urlApp) {
   return { titulo: `Hora de preparar ${REFEICAO[l.ref] || "a comida"}`, corpo: `${l.nome || "O prato de hoje"}, para as ${l.hora}.${l.min ? ` Leva uns ${l.min} minutos.` : ""}`, url: comAtalho(urlApp, "cozinhar"), tag: "meus-gastos-cozinhar" };
 }
+/** Um amigo postou no grupo (supabase/grupo-avisos.sql). x = { tipo, apelido, sala, texto }. */
+export function avisoDoGrupo(x, urlApp) {
+  const curto = (t, n) => String(t || "").replace(/\s+/g, " ").trim().slice(0, n), quem = curto(x.apelido, 24) || "Alguém", depois = curto(String(x.texto || "").split(": ").slice(1).join(": "), 90);
+  const [titulo, corpo] = { treino: [`${quem} treinou`, "Mande parabéns no grupo."], junto: [`${quem} marcou um treino`, `${depois || "Veja o dia no grupo"}. Você vai?`], receita: [`${quem} mandou uma receita`, depois || "Veja no grupo."], foto: [`${quem} postou uma foto`, "Ela some em 24 horas."] }[x.tipo] || [`${quem} postou no grupo`, "Veja no grupo."];
+  return { titulo, corpo: `${corpo}\n${curto(String(x.sala || "").replace("💪", ""), 30) || "Meu grupo"}`, url: comAtalho(urlApp, "grupo"), tag: "meus-gastos-grupo" };
+}
 export function avisoDaJornada(l, urlApp) {
   return l.tipo === "esquecida"
     ? { titulo: "Esqueceu de encerrar a jornada?", corpo: `Ela está rodando há ${l.horas} horas. Toque para encerrar e acertar o horário em que parou.`, url: comAtalho(urlApp, "jornada"), tag: "meus-gastos-jornada" }
