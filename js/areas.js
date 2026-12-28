@@ -43,13 +43,14 @@ const T = {   // desenhos de traço das áreas e das funções; prato e comida c
 export const emo = (d) => T[d] ? `<i class="emo traco" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${T[d]}"/></svg></i>` : `<i class="emo" aria-hidden="true">${d}</i>`;
 
 /** A tela inicial: quatro blocos. `vivo` = { fin, comida, treino, mot }: [o que importa agora, a legenda, 1 se pede atenção] (HTML já seguro); sem nada ainda, o bloco diz o que ela faz. */
-export function htmlHub({ oi, nome, vivo, hoje = "" }) {
+export function htmlHub({ oi, nome, vivo, hoje = "", instalar = false }) {
   const b = (k, dica) => { const v = vivo[k]; return `<button type="button" class="ar-bloco a-${k}" data-area="${k}"><span class="ar-cab">${emo(k)}<b>${AREAS[k]}</b></span>${v ? `<span class="ar-vivo${v[2] ? " pede" : ""}"><strong>${v[0]}</strong><small>${v[1]}</small></span>` : `<small class="ar-dica">${dica}</small>`}</button>`; };
-  return `<div class="ar-oi"><h1>${esc(oi)}${nome ? `, ${esc(nome)}` : ""}</h1></div>
+  return `<div class="ar-oi"><h1>${esc(oi)}${nome ? `, ${esc(nome)}` : ""}</h1>${Object.values(vivo).some(Boolean) ? "" : "<p>Toque em uma parte para começar.</p>"}</div>
     <div class="ar-blocos">${b("fin", "Gastos, contas e metas")}${b("comida", "Receitas, mercado e dieta")}${b("treino", "Treinos, peso e medidas")}${b("mot", "Ganhos, jornada e o carro")}</div>
     <button type="button" class="btn primary ar-lanca" data-ar="lancar">Lançar um gasto</button>
     ${hoje}
-    <div class="rc-dois ar-pe"><button type="button" data-ar="buscar"><span>Procurar no app</span></button><button type="button" id="arMais" data-ar="mais" data-previa aria-expanded="false"><span>⋯ Mais opções</span></button></div>`;
+    <div class="rc-dois ar-pe"><button type="button" data-ar="buscar"><span>Procurar no app</span></button><button type="button" id="arMais" data-ar="mais" data-previa aria-expanded="false"><span>⋯ Mais opções</span></button></div>${instalar ? `
+    <button type="button" class="btn ar-inst" data-ar="instalar">Instalar no celular</button>` : ""}`;
 }
 
 /** Uma área por dentro: o que importa agora no alto, o filtro e os grupos. grupos = [{ id, nome, itens: [[acao, desenho, nome, dica]] }] */

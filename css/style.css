@@ -866,7 +866,7 @@ dialog:has(.ext){width:min(700px,94vw);max-width:min(700px,94vw)}
 dialog:has(.ajuda){width:min(600px,94vw);max-width:min(600px,94vw)}
 /* ---------- entrada ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;
-  background:radial-gradient(600px 380px at 15% 0%,rgba(79,151,236,.2),transparent 70%),radial-gradient(520px 360px at 100% 100%,rgba(106,46,214,.2),transparent 70%)}
+  background:radial-gradient(600px 380px at 15% 0%,color-mix(in srgb,var(--series) 16%,transparent),transparent 70%),radial-gradient(520px 360px at 100% 100%,color-mix(in srgb,var(--series) 12%,transparent),transparent 70%)}
 .auth-card{width:min(410px,100%);background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px 24px;display:grid;gap:16px;box-shadow:var(--shadow)}
 .auth-marca{display:flex;align-items:center;gap:14px}
 .auth-logo{border-radius:12px;box-shadow:0 10px 24px rgba(47,116,214,.35);flex:none}

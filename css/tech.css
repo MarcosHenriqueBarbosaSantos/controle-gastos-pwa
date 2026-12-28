@@ -1506,3 +1506,19 @@ body.mot-comeco .bnav{display:none}
 @media (max-width:360px){#rcTopo .rc-mini{grid-template-columns:1fr} #dlg .rc-card:has(.rc-mini){position:static}}
 @media (max-width:330px){.ar-troca button{font-size:min(var(--f1),3.6vw)}}
 #mapaBox.leaflet-container{background:var(--preto)}
+
+/* v407: primeiro uso */
+body:has(#auth:not([hidden])){padding-bottom:0}
+.auth-msg.duvida{padding:10px 12px;background:var(--warn-soft);color:var(--ink)} .auth-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px} .auth-msg .btn{color:var(--ink);display:block;width:100%;margin-top:10px}
+.ar-oi p{margin:4px 0 0;color:var(--ink-2);font-size:var(--f3)}
+@media (max-width:700px){html:not([data-letra]) #hub[data-a="hub"] .ar-bloco{min-height:clamp(172px,calc((100dvh - 440px) / 2),216px)}}
+.hub .ar-inst{min-height:54px;border-style:dashed}
+@media (min-width:701px){.ar-lanca{max-width:none;justify-self:stretch} .cm-todo:not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* letra grande em celular estreito: o balão do Mais cabe na tela e a faixa da demonstração fica em uma linha */
+html[data-letra="grande"] .mais-previa{max-width:calc((100vw - 24px) / 1.12)} html[data-letra="maior"] .mais-previa{max-width:calc((100vw - 24px) / 1.25)}
+@media (max-width:360px){.banner.fina{flex-wrap:nowrap;gap:0 10px;padding-inline:12px} .banner.fina span{min-width:0} .banner.fina .link{padding-inline:0;font-size:min(var(--f2),3.5vw);white-space:nowrap} .banner.fina span{font-size:min(var(--f2),3.5vw)} html[data-letra] body[data-a="hub"] .modo-titulo{font-size:min(var(--f4),4.9vw)} html[data-letra] .modo-titulo .marca-c{width:20px;height:19px;margin-right:5px} .mais-previa{gap:0;padding-inline:6px} .mais-previa button b{font-size:min(var(--f1),3.4vw);overflow-wrap:normal}}
+.mais-previa.sem-seta::before{display:none}
+/* a faixa do alto acompanha a largura das áreas, e o título de Mais começa na mesma linha do resto */
+@media (min-width:1000px){body.na-area .banner{max-width:960px;width:100%;margin-inline:auto}}
+.wrap[data-view="mais"] :is(#prev,#next){display:none}
+.wrap[data-view="mais"] .monthnav h1{margin-left:0;min-width:0;text-align:left}
