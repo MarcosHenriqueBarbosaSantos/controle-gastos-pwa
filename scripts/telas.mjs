@@ -3106,6 +3106,13 @@ await teste("v407 motorista: Essa corrida vale? dá Boa, Média ou Ruim, a nota 
   }
 });
 
+await teste("v407 busca: blocos por área, erro de digitação, e sair da conta nunca vem na frente", "#demo", async ({ pg, w, clica, texto }) => {
+  await pg.evaluate(() => document.getElementById("btnBuscarM").click()); await w(400); const ids = () => pg.evaluate(() => [...document.querySelectorAll("#bgRes [data-go]")].map((b) => b.dataset.go));
+  confere((await ids()).length === 9, "mais usados: " + await ids()); await clica('[data-bga="comida"]'); confere((await ids()).join().startsWith("mercado,receitas"), "Comida: " + await ids()); await clica('[data-bga="mot"]'); confere((await ids()).includes("motorista"), "sem Motorista");
+  await pg.locator("#bgQ").fill("conta"); await w(200); const c = await ids(); confere(c[0] === "f" && c.at(-1) === "ajExcluirConta", "conta: " + c); await pg.locator("#bgQ").fill("sair"); await w(200); confere((await ids())[0] === "btnSair", "sair: " + await ids());
+  await pg.locator("#bgQ").fill("treno"); await w(200); confere((await ids())[0] === "treino", "treno: " + await ids()); await clica(".bg-melhor"); await w(600); confere(/Treino/.test(await texto("#dlgBody")), "não abriu o treino");
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

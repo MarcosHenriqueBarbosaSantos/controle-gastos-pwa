@@ -5478,20 +5478,39 @@ const SO_NA_BUSCA = [
   { id: "ajExcluirConta", ico: "x", t: "Excluir minha conta", s: "Apagar a conta e tudo o que está nela", k: "excluir apagar deletar remover encerrar cancelar conta cadastro perfil" },
 ];
 const destinosDaBusca = () => [...SO_NA_BUSCA, ...DESTINOS].filter((x) => !(x.id === "btnInstall" && appInstalado()) && !(x.mot && (naoEMotorista() || !emMot())));
+/** Sair e excluir a conta só vêm na frente quando a pessoa escreve isso; em "conta", ficam por último. */
+const PERIGO_NA_BUSCA = new Set(["btnSair", "ajExcluirConta"]);
+const perigoNoFim = (l, q) => (/sair|sai|desloga|logout|desconect|exclu|apag|delet|remov|encerr|cancel|troc/.test(norm(q)) ? l : [...l].sort((a, b) => PERIGO_NA_BUSCA.has(a.id) - PERIGO_NA_BUSCA.has(b.id)));
+/** v407: de que área é cada função, para a busca mostrar tudo separado e com a cor da área. O que não está aqui é de Finanças. */
+const AREA_DA_FUNCAO = new Map(Object.entries({
+  comida: ["mercado", "receitas", "estoque", "receber", "meudia"], treino: ["treino", "grupo", "postar", "vitorias"],
+  mot: ["motorista", "vale", "prints", "lancardia", "alugado", "ganhos", "jornadas", "tanque", "reservas", "veiculo", "recibo", "mapa", "leitor", "salas", "anual"],
+  app: ["btnAjustes", "ajAparencia", "ajAvisos", "ajDigital", "ajSenhaNova", "btnInstall", "copia", "btnExport", "share", "btnAjuda", "novidades", "btnSugerir", "btnSair", "ajExcluirConta"],
+}).flatMap(([a, ids]) => ids.map((id) => [id, a])));
+const areaDaFuncao = (id) => AREA_DA_FUNCAO.get(id) || "fin", nomeDaArea = (a) => AREAS[a] || "O app";
 function buscaGeral() {
-  const todas = [...TODAS_FERR(), ...destinosDaBusca()];
-  const sugeridas = ["lancar", "meudia", "treino", "mercado", "f", "ajAparencia"].map((id) => todas.find((x) => x.id === id));
-  const icDe = new Map(gruposDoMais(true).flatMap((g) => g.itens).map((i) => [i.id, i.ico])), linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}"><span class="ic-box">${ico(icDe.get(x.id) || x.ico || "lupa")}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${ico("chev")}</button>`;
-  openDlg(`<h3>Buscar</h3>
+  const todas = [...TODAS_FERR(), ...destinosDaBusca()], naTelaMais = gruposDoMais(true).flatMap((g) => g.itens).filter((x) => x.id), icDe = new Map(naTelaMais.map((x) => [x.id, x.ico]));
+  const icone = (x) => `<span class="ava bg-ic cor-${areaDaFuncao(x.id)}">${ico(icDe.get(x.id) || x.ico || "lupa")}</span>`;
+  const usadas = ["lancar", "atrasadas", "l", "mercado", "receitas", "treino", "meudia", "grupo", naoEMotorista() ? "calc" : "motorista"].map((id) => naTelaMais.find((x) => x.id === id) || todas.find((x) => x.id === id)).filter(Boolean);
+  const curto = { lancar: "Lançar um gasto", ajAparencia: "Cor e letra", ajAvisos: "Avisos", ajDigital: "Digital ou rosto", ajSenhaNova: "Trocar a senha", ajExcluirConta: "Excluir conta" };
+  const daArea = (a) => [...new Map([...(a === "fin" ? [SO_NA_BUSCA[0]] : []), ...naTelaMais, ...(a === "app" ? SO_NA_BUSCA : [])].filter((x) => areaDaFuncao(x.id) === a && !/^ir[A-Z]/.test(x.id) && !(x.id === "btnInstall" && appInstalado())).map((x) => [x.id, x])).values()].sort((x, y) => (y.id === "motorista") - (x.id === "motorista") || PERIGO_NA_BUSCA.has(x.id) - PERIGO_NA_BUSCA.has(y.id));
+  const bloco = (x) => `<button class="mais-tile" type="button" data-go="${x.id}">${icone(x)}<span class="tx"><b>${esc(curto[x.id] || x.nome || x.t)}</b></span></button>`;
+  const linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}">${icone(x)}<span class="tx"><b>${esc(x.t)}</b><span>${nomeDaArea(areaDaFuncao(x.id))}</span></span>${ico("chev")}</button>`;
+  const melhor = (x) => `<button class="bg-melhor cor-${areaDaFuncao(x.id)}" type="button" data-go="${x.id}">${ico(icDe.get(x.id) || x.ico || "lupa")}<span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${ico("chev")}</button>`;
+  const abas = [["", "Mais usados"], ...["fin", "comida", "treino", "mot", "app"].filter((a) => daArea(a).length).map((a) => [a, nomeDaArea(a)])]; let aba = "";
+  openDlg(`<h3>Procurar no app</h3>
     <div class="busca"><label class="so-leitor" for="bgQ">O que você procura?</label>${ico("lupa")}<input class="in" id="bgQ" type="search" placeholder="Ex.: férias, cartão" autocomplete="off" enterkeyhint="search" maxlength="60"></div>
     <div id="bgRes" aria-live="polite"></div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   const desenha = () => {
     const q = $("bgQ").value.trim(), res = $("bgRes");
-    if (!q) res.innerHTML = `<h4 class="ferr-h">Mais procurados</h4><div class="caixa-mais">${sugeridas.map(linha).join("")}</div>`;
+    if (!q) {
+      res.innerHTML = `<div class="rcx bg-abas"><div class="rc-chips" role="group" aria-label="Mostrar">${abas.map(([k, n]) => `<button type="button" class="rc-chip" data-bga="${k}" aria-pressed="${k === aba}">${n}</button>`).join("")}</div></div><div class="mais-essenciais bg-blocos">${(aba ? daArea(aba) : usadas).map(bloco).join("")}</div>`;
+      res.querySelectorAll("[data-bga]").forEach((b) => (b.onclick = () => { aba = b.dataset.bga; desenha(); res.querySelector(`[data-bga="${aba}"]`)?.focus({ preventScroll: true }); }));
+    }
     else {
-      const fs = buscaDeFuncoes(q, todas), qn = norm(q), cf = q.length >= 2 && S.loaded ? [...new Map(S.data.fixos.filter((f) => (!f.ate || mKey(f.ate) >= mKey(hoje())) && norm(f.descricao).split(/\s+/).some((w) => qn.split(/\s+/).some((p) => p.length >= 2 && w.startsWith(p)))).map((f) => [f.descricao, f])).values()].slice(0, 4) : [], ls = q.length >= 2 && S.loaded ? buscaLancamentos(S.data.lancamentos, q, 5) : { itens: [], total: 0 };
-      res.innerHTML = (cf.length ? `<h4 class="ferr-h">Suas contas</h4><div class="caixa-mais">${cf.map((f) => `<button class="mais-item" type="button" data-cfixa="${esc(f.id)}"><span class="ic-box">${ico("fixo")}</span><span class="tx"><b>${esc(f.descricao)}</b><span>Pagar, mudar o valor ou encerrar</span></span><span class="bg-val">${brl(f.valor)}</span></button>`).join("")}</div>` : "") + (fs.length ? `<h4 class="ferr-h">Telas e ferramentas</h4><div class="caixa-mais">${fs.map(linha).join("")}</div>` : "")
+      const fs = perigoNoFim(buscaDeFuncoes(q, todas), q), qn = norm(q), cf = q.length >= 2 && S.loaded ? [...new Map(S.data.fixos.filter((f) => (!f.ate || mKey(f.ate) >= mKey(hoje())) && norm(f.descricao).split(/\s+/).some((w) => qn.split(/\s+/).some((p) => p.length >= 2 && w.startsWith(p)))).map((f) => [f.descricao, f])).values()].slice(0, 4) : [], ls = q.length >= 2 && S.loaded ? buscaLancamentos(S.data.lancamentos, q, 5) : { itens: [], total: 0 };
+      res.innerHTML = (cf.length ? `<h4 class="ferr-h">Suas contas</h4><div class="caixa-mais">${cf.map((f) => `<button class="mais-item" type="button" data-cfixa="${esc(f.id)}"><span class="ic-box">${ico("fixo")}</span><span class="tx"><b>${esc(f.descricao)}</b><span>Pagar, mudar o valor ou encerrar</span></span><span class="bg-val">${brl(f.valor)}</span></button>`).join("")}</div>` : "") + (fs.length ? `${melhor(fs[0])}${fs.length > 1 ? `<div class="caixa-mais">${fs.slice(1).map(linha).join("")}</div>` : ""}` : "")
         + (ls.total ? `<h4 class="ferr-h">Lançamentos</h4><div class="caixa-mais">${ls.itens.map((x) => `<button class="mais-item" type="button" data-lanc="${esc(x.id)}"><span class="ic-box">${ava(x.categoria, x.tipo, x.descricao)}</span><span class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${ddmm(x.data)}/${x.data.slice(2, 4)} · ${esc(x.categoria)}</span></span><span class="bg-val">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</span></button>`).join("")}</div>
           <button class="btn bg-todos" type="button" id="bgTodos">${ls.total > ls.itens.length ? `Ver os ${ls.total} lançamentos` : "Ver no extrato"}</button>` : "")
         + (!fs.length && !ls.total && !cf.length ? `<p class="hint" style="margin:12px 2px">Nada encontrado para "${esc(q)}". Tente uma palavra só.</p><button class="btn bg-todos" type="button" id="bgFuncoes">Ver todas as funções</button>` : "");
@@ -5548,7 +5567,7 @@ function renderMais() {
   const host = $("mais");
   if (S.view !== "mais" || !S.loaded) { host.innerHTML = ""; return; }
   const naDemo = S.store?.kind === "local" && !S.semLogin, quem = $("whoName").textContent || "", grupos = gruposDoMais(), so = grupos.some((g) => g.id === maisFiltro) ? maisFiltro : "", dicas = so || maisDicas;
-  const tile = (i) => `<button class="mais-tile" type="button" ${i.assunto ? `data-assunto="${i.assunto}"` : `data-mais="${i.id}"`}><span class="ava${i.aviso ? " aviso" : ""}">${ico(i.ico)}</span><span class="tx"><b>${esc(i.nome)}</b>${i.vivo || dicas ? `<small>${esc(i.vivo || i.dica)}</small>` : `<span class="so-leitor">${esc(i.dica)}</span>`}</span></button>`;
+  const tile = (i) => `<button class="mais-tile" type="button" ${i.assunto ? `data-assunto="${i.assunto}"` : `data-mais="${i.id}"`}><span class="ava${i.aviso ? " aviso" : ""}${{ irComida: " bg-ic cor-comida", irTreino: " bg-ic cor-treino", grupo: " bg-ic cor-treino", irMot: " bg-ic cor-mot" }[i.id] || ""}">${ico(i.ico)}</span><span class="tx"><b>${esc(i.nome)}</b>${i.vivo || dicas ? `<small>${esc(i.vivo || i.dica)}</small>` : `<span class="so-leitor">${esc(i.dica)}</span>`}</span></button>`;
   host.innerHTML = `<div class="mais-quem"><span class="ava">${naDemo ? ico("pessoa") : esc(quem.trim().charAt(0).toUpperCase() || "?")}</span>
       <div class="tx"><b>${esc(naDemo ? "Demonstração" : quem)}</b><span>${naDemo ? "Dados de exemplo, só neste aparelho." : esc(textoDoAcesso())}</span></div>
       <button class="iconbtn" type="button" data-mais="btnAjustes" aria-label="Ajustes e categorias">${ico("ajustes")}</button></div>

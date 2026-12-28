@@ -1524,3 +1524,12 @@ html[data-letra="grande"] .mais-previa{max-width:calc((100vw - 24px) / 1.12)} ht
 @media (min-width:1000px){body.na-area .banner{max-width:960px;width:100%;margin-inline:auto}}
 .wrap[data-view="mais"] :is(#prev,#next){display:none}
 .wrap[data-view="mais"] .monthnav h1{margin-left:0;min-width:0;text-align:left}
+
+/* v407: Procurar no app, em blocos por área e com a cor de cada uma */
+.cor-fin,.cor-app{--fundo:var(--a-fin);--tinta:var(--a-tinta)} .cor-comida{--fundo:var(--a-comida);--tinta:var(--a-tinta)} .cor-treino{--fundo:var(--a-treino);--tinta:var(--a-tinta)} .cor-mot{--fundo:var(--a-mot);--tinta:var(--a-mot-tinta)}
+#dlg .bg-blocos .mais-tile .ava.bg-ic,#dlg .mais-item .ava.bg-ic,#mais .mais-essenciais .mais-tile .ava.bg-ic{background:var(--fundo);color:var(--tinta)} #dlg .bg-blocos .mais-tile .ava.bg-ic.cor-app,#dlg .mais-item .ava.bg-ic.cor-app{background:var(--series-soft);color:var(--series)}
+.bg-abas{margin:14px 0 12px} .bg-blocos .mais-tile{min-height:112px;align-content:start;padding-top:16px;border-radius:20px}
+.bg-melhor{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;margin:14px 0 12px;padding:16px;border:0;border-radius:20px;background:var(--fundo);color:var(--tinta);font:inherit;text-align:left;cursor:pointer} .bg-melhor .tx{display:grid;gap:3px;flex:1;min-width:0} .bg-melhor b{font-size:var(--f4)} .bg-melhor .tx span{font-size:var(--f2)} .bg-melhor>.ic:first-child{width:28px;height:28px}
+#bgRes .caixa-mais{border-radius:20px;background:var(--surface)} #bgRes .caixa-mais .mais-item{box-shadow:none}
+@media (min-width:701px){.bg-blocos{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+html:root body .mais-previa button .ava{border-radius:14px;background:var(--series-soft);color:var(--series);width:44px;height:44px}
