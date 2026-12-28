@@ -125,7 +125,7 @@ public class BolhaService extends Service {
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
         if (i != null) {   // aparência do cartão, bairros evitados, mensagem pronta e custo por km: guardados para valer também depois de religar
             android.content.SharedPreferences.Editor e = prefs().edit();
-            for (String k : new String[]{"cv", "be", "mp", "mps", "ck", "cb"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"cv", "be", "mp", "mps", "ck", "cb", "mt"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
             e.apply();
         }
         if (projecao == null && i != null && i.hasExtra("dados")) {
@@ -612,6 +612,15 @@ public class BolhaService extends Service {
             try { Toast.makeText(this, "Não deu para abrir a lista de corridas. Tente de novo.", Toast.LENGTH_SHORT).show(); } catch (Throwable ignorado) { }
         }
     }
+    /** "Faltam R$ 120,00 para a meta de hoje". O app manda, na abertura, quanto faltava ao começar esta jornada (mt = começo|falta). Vazio se for de outra jornada. */
+    private String fraseDaMeta(double feito) {
+        try {
+            String[] p = prefs().getString("mt", "").split("\\|");
+            if (ini <= 0 || p.length != 2 || Long.parseLong(p[0]) != ini) return "";
+            double falta = Double.parseDouble(p[1]) - feito;
+            return falta < 0.005 ? "Meta de hoje batida" : ("Faltam " + reais(falta) + " para a meta de hoje").replace("R$ ", "R$\u00a0");
+        } catch (Exception e) { return ""; }
+    }
     /* ---------- as peças do painel ---------- */
     private String telaPainel = "";   // "" (começo), "corridas", "jornada" ou "mais"
     private void vaiNoPainel(String tela) { telaPainel = tela; abertaT = 0; rolagemPedida = 0; reabrePainel(); }
@@ -876,6 +885,7 @@ public class BolhaService extends Service {
                 String nc = nCorr > 0 ? " · " + nCorr + (nCorr == 1 ? " corrida" : " corridas") : "";
                 double luc = fat - custo;
                 l.addView(texto((fat <= 0 ? ini > 0 ? "Abra seus ganhos no Uber ou no 99." : "Comece para contar os km." : custo > 0 ? (luc < 0 ? "Prejuízo " : "Sobrou ") + reais(Math.abs(luc)) + nc : "Faturado" + nc).replace("R$ ", "R$\u00a0").replaceAll("(\\d+) (corridas?)", "$1\u00a0$2"), 16, cinza, false));
+                String metaTx = fraseDaMeta(fat); if (!metaTx.isEmpty()) l.addView(texto(metaTx, 16, claro, true), lpTopo(4));
                 if (leituraParada) l.addView(linhaDoPainel(leituraNoAr || !BolhaActivity.leituraLigada(this) ? "Leitura desligada" : "Leitura parada", "Ligar", ligaLeitura, amarelo), lpTopo(8));
                 l.addView(botoesDaJornada(pausada), lpTopo(16));
             }
@@ -893,6 +903,7 @@ public class BolhaService extends Service {
                     l.addView(dadoDoPainel(fat >= custo ? "Sobrou" : "Prejuízo", reais(Math.abs(fat - custo)), fat >= custo ? azul : Color.parseColor("#ff8a80")));
                 }
             }
+            String metaTx = fraseDaMeta(fat); if (!metaTx.isEmpty()) l.addView(texto(metaTx, 16, claro, true), lpTopo(4));
             if (kmJ >= 0.1) l.addView(dadoDoPainel("Km rodados", String.format(java.util.Locale.ROOT, "%.1f", kmJ).replace(".", ",") + " km", claro));
             if (kmJ > 1 && fat > 0) l.addView(dadoDoPainel("Faturado por km", reais(fat / kmJ), claro));
             if (horas > 0.25 && fat > 0) l.addView(dadoDoPainel("Faturado por hora", reais(fat / horas), claro));

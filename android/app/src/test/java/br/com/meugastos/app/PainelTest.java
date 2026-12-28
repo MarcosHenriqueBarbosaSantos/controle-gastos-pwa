@@ -49,4 +49,12 @@ public class PainelTest {
         poe("ini", 0L); chama("reabrePainel"); foto("aba11", false); Assert.assertNotNull(acha("Iniciar jornada")); toca("Detalhes da jornada"); confere("sem jornada");
     }
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) public void pequena() throws Exception { prepara(true, false); chama("abreMenu"); foto("aba6", false); confere("pequena"); toca("Jornada"); confere("pequena detalhes"); foto("aba7", true); toca("‹ Voltar"); toca("Corridas"); toca("Detalhes"); confere("pequena corridas"); foto("aba12", true); toca("‹ Voltar"); toca("Mais opções"); confere("pequena mais"); foto("aba13", true); }
+    /** A meta do dia na aba: quanto falta, meta batida, e nada se for de outra jornada. */
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) public void metaDoDia() throws Exception {
+        prepara(false, false); long ini = (Long) campo("ini");
+        p.edit().putString("mt", ini + "|300.70").commit(); chama("abreMenu"); foto("aba14", false); Assert.assertNotNull(acha("Faltam R$\u00a0120,00 para a meta")); confere("meta");
+        toca("Detalhes da jornada"); Assert.assertNotNull(acha("Faltam R$\u00a0120,00")); toca("‹ Voltar");
+        p.edit().putString("mt", ini + "|100").commit(); chama("reabrePainel"); Assert.assertNotNull(acha("Meta de hoje batida"));
+        p.edit().putString("mt", (ini - 1) + "|300").commit(); chama("reabrePainel"); Assert.assertNull(acha("Faltam R$")); Assert.assertNull(acha("Meta de hoje"));
+    }
 }
