@@ -41,9 +41,9 @@ test("2) a frase do caixa não traz um segundo 'livre para gastar'; os saldos do
   assert.doesNotMatch(app, /Neste dia sobram/);
 });
 
-test("2) 'Falta pagar' é só um número: as abas Do mês e Do dia a dia dizem 'A pagar nesta lista'", () => {
-  assert.equal((app.match(/"Pago", "A pagar nesta lista"/g) || []).length, 2);
-  assert.equal((app.match(/htmlResumoConta\([^)]*"Falta pagar"/g) || []).length, 1, "só Previstas usa 'Falta pagar'");
+test("2) 'Falta pagar' é só um número: as abas Do mês e Do dia a dia dizem 'A pagar'", () => {
+  assert.equal((app.match(/"Pago", "A pagar"/g) || []).length, 2);
+  assert.doesNotMatch(app, /htmlResumoConta\([^)]*"Falta pagar"/, "v413: 'Falta pagar' é só da tela Contas, do Início e do Extrato");
 });
 
 test("3) 'No cartão, vem em dezembro' mostra o valor da FATURA (com a parcela do mês passado), o mesmo do cartão do Início", () => {

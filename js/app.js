@@ -4221,14 +4221,13 @@ function resumoDasFixas(fx, c, ent) {
   const r = contasPorAba(c, hoje()).mes;
   if (ent) return htmlResumoConta({ total: r.entradas.total, pago: r.entradas.recebido, falta: r.entradas.falta }, "Recebido", "Ainda entra", { tema: ["con-fixas", { arg: "Receita" }] });
   const atras = round2(r.itens.filter((o) => o.forma !== CARTAO && !c.pagosSet.has(o.id + "|" + o.chave) && o.data < hoje()).reduce((t, o) => t + Number(o.valor), 0));
-  return htmlResumoConta(r, "Pago", "A pagar nesta lista", { atrasado: atras, tema: ["con-fixas", { arg: "Despesa" }] });   // v381: "Falta pagar" é só o da aba Previstas (o mesmo do Início e do Extrato)
+  return htmlResumoConta(r, "Pago", "A pagar", { atrasado: atras, tema: ["con-fixas", { arg: "Despesa" }] });   // v381: "Falta pagar" é só o da aba Previstas (o mesmo do Início e do Extrato)
 }
-/* ---------- Contas: uma tela só, com três abas ---------- */
-const ABAS_CONTAS = [["mes", "Do mês"], ["previstas", "Previstas"], ["dia", "Do dia a dia"]];
+/* ---------- Contas fixas: o que se repete e o dia a dia. O que falta pagar mora só na tela Contas (v413) ---------- */
+const ABAS_CONTAS = [["mes", "Do mês"], ["dia", "Do dia a dia"]];
 let contasAba = "mes";
-function htmlAbasContas(c) {
-  const r = contasPorAba(c, hoje()), atras = r.previstas.itens.filter((o) => !c.pagosSet.has(o.id + "|" + o.chave) && o.data < hoje() && o.repete !== "diario").length;
-  return `<div class="mot-abas tres" role="group" aria-label="Contas">${ABAS_CONTAS.map(([k, n]) => `<button type="button" data-ct-aba="${k}" aria-pressed="${contasAba === k}">${n}${k === "previstas" && atras ? `<span class="mot-aba-alerta" aria-label="${atras} atrasada${atras > 1 ? "s" : ""}">${atras}</span>` : ""}</button>`).join("")}</div>`;
+function htmlAbasContas() {
+  return `<div class="mot-abas" role="group" aria-label="Contas">${ABAS_CONTAS.map(([k, n]) => `<button type="button" data-ct-aba="${k}" aria-pressed="${contasAba === k}">${n}</button>`).join("")}</div>`;
 }
 function ligaAbasContas(host) {
   host.querySelectorAll("[data-ct-aba]").forEach((b) => (b.onclick = () => { if (contasAba === b.dataset.ctAba) return; contasAba = b.dataset.ctAba; render(); scrollTo(0, 0); }));
@@ -4251,19 +4250,6 @@ function linhaDeTodoDia(os, c) {
   const f = os[0], pagas = os.filter((o) => c.pagosSet.has(o.id + "|" + o.chave)), faltam = os.filter((o) => !c.pagosSet.has(o.id + "|" + o.chave));
   return { titulo: f.descricao, sub: `todo dia · ${pagas.length} de ${os.length} marcados`, valor: round2(faltam.reduce((t, o) => t + Number(o.valor), 0)), id: f.id, editar: true, meses: true, naFatura: f.forma === CARTAO, soMeses: true };
 }
-/** Previstas: o que ainda vai vencer, e o que venceu e falta pagar. */
-function htmlContasPrevistas(c) {
-  const r = contasPorAba(c, hoje()).previstas, acoes = [], hj = hoje();
-  const fixas = r.itens.filter((o) => o.repete !== "diario").map((o) => ({ titulo: o.descricao, sub: `${o.repete === "semanal" ? `${DIAS3[diaDaSemana(o.data)]} ${ddmm(o.data)}` : `dia ${pad(Number(o.data.slice(8, 10)))}`} · ${o.categoria}`, valor: Number(o.valor), data: o.data, id: o.id, pago: c.pagosSet.has(o.id + "|" + o.chave), atrasada: !c.pagosSet.has(o.id + "|" + o.chave) && o.data < hj, editar: true, meses: true,
-    conta: { tipo: "fixo", id: o.id, chave: o.chave, titulo: o.descricao, valor: Number(o.valor), data: o.data, mes: mKey(o.data) } }));
-  const faturas = r.faturas.map((f) => { const data = String(f.vencimento).slice(0, 10); return { titulo: `Fatura ${f.cartao}`, sub: `vence ${ddmm(data)}`, valor: Number(f.valor), data, pago: f.status === "Paga", atrasada: f.status !== "Paga" && data < hj, editar: true, id: f.id || "", conta: { tipo: "fatura", id: f.id || null, auto: Boolean(f.auto), cartao_id: f.cartao_id || null, cartao: f.cartao, data, titulo: `Fatura ${f.cartao}`, valor: Number(f.valor), mes: mKey(data) } }; });
-  const dias = new Map(); r.itens.filter((o) => o.repete === "diario").forEach((o) => dias.set(o.id, [...(dias.get(o.id) || []), o]));
-  const todoDia = [...dias.values()].map((os) => linhaDeTodoDia(os, c)).map((x) => ({ ...x, data: "9999" }));
-  const lista = [...fixas, ...faturas].sort((a, b) => a.data.localeCompare(b.data)), tem = lista.length + todoDia.length;
-  const html = `${htmlResumoConta(r, "Pago", "Falta pagar", { tema: ["con-falta"] })}${tem ? `<ul class="ct-lista">${lista.map((x) => linhaDeConta(x, acoes)).join("")}${todoDia.map((x) => linhaDeConta(x, acoes)).join("")}</ul>` : `<div class="empty">Nada a vencer em ${nomeMes(S.mes)}. Tudo pago.</div>`}`;
-  setTimeout(() => ligaLinhasContas($("pane-f"), acoes), 0);
-  return html;
-}
 /** Do dia a dia: os gastos que variam (lançados conforme acontecem) e as contas de todo dia, numa lista só. */
 function htmlContasDoDia(c) {
   const r = contasPorAba(c, hoje()).dia, acoes = [], MAX = 15;
@@ -4271,17 +4257,17 @@ function htmlContasDoDia(c) {
   const linhasL = lanc.slice(0, MAX).map((x) => ({ titulo: x.descricao || x.categoria, sub: `${ddmm(x.data)} · ${x.categoria}${x.forma ? " · " + x.forma : ""}`, valor: Number(x.valor), id: x.id, fixo: false, editar: true }));
   const dias = new Map(); r.todoDia.forEach((o) => dias.set(o.id, [...(dias.get(o.id) || []), o]));
   const todoDia = [...dias.values()].map((os) => linhaDeTodoDia(os, c));
-  return `${htmlResumoConta(r, "Pago", "A pagar nesta lista", { tema: ["con-dia"] })}
+  return `${htmlResumoConta(r, "Pago", "A pagar", { tema: ["con-dia"] })}
     ${todoDia.length ? `<h4 class="pn-h">Todo dia</h4><ul class="ct-lista">${todoDia.map((x) => linhaDeConta(x, acoes)).join("")}</ul>` : ""}
     <h4 class="pn-h">Lançados em ${nomeMes(S.mes)}</h4>
     ${linhasL.length ? `<ul class="ct-lista">${linhasL.map((x) => linhaDeConta(x, acoes)).join("")}</ul>${lanc.length > MAX ? `<button class="link" type="button" data-ir="l">Ver os ${lanc.length} no Extrato</button>` : ""}` : `<div class="empty">Nenhum gasto lançado em ${nomeMes(S.mes)}. Anote cada gasto em Lançar, assim que ele acontece.</div>`}`
     + (setTimeout(() => { const h = $("pane-f"); ligaLinhasContas(h, acoes); h.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => { S.view = "listas"; S.tab = b.dataset.ir; render(); })); }, 0), "");
 }
 /** O tipo do que a pessoa vai cadastrar na tela Fixas (conta ou entrada). */
-let fixoNovo = "Despesa";
+let fixoNovo = "Despesa", fixaAberta = false;
 /** Abre a tela Fixas já pronta para cadastrar uma conta ou uma entrada (ex.: "Cadastrar o salário"). */
 function abrirFixas(tipo = "Despesa") {
-  fixoNovo = tipo; contasAba = "mes"; abrirSub("f");
+  fixoNovo = tipo; fixaAberta = true; contasAba = "mes"; abrirSub("f");
   setTimeout(() => $("formFx")?.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
 }
 /** Uma lista de fixos (contas ou entradas): o quadro dos prazos, o resumo e a tabela. A tela Fixas mostra as duas, uma embaixo da outra. */
@@ -4316,13 +4302,10 @@ function htmlListaFixas(c, tipo) {
 function paneF(c) {
   const host = $("pane-f"), tipo = fixoNovo, ent = tipo === "Receita";
   if (!ABAS_CONTAS.some(([k]) => k === contasAba)) contasAba = "mes";
-  const cabAbas = htmlAbasContas(c);
-  if (contasAba !== "mes") { host.innerHTML = cabAbas + (contasAba === "previstas" ? htmlContasPrevistas(c) : htmlContasDoDia(c)); ligaAbasContas(host); return; }
+  const cabAbas = htmlAbasContas();
+  if (contasAba !== "mes") { host.innerHTML = cabAbas + htmlContasDoDia(c); ligaAbasContas(host); return; }
   host.innerHTML = `${cabAbas}
-   <button class="btn fx-nova" type="button" id="fxNova">${ico("mais")}Nova conta ou entrada</button>
-   ${htmlListaFixas(c, "Despesa")}
-   ${htmlListaFixas(c, "Receita")}
-   <h3 class="sub-h">Cadastrar o que se repete</h3>
+   <details class="fx-cad" id="fxCad"${fixaAberta ? " open" : ""}><summary class="btn fx-nova" id="fxNova">${ico("mais")}Nova conta ou entrada</summary>
    <div class="seg fx-seg" role="group" aria-label="O que cadastrar"><button type="button" data-fx-tipo="Despesa" aria-pressed="${!ent}">Conta</button><button type="button" data-fx-tipo="Receita" aria-pressed="${ent}">Entrada</button></div>
    <form class="addrow ${ent ? "fr" : "fx"}" id="formFx" data-rascunho="fixa-${tipo}" autocomplete="off">
      <label class="f">Descrição<input class="in" id="xDesc" required maxlength="60" placeholder="${ent ? "Ex.: Salário" : "Ex.: Condomínio"}"></label>
@@ -4337,9 +4320,11 @@ function paneF(c) {
      ${ent ? "" : `<label class="f">Pagamento<select class="in" id="xForma">${opts(FORMAS)}</select></label>
      <label class="f" id="xCartaoWrap" hidden>Cartão<select class="in" id="xCartao">${optsCartao()}</select></label>`}
      <button class="btn primary" type="submit">${ent ? "Cadastrar entrada" : "Cadastrar conta"}</button>
-   </form>`;
+   </form></details>
+   ${htmlListaFixas(c, "Despesa")}
+   ${htmlListaFixas(c, "Receita")}`;
   ligaAbasContas(host);
-  $("fxNova").onclick = () => { $("formFx").scrollIntoView({ block: "center" }); $("xDesc").focus({ preventScroll: true }); };
+  $("fxNova").onclick = () => { fixaAberta = !$("fxCad").open; if (fixaAberta) setTimeout(() => $("xDesc")?.focus({ preventScroll: true }), 60); };
   host.querySelectorAll("[data-fx-tipo]").forEach((b) => (b.onclick = () => { if (fixoNovo !== b.dataset.fxTipo) { fixoNovo = b.dataset.fxTipo; render(); } }));
   // O começo é o mês que está na tela (semanal no mês atual começa hoje); o seletor diz quantas vezes dá até cada mês.
   const comecoX = () => { const sem = $("xRep").value === "semanal", dd = $("xRep").value === "diario"; return { tipo, desde: (sem || dd) && S.mes === mKey(hoje()) ? hoje() : S.mes + "-01", dia: sem || dd ? 1 : Math.min(31, Math.max(1, Number($("xDia").value) || 1)), ...(sem ? { repete: "semanal", dia_semana: Number($("xSem").value) } : dd ? { repete: "diario" } : {}) }; };
@@ -12123,7 +12108,6 @@ const conMes = (m) => `De 01/${m.slice(5)} a ${dim(m)}/${m.slice(5)}.`;
 const conSoma = (linhas, total) => { const l = linhas.filter(([, v]) => Math.abs(v) >= 0.005); return l.length < 2 ? null : [...l, total].map(([n, v]) => [n, sgn(v)]); };
 const conFoca = (id) => setTimeout(() => { const e = $(id); if (!e) return; e.scrollIntoView({ block: "center" }); e.focus({ preventScroll: true }); }, 120);
 const conPlano = (k, campo) => { plAberto.add(k); abrirSub("m"); setTimeout(() => { const e = $("pane-m").querySelector(campo); e?.scrollIntoView({ block: "center" }); e?.focus({ preventScroll: true }); }, 250); };
-const conPrevistas = () => { contasAba = "previstas"; abrirSub("f"); };
 /** De que é feita uma fatura: compras à vista, parcelas, contas fixas e o acerto feito à mão. A soma é o valor da fatura. */
 const conFatura = (f) => { const s = (fn) => round2(f.itens.filter(fn).reduce((t, i) => t + i.valor, 0));
   return conSoma([["Compras à vista", s((i) => i.origem === "compra" && !(i.de > 1))], ["Parcelas de compras", s((i) => i.de > 1)], ["Contas fixas no cartão", s((i) => i.origem === "fixo")], ["Acerto que você fez", round2(f.valor - f.calculado)]], ["Total da fatura", f.valor]); };
@@ -12133,7 +12117,7 @@ const conParcelas = (itens, m) => itens.filter((i) => i.de > 1).map((i) => `${i.
 ensina("con-extrato", () => { const c = calcMes(S.data, S.mes, hoje()), falta = faltaPagarNoMes(c), futuro = c.fase === "futuro", v = futuro ? c.custo : round2(c.custo - falta), fixas = futuro ? c.fxCusto : round2(c.fxCusto - c.fxPend);
   return { titulo: `${futuro ? "Deve sair" : "Saiu"} em ${nomeMes(S.mes)}`, valor: brl(v), por: futuro ? "São as contas e faturas já marcadas para esse mês." : "É o que você já pagou neste mês. Compra no cartão só conta no mês em que a fatura vence.",
     conta: conSoma([["Gastos do dia a dia", c.vari], [futuro ? "Contas fixas" : "Contas fixas pagas", fixas], [futuro ? "Faturas" : "Faturas pagas", round2(v - c.vari - fixas)]], ["Total", v]), ate: conMes(S.mes),
-    mudar: [...(falta > 0 ? [{ nome: "Ver o que falta pagar", fn: conPrevistas }] : []), { nome: "Lançar um gasto", fn: () => abrirLancar() }], nota: "Para corrigir um gasto, toque nele na lista." }; });
+    mudar: [...(falta > 0 ? [{ nome: "Ver o que falta pagar", fn: () => abrirContas() }] : []), { nome: "Lançar um gasto", fn: () => abrirLancar() }], nota: "Para corrigir um gasto, toque nele na lista." }; });
 ensina("con-fixas", (tipo) => { const ent = tipo === "Receita", r = contasPorAba(calcMes(S.data, S.mes, hoje()), hoje()).mes, mes = nomeMes(S.mes);
   return ent ? { titulo: `Entradas fixas de ${mes}`, valor: brl(r.entradas.total), por: "É o dinheiro que entra sempre, como o salário. O app conta sozinho no dia marcado.",
       conta: conSoma([["Já recebido", r.entradas.recebido], ["Ainda entra", r.entradas.falta]], ["Total", r.entradas.total]), ate: `${conMes(S.mes)} No mês seguinte elas entram de novo.`, mudar: [{ nome: "Cadastrar uma entrada", fn: () => abrirFixas("Receita") }], nota: "Para mudar o valor ou o dia, toque na entrada na lista. Não recebeu? Toque em Recebida." }

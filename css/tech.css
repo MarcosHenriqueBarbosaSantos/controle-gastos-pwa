@@ -1587,3 +1587,17 @@ html[data-letra="maior"] .cta,html[data-letra="grande"] .cta{grid-template-areas
 html[data-letra="maior"] .ex-lin,html[data-letra="grande"] .ex-lin{flex-wrap:wrap} html[data-letra="maior"] .ex-lin>.ex-v,html[data-letra="grande"] .ex-lin>.ex-v{flex:1 0 100%;text-align:right}
 @media (max-width:700px){html[data-letra] .wrap[data-view="contas"] .ir-para{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (min-width:701px){#venc>.fx-nova{max-width:720px}}
+
+/* ---------- v413: cara de aplicativo. O que parecia link de site vira botão pequeno e arredondado ---------- */
+:is(html,#x) .pq{min-height:36px;padding:6px 14px 6px 8px;margin-block:4px;gap:8px;border-radius:99px;background:var(--series-soft);color:var(--ink);font-weight:600;position:relative;width:auto}
+.pq::before{content:"?";flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--series);color:var(--branco);font-size:var(--f1);font-weight:700;line-height:1}
+:is(html,#x) .pq::after{content:"";position:absolute;inset:-5px 0;width:auto;height:auto;border:0;transform:none;margin:0}
+:is(html,#x) :is(.hero,.ds-hero,.ar-topo,.car-odo) .pq{background:color-mix(in srgb,currentColor 16%,transparent);color:inherit} :is(.hero,.ds-hero,.ar-topo,.car-odo) .pq::before{background:color-mix(in srgb,currentColor 22%,transparent);color:inherit}
+.link,.entenda{text-decoration:none} .entenda{padding:6px 14px;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent)}
+button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:36px!important;padding:6px 14px!important;border-radius:99px;background:var(--series-soft);color:var(--ink);text-decoration:none;justify-content:center}
+.link-toque{border-radius:14px;background:var(--series-soft);color:var(--ink);padding:10px 16px;text-align:center;justify-content:center}
+:is(p,label,summary) .link{border-radius:8px;background:var(--series-soft);color:var(--ink);padding:3px 10px;margin-block:2px}
+:is(.hero,.trava,.mot-dia,.ds-hero,.ar-topo) :is(.link,.link-toque){background:color-mix(in srgb,currentColor 16%,transparent)!important;color:inherit!important}
+:is(.mot-dia-2,.hero-liga,.falta-tog,.toast-acao,.mk-undo button,.mot-odo,.ip-fino>summary,.mot-cat-det>summary span,.mlx .ml-pl,.chip-nome,.hero .ln,.cal-lista button.t span){text-decoration:none}
+.hero-mot .pq,.hero .pq{justify-self:start;align-self:flex-start} .cartoes .oque>.link{width:auto;display:inline-flex;margin:4px 6px 0 0} .cartoes .oque{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px} .cartoes .oque>:is(b,span){flex:1 0 100%} .cartoes .oque>.pq{margin-top:4px}
+.fx-cad{margin:12px 0 16px} .fx-cad>.fx-nova{margin:0;width:100%;list-style:none;cursor:pointer} .fx-cad>.fx-nova::-webkit-details-marker{display:none} .fx-cad .fx-seg{margin-top:14px}

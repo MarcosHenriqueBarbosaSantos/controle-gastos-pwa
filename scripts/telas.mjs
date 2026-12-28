@@ -189,7 +189,7 @@ await teste("Carro alugado: a busca não troca sozinha, e o aluguel entra nas co
 });
 await teste("Contas fixas: cadastrar uma conta nova", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
-  await pg.locator('#mais [data-mais="f"]').first().evaluate((e) => e.click()); await w(900);
+  await pg.locator('#mais [data-mais="f"]').first().evaluate((e) => e.click()); await w(900); await clica("#fxNova"); await w(400);
   await pg.locator("#xDesc").fill("Academia"); await pg.locator("#xVal").fill("99,90"); await pg.locator("#xDia").fill("15").catch(() => {});
   await clica("#formFx button[type=submit]"); await w(900);
   confere(/Academia/.test(await aviso()) || /Academia/.test(await pg.locator("#pane-f").innerText()), "a conta nova não apareceu");
@@ -496,9 +496,8 @@ await teste("Motorista: abas Hoje, Ganhos e Carro; painel Hoje/Semana/Mês bate 
   confere(!(await pg.locator("#pane-mot .mot-aba-alerta").count()), "sobrou bolinha de atraso dentro da Jornada");
   await clica('#bnav [data-nav="menu"]'); await w(700); await clica('#mais [data-mais="f"]'); await w(900);
   const ct = limpa(await pg.locator("#pane-f").innerText());
-  confere(/Do mês/.test(ct) && /Previstas/.test(ct), "Mais > Contas não abriu a tela Contas com as abas");
-  await clica('[data-ct-aba="previstas"]'); await w(500);
-  confere(/Já paguei/.test(limpa(await pg.locator("#pane-f").innerText())), "as contas atrasadas perderam o Já paguei em Mais > Contas");
+  confere(/Do mês/.test(ct) && /Do dia a dia/.test(ct), "Mais > Contas não abriu a tela Contas com as abas");
+  confere(/Atrasado/.test(limpa(await pg.locator("#pane-f").innerText())), "as contas atrasadas sumiram de Mais > Contas");
   await clica('#bnav [data-nav="mot"]'); await w(800); await clica('[data-mot-aba="resumo"]'); await w(600); await clica('[data-mot-sub="metaconta"]'); await w(700);
   const metaC = limpa(await pg.locator("#pane-mot").innerText());
   confere(/Suas contas custam por dia de trabalho R\$/.test(metaC) && /Falta ganhar no mês/.test(metaC) && await pg.locator("#motExMeta").count() && await pg.locator("#motEntKm").count(), "Como a meta é feita sem o custo por dia, a conta ou os dois botões");
@@ -802,7 +801,7 @@ await teste("Fixas: contas e entradas na mesma tela, com um cadastro só", "#dem
   confere(!(await pg.locator("#tab-r, #pane-r").count()), "sobrou a aba Entradas fixas");
   const txt = limpa(await pg.locator("#pane-f").innerText());
   confere(/Contas fixas/.test(txt) && /Entradas fixas/.test(txt) && /Aluguel/.test(txt) && /Salário/.test(txt), "faltou conta ou entrada na lista");
-  await clica('[data-fx-tipo="Receita"]'); await w(500);
+  await clica("#fxNova"); await w(400); await clica('[data-fx-tipo="Receita"]'); await w(500);
   confere(/Dia que recebe/.test(await pg.locator("#formFx").innerText()), "o cadastro não virou Entrada");
   await pg.locator("#xDesc").fill("Aluguel de sala"); await pg.locator("#xVal").fill("800"); await clica("#formFx button[type=submit]"); await w(900);
   confere(/Entrada fixa adicionada/.test(await aviso()), "não cadastrou a entrada fixa");
@@ -1025,20 +1024,19 @@ await teste("Encerrar sozinho: sem auto=1 continua a pergunta, e auto=1 sem jorn
 });
 
 // ---------- Rodada v349: Contas em uma tela, com três abas ----------
-await teste("Contas: três abas (Do mês, Previstas, Do dia a dia), cada uma com total, pago e falta; Já paguei com Desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
+await teste("Contas fixas: duas abas (Do mês e Do dia a dia), com total, pago e a pagar; marcar como pago com Desfazer", "#demo", async ({ pg, w, clica, aviso }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600); await clica('#mais [data-mais="f"]'); await w(900);
-  confere((await pg.locator("[data-ct-aba]").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim()).join("|") === "Do mês|Previstas|Do dia a dia", "as três abas não aparecem");
+  confere((await pg.locator("[data-ct-aba]").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim()).join("|") === "Do mês|Do dia a dia", "as duas abas não aparecem");
   confere(await pg.locator(".fx-sec").count() === 2 && /Entradas fixas/.test(await pg.locator("#pane-f").innerText()), "Do mês perdeu as contas fixas ou as entradas fixas");
   const nums = async () => limpa(await pg.locator("#pane-f .fx-resumo").first().innerText());
-  confere(/Total/.test(await nums()) && /Pago/.test(await nums()) && /A pagar nesta lista|Falta pagar/.test(await nums()), "Do mês sem total, pago e falta");
-  await clica('[data-ct-aba="previstas"]'); await w(600);
-  const t0 = await nums(), falta0 = reaisDe(t0.replace(/^.*Falta pagar/, ""));
-  confere(falta0 > 0, "Previstas sem o que falta pagar: " + t0);
-  await clica("[data-ct-st]"); await w(700);
-  const falta1 = reaisDe((await nums()).replace(/^.*Falta pagar/, ""));
-  confere(falta1 < falta0, `Já paguei não tirou da falta (${falta0} → ${falta1})`);
+  confere(/Total/.test(await nums()) && /Pago/.test(await nums()) && /A pagar/.test(await nums()), "Do mês sem total, pago e falta");
+  const t0 = await nums(), falta0 = reaisDe(t0.replace(/^.*A pagar/, ""));
+  confere(falta0 > 0, "Do mês sem o que falta pagar: " + t0);
+  await clica('#pane-f [data-pago][data-v="1"]'); await w(700);
+  const falta1 = reaisDe((await nums()).replace(/^.*A pagar/, ""));
+  confere(falta1 < falta0, `Marcar como pago não tirou da falta (${falta0} → ${falta1})`);
   await clica("#toast button"); await w(700);
-  confere(reaisDe((await nums()).replace(/^.*Falta pagar/, "")) === falta0, "o Desfazer não devolveu a conta");
+  confere(reaisDe((await nums()).replace(/^.*A pagar/, "")) === falta0, "o Desfazer não devolveu a conta");
   await clica('[data-ct-aba="dia"]'); await w(600);
   confere(/Lançados em/i.test(await pg.locator("#pane-f").innerText()) && await pg.locator("#pane-f .ct-linha").count() > 0, "Do dia a dia sem a lista de gastos");
   await clica('[data-ct-ed]'); await w(600);
@@ -2971,7 +2969,7 @@ await teste("v405 contas: cada Entender e mudar abre com o porquê, a conta soma
     ["con-extrato", aba("l"), /lançar um gasto/i, (o) => o.lanca],
     ["con-fixas", [...aba("f"), '[data-ct-aba="mes"]'], /cadastrar uma conta/i, (o) => o.pane === "pane-f"],
     ["con-prazo", [...aba("f"), '[data-ct-aba="mes"]'], /até quando vai/i, (o) => /Editar conta/.test(o.dlg), /fevereiro de 2027/],
-    ["con-falta", [...aba("f"), '[data-ct-aba="previstas"]'], /calendário/i, (o) => /Calendário/.test(o.dlg)],
+    ["con-falta", ['#bnav [data-nav="contas"]'], /calendário/i, (o) => /Calendário/.test(o.dlg)],
     ["con-dia", [...aba("f"), '[data-ct-aba="dia"]'], /lançar um gasto/i, (o) => o.lanca],
     ["con-calendario", ['#bnav [data-nav="contas"]', "#vencCal"], /cadastrar uma conta/i, (o) => o.pane === "pane-f" && !o.dlg],
     ["con-cartao", aba("c"), /informar o limite/i, (o) => /Mudar o cartão/.test(o.dlg) && o.foco === "eLim", /Fecha dia 01\/12.*Vence dia 08\/12/],

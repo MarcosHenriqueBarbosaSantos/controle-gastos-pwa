@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **28/12/2026 (v413, botões no lugar de links):** "Entender e mudar" e os textos sublinhados viraram botões em todo o app; Contas fixas sem a aba Previstas (repetia a tela Contas) e com o cadastro recolhido; Cartões com os botões arrumados.
 - **28/12/2026 (v412, Finanças):** Início com um número só; o livre do mês, a nota, o cartão, a reserva e o fechamento do mês passado ficam em "Mais de (mês)". Contas virou uma lista só do mês (Venceu, Próximos 7 dias, Depois, Pagas), e o total é a soma da lista. Contas de outro mês: uma linha que leva ao mês delas. Extrato com um quadro por dia.
 - **28/12/2026 (v411):** Meu grupo: aviso no celular quando um amigo posta e apelidos iguais separados. **Falta a pessoa dona rodar `supabase/grupo-avisos.sql` e publicar a função `avisos`**; sem isso o app segue como antes e não mostra o botão de avisar.
 - **28/12/2026 (v410):** jornada encerrada há mais de 3 dias em outro aparelho voltava aberta (o banco não devolve mais o fim dela). O fim recusado agora fecha no aparelho; turno repetido vira um. O banco falso dos testes ganhou a regra dos 3 dias.
