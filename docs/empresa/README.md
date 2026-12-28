@@ -61,6 +61,7 @@ Pedido da pessoa dona: funcionar como uma empresa grande, de muitos usuários. C
 | Comida e mercado | `comida-e-mercado`, `nutricao`, `usuario-cozinha` | A pessoa decide o que comer e comprar em poucos toques? |
 | Treino e corpo | `treino-e-corpo`, `nutricao`, `usuario-treino` | Na academia, ela sabe o que fazer agora? |
 | Crescimento | `primeiro-uso`, `retencao`, `usuario-novato`, `marketing`, `suporte` | Quem abriu hoje volta amanhã? |
+| Vídeos | `video-diretor`, `video-roteiro`, `video-direitos`, `video-visual`, `video-som`, `video-montagem`, `video-revisor` | Quem nunca viu o app entende e quer testar? |
 | Experiência (atende todas) | `design`, `frontend-ux-fluxos`, `frontend-visual`, `redator` | Tudo parece um app só, simples e claro? |
 | Plataforma (atende todas) | `web`, `frontend-arquitetura`, `backend-banco`, `backend-sync-offline`, `backend-integridade-dinheiro`, `backend-custos`, `ti-infra`, `desempenho-e-bateria`, `dados` | Aguenta muita gente sem perder dado nem ficar lento? |
 | Confiança | `qa`, `auditor-do-qa`, `seguranca-e-privacidade`, `juridico`, `advogado-do-diabo`, `frontend-critico`, `backend-critico` | O que pode dar errado e ninguém olhou? |
