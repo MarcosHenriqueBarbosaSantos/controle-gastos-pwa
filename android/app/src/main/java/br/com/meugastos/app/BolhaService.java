@@ -515,9 +515,9 @@ public class BolhaService extends Service {
     }
     /** O APK "simples" vem sem o serviço de leitura: nele o botão não aparece. */
     private boolean temLeitorDeCorridas() { try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, LeitorService.class), 0); return true; } catch (Exception e) { return false; } }
-    private void abreAjusteDaLeitura() {
-        Toast.makeText(this, "Toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte", Toast.LENGTH_LONG).show();
-        try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.erro(this, "abreAjusteDaLeitura", e); }
+    private void abreAjusteDaLeitura() {   // a tela com os três passos, que leva ao ajuste certo
+        fechaMenu();
+        try { startActivity(new Intent(this, BolhaActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse("meusgastos://aba?acao=leitura&aviso=1&ini=" + ini)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Registro.erro(this, "abreAjusteDaLeitura", e); }
     }
     private TextView texto(String t, float tam, int cor, boolean negrito) {
         TextView v = new TextView(this); v.setText(t); v.setTextSize(tam); v.setTextColor(cor); if (negrito) v.setTypeface(null, android.graphics.Typeface.BOLD); return v;
@@ -709,12 +709,12 @@ public class BolhaService extends Service {
         tx.addView(texto(CartaoOferta.rotuloComIcone(rotulo) + (min > 0 ? " · " + (int) Math.round(min) + " min" : ""), 15, azul, true));
         TextView en = texto(CartaoOferta.enderecoCurto(Oferta.paraWaze(endereco)), 16, Color.WHITE, false); en.setMaxLines(2); en.setEllipsize(android.text.TextUtils.TruncateAt.END); tx.addView(en);
         q.addView(tx, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView seta = texto("˅", 18, Color.parseColor("#c3c6cc"), true); seta.setPadding((int) (10 * d), 0, 0, 0); q.addView(seta);
-        q.setContentDescription(rotulo + ", " + CartaoOferta.medida(rotulo, min, km) + ", " + CartaoOferta.enderecoCurto(Oferta.paraWaze(endereco)) + ". Tocar mostra a rua"); botaoParaLeitor(q);
+        final TextView seta = texto("Rua e Waze ˅", 14, azul, true); seta.setMaxLines(1); if (letraGrande()) tx.addView(seta); else { seta.setPadding((int) (10 * d), 0, 0, 0); q.addView(seta); }   // letra grande: embaixo, para não espremer o endereço
+        q.setContentDescription(rotulo + ", " + CartaoOferta.medida(rotulo, min, km) + ", " + CartaoOferta.enderecoCurto(Oferta.paraWaze(endereco)) + ". Tocar mostra a rua e o Waze"); botaoParaLeitor(q);
         q.setOnClickListener(x -> {
             View ja = c.findViewWithTag("aberto");
-            if (ja != null) { c.removeView(ja); seta.setText("˅"); return; }
-            seta.setText("˄");
+            if (ja != null) { c.removeView(ja); seta.setText("Rua e Waze ˅"); return; }
+            seta.setText("Fechar ˄");
             android.widget.LinearLayout a = new android.widget.LinearLayout(this); a.setOrientation(android.widget.LinearLayout.VERTICAL); a.setTag("aberto"); a.setPadding(0, 0, 0, (int) (8 * d));
             String pt = Oferta.perto(endereco); boolean repete = !pt.isEmpty() && endereco.toLowerCase(java.util.Locale.ROOT).contains(pt.toLowerCase(java.util.Locale.ROOT));
             a.addView(texto(CartaoOferta.medida(rotulo, min, km) + (pt.isEmpty() || repete ? "" : " · perto de " + pt), 15, Color.parseColor("#c3c6cc"), false));
@@ -919,6 +919,7 @@ public class BolhaService extends Service {
             if (fat > 0) l.addView(linhaDoPainel("Zerar ganhos lidos", "", this::zeraGanhosLidos));
         } else if ("corridas".equals(telaPainel)) {
             l.addView(texto("Corridas de hoje", 22, claro, true), lpTopo(4));
+            if (leituraParada) l.addView(linhaDoPainel("Leitura desligada", "Ligar", ligaLeitura, amarelo), lpTopo(4));   // sem ela, nenhuma corrida aparece aqui
             poeCorridas(l, cs, mediaKm, nAceitas);
         } else {
             l.addView(texto("Mais opções", 22, claro, true), lpTopo(4));
