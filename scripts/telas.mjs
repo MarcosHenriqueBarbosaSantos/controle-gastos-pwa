@@ -3092,6 +3092,13 @@ await teste("Editar: sair sem salvar avisa antes, também na conta fixa", "#demo
   await pg.locator("#edForm [data-close]").click(); await w(400); confere(!(await pg.locator("#edForm").isVisible().catch(() => false)), "o segundo toque não saiu");
 });
 
+await teste("v407 água: a meta em litros fica no alto de Meu dia e os copos contam", "#demo", async ({ pg, w, clica, texto }) => {
+  await paraAsAreas(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="meudia"]'); await w(400); confere(/Quanto devo beber/.test(limpa(await texto(".dia-agua"))), "sem dados, não oferece a conta da água");
+  await comMeta(pg, w); await clica('[data-area="treino"]'); await w(300); await clica('[data-ar="meudia"]'); await w(400); await clica("#diaMais"); await w(300);
+  confere(/1 de 12 copos/.test(limpa(await texto(".dia-agua"))) && /Meta: 2,8 litros/.test(limpa(await texto(".dia-agua"))), "a água: " + limpa(await texto(".dia-agua")));
+  confere(await pg.evaluate(() => document.querySelector(".dia-agua").getBoundingClientRect().top < innerHeight - 80), "a água ficou escondida embaixo");
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);
