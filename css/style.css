@@ -1636,7 +1636,6 @@ details.mais-op>p{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 0}
 .hero-atras b{font-size:var(--f3)}
 .hero-atras .t>span{font-size:var(--f2);line-height:1.35;opacity:.92}
 .hero-atras .ic{flex:none;width:18px;height:18px}
-.hero-paguei{width:100%;margin-top:8px}
 .pf-card .ec-perg{margin:0;font-size:var(--f3)} .pf-card .pf-bot{display:grid;grid-template-columns:1fr 1fr;gap:8px} .pf-card .btn{min-height:48px;margin:0}
 .adiar-op + .f{margin-bottom:12px} #dvEncerra{grid-column:1/-1;flex:1 1 100%}
 .parc-acoes{display:flex;flex-wrap:wrap;gap:8px} .parc-acoes .btn{flex:1 1 140px;min-height:46px;margin:0}
@@ -3945,12 +3944,6 @@ body:has(#faixaJornada) .wrap{padding-bottom:calc(190px + env(safe-area-inset-bo
 }
 
 /* ---------- v379: Contas com três abas (A pagar, Atrasadas, Pagas), linha de atraso com menu "Mais" e a parte "Guardar" ---------- */
-.contas-filtro{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 12px}
-.contas-filtro button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:0;font-size:var(--f3)}
-html[data-letra="maior"] .contas-filtro button,html[data-letra="grande"] .contas-filtro button{gap:3px;padding:0 2px;font-size:var(--f2)}   /* v381: com letra grande as três abas cabem na tela */
-html[data-letra="maior"] .contas-filtro em{padding:1px 5px;min-width:20px;font-size:var(--f2)}
-.contas-filtro em{font-style:normal;font-size:var(--f2);font-weight:700;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--surface);color:var(--ink)}
-.contas-filtro em.mal,.contas-filtro button[aria-pressed="true"] em.mal{background:var(--f-ruim);color:var(--branco)}
 .atras-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 8px} .atras-topo .atras-total{margin:0} .atras-topo .btn{min-height:48px;font-size:var(--f3)}
 #venc .atras-mes-t{position:static;padding-inline:0} #venc .atras-mes-t b{font-size:var(--f3)} #venc .atras-mes-t span{font-size:var(--f2)}
 #venc .atras-lista{display:grid;gap:8px;list-style:none;padding:0;margin:0 0 10px}
@@ -3962,7 +3955,6 @@ html[data-letra="maior"] .contas-filtro em{padding:1px 5px;min-width:20px;font-s
 .atr-menu summary{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:999px;font-size:var(--f3);font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
 .atr-menu summary::-webkit-details-marker{display:none}
 .atr-menu-lista{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px} .atr-menu-lista .btn{min-height:44px;width:100%;font-size:var(--f3)}
-.venc-guardar{margin:18px 0 6px;font-family:var(--display);font-size:var(--f4);font-weight:800;letter-spacing:-.02em}
 /* v381: Adiar com data */
 .adiar-op{display:grid;gap:8px;margin:8px 0 12px}
 .adiar-op .btn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;text-align:left}

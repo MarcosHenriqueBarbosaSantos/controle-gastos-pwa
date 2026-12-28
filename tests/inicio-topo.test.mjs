@@ -14,9 +14,9 @@ test("Finanças: o número de hoje abre o Entender e mudar, que leva ao mês pas
 });
 
 test("Finanças: a frase do dia que acaba abre o mês dia a dia e a bolinha abre a Saúde do dinheiro", () => {
-  assert.match(hero, /id="heroRota"/);
-  assert.match(hero, /id="heroNota"[^>]*>\s*<span class="hn-rot">Nota<\/span> <span class="hn-num ocultavel">\$\{notaIni\.nota\}<\/span><\/button>/);
-  assert.ok(!/>Ver o mês dia a dia<\/button>/.test(hero.replace(/vai \? "Ver o mês dia a dia"/, "")), "sobrou o link sublinhado do mês dia a dia");
+  assert.match(app, /id="heroRota"/);
+  assert.match(app.slice(app.indexOf("const maisDoMesIni")), /id="heroNota"[^>]*>\s*<span class="hn-rot">Nota<\/span> <span class="hn-num ocultavel">\$\{notaIni\.nota\}<\/span><\/button>/);
+  assert.ok(!/>Ver o mês dia a dia<\/button>/.test(hero), "sobrou o link sublinhado do mês dia a dia");
   assert.ok(!/<small>Saúde do dinheiro<\/small>/.test(hero), "sobrou o cartão grande da Saúde do dinheiro");
   assert.match(css, /\.hero-nota\{[^}]*width:44px;height:44px/, "a bolinha precisa ter 44 px para o toque");
 });

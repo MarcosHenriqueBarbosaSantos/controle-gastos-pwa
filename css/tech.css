@@ -1397,7 +1397,6 @@ body.lancando .ar-troca{display:none}
 }
 @media (max-width:900px) and (orientation:landscape){.jor-tres b{font-size:var(--f3)}}
 /* v405: a aba com contador não quebra no celular estreito */
-@media (max-width:360px){.contas-filtro button{flex-direction:column;gap:2px!important;min-height:58px;line-height:1.1}}
 /* v405: o topo do Motorista cabe em qualquer celular (o botão das áreas fica só com o desenho) */
 #listas{scroll-margin-top:calc(var(--modo-h,60px) + 12px)}   /* celular deitado: as abas da Jornada não abrem atrás do topo */
 @media (max-width:360px){:root .ext-faixa{grid-template-columns:repeat(2,minmax(0,1fr))!important} :root .ext-faixa .ext-num.saiu{grid-column:1/-1;grid-row:1} :root .ext-faixa .ext-num.entrou{grid-column:1;grid-row:2;border-left:0;border-top:1px solid var(--fio)} :root .ext-faixa .ext-num.falta{grid-column:2;grid-row:2}}
@@ -1550,3 +1549,41 @@ html:root body .mais-previa button .ava{border-radius:14px;background:var(--seri
 @media (max-width:700px){#dlg .ml-barra{bottom:calc(-28px - env(safe-area-inset-bottom,0px));margin-inline:-18px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-width:1px 0 0;border-radius:16px 16px 0 0}}   /* v408: no iPhone a lista aparecia por baixo da barra */
 .ml-pl .ml-cada{display:block;font-size:var(--f1);font-weight:400;color:var(--muted)} .ml-pl:has(.ml-cada){text-align:left} .ml-qtd output{white-space:nowrap}
 .mlx .ml-qtd output{font-size:var(--f3);min-width:34px} .ml-pl .mk-est{white-space:nowrap}
+
+/* v412: Finanças. No Início, um número grande, as contas do mês e os últimos gastos; em Contas, uma lista só e um total. Três tamanhos de letra: título, texto e detalhe. */
+.outros-meses{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:1px solid var(--bad);border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.outros-meses>span{flex:1;min-width:0;display:grid;gap:2px} .outros-meses b{font-size:var(--f3);font-weight:700;color:var(--bad)} .outros-meses small{font-size:var(--f2);color:var(--ink-2)} .outros-meses .ic{flex:none;width:18px;height:18px}
+.cta-total{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px} .cta-total>span:first-child{flex:1 0 100%;font-size:var(--f3);color:var(--ink-2)}
+.cta-total>b{font-family:var(--display);font-size:var(--f7);font-weight:700;line-height:1.1;letter-spacing:-.02em;white-space:nowrap} .cta-total>.cta-tudo-pago{font-size:var(--f5);white-space:normal} .cta-total .pq{padding-inline:0}
+.cta-grupo{display:grid;gap:8px;margin-top:8px} .cta-gr-t{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px} .cta-gr-t h3{margin:0;font-size:var(--f3);font-weight:700;color:var(--ink)} .cta-grupo.venceu h3{color:var(--bad)}
+.cta-nome b,.cta-valor{font-size:var(--f3)} span.cta-nome{cursor:default} span.cta-nome .ic{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+.cta-ok{border:0;background:none;padding:0;font:inherit;font-size:var(--f2);font-weight:600;gap:10px;cursor:pointer} .cta-ok u{color:var(--series);font-weight:600}
+.cta-pagas,.ini-mais{border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.cta-pagas>summary,.ini-mais>summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-size:var(--f3);cursor:pointer;list-style:none} .cta-pagas>summary::-webkit-details-marker,.ini-mais>summary::-webkit-details-marker{display:none}
+.cta-pagas>summary .ic,.ini-mais>summary .ic{width:18px;height:18px;transform:rotate(90deg);transition:transform .15s} .cta-pagas[open]>summary .ic,.ini-mais[open]>summary .ic{transform:rotate(-90deg)}
+.cta-pagas>ul{padding:0 10px 10px} .cta-pagas .cta{box-shadow:none}
+.ini-mais{margin-top:16px} .ini-mais-corpo{display:grid;gap:12px;padding:0 16px 16px}
+.ini-mais-corpo>*{margin:0!important} .ini-mais-corpo .hero-valor{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:0} .ini-mais-corpo .hero-valor .v{font-family:var(--display);font-size:var(--f5);font-weight:700}
+.ini-mais-corpo .hero-anel,.ini-mais-corpo .hero-anel :is(b,small){color:var(--ink)} .ini-mais-corpo .hero-anel .fundo{stroke:var(--series-soft)} .ini-mais-corpo .hero-anel .arco{stroke:var(--series)} .ini-mais-corpo .hero-anel .ideal{stroke:var(--ink)}
+.ini-mais-corpo .hsub{color:var(--ink-2);font-size:var(--f2)} .ini-mais-corpo .hero-aviso{color:var(--ink);background:none} .ini-mais-corpo .hero-parabens{color:var(--ink)}
+.ini-mais-corpo .hero-nota .hn-num{background:var(--series-soft);color:var(--ink)} .ini-mais-corpo .hero-atras{background:var(--series-soft);color:var(--ink)}
+.ini-mais-corpo .rs-ini{border:0;padding:0;border-radius:0;background:none}
+@media (max-width:700px){.ini-mais{margin-inline:16px}}
+@media (min-width:701px){.cta-grupo,.cta-pagas,.outros-meses,.cta-total{max-width:720px}}
+#resumo>.pp-ini{margin-top:20px} .cta-grupo:has(.cta-pagar)~.cta-grupo .cta-pagar{background:var(--series-soft);color:var(--ink);box-shadow:none}
+/* v412: Extrato. Primeiro o resumo, depois os filtros e a busca; cada dia é um quadro, com a margem igual à das outras telas. */
+#pane-l .lanc .sub .tp{display:none} .ext-num[data-ext-contas]{cursor:pointer}
+@media (max-width:760px){
+  #pane-l{display:flex;flex-direction:column} #pane-l>#lFiltros{order:-1;margin-bottom:8px} #pane-l>*{min-width:0}
+  #pane-l table.lanc tr:not(.dia){background:var(--surface)!important;border:1px solid var(--border)!important;border-top-width:0!important;padding:12px 14px!important}
+  #pane-l table.lanc tr.dia+tr:not(.dia){border-top-width:1px!important;border-radius:16px 16px 0 0!important}
+  #pane-l table.lanc tr:not(.dia):has(+tr.dia),#pane-l table.lanc tr:not(.dia):last-child{border-bottom-color:var(--border)!important;border-radius:0 0 16px 16px!important;margin-bottom:0!important}
+  #pane-l table.lanc tr.dia+tr:not(.dia):has(+tr.dia),#pane-l table.lanc tr.dia+tr:not(.dia):last-child{border-radius:16px!important}
+  #pane-l table.lanc tr.dia{padding:16px 2px 6px} #pane-l table.lanc tr.dia:first-child{padding-top:8px} #pane-l table.lanc tr.dia td{font-size:var(--f2);font-weight:600;color:var(--ink-2)}
+  #pane-l .falta-tog{display:flex;align-items:center;min-height:48px;font-size:var(--f3);font-weight:600;color:var(--series)}
+}
+/* letra grande ou tela estreita: o nome ganha a linha inteira e o valor fica ao lado do botão */
+html[data-letra="maior"] .cta,html[data-letra="grande"] .cta{grid-template-areas:"nome nome" "valor botao"} html[data-letra="maior"] .cta-valor,html[data-letra="grande"] .cta-valor{justify-self:start}
+html[data-letra="maior"] .ex-lin,html[data-letra="grande"] .ex-lin{flex-wrap:wrap} html[data-letra="maior"] .ex-lin>.ex-v,html[data-letra="grande"] .ex-lin>.ex-v{flex:1 0 100%;text-align:right}
+@media (max-width:700px){html[data-letra] .wrap[data-view="contas"] .ir-para{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (min-width:701px){#venc>.fx-nova{max-width:720px}}

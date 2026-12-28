@@ -73,11 +73,11 @@ test("2) compra no cartão: a linha 'No cartão, vem em dezembro: R$ X' existe e
   assert.deepEqual(k.itens, [{ mes: "2026-12", valor: 250.5 }]);   // 100 da primeira parcela do tênis + 150,50 do mercado
   assert.equal(k.frase, "No cartão, vem em dezembro: R$ 250,50");
   assert.equal(noCartaoDoMes(st, "2026-10").frase, "", "sem compra no cartão, sem linha");
-  // Início e Extrato montam a linha pela mesma função
-  assert.ok((app.match(/fraseNoCartao\(/g) || []).length >= 3);
+  // v412: a linha mora só no Início, em "Mais de novembro"
+  assert.ok((app.match(/fraseNoCartao\(/g) || []).length >= 2);
 });
 test("2) mês futuro não diz '100% livre' (o anel só existe no mês em andamento e nos passados)", () => {
-  assert.match(app, /c\.fase !== "futuro" \? anelDoLivre\(usado, tempo\)/);
+  assert.match(app, /comDia \? `<div class="hero-valor ini-livre">\$\{valorDoMes\}\$\{sb\.entra > 0 \? anelDoLivre\(usado, tempo\)/);   // v412: comDia só existe no mês de hoje
 });
 
 /* ---------- 3) Desfazer na caixinha redesenha e avisa ---------- */

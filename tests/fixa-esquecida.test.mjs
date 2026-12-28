@@ -77,8 +77,8 @@ test("Desfazer o encerramento traz tudo de volta, igual ao começo", () => {
 
 // Trava no código: a pergunta existe nas duas telas e cada botão faz o que prometeu.
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-test("a pergunta aparece no Início e na tela de atrasadas, com os 3 botões e Desfazer", () => {
-  assert.match(app, /htmlPerguntaFixa\(contasEmAtraso\(S\.data, hoje\(\), S\.prefs\.saldoDesde\)\)/);    // Início
+test("a pergunta aparece em Contas e na tela de atrasadas, com os 3 botões e Desfazer", () => {
+  assert.match(app, /htmlPerguntaFixa\(contasEmAtraso\(S\.data, hj, S\.prefs\.saldoDesde\)\)/);    // Contas (v412)
   assert.match(app, /<h3>Contas em atraso<\/h3>\$\{htmlPerguntaFixa\(at\)\}/);                           // atrasadas
   for (const t of ["Você ainda paga isso?", "Sim, ainda pago", "Não, encerrar", "Já paguei"]) assert.ok(app.includes(t), t);
   const i = app.indexOf("function ligaPerguntaFixa"), f = app.slice(i, i + 2200);

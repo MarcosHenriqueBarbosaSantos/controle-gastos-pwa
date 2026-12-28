@@ -12,7 +12,7 @@ const H = 3600000;
 test("4) letra Maior: o número do Início não quebra e Contas não passa da largura da tela", () => {
   assert.match(tech, /html\[data-letra="maior"\] \.hero\.banco \.hero-valor \.v\{font-size:clamp\(24px,9\.2vw,32px\);white-space:nowrap\}/);
   assert.match(css, /\.wrap\[data-view="contas"\] #venc\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(css, /\.contas-filtro\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(tech, /\.cta-total\{display:flex;flex-wrap:wrap/);
 });
 
 test("6) o mínimo por hora da jornada é o do Leitor (R$ 35 se a pessoa não mudou), não a conta das contas do mês", () => {
@@ -75,8 +75,8 @@ test("13) só com o salário cadastrado: nada de '100% livre' nem nota; pede par
   assert.match(app, /Cadastre suas contas para ver quanto sobra/);
 });
 
-test("14) frase de Contas sem 'Guarde' nem 'próximo pagamento', com o mês: 'Até 05/12, quando entra dinheiro, vencem R$ X em contas'", () => {
-  assert.match(app, /Até \$\{ate\}, quando entra dinheiro, vencem <b class="ocultavel">/);
+test("14) Contas sem segundo total: nem 'Guarde', nem 'próximo pagamento', nem 'Até 05/12 vencem'", () => {
+  assert.doesNotMatch(app, /quando entra dinheiro, vencem/);
   assert.doesNotMatch(app, /Seu próximo pagamento é dia/);
 });
 
@@ -108,7 +108,7 @@ test("19) o aviso da cor aparece uma vez, fora da demonstração, e some em 6 s"
 test("20) primeiro uso: Contas vazia pede a primeira conta (sem 'Tudo pago' duas vezes e sem Reserva de mentira); a pergunta do uso não vem marcada", () => {
   assert.match(app, /Cadastre sua primeira conta para ver aqui o que vence\./);
   assert.match(app, /const comb = !mot && !outroMes && !semNada \?/);
-  assert.match(app, /faltaPagarHoje\(\) <= 0/);
+  assert.match(app, /falta > 0 \? `<span>Falta pagar<\/span>/);
   assert.doesNotMatch(app, /<button class="btn primary" type="button" data-trab="nao">/);
 });
 

@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "412", itens: ["Finanças mais simples: no Início, um número grande (quanto dá para gastar hoje), as contas do mês e os últimos gastos.", "Contas: uma lista só do mês, com o que venceu primeiro e um total só. A conta que ficou de outro mês aparece ao entrar nele.", "Extrato: cada dia em um quadro, sem valor repetido."] },
   { versao: "411", itens: ["Meu grupo: ajustes internos para os próximos avisos entre amigos."] },
   { versao: "410", itens: ["Jornada: a que já tinha sido encerrada em outro aparelho não volta mais, e Encerrar e Descartar funcionam sempre.", "Jornada repetida no histórico agora aparece uma vez só."] },
   { versao: "409", itens: ["Começando a treinar e tem 1 hora? O treino agora usa melhor esse tempo, com mais exercícios.", "Mudou de ganhar músculo para perder gordura? As séries e o descanso do treino mudam junto com a comida.", "Toda receita mandada no grupo abre com um toque.", "Usa dois mercados ou mais? Comparar mercados fica direto na lista."] },

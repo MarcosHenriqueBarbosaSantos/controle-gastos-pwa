@@ -35,13 +35,14 @@ test("metas 'Guardar hoje' não são contas: ficam fora da lista de contas e vê
   assert.deepEqual(comb.map((x) => [x.destino, x.valor]), [["Carro novo", 73.94], ["Feitura Julia", 30.24]]);
 });
 
-test("tela Contas: barra A pagar | Atrasadas | Pagas, Atrasadas por dentro de atrasadasTela, Guardar em parte própria", () => {
-  assert.match(app, /\[\["pagar", "A pagar"[^\]]*\], \["atrasadas", "Atrasadas"[^\]]*\], \["pagas", "Pagas"/);
-  assert.match(app, /exAt = atrasoExplicado\(/);                              // todas as atrasadas, de todos os meses
-  assert.match(app, /ligaLinhasAtraso\(host, exAt, linhasAt\.todas/);          // as mesmas linhas e botões do aviso
+test("tela Contas: uma lista só do mês (Venceu, Próximos 7 dias, Depois, Pagas), um total e Guardar em parte própria", () => {
+  assert.match(app, /const doMesNaTela = \(x\) => \(x\.mes \|\| mKey\(x\.data\)\) === S\.mes;/);
+  assert.match(app, /itens\.filter\(\(x\) => doMesNaTela\(x\)/);
+  assert.match(app, /"Venceu", venceu[\s\S]*"Próximos 7 dias", logo[\s\S]*id="ctPagas"/);
+  assert.match(app, /resto = mot \? 0 : round2\(falta - /);                    // o total do alto é a soma da lista
   assert.match(app, /ligaLinhasAtraso\(\$\("dlgBody"\), ex, todas/);
-  assert.match(app, /id="ctOrganizar">Organizar tudo/);
-  assert.match(app, /<h3 class="venc-guardar">Guardar<\/h3>/);
+  assert.match(app, /atrasadasTela\(S\.mes\)/);
+  assert.match(app, /id="ctGuardar"/);
   for (const t of ["Já paguei", "Adiar", "Não é mais devida", "Editar"]) assert.ok(app.includes(t), t);   // v381: o botão Dividir saiu (abria a mesma tela de Organizar tudo)
   assert.ok(!/Combinado diário da meta/.test(app), "a meta não se descreve mais como conta");
 });
@@ -51,11 +52,10 @@ test("Início: conta de todo dia não repete em Para pagar (já está em Todo di
   assert.match(app, /!\(falta && sb\.livre < 0\)/);
 });
 
-test("CSS: abas de 48 px, menu Mais com 44 px e a parte Guardar", () => {
-  assert.match(css, /\.contas-filtro button\{[^}]*min-height:48px/);
+test("CSS: linhas que abrem com 56 px, menu Mais com 44 px e a parte Guardar", () => {
+  assert.match(fs.readFileSync(new URL("../css/tech.css", import.meta.url), "utf8"), /\.cta-pagas>summary,\.ini-mais>summary\{[^}]*min-height:56px/);
   assert.match(css, /\.atr-menu summary\{[^}]*min-height:44px/);
   assert.match(css, /\.atr-menu-lista \.btn\{min-height:44px/);
-  assert.match(css, /\.venc-guardar\{/);
 });
 
 test("A v379 continua nas novidades (a versão atual é conferida no teste da versão mais nova)", () => {

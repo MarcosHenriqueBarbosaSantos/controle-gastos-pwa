@@ -24,7 +24,7 @@ try { var L = localStorage.getItem("cg-letra"); if (L === "grande" || L === "mai
    ou se um arquivo do app não carregar, mostra uma tela simples com "Tentar de novo" (limpa a cópia guardada do app, não os seus dados).
    O app avisa que abriu chamando cgVigia.pronto(). Sem dado pessoal: só o motivo, a versão e o navegador vão para o aviso de erros. */
 (function () {
-  var VERSAO = "411", PRAZO = 6000;
+  var VERSAO = "412", PRAZO = 6000;
   var ERROS = "https://ebaivarzdqekmhnyrwxo.supabase.co/rest/v1/erros_app", CHAVE = "sb_publishable_r-lrx9IbokblU_vquzuN0w_GSeUMv5p";
   var v = window.cgVigia = { desenhou: false, caixa: null, abrir: null, motivos: [], pronto: pronto, falha: falha };
   var guarda = function (f) { try { return f(); } catch (e) { return null; } };
@@ -263,7 +263,6 @@ window.cgSupabase = new Promise(function (ok) {
   <div class="v-contas contas-topo" id="contasTopo"><button class="voltar-pill" id="contasVoltar" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Voltar</button><h2>Contas do mês</h2></div>
   <!-- Logo depois de entradas e saídas: o que vence nos próximos dias (é o que mais pede ação no dia a dia). -->
   <section class="v-inicio v-contas" id="casalIni" aria-label="Contas dos dois" hidden></section>
-  <section class="v-inicio" id="cartaoIni" aria-label="Seus cartões" hidden></section>
   <section class="v-inicio" id="bancoIni" aria-label="Avisos do banco" hidden></section>
   <section class="v-inicio v-contas" id="venc" aria-label="Próximos vencimentos"></section>
   <section class="v-inicio" id="semanaIni" aria-label="Esta semana" hidden></section>
@@ -271,6 +270,7 @@ window.cgSupabase = new Promise(function (ok) {
   <!-- Desempenho, dica do dia e conquistas ficam juntos e fechados no celular: o Início mostra primeiro o que pede ação. -->
   <section class="v-inicio so-mobile v-contas" id="atalhosIni" aria-label="Atalhos e cartões"></section>
   <details class="v-inicio v-contas mais-do-mes" id="maisDoMes"><summary><span class="tx"><b>Mais do seu mês</b><span>Atalhos, casal, cartões, previsão e dicas</span></span></summary>
+    <section id="cartaoIni" aria-label="Seus cartões" hidden></section>
     <section id="resumo2" aria-label="Atalhos e previsão do mês"></section>
     <section id="paraOndeIni" aria-label="Para onde foi seu dinheiro" hidden></section>
     <section id="desempIni" aria-label="Meu desempenho" hidden></section>

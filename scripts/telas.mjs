@@ -103,7 +103,7 @@ await teste("Falta pagar: o mesmo valor no Início, no Extrato e em Contas do m�
   await clica('#bnav [data-nav="l"]'); await w(900);
   const ext = await valor("#pane-l [data-falta-pagar], #app .ext-num[data-falta-pagar]"), extTxt = dinheiro(await pg.locator(".ext-num[data-falta-pagar]").first().innerText().catch(() => ""));
   await clica('#bnav [data-nav="contas"]'); await w(900);
-  const cts = await valor(".venc-falta[data-falta-pagar]"), ctsTxt = dinheiro(await pg.locator(".venc-falta[data-falta-pagar]").first().innerText().catch(() => ""));
+  const cts = await valor(".cta-total[data-falta-pagar]"), ctsTxt = dinheiro(await pg.locator(".cta-total[data-falta-pagar]").first().innerText().catch(() => ""));
   confere(ini === ext && ext === cts, `falta pagar diferente: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
   confere(iniTxt && iniTxt === extTxt && extTxt === ctsTxt, `o texto do falta pagar não bate: Início ${iniTxt}, Extrato ${extTxt}, Contas ${ctsTxt}`);
 });
@@ -687,7 +687,7 @@ await teste("Planejar enxuto: número e barra, sem 'Cabe por dia', sem aviso de 
   confere(/Livre para gastar[\s\S]*638,80/.test(t), "o Planejar perdeu o número de sobra: " + t.slice(0, 120));
   confere(!/Cabe por dia|Mais rápido que o ideal|Como a sobra foi mudando|Defina o limite do mês/.test(t), "o Planejar ainda repete: " + t.slice(0, 300));
   confere(/Limite de gasto do mês/.test(t), "o Planejar perdeu o Limite de gasto do mês");
-  await clica('#bnav [data-nav="inicio"]'); await w(800); await clica("#heroRota"); await w(700);
+  await clica('#bnav [data-nav="inicio"]'); await w(800); await clica("#iniMais summary"); await w(300); await clica("#heroRota"); await w(700);
   confere(/Como a sobra foi mudando/.test(limpa(await pg.locator("dialog[open]").innerText())), "O mês dia a dia não tem a lista Como a sobra foi mudando");
   await clica(".rota-sobra summary"); await w(300);
   confere(/Começo do mês/.test(limpa(await pg.locator("dialog[open]").innerText())), "a lista não abriu");
@@ -1078,8 +1078,8 @@ await teste("Perfil: tocar no círculo do topo e mudar o nome", "#demo", async (
 await teste("Atrasadas: conferir uma por uma, voltar e ver quanto falta", "#demo", async ({ pg }) => {
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); for (const [id, dia] of [["t-a1", 5], ["t-a2", 6]]) d.fixos.push({ id, tipo: "Despesa", descricao: `Teste ${dia}`, categoria: "Moradia", dia, valor: dia * 10, desde: "2026-01-01", ate: null, repete: "mensal" }); localStorage.setItem(k, JSON.stringify(d)); });
-  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await pg.waitForTimeout(2500); await pg.waitForSelector("#heroAtras", { timeout: 8000 });
-  await pg.evaluate(() => document.getElementById("heroAtras").click()); await pg.waitForTimeout(500);
+  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await pg.waitForTimeout(2500); await pg.waitForSelector("#resumo [data-outros]", { timeout: 8000 });
+  await pg.evaluate(() => document.querySelector("#resumo [data-outros]").click()); await pg.waitForTimeout(500);
   const n0 = await pg.evaluate(() => document.querySelectorAll("#dlg .atras-lista li").length);
   await pg.evaluate(() => document.getElementById("atrConfere").click()); await pg.waitForTimeout(300);
   const le = () => pg.evaluate(() => ({ n: document.querySelector(".cf-n")?.textContent, h: document.querySelector(".cf-at h3")?.textContent, v: document.querySelector(".cf-valor")?.textContent, larga: document.getElementById("dlg").scrollWidth - document.getElementById("dlg").clientWidth }));
@@ -1089,7 +1089,7 @@ await teste("Atrasadas: conferir uma por uma, voltar e ver quanto falta", "#demo
   await toca("#cfVolta"); const b = await le(); if (b.h !== a.h || b.n !== a.n) throw new Error("Voltar não voltou");
   await toca('[data-cfr="pago"]'); for (let i = 1; i < n0; i++) await toca('[data-cfr="devo"]');
   const f = await le(); if (n0 > 1 && f.h !== "Falta pagar") throw new Error(JSON.stringify(f));
-  await toca("#cfFim"); await pg.evaluate(() => document.querySelector("#heroAtras,[data-atrasadas]")?.click()); await pg.waitForTimeout(400);
+  await toca("#cfFim"); await pg.evaluate(() => document.querySelector("[data-outros]")?.click()); await pg.waitForTimeout(400);
   const depois = await pg.evaluate(() => ({ n: document.querySelectorAll("#dlg .atras-lista li").length, v: document.querySelector("#dlg .atras-total b")?.textContent }));
   if (depois.n !== n0 - 1 || (depois.v && depois.v !== f.v)) throw new Error(`a lista não bate: ${JSON.stringify([depois, f, n0])}`);
 });
@@ -1098,10 +1098,10 @@ await teste("Atrasadas: conferir uma por uma, voltar e ver quanto falta", "#demo
 await teste("Contas em atraso: aviso e lista iguais, por mês, rolável, com as três ações", "#demo", async ({ pg, w, clica }) => {
   await w(2500);   // deixa a demonstração terminar de gravar antes de mexer nos dados dela
   await pg.evaluate(() => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); d.fixos.push({ id: "t-aluguel", tipo: "Despesa", descricao: "Aluguel teste", categoria: "Moradia", dia: 5, valor: 100, desde: "2026-01-01", ate: null, repete: "mensal" }, { id: "t-agua", tipo: "Despesa", descricao: "Água teste", categoria: "Moradia", dia: 6, valor: 50, desde: "2026-01-01", ate: null, repete: "mensal" }); localStorage.setItem(k, JSON.stringify(d)); });
-  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500); await pg.waitForSelector("#heroAtras", { timeout: 8000 }).catch(async () => { throw new Error("sem aviso de atraso no Início: " + limpa(await pg.locator("body").innerText()).slice(0, 300)); }); await w(500);
-  const hero = limpa(await pg.locator("#heroAtras").first().innerText());
-  const tot = dinheiro(hero), n = Number((hero.match(/em (\d+) contas?/) || [])[1]);
-  await clica("#heroAtras"); await w(700);
+  await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500); await pg.waitForSelector("#resumo [data-outros]", { timeout: 8000 }).catch(async () => { throw new Error("sem aviso de atraso no Início: " + limpa(await pg.locator("body").innerText()).slice(0, 300)); }); await w(500);
+  const hero = limpa(await pg.locator("#resumo [data-outros]").first().innerText());
+  const tot = dinheiro(hero), n = Number((hero.match(/(\d+) contas?/) || [])[1]);
+  await clica("#resumo [data-outros]"); await w(700);
   const lista = await pg.evaluate(() => ({ lis: document.querySelectorAll("#dlgBody .atras-lista li").length, meses: document.querySelectorAll("#dlgBody .atras-mes").length, rola: getComputedStyle(document.getElementById("atrRolagem")).overflowY, pg: document.querySelectorAll("#dlgBody [data-pg]").length, esq: document.querySelectorAll("#dlgBody [data-esq]").length, ed: document.querySelectorAll("#dlgBody [data-ed]").length, txt: document.getElementById("dlgBody").innerText }));
   confere(lista.lis === n, `o aviso diz ${n} contas e a lista mostra ${lista.lis}`);
   confere(limpa(lista.txt).includes(tot), `o total do aviso (${tot}) não aparece na lista`);
@@ -1155,8 +1155,9 @@ await teste("Desfazer em tudo: o cartão tem Apagar na folha de editar", "#demo"
 const injeta = async (pg, w, fn) => { await w(2500); await pg.evaluate(fn); await pg.goto(BASE + "#demo"); await pg.evaluate(() => location.reload()).catch(() => {}); await w(2500); };
 await teste("Desfazer em tudo: fatura em atraso tem Não é mais devida, tira só aquela fatura e Cartões deixa voltar a contar", "#demo", async ({ pg, w, clica }) => {
   await injeta(pg, w, () => { const k = "cg-demo-v12", d = JSON.parse(localStorage.getItem(k)); const f = d.faturas.find((x) => x.vencimento === "2026-10-08"); f.status = "Aberta"; f.valor = 480; f.valor_fixo = true; localStorage.setItem(k, JSON.stringify(d)); });
-  await pg.waitForSelector("#heroAtras", { timeout: 8000 });
-  await clica("#heroAtras"); await w(700);
+  confere(/Outubro: 1 conta sem pagar/.test(limpa(await pg.locator("#paraPagarIni [data-outros]").innerText())), "sem a linha de outubro no Início");
+  const abreAtraso = async () => { await toques(pg, w, ['#bnav [data-nav="menu"]']); await pg.locator("#mais button", { hasText: "Contas atrasadas" }).first().evaluate((e) => e.click()); await w(700); };
+  await abreAtraso();
   const linha = () => pg.evaluate(() => [...document.querySelectorAll("#dlgBody .atras-lista li")].filter((li) => /Fatura/.test(li.textContent) && li.querySelector("[data-esq]")).length);
   confere((await linha()) >= 1, "nenhuma fatura atrasada com o botão Não é mais devida");
   await PR(pg, "atraso-fatura-nao-devida");
@@ -1167,9 +1168,9 @@ await teste("Desfazer em tudo: fatura em atraso tem Não é mais devida, tira s�
   confere(depois === antes - 1, "a fatura não saiu da lista de atrasos");
   confere(/Cartão roxo|Fatura/.test(await pg.evaluate(() => document.getElementById("toast").textContent)), "o aviso não diz qual fatura saiu");
   await clica("#toast button"); await w(700);
-  confere(await pg.locator("#heroAtras").count() === 1, "o Desfazer não trouxe a fatura de volta aos atrasos");
+  confere(await pg.locator("#resumo [data-outros]").count() === 1, "o Desfazer não trouxe a fatura de volta aos atrasos");
   // De novo, agora pela tela Cartões: a fatura aparece como fora das contas e volta a contar com um toque.
-  await clica("#heroAtras"); await w(600);
+  await abreAtraso();
   await pg.evaluate(() => [...document.querySelectorAll("#dlgBody .atras-lista li")].find((li) => /Fatura/.test(li.textContent)).querySelector("[data-esq]").click()); await w(600);
   await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await toques(pg, w, ['#bnav [data-nav="menu"]']);
@@ -2226,7 +2227,7 @@ await teste("v370 Contas: com outro mês escolhido, o Falta pagar de Contas bate
   const ext = await valor(".ext-num[data-falta-pagar]");
   await clica('#bnav [data-nav="inicio"]'); await w(700);
   await pg.evaluate(() => document.querySelector('[data-fn="contas"]')?.click()); await w(900);
-  const cts = await valor(".venc-falta[data-falta-pagar]"), tit = limpa(await pg.locator("#venc .sec-head h2").first().innerText().catch(() => ""));
+  const cts = await valor(".cta-total[data-falta-pagar]"), tit = limpa(await pg.locator("#venc .sec-head h2").first().innerText().catch(() => ""));
   await pg.screenshot({ path: V370 + "/7-contas-mes.png" });
   confere(/^Contas de /.test(tit), "o título de Contas não é do mês escolhido: " + tit);
   confere((ini ?? "0") === (ext ?? "0") && (ext ?? "0") === (cts ?? "0"), `Falta pagar de ${mes}: Início ${ini}, Extrato ${ext}, Contas ${cts}`);
@@ -2634,50 +2635,35 @@ async function abreCenario(w, h) {
 }
 const vencTexto = (pg) => pg.evaluate(() => limpaTexto(document.getElementById("venc").innerText));
 for (const [w, h, nomeAp] of [[390, 844, "celular"], [820, 1180, "tablet"]]) {
-  const nome = `v379 ${nomeAp}: Contas abre em Atrasadas com tudo, Já paguei e menu Mais, A pagar sem metas, Guardar à parte`;
+  const nome = `v412 ${nomeAp}: Contas mostra só o mês, em grupos, com um total que é a soma da lista`;
   if (process.env.SO && !process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) continue;
   try {
     const { ctx, pg, erros } = await abreCenario(w, h);
     await pg.evaluate(() => { window.limpaTexto = (t) => String(t || "").replace(/\s+/g, " "); });
     await pg.evaluate(() => document.querySelector("#bnav [data-nav=contas]").click()); await pg.waitForTimeout(700);   // desde a v398, Contas é tela própria também no tablet
     let t = await vencTexto(pg);
-    confere(/A pagar 4 Atrasadas 3 Pagas 0/.test(t), "a barra devia ter A pagar 4, Atrasadas 3, Pagas 0: " + t.slice(0, 80));
-    confere(await pg.evaluate(() => document.querySelector("[data-cf=atrasadas]").getAttribute("aria-pressed")) === "true", "com atraso, a aba Atrasadas devia abrir sozinha");
-    confere(/R\$ 1\.480,00 em 3 contas/.test(t) && /Organizar tudo/.test(t), "faltou o total em atraso ou o botão Organizar tudo");
-    confere(/novembro de 2026/.test(t) && /dezembro de 2026/.test(t), "as atrasadas de todos os meses, agrupadas por mês");
-    for (const n of ["Conta caixa", "Conta de luz", "Parcela Carro mãe"]) confere(t.includes(n), "faltou " + n);
-    confere((t.match(/Parcela Carro mãe/g) || []).length === 1 && /todo dia · venceu 18\/12/.test(t), "a conta de todo dia devia ser uma linha, com 'todo dia' e a data");
-    confere(!/Guardar hoje|Carro novo|Feitura/.test(t), "meta misturada às atrasadas");
-    // o menu Mais abre com um toque e tem as quatro opções, de 44 px
-    await pg.evaluate(() => document.querySelector(".atr-menu summary").click()); await pg.waitForTimeout(200);
-    const menu = await pg.evaluate(() => [...document.querySelectorAll(".atr-menu[open] .atr-menu-lista button")].map((b) => [b.textContent.trim(), Math.round(b.getBoundingClientRect().height)]));
-    confere(menu.map((m) => m[0]).join("|") === "Onde pagar|Adiar|Não é mais devida|Editar", "o menu devia ter Onde pagar, Adiar, Não é mais devida e Editar (v381: o Dividir saiu): " + menu.map((m) => m[0]));
-    confere(menu.every((m) => m[1] >= 44), "as opções do menu precisam de 44 px: " + menu.map((m) => m[1]));
-    // Já paguei na conta de luz: 2 contas e R$ 1.330; Desfazer volta
-    await pg.evaluate(() => [...document.querySelectorAll("[data-pg]")].find((b) => /Conta de luz/.test(b.closest("li").innerText)).click()); await pg.waitForTimeout(500);
-    t = await vencTexto(pg); confere(/R\$ 1\.330,00 em 2 contas/.test(t) && !/Conta de luz/.test(t.split("Pagas")[1] || ""), "depois do Já paguei devia ficar R$ 1.330,00 em 2 contas: " + t.slice(0, 120));
-    await pg.evaluate(() => document.querySelector("#toast [data-desfazer], #toast button")?.click()); await pg.waitForTimeout(500);
-    t = await vencTexto(pg); confere(/R\$ 1\.480,00 em 3 contas/.test(t), "o Desfazer devia trazer a conta de volta");
-    // Organizar tudo abre o mesmo assistente
-    await pg.evaluate(() => document.getElementById("ctOrganizar").click()); await pg.waitForTimeout(400);
-    confere(/Pôr o mês em ordem/.test(await pg.evaluate(() => document.getElementById("dlgBody").innerText)), "Organizar tudo devia abrir o assistente");
-    await pg.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
-    // A pagar: sem as atrasadas, com a conta de todo dia de hoje e a parte Guardar depois das contas
-    await pg.evaluate(() => document.querySelector("[data-cf=pagar]").click()); await pg.waitForTimeout(400);
-    const r = await pg.evaluate(() => { const lista = document.querySelector("#venc .cta-lista")?.innerText || "", g = document.querySelector(".venc-guardar"), u = document.querySelector("#venc .cta-lista"); return { lista: lista.replace(/\s+/g, " "), guardar: Boolean(g), depois: g && u ? Boolean(u.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) : false, metas: document.querySelectorAll(".venc-comb li").length, sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), W: document.documentElement.clientWidth }; });
-    confere(/Parcela Carro mãe todo dia · vence hoje/.test(r.lista) && !/Conta caixa dia 25.*Conta de luz/.test(r.lista) && !/Conta de luz/.test(r.lista), "A pagar: devia ter a parcela de hoje e não as atrasadas: " + r.lista.slice(0, 120));
-    confere(!/Guardar hoje|Carro novo|Feitura/.test(r.lista), "as metas não podem estar na lista de contas a pagar");
-    confere(r.guardar && r.depois && r.metas === 2, "a parte Guardar devia vir depois das contas, com as 2 metas: " + JSON.stringify(r));
+    const ve = () => pg.evaluate(() => { const v = (e) => Math.round(Number((e?.textContent || "").replace(/[^\d,]/g, "").replace(",", ".")) * 100), grupos = [...document.querySelectorAll("#venc .cta-grupo")]; return { nomes: grupos.map((g) => g.querySelector("h3").textContent), soma: grupos.flatMap((g) => [...g.querySelectorAll(".cta-valor")]).reduce((t, e) => t + v(e), 0), total: v(document.querySelector("#venc .cta-total>b")), venceu: document.querySelector("#venc .cta-grupo.venceu")?.innerText.replace(/\s+/g, " ") || "", outros: document.querySelector("#venc [data-outros]")?.innerText.replace(/\s+/g, " ") || "", metas: document.querySelectorAll("#ctGuardar .venc-comb li").length, sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), W: document.documentElement.clientWidth }; });
+    let r = await ve(); const antes = r;
+    confere(r.nomes[0] === "Venceu", "o que venceu devia vir primeiro: " + r.nomes);
+    confere(r.total > 0 && r.total === r.soma, `o total (${r.total}) devia ser a soma da lista (${r.soma})`);
+    confere(/^Novembro: \d+ contas? sem pagar/.test(r.outros), "faltou a linha de novembro: " + r.outros);
+    confere(!/Carro novo|Feitura/.test(await pg.evaluate(() => [...document.querySelectorAll("#venc .cta-grupo")].map((g) => g.innerText).join(" "))) && r.metas === 2, "as metas ficam só em Para guardar: " + r.metas);
     confere(r.sw <= r.W + 1, `a página balança para o lado (${r.sw} > ${r.W})`);
-    // Pagas
-    await pg.evaluate(() => document.querySelector("[data-cf=pagas]").click()); await pg.waitForTimeout(300);
-    confere(/Nada pago ainda/.test(await vencTexto(pg)), "Pagas vazio devia dizer Nada pago ainda");
+    // Já paguei baixa o total no mesmo valor; Desfazer volta
+    await pg.evaluate(() => document.querySelector("#venc .cta-grupo.venceu [data-cp]").click()); await pg.waitForTimeout(600);
+    r = await ve(); confere(r.total < antes.total && r.total === r.soma, "Já paguei devia baixar o total: " + JSON.stringify([antes.total, r.total, r.soma]));
+    confere(/Pagas \(1\)/.test(await vencTexto(pg)), "a conta paga devia ir para Pagas");
+    await pg.evaluate(() => document.querySelector("#toast [data-desfazer], #toast button")?.click()); await pg.waitForTimeout(600);
+    r = await ve(); confere(r.total === antes.total, "o Desfazer devia trazer a conta de volta");
+    // a linha de novembro leva a novembro, que mostra só o que é dele
+    await pg.evaluate(() => document.querySelector("#venc [data-outros]").click()); await pg.waitForTimeout(600);
+    r = await ve(); t = await vencTexto(pg); confere(/Contas de novembro/.test(await pg.evaluate(() => document.querySelector("#contasTopo h2").textContent)) && r.venceu && !r.outros && r.total === r.soma, "novembro devia abrir com as contas dele: " + JSON.stringify(r));
     confere(!erros.length, "erro na tela: " + erros[0]);
     await ctx.close(); resultados.push({ nome, ok: true });
   } catch (e) { resultados.push({ nome, ok: false, motivo: String(e.message || e).split("\n")[0].slice(0, 220) }); }
 }
 {
-  const nome = "v379 Início: a parcela de todo dia aparece só em Todo dia (não repete em Para pagar) e o vermelho tem um número só";
+  const nome = "v379 Início: a parcela de todo dia aparece só em Todo dia (não repete nas contas do Início) e o vermelho tem um número só";
   if (!process.env.SO || process.env.SO.split("|").some((p) => nome.toLowerCase().includes(p.trim().toLowerCase()))) {
     try {
       const { ctx, pg, erros } = await abreCenario(390, 844);
@@ -3017,7 +3003,7 @@ await teste("v405 inicio: cada número do Início e do Planejar explica por quê
     for (const i of esperados) { await clica(`${raiz} [data-pq="${i}"]`); await w(250); const t = limpa(await texto("#pq")); confere(/Por quê/.test(t) && !/undefined|NaN|null/.test(t) && await pg.locator("#pq [data-pqm]").count(), `${i}: ${t.slice(0, 160)}`); await fechaPq(); }
   };
   const muda = async (id, nome) => { await clica(`[data-pq="${id}"]`); await w(250); await pg.locator("#pq [data-pqm]", { hasText: nome }).first().click(); await w(900); };
-  await abreTodos("#resumo", ["ini-hoje", "ini-pagar", "ini-reserva"]);
+  await abreTodos("#resumo", ["ini-hoje"]);
   const hoje = dinheiro(await texto(".ini-hj")); await clica('[data-pq="ini-hoje"]'); await w(250); const q = limpa(await texto("#pq"));
   confere(hoje === "R$ 37,58" && q.includes(hoje) && /R\$ 638,80/.test(q) && /17/.test(q) && /14 de novembro/.test(q) && /30 de novembro/.test(q), "a conta de hoje não fecha: " + q.slice(0, 300)); await fechaPq();
   await muda("ini-hoje", "passo a passo"); confere(/passo a passo/.test(await texto("#dlgBody h3")), "não abriu o passo a passo"); await clica("#enFecha"); await w(500);
