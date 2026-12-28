@@ -127,3 +127,12 @@ test("servidor: cortesia não é derrubada pela Hotmart, avisos sem efeito só f
   assert.equal((await semNada.manda(cancelamento)).corpo.efeito, "sem acesso anotado: nada feito");
   assert.equal((await semNada.manda({ event: "PURCHASE_APPROVED", data: {} })).corpo.efeito, "sem e-mail: nada feito");
 });
+
+test("plano mensal sem data de renovação: vale 1 mês, nunca 1 ano; com a data, vale a data", () => {
+  const m = (extra, aprovada = "2027-01-31T12:00:00Z") => { const c = compra("PURCHASE_APPROVED", { approved_date: ms(aprovada), date_next_charge: undefined, ...extra }); c.data.subscription = { ...(c.data.subscription || {}), plan: { id: 1, name: "Plano Mensal" } }; return interpreta(c, new Date(aprovada)).ate; };
+  assert.equal(m({}), "2027-03-03", "31/01 vai até 28/02, mais 3 dias de folga"); assert.equal(m({ date_next_charge: ms("2027-02-28T12:00:00Z") }), "2027-03-03");
+});
+test("preço: app, site e o que o Google lê dizem o mesmo valor", async () => {
+  const fs = await import("node:fs"), ler = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8"), app = /PRECO_PLANO = "([^"]+)"/.exec(ler("js/config.js"))[1], site = ler("site/index.html");
+  assert.equal(/OFERTA = \{ preco: "([^"]+)"/.exec(site)[1], app); assert.equal(/"price":"([\d.]+)"/.exec(site)[1].replace(".", ","), /[\d,]+/.exec(app)[0]);
+});

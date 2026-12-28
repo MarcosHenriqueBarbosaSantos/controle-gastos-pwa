@@ -15,7 +15,10 @@ export const SUPORTE_CONTATO = "meugastos@gmail.com";
 // Enquanto estiver vazio, o app não mostra botão de compra. Quem decide se a cobrança vale é o banco
 // (supabase/acesso.sql): com ela desligada, o app funciona para todos como sempre.
 export const LINK_COMPRA = "https://pay.hotmart.com/X108304792E";
-export const PRECO_PLANO = "R$ 89 por ano";
+export const PRECO_PLANO = "R$ 149,90 por ano";
+// Plano mensal: enquanto LINK_MENSAL estiver vazio, o app não mostra essa opção. É o link de pagamento do plano mensal, copiado da Hotmart.
+export const LINK_MENSAL = "";
+export const PRECO_MENSAL = "R$ 19,90 por mês";
 
 // Loja do Google (opcional). Depois de publicar o app na Play Store, escreva aqui o nome do pacote,
 // o mesmo que está em .well-known/assetlinks.json (ex.: "br.com.meugastos.app").

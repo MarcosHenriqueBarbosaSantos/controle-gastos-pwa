@@ -19,7 +19,7 @@
 <meta name="twitter:title" content="Meus Gastos: as quatro partes da sua vida, alinhadas">
 <meta name="twitter:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta name="twitter:image" content="https://meugastos.com.br/site/img/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"69.00","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"149.90","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
 <meta name="theme-color" content="#12305a">
 <link rel="icon" href="img/icone.png">
 <!-- O site fica dentro do app (pasta site/). Com estas linhas, o navegador oferece a instalação do app a partir daqui. -->
@@ -1007,8 +1007,8 @@ picture{display:contents}
   <h2 class="sobe" style="margin-top:10px">Antes de começar.</h2>
   <div class="faq" data-recolhe="8" data-mais="Ver mais {n} perguntas">
     <details><summary>A dieta e o treino servem para mim?</summary><p>São estimativas feitas com o peso, a altura e o objetivo que você informa, para adultos. Não substituem nutricionista, médico ou profissional de educação física. Tem doença, dor, alergia ou está grávida? Fale com um deles antes.</p></details>
-    <details data-venda hidden><summary>Como funciona o teste grátis?</summary><p>Você cria a conta e usa tudo por 7 dias, sem cartão. Depois, para continuar lançando, assine o plano anual. Seus dados ficam guardados mesmo se não assinar.</p></details>
-    <details data-venda hidden><summary>Quanto custa?</summary><p><b data-preco></b>. É um plano anual: você paga uma vez por ano, pela Hotmart, no cartão, Pix ou boleto. A demonstração é grátis e não pede cadastro.</p></details>
+    <details data-venda hidden><summary>Como funciona o teste grátis?</summary><p>Você cria a conta e usa tudo por 7 dias, sem cartão. Depois, para continuar lançando, <span data-assine>assine o plano anual</span>. Seus dados ficam guardados mesmo se não assinar.</p></details>
+    <details data-venda hidden><summary>Quanto custa?</summary><p><b data-preco></b>. <span data-planos>É um plano anual: você paga uma vez por ano, pela Hotmart, no cartão, Pix ou boleto.</span> A demonstração é grátis e não pede cadastro.</p></details>
     <details data-venda hidden><summary>Posso parcelar?</summary><p>No cartão, sim: até 3x sem juros. As opções aparecem na página de pagamento, antes de confirmar. No Pix e no boleto é à vista.</p></details>
     <details data-venda hidden><summary>Como recebo o acesso depois de comprar?</summary><p>O acesso vale para o e-mail da compra, em geral em menos de um minuto. Abra o app e crie a conta com esse e-mail. No boleto, pode levar até 3 dias úteis.</p></details>
     <details data-venda hidden><summary>Tem garantia? E se eu me arrepender?</summary><p>Você tem 7 dias a partir da compra para pedir o dinheiro de volta, direto pela Hotmart, sem precisar explicar o motivo.</p></details>
@@ -1072,7 +1072,8 @@ picture{display:contents}
 //   lancamento: opcional, o preço de lançamento. Só preencha se a oferta existir de verdade na página de pagamento,
 //               por exemplo "Lançamento: R$ 29,90 no primeiro ano, para as 100 primeiras pessoas."
 //   link:       o endereço da página de pagamento na Hotmart. É ele que liga a venda no site.
-const OFERTA = { preco: "R$ 89 por ano", detalhe: "Plano anual, com 7 dias de garantia e até 3x sem juros no cartão. Acesso no celular e no computador, com avisos por e-mail e notificação.", lancamento: "", lancamentoAte: "", linkLancamento: "", link: "https://pay.hotmart.com/X108304792E" };
+//   mensal e linkMensal: o plano por mês. Só aparece no site com o link da Hotmart preenchido.
+const OFERTA = { preco: "R$ 149,90 por ano", mensal: "R$ 19,90 por mês", linkMensal: "", detalhe: "Plano anual, com 7 dias de garantia e até 3x sem juros no cartão. Acesso no celular e no computador, com avisos por e-mail e notificação.", lancamento: "", lancamentoAte: "", linkLancamento: "", link: "https://pay.hotmart.com/X108304792E" };
 // ================= preço de lançamento com data para acabar =================
 // lancamentoAte: último dia da oferta, no formato "2026-10-31". Depois dele, o aviso some e o link volta ao normal sozinho.
 // linkLancamento: o link de pagamento que já abre com o cupom aplicado (a Hotmart mostra esse link na tela do cupom).
@@ -1107,11 +1108,12 @@ if (OFERTA.link && OFERTA.preco) {
   q("[data-oferta-rot]").textContent = "Meus Gastos";
   q("[data-oferta-preco]").textContent = OFERTA.preco;
   q("[data-oferta-detalhe]").textContent = OFERTA.detalhe || "Acesso ao app no celular e no computador.";
-  q("[data-oferta-rodape]").innerHTML = `Prefere assinar já? <a href="${LINK_PAGAMENTO}" target="_blank" rel="noopener">Assinar por ${OFERTA.preco}</a>. Pagamento pela Hotmart, no cartão (dá para parcelar), Pix ou boleto, com 7 dias para pedir o dinheiro de volta. Ao assinar, você concorda com os <a href="termos.html">Termos de uso</a>.`;
+  q("[data-oferta-rodape]").innerHTML = `Prefere assinar já? <a href="${LINK_PAGAMENTO}" target="_blank" rel="noopener">Assinar por ${OFERTA.preco}</a>${OFERTA.linkMensal ? ` ou <a href="${OFERTA.linkMensal}" target="_blank" rel="noopener">${OFERTA.mensal}</a>` : ""}. Pagamento pela Hotmart, no cartão (dá para parcelar), Pix ou boleto, com 7 dias para pedir o dinheiro de volta. Ao assinar, você concorda com os <a href="termos.html">Termos de uso</a>.`;
   if (OFERTA.lancamento) { const l = q("[data-oferta-lanc]"); l.textContent = OFERTA.lancamento; l.hidden = false; }
   // Quem ainda quer ver antes de comprar continua com a demonstração a um toque, e as perguntas sobre a compra aparecem.
   qa("[data-venda]").forEach((e) => (e.hidden = false));
   qa("[data-preco]").forEach((e) => (e.textContent = OFERTA.preco));
+  if (OFERTA.linkMensal) { q("[data-planos]").textContent = `É o plano anual, pago uma vez por ano. Se preferir, há o plano de ${OFERTA.mensal}. Os dois são pela Hotmart.`; q("[data-assine]").textContent = "assine o plano anual ou o mensal"; }
 }
 
 // ================= medição de anúncios (só neste site, e só com o "Aceitar") =================

@@ -18,6 +18,7 @@ export function dataDe(v) {
 }
 const dia = (d) => d.toISOString().slice(0, 10);
 const maisDias = (d, n) => new Date(d.getTime() + n * 86400000);
+const maisUmMes = (d) => { const x = new Date(d.getTime()), dia = x.getUTCDate(); x.setUTCMonth(x.getUTCMonth() + 1); if (x.getUTCDate() !== dia) x.setUTCDate(0); return x; };
 const maisUmAno = (d) => { const x = new Date(d.getTime()); x.setUTCFullYear(x.getUTCFullYear() + 1); return x; };
 
 /**
@@ -35,8 +36,9 @@ export function interpreta(corpo, agora = new Date()) {
     assinante: String(d.subscription?.subscriber?.code || d.subscriber?.code || "") || null, produto: d.product?.id != null ? String(d.product.id) : null };
   if (LIBERAM.includes(evento)) {
     const proxima = dataDe(d.purchase?.date_next_charge ?? d.date_next_charge), aprovada = dataDe(d.purchase?.approved_date) || dataDe(d.purchase?.order_date) || agora;
-    // Data de renovação no passado (aviso atrasado ou de teste) não vale: conta 1 ano a partir da compra.
-    const fim = proxima && proxima > agora ? proxima : maisUmAno(aprovada);
+    // Data de renovação no passado (aviso atrasado ou de teste) não vale: conta o período do plano a partir da compra (o nome do plano na Hotmart diz se é mensal).
+    const mensal = /mensal|m[eê]s\b/i.test(String(d.subscription?.plan?.name || ""));
+    const fim = proxima && proxima > agora ? proxima : mensal ? maisUmMes(aprovada) : maisUmAno(aprovada);
     return { ...base, acao: "liberar", ate: dia(maisDias(fim, GRACA_DIAS)) };
   }
   if (evento === "SUBSCRIPTION_CANCELLATION") return { ...base, acao: "cancelar", ate: null };
