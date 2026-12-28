@@ -36,7 +36,7 @@ export function textoDaVisita(ids, gente, compra, leva, nomes) {
   return [`🍽️ Comida para ${gente} pessoas: ${ids.map((id) => receitaDe(id).nome).join(", ")}.`, ...nomes.map((n) => { const l = compra.filter((x) => leva[x.ing] === n); return `${n}: ${l.length ? l.map(quantoDe).join(", ") : "só a companhia"}.`; })].join("\n");
 }
 
-export function criaReceber({ $, esc, brl, tela, cada, chip, emo, detalhe, le, grava, opcoes, abreReceita, compras, manda, toast, hoje, fecha }) {
+export function criaReceber({ $, esc, brl, tela, cada, chip, emo, detalhe, le, grava, opcoes, abreReceita, compras, manda, toast, hoje, fecha, tempo = (r) => `${r.min} min` }) {
   let txt = "", vez = 0;
   const visita = () => { const v = limpaVisita(le()); return { ...v, ids: montaVisita(v, { ...opcoes(), semente: semente() }) }; };
   const semente = () => Number(hoje().replace(/-/g, "")) + vez, poe = (m) => grava({ ...visita(), ...m });
@@ -48,7 +48,7 @@ export function criaReceber({ $, esc, brl, tela, cada, chip, emo, detalhe, le, g
     if (!v.ids.length) return tela(`<h3>Receber gente</h3><p class="rc-nota">Nenhum prato serve com o que você evita. Mude em Comida da semana.</p>`, fecha);
     tela(`<h3>Receber gente</h3>${passo("a", "Adultos", v.a, 1, MAX_GENTE)}${passo("c", "Crianças", v.c, 0, MAX_GENTE)}
       <div class="rc-chips" role="group" aria-label="Doces">${[[0, "Sem doce"], [1, "1 doce"], [2, "2 doces"]].map(([k, n]) => chip("data-doces", String(k), n, v.doces === k)).join("")}${chip("data-semc", "1", "Sem carne", v.semCarne)}</div>
-      <ul class="rc-pratos">${v.ids.map((id, i) => { const r = receitaDe(id); return `<li class="rc-prato"><button type="button" class="rc-abre" data-vr="${i}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><small>${i ? "Doce" : "Prato"} · ${r.min} min</small><b>${esc(r.nome)}</b></span></button><button type="button" class="rc-troca" data-vt="${i}" aria-label="Trocar ${esc(r.nome)}">Trocar</button></li>`; }).join("")}</ul>
+      <ul class="rc-pratos">${v.ids.map((id, i) => { const r = receitaDe(id); return `<li class="rc-prato"><button type="button" class="rc-abre" data-vr="${i}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><small>${i ? "Doce" : "Prato"} · ${tempo(r)}</small><b>${esc(r.nome)}</b></span></button><button type="button" class="rc-troca" data-vt="${i}" aria-label="Trocar ${esc(r.nome)}">Trocar</button></li>`; }).join("")}</ul>
       <div class="rc-heroi"><small>Compra para ${g} ${g === 1 ? "pessoa" : "pessoas"}, preço estimado</small><b class="rc-num">${brl(d.total)}</b><p>${brl(d.total / g)} por pessoa</p></div>
       ${d.compra.length ? `<button class="btn" type="button" id="reDivide">Cada um leva uma coisa</button>` : ""}
       <div class="rc-pe"><button class="btn primary" type="button" id="reCompra">Ver o que comprar</button></div>`, fecha);
@@ -62,7 +62,7 @@ export function criaReceber({ $, esc, brl, tela, cada, chip, emo, detalhe, le, g
   function trocar(i) {
     const v = visita(), tipo = i ? "doce" : "prato", op = opcoes(), gente = porcoesDaVisita(v);
     const acha = () => (txt.trim() ? procura(txt, { ...op, ok: (r) => (tipo === "doce") === r.ref.includes("s") && (tipo === "doce" || /[aj]/.test(r.ref)) && (!v.semCarne || semCarne(r)) }) : opcoesDaVisita(v, tipo, { ...op, semente: semente() })).filter((r) => !v.ids.includes(r.id)).slice(0, 20);
-    const lista = () => { const l = acha(); return l.length ? `<ul class="rc-pratos">${l.map((r) => `<li class="rc-prato"><button type="button" class="rc-abre" data-usa="${r.id}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><b>${esc(r.nome)}</b><small>${r.min} min · ${brl(custoDaCompra([r.id], { pessoas: gente, casa: op.casa, precos: op.precos }))} na compra</small></span></button></li>`).join("")}</ul>` : `<p class="rc-nota">Não achei. Tente outra palavra.</p>`; };
+    const lista = () => { const l = acha(); return l.length ? `<ul class="rc-pratos">${l.map((r) => `<li class="rc-prato"><button type="button" class="rc-abre" data-usa="${r.id}">${emo(desenhoDaReceita(r.nome))}<span class="rc-tx"><b>${esc(r.nome)}</b><small>${tempo(r)} · ${brl(custoDaCompra([r.id], { pessoas: gente, casa: op.casa, precos: op.precos, despensa: op.despensa }))} na compra</small></span></button></li>`).join("")}</ul>` : `<p class="rc-nota">Não achei. Tente outra palavra.</p>`; };
     tela(`<h3>${i ? "Qual doce?" : "Qual prato?"}</h3><input class="in" id="reBusca" type="search" value="${esc(txt)}" placeholder="${i ? "Pudim, mousse, bolo…" : "Lasanha, feijoada, estrogonofe…"}" aria-label="Procurar" autocomplete="off" enterkeyhint="search"><div id="reLista">${lista()}</div>${txt ? "" : `<button class="btn" type="button" id="reOutras">Mostrar outros</button>`}`, abrir);
     const liga = () => cada("[data-usa]", (b) => { const ids = [...v.ids]; ids[i] = b.dataset.usa; poe({ ids }); abrir(); }); liga();
     let espera = 0; $("reBusca").addEventListener("input", (ev) => { txt = ev.target.value; clearTimeout(espera); espera = setTimeout(() => { if (!$("reLista")) return; $("reLista").innerHTML = lista(); if ($("reOutras")) $("reOutras").hidden = Boolean(txt.trim()); liga(); }, 160); });
