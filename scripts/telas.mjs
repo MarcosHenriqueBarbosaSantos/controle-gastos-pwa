@@ -424,6 +424,27 @@ await teste("Motorista: conversa tem o botão de chamar amigos", "#motorista", a
   confere((await pg.locator("#chatConvida").count()) === 1, "a conversa não tem o botão Chamar amigos");
   await pg.evaluate(() => { document.querySelectorAll(".chat-x").forEach((b) => b.click()); });
 });
+await teste("Motorista: Onde rodar mostra distância, gasto, onde parar e abre a conversa daquele ponto", "#motorista", async ({ pg, w, clica }) => {
+  await pg.context().grantPermissions(["geolocation"]); await pg.context().setGeolocation({ latitude: -23.5505, longitude: -46.6333 });
+  await pg.evaluate(() => { const a = document.querySelector('#bnav [data-nav="mot"]'); a.click(); }); await w(800);
+  await clica('.mot-tiles-comecar [data-mot-sub="onde"]'); await w(700);
+  confere(!/km ·/.test(await pg.locator(".or-tela").innerText()), "mostrou distância sem a pessoa pedir");
+  await clica("#orLoc"); await w(900);
+  await clica('[data-or-g="praia"]'); await w(400); await clica('[data-or="santos"]'); await w(300);
+  confere(/Ir e voltar sem corrida/.test(await pg.locator(".or-tela").innerText()), "a praia não mostrou o custo da volta vazia");
+  await clica('[data-or-g="perto"]'); await w(300);
+  await clica('[data-or="guarulhos"]'); await w(400);
+  const t = await pg.locator(".or-card", { hasText: "Aeroporto de Guarulhos" }).innerText();
+  confere(/km · \d+ min/.test(t) && /Onde parar/.test(t) && /Tente por perto/.test(t), "o cartão de Guarulhos não ajudou: " + t);
+  const baixos = await pg.evaluate(() => [...document.querySelectorAll(".or-tela button, .or-tela a")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+  confere(!baixos, baixos + " botões com menos de 44 px");
+  await clica('[data-or-voto="1"]'); await w(500);
+  confere(/Na sua última ida, valeu/.test(await pg.locator(".or-tela").innerText()), "o voto não apareceu");
+  await clica("[data-or-sala]"); await w(1200); await pg.locator("#slApelido").fill("Teste"); await pg.locator("#slApelido").dispatchEvent("change");
+  await pg.locator(".sala-linha", { hasText: "Guarulhos" }).evaluate((e) => e.click()); await w(900);
+  await clica("#slOnde"); await w(700);
+  confere((await pg.locator('[data-or="guarulhos"][aria-expanded="true"]').count()) === 1, "a sala não voltou para o cartão do ponto");
+});
 await teste("Motorista: Comunidade abre sala, manda texto e cria sala privada com código", "#motorista", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(800);
   await clica('#mais [data-mais="salas"]'); await w(900);

@@ -4,9 +4,10 @@
    Busca as mensagens novas a cada 4 segundos, só com a sala aberta. O banco está em supabase/salas.sql.
    O que a tela usa do app chega pelo objeto `app` (veja criaSalas). */
 import { juntaMsgs, erroGeral } from "./chat.js";
+import { pontoDaSala } from "./onde-rodar.js";
 
 /** Avisos de um toque, para quem está dirigindo: viram uma mensagem de texto comum da sala. */
-export const AVISOS_RAPIDOS = ["Rodízio aqui", "Corrida boa aqui", "Evitar aqui", "Blitz aqui", "Trânsito parado"];
+export const AVISOS_RAPIDOS = ["Rodízio aqui", "Corrida boa aqui", "Evitar aqui", "Sem corrida aqui", "Blitz aqui", "Trânsito parado"];
 export const MAX_AUDIO_S = 20;
 export const MAX_AUDIO_CHARS = 400000;
 
@@ -91,7 +92,7 @@ export function textoDoConvite(nome, codigo) {
 export function criaSalas(app) {
   const { $, esc, ico, toast, armDelete, uso, hhmm, ddmm, isoLocal, hoje } = app;
   let vista = "lista", lista = null, erroLista = "", atual = null, msgs = [], timer = 0, erro = "";
-  let falar = false, tocarSozinho = false;
+  let falar = false, tocarSozinho = false, querSala = "";
   let rec = null, fluxo = null, partes = [], t0 = 0, contador = 0, parar = 0, segurando = false, gravando = false;
   const cacheAudio = new Map(), fila = [];
   let tocando = null;
@@ -211,6 +212,7 @@ export function criaSalas(app) {
     <button class="mot-voltar" type="button" id="slVolta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Salas</button>
     <h2 class="chat-tit">${esc(s.nome)}</h2>
     ${privada && s.codigo ? `<div class="sala-convite"><span>Código para os amigos<b>${esc(s.codigo)}</b></span><button type="button" class="btn" id="slConvida">Convidar</button></div>` : `<p class="hint sala-aberta">Sala aberta a quem usa o app. Fale só do trabalho e seja gentil.</p>`}
+    ${pontoDaSala(s.nome) ? `<button type="button" class="btn sala-onde" id="slOnde">Compensa ir? Ver onde parar</button>` : ""}
     <details class="sala-opcoes"><summary>Opções para quem está dirigindo</summary>
       <label class="check sm"><input type="checkbox" id="slAuto"${tocarSozinho ? " checked" : ""}> Tocar os áudios novos sozinho (bom com fone)</label>
       <label class="check sm"><input type="checkbox" id="slFalarTxt"${falar ? " checked" : ""}> Ler os textos novos em voz alta</label>
@@ -225,6 +227,7 @@ export function criaSalas(app) {
       <button type="submit" class="btn primary chat-env">Enviar</button></form>
     <button type="button" class="link link-toque sala-sair" id="slSair">Sair desta sala</button></div>`;
     $("slVolta").onclick = () => { para(); vista = "lista"; lista = null; tela(host); };
+    if ($("slOnde")) $("slOnde").onclick = () => { para(); app.onde(pontoDaSala(s.nome)); };
     $("slAuto").onchange = (e) => { tocarSozinho = e.target.checked; try { localStorage.setItem("cg-sala-auto", tocarSozinho ? "1" : "0"); } catch { /* nada */ } if (tocarSozinho) toast("Os áudios novos vão tocar sozinhos."); };
     $("slFalarTxt").onchange = (e) => { falar = e.target.checked; try { localStorage.setItem("cg-sala-falar", falar ? "1" : "0"); } catch { /* nada */ } };
     if ($("slConvida")) $("slConvida").onclick = async () => {
@@ -279,7 +282,10 @@ export function criaSalas(app) {
       host.innerHTML = `<div id="motRoot" class="sala"><p class="mot-ver">${erroLista ? esc(erroLista) : "Carregando as salas…"}</p></div>`;
       (async () => {
         try { lista = await app.store().salasLista(); erroLista = ""; } catch (e) { lista = []; erroLista = erroDaSala(e); }
-        const h = $("pane-mot"); if (vista === "lista" && h && app.ativa()) telaLista(h);
+        const h = $("pane-mot"); if (vista !== "lista" || !h || !app.ativa()) return;
+        telaLista(h);
+        const s = querSala && lista.find((x) => x.nome === querSala); querSala = "";   // veio de "Onde rodar": abre a sala daquele ponto (sem apelido, para no campo dele)
+        if (s) abreSala(h, s);
       })();
       return;
     }
@@ -294,9 +300,10 @@ export function criaSalas(app) {
     <label class="f">Seu apelido nas salas<input class="in" id="slApelido" maxlength="24" value="${esc(app.apelido())}" placeholder="Como os outros vão te chamar" autocomplete="nickname"></label>
     <p class="auth-msg err" id="slMsgLista" role="alert"></p>
     ${NOVO}${g.privada.length ? `<h3 class="mot-h">Minhas salas privadas</h3>${g.privada.map(linha).join("")}` : ""}
-    <h3 class="mot-h">Pontos de demanda</h3>${g.local.map(linha).join("") || `<p class="chat-vazio">Nenhuma sala ainda.</p>`}
+    <h3 class="mot-h">Pontos de demanda</h3><button type="button" class="btn sala-onde" id="slOndeL">Onde rodar: veja se compensa ir</button>${g.local.map(linha).join("") || `<p class="chat-vazio">Nenhuma sala ainda.</p>`}
     <h3 class="mot-h">Salas da cidade</h3>${g.cidade.map(linha).join("") || `<p class="chat-vazio">Nenhuma sala ainda.</p>`}
 </div>`;
+    $("slOndeL").onclick = () => { para(); app.onde(""); };
     $("slSai").onclick = () => { para(); lista = null; app.voltar(); };
     if (CONV && !$("slApelido").value) setTimeout(() => $("slApelido")?.focus({ preventScroll: true }), 300);
     $("slApelido").addEventListener("change", () => app.guardaApelido($("slApelido").value));
@@ -321,6 +328,8 @@ export function criaSalas(app) {
 
   function tela(host) { return vista === "sala" && atual ? telaSala(host) : telaLista(host); }
   /** Quem chama de fora (o app) quer sempre começar pela lista. */
-  function abre() { para(); vista = "lista"; lista = null; atual = null; msgs = []; erroLista = ""; }
-  return { tela, abre, para };
+  function abre() { para(); querSala = ""; vista = "lista"; lista = null; atual = null; msgs = []; erroLista = ""; }
+  /** Abre direto a sala com este nome, assim que a lista chegar. */
+  function irPara(nome) { querSala = nome; }
+  return { tela, abre, para, irPara };
 }

@@ -1601,3 +1601,25 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 :is(.mot-dia-2,.hero-liga,.falta-tog,.toast-acao,.mk-undo button,.mot-odo,.ip-fino>summary,.mot-cat-det>summary span,.mlx .ml-pl,.chip-nome,.hero .ln,.cal-lista button.t span){text-decoration:none}
 .hero-mot .pq,.hero .pq{justify-self:start;align-self:flex-start} .cartoes .oque>.link{width:auto;display:inline-flex;margin:4px 6px 0 0} .cartoes .oque{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px} .cartoes .oque>:is(b,span){flex:1 0 100%} .cartoes .oque>.pq{margin-top:4px}
 .fx-cad{margin:12px 0 16px} .fx-cad>.fx-nova{margin:0;width:100%;list-style:none;cursor:pointer} .fx-cad>.fx-nova::-webkit-details-marker{display:none} .fx-cad .fx-seg{margin-top:14px}
+
+/* v415: Onde rodar */
+.or-tela{display:grid;gap:12px}.or-h{margin:0}.or-tela h3{margin:6px 0 0}.or-tela>.hint{margin:0}
+.or-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.or-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}
+.or-topo{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:10px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.or-topo>span:first-child{flex:1;min-width:0;display:grid;gap:2px}.or-topo small{color:var(--ink-2);font-size:var(--f2)}
+.or-topo .ic{flex:none;width:18px;height:18px;transition:transform .2s}.or-topo[aria-expanded="true"] .ic{transform:rotate(90deg)}
+.or-selo{flex:none;padding:4px 10px;border-radius:99px;background:var(--surface-2);font-weight:700;font-size:var(--f2)}
+.or-selo.bom{color:var(--f-bom-texto)}.or-selo.fraco{color:var(--critical)}
+.or-mais{display:grid;gap:10px;padding:0 14px 14px}.or-mais p{margin:0}.or-mais .btn{justify-content:center;min-height:48px}
+.or-voto{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.or-voto span{flex:1 1 90px;font-weight:600}.or-voto .btn{flex:1 1 100px}
+.or-pe{display:grid;gap:8px}.or-pe .btn{justify-content:center;min-height:48px}
+.or-parar{padding:12px;border-radius:12px;background:var(--surface-2)}.or-parar b{display:block;margin-bottom:2px}
+.or-perto{display:grid;gap:8px}.or-perto .btn{display:flex;justify-content:space-between;gap:10px;text-align:left}.or-perto small{flex:none;color:var(--ink-2);font-weight:500}
+.sala-onde{display:flex;width:100%;justify-content:center;min-height:48px;margin:0 0 10px}
+.or-mais a.btn{text-decoration:none}.or-perto a.btn{color:var(--ink)}
+.or-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
+.or-grupos button{min-height:44px;padding:4px;border:0;border-radius:11px;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:var(--f2);cursor:pointer}.or-grupos [aria-pressed="true"]{background:var(--series);color:var(--surface)}
+.or-recado{margin:0;font-weight:600}
+.or-conta{display:grid;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2)}.or-conta p{display:flex;justify-content:space-between;gap:12px}.or-conta b{flex:none}.or-conta small{color:var(--ink-2)}
+.or-passos{display:grid;gap:12px;padding-left:22px;margin:12px 0}

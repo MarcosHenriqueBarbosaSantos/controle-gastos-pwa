@@ -18,6 +18,7 @@ import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
+import { ida, comoCostumaSer, votou, fraseDosVotos, emOrdem, foraDaRegiao, linkWaze, linkWazeNome, DICAS, bairroBomPorPerto, CIDADES, GRUPOS, recadoDaEpoca, contaDeIr, tempoDeIda } from "./onde-rodar.js";
 import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon, CORES_MAPA, estiloDoQuadrado, legendaDoMapa, periodoDosDados, textoDosDados, centroDaRegiao, dadosDoCartaoNoMapa, htmlCartaoOferta } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { tocaNoMapa, desenhaEstatico, preparaCena, fundoDoFilme, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
@@ -964,7 +965,7 @@ function render(modo) {
   { // motorista: as contas saíram da Jornada; a bolinha vermelha de "tem conta atrasada" vai para o Mais da barra de baixo (onde moram as Contas)
     const nAtraso = motUsa && S.loaded ? contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde).itens.length : 0, maisBar = $("bnav").querySelector('[data-nav="menu"]');
     maisBar.dataset.alerta = nAtraso ? "1" : "0"; maisBar.setAttribute("aria-label", nAtraso ? `Mais: ${nAtraso} conta${nAtraso > 1 ? "s" : ""} atrasada${nAtraso > 1 ? "s" : ""}` : "Mais"); }
-  $("listaTitulo").textContent = S.tab === "l" ? "Extrato" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : motFechando ? "Encerrar a jornada" : motSub === "dia" ? "Lançar o dia" : motSub === "metas" || motSub === "ajustes" ? "Minhas metas" : motSub === "ganho" ? "Quanto fiz até agora" : "Jornada") : "";
+  $("listaTitulo").textContent = S.tab === "l" ? "Extrato" : S.tab === "f" ? "Contas fixas" : S.tab === "c" ? "Cartões" : S.tab === "m" ? "Planejar" : S.tab === "mot" ? (motSub === "ganhos" ? "Ganhos" : motSub === "jornadas" ? "Minhas jornadas" : motSub === "mapa" ? "Mapa da jornada" : motSub === "onde" ? "Onde rodar" : motSub === "metaconta" ? "Como a meta é feita" : motSub === "chat" ? "Conversa" : motSub === "salas" ? "Comunidade" : motSub === "desafios" ? "Desafios" : motSub === "recibo" ? "Recibo para o cliente" : motSub === "anual" ? "Resumo do ano" : motSub === "prints" ? "Lançar por prints" : motFechando ? "Encerrar a jornada" : motSub === "dia" ? "Lançar o dia" : motSub === "metas" || motSub === "ajustes" ? "Minhas metas" : motSub === "ganho" ? "Quanto fiz até agora" : "Jornada") : "";
   $("listaTitulo").hidden = false;
   $("listaVoltar").hidden = !sub || S.tab === "m";   // Planejar já é aba de baixo
   if (leve) renderTabs(null);   // só a Jornada; o resto espera a pessoa trocar de tela (abrirLancar refaz o formulário)
@@ -1399,6 +1400,7 @@ const revisaoAberta = (m) => Boolean(revisoesFeitas()[m]) || (Array.isArray(S.pr
 function htmlQuadradosMot() {
   return `<nav class="quad-mot" aria-label="Atalhos do motorista">
     <button type="button" data-atalho="vale">${ico("raio")}<span>Essa corrida vale?</span></button>
+    <button type="button" data-fn="onde">${ico("rumo")}<span>Onde rodar</span></button>
     <button type="button" data-atalho="prints">${ico("camera")}<span>Ler prints</span></button>
     <button type="button" data-atalho="recibo">${ico("lista")}<span>Recibo</span></button>
   </nav>`;
@@ -5388,6 +5390,7 @@ function novidadesTela() {
 const DESTINOS = [
   { id: "reservas", mot: true, t: "Reserva do carro", s: "Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia", k: "salario de autonomo reserva carro manutencao ipva seguro ferias decimo terceiro 13 guardar caixinha" },
   { id: "leitor", mot: true, t: "Botão flutuante", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens permissao permissoes ligar leitura acessibilidade desligada nao le ganhos" },
+  { id: "onde", mot: true, t: "Onde rodar", s: "Aeroportos, rodoviárias e eventos: veja se compensa ir", k: "onde rodar demanda pico movimento aeroporto guarulhos congonhas rodoviaria tiete barra funda cajamar show jogo evento compensa ir lugar" },
   { id: "lancardia", mot: true, t: "Lançar o dia", s: "Os ganhos de um dia rodado sem jornada no app", k: "lancar outro dia lancar uma jornada esqueci jornada ganhos do dia rodei prints" },
   { id: "l", t: "Extrato", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista desfazer apagar excluir corrigir errei" },
   { id: "f", t: "Contas fixas", s: "Aluguel, internet, salário e o que se repete", k: "assinaturas recorrente mensal boleto pagar pago site segunda via contas fixas entradas fixas salario renda receita cancelar encerrar conta luz agua internet aluguel" },
@@ -5412,7 +5415,7 @@ function vaiPara(k) {
   if (k === "reservas") { motoristaTela(); return motEntra("reservas"); }
   if (k === "leitor") { motoristaTela(); return setTimeout(leitorTela, 150); }
   if (k === "lancardia") return lancarDiaMot();
-  if (["recibo", "prints", "anual", "ganhos", "jornadas", "mapa"].includes(k)) { motoristaTela(); return motEntra(k); }
+  if (["recibo", "prints", "anual", "ganhos", "jornadas", "mapa", "onde"].includes(k)) { motoristaTela(); return motEntra(k); }
   if (k === "vale") return corridaValeTela();
   const FER = { irComida: () => irArea("comida"), irTreino: () => irArea("treino"), irMot: () => irArea("mot"), irAreas: () => irArea("hub"), alugado: () => (carroAlugado() ? aluguelTela() : meuVeiculo()), vale: () => corridaValeTela(), veiculo: () => meuVeiculo(), tanque: () => tanque.abrir(), estoque: () => cardapio.deFora(() => cardapio.estoque()), receber: () => cardapio.deFora(() => cardapio.receber()), ferias: () => calculadoras("ferias"), decimo: () => calculadoras("decimo"), postar: () => postarAlgo(), grupo: () => grupo.abrir(), planos: () => planosTela(), ordem: () => equilibrioTela(), graficos: () => (noCelular() || comMenuLateral() ? abrirAnalise() : $("graficos").scrollIntoView({ block: "start" })), motorista: motoristaTela, receitas: () => cardapio.abrir(), meudia: () => vida.abrir("dia"), treino: () => vida.abrir("treino"), vitorias: () => vida.abrir("vitorias"), salas: () => { motoristaTela(); motEntra("salas"); }, desemp: meuDesempenho, ano: () => resumoAno(), desafio: () => desafioEconomia(), calc: () => calculadoras(), msg: colarMensagem, escanear: escanearEImportar, conq: conquistasTela, assin: assinaturasTela, revisar: () => paraRevisarTela(), arrumar: arrumarTela, pof: () => paraOndeFoiTela(S.mes), copia: copiaDeSeguranca, mercado, veiculo: meuVeiculo, hora: minhaHoraTela, ganhogasto: () => ganhoGastoTela(S.mes), casa: minhaCasa, dica: dicasTela, revisao: () => revisaoTela(), btnExport: baixarRelatorio, share: () => abrirFechamento(S.mes > mKey(hoje()) ? mKey(hoje()) : S.mes) };
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
@@ -5444,7 +5447,7 @@ const perigoNoFim = (l, q) => (/sair|sai|desloga|logout|desconect|exclu|apag|del
 /** v407: de que área é cada função, para a busca mostrar tudo separado e com a cor da área. O que não está aqui é de Finanças. */
 const AREA_DA_FUNCAO = new Map(Object.entries({
   comida: ["mercado", "receitas", "estoque", "receber", "meudia"], treino: ["treino", "grupo", "postar", "vitorias"],
-  mot: ["motorista", "vale", "prints", "lancardia", "alugado", "ganhos", "jornadas", "tanque", "reservas", "veiculo", "recibo", "mapa", "leitor", "salas", "anual"],
+  mot: ["motorista", "vale", "prints", "lancardia", "alugado", "ganhos", "jornadas", "tanque", "reservas", "veiculo", "recibo", "onde", "mapa", "leitor", "salas", "anual"],
   app: ["btnAjustes", "ajAparencia", "ajAvisos", "ajDigital", "ajSenhaNova", "btnInstall", "copia", "btnExport", "share", "btnAjuda", "novidades", "btnSugerir", "btnSair", "ajExcluirConta"],
 }).flatMap(([a, ids]) => ids.map((id) => [id, a])));
 const areaDaFuncao = (id) => AREA_DA_FUNCAO.get(id) || "fin", nomeDaArea = (a) => AREAS[a] || "O app";
@@ -5507,7 +5510,7 @@ function gruposDoMais(tudo = false) {
   const x = (id, nome, icone, dica) => ({ id, nome, ico: icone, dica, vivo: "" });
   const casal = { ...f("casal", "Conta de casal", "casal", S.casal?.situacao === "ativo" ? nomeDoOutro() : ["convidei", "convidado"].includes(S.casal?.situacao) ? resumoDoCasal() : ""), aviso: convite };
   const contas = { id: "contas", nome: "Contas", itens: [convite ? casal : null, f("l", "Extrato", "lista"), f("f", "Contas fixas", "fixo", n(calcMes(S.data, S.mes, hoje()).fx.filter((o) => o.forma !== CARTAO).length, "conta", "contas")), f("c", "Cartões", "cartao", n((S.data.cartoes || []).filter((k) => k.ativo !== false).length, "cartão", "cartões")), f("atrasadas", "Contas atrasadas", "agenda"), f("cal", "Calendário", "agenda", vence ? `${n(vence, "vence", "vencem")} em 7 dias` : ""), f("escanear", "Escanear", "camera"), f("msg", "Mensagem do banco"), f("arrumar", "Arrumar extrato"), f("revisar", "Para revisar", "ok", n(paraRevisar(S.data, hoje(), { revisados: S.prefs.revisados || [] }).total, "para revisar", "para revisar")), convite ? null : casal] };
-  const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Motorista")] : [f("motorista", "Jornada"), f("vale", "Essa corrida vale?", "raio"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), f("alugado", "Carro alugado"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("tanque", "Km por litro", "carro"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), x("mapa", "Mapa", "mapa", "Onde rodar"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
+  const motorista = { id: "mot", nome: "Motorista", itens: !mot ? [] : !usa ? [f("motorista", "Motorista")] : [f("motorista", "Jornada"), f("vale", "Essa corrida vale?", "raio"), f("prints", "Ler prints", "camera"), f("lancardia", "Lançar o dia", "agenda"), f("alugado", "Carro alugado"), x("ganhos", "Meus ganhos", "grafico", "Por dia, semana, mês e ano"), x("jornadas", "Minhas jornadas", "lista", "Todas, para ver e corrigir"), f("tanque", "Km por litro", "carro"), f("reservas", "Reserva do carro", "cofre"), f("veiculo", "Custo do carro"), f("recibo", "Recibo"), f("onde", "Onde rodar", "rumo"), x("mapa", "Mapa", "mapa", "O caminho e as ofertas do dia"), f("leitor", "Botão flutuante", "alvo"), f("salas", "Comunidade"), f("anual", "IR e MEI")] };
   const g = [contas,
     { id: "mes", nome: "Meu mês", itens: [f("graficos", "Análise do mês"), f("pof", "Para onde foi", "lupa"), f("revisao", "Revisão do mês", "ok"), f("ordem", "Pôr em ordem", "ajustes"), f("ganhogasto", "Ganho e gasto", "saldo"), f("assin", "Assinaturas"), f("desemp", "Desempenho"), f("ano", "Resumo do ano", "agenda")] },
     { id: "guardar", nome: "Guardar", itens: [f("m", "Planejar", "alvo", n(caixinhas, "caixinha", "caixinhas")), f("planos", "Meus planos"), f("desafio", "Cofrinho", "cofre"), f("conq", "Conquistas"), f("ferias", "Férias"), f("decimo", "13º salário"), f("calc", "Calculadoras"), f("hora", "Valor da hora", "dia"), f("casa", "Custo da casa"), usa ? null : f("veiculo", "Custo do carro"), f("dica", "Dicas")] },
@@ -8128,7 +8131,7 @@ const resumoAnual = criaResumoAnual({ $, esc, brl, toast: (t) => toast(t), hoje,
 const conversa = criaConversa({ convidar: (d) => convidaPara(d.nome, d.codigo), $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition, voltar: () => { motSub = "desafios"; render(); } });
 /* Comunidade: salas de conversa com texto e áudio curto. Mora em js/salas.js. */
 const salas = criaSalas({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition,
-  apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai(),
+  apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai(), onde: (id) => { ondeAberto = id || ""; motEntra("onde"); },
   codigoConvite: () => { try { return localStorage.getItem("cg-sala-cod") || ""; } catch { return ""; } }, limpaConvite: () => { try { localStorage.removeItem("cg-sala-cod"); } catch { /* nada */ } } });
 function paneDesafios(host) {
   if (dsVista === "ranking") return paneRanking(host);
@@ -9127,6 +9130,7 @@ function paneMot() {
   if (motSub === "prints") { const a = printsChegados; printsChegados = null; return lancarPrints.tela(host, a); }
   if (motSub === "reservas") return paneReservas(host);
   if (motSub === "mapa") return paneMapa(host);
+  if (motSub === "onde") return paneOnde(host);
   if (motSub === "metaconta") return paneMetaConta(host);
   if (motSub === "dia") return paneLancarDia(host);
   if (motSub === "ganhos") return paneGanhos(host);
@@ -9213,7 +9217,7 @@ function paneMot() {
         <p class="mot-op-tit">Lançar</p>
         <div class="mot-caixas">${caixa('id="motComida"', "talher", "Alimentação")}${caixa('data-mot-op="lancar"', "mais", "Outro gasto")}${caixa('data-mot-op="ler"', "camera", "Escanear", "nota ou QR code")}${caixa('id="motDiaEsq"', "agenda", "Lançar o dia", "um dia que ficou sem lançar")}${caixa('id="motPrints"', "imagem", "Por prints", "vários dias de uma vez")}</div>
         <p class="mot-op-tit">Ver e ajustar</p>
-        <div class="mot-caixas">${caixa('id="motDiasAnt"', "grafico", "Meus ganhos", "dias anteriores")}${caixa('id="motOdoOp"', "carro", "Km do painel", a.odoIni ? `ao começar: ${odoTxt(a.odoIni)}` : "anotar agora")}${caixa('id="motComunidade"', "balao", "Comunidade", "salas e desafios")}${caixa('id="motTelaCarro"', "carro", "Tela do carro", "números grandes")}${caixa('id="motIrInicio"', "casa", "Ir para o Início")}</div>
+        <div class="mot-caixas">${caixa('id="motDiasAnt"', "grafico", "Meus ganhos", "dias anteriores")}${caixa('id="motOdoOp"', "carro", "Km do painel", a.odoIni ? `ao começar: ${odoTxt(a.odoIni)}` : "anotar agora")}${caixa('id="motOnde"', "rumo", "Onde rodar", "compensa ir até lá?")}${caixa('id="motComunidade"', "balao", "Comunidade", "salas e desafios")}${caixa('id="motTelaCarro"', "carro", "Tela do carro", "números grandes")}${caixa('id="motIrInicio"', "casa", "Ir para o Início")}</div>
         <div class="mot-op-fim"><button class="btn" type="button" data-close>Fechar</button><button class="link mot-descartar" type="button" id="motDescartar">Descartar esta jornada</button></div>`);
       $("dlgBody").querySelectorAll("[data-mot-op]").forEach((b) => (b.onclick = () => { $("dlg").close(); acaoRapida(b.dataset.motOp); }));
       $("motComida").onclick = () => { $("dlg").close(); lancaGastoMot("Alimentação"); };
@@ -9222,6 +9226,7 @@ function paneMot() {
       $("motPrints").onclick = () => { $("dlg").close(); motEntra("prints"); };
       $("motOdoOp").onclick = () => { $("dlg").close(); anotaPainelMot(); };
       if ($("motFaltaKm")) $("motFaltaKm").onclick = () => { $("dlg").close(); motEditaDaJornada = true; motEntra("edit-" + tSemKm.id); };
+      $("motOnde").onclick = () => { $("dlg").close(); motEntra("onde"); };
       $("motComunidade").onclick = () => { $("dlg").close(); motEntra("salas"); };
       $("motTelaCarro").addEventListener("click", () => $("dlg").close());   // a tela do carro abre por cima (o clique em si é tratado no documento)
       $("motIrInicio").onclick = () => { $("dlg").close(); $("bnav").querySelector('[data-nav="inicio"]').click(); };
@@ -9277,7 +9282,7 @@ function paneMot() {
     ${htmlFraseMot({ ...painelDoMotorista(), compacto: true })}
     ${htmlEssenciaisParada(painelDoMotorista())}
     ${cartaoAgenda}
-    <div class="mot-tiles mot-tiles-comecar">${diaSemJornada(m) ? "" : tileC('data-mot-sub="dia"', "agenda", "Lançar o dia")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}${tileC('data-mot-sub="mapa"', "mapa", "Mapa")}</div>
+    <div class="mot-tiles mot-tiles-comecar">${diaSemJornada(m) ? "" : tileC('data-mot-sub="dia"', "agenda", "Lançar o dia")}${tileC('data-mot-sub="recibo"', "clipe", "Recibo")}${tileC('data-mot-sub="mapa"', "mapa", "Mapa")}${tileC('data-mot-sub="onde"', "rumo", "Onde rodar")}</div>
     ${cartaoFech}
     </div>`;
   } else host.innerHTML = `<div id="motRoot">
@@ -14307,6 +14312,52 @@ function dialogoDoVideo(cena, nomeArq) {
       bt.disabled = false; $("vidSem").disabled = false;
     }
   };
+}
+
+/* ---------- Onde rodar: os lugares de movimento, o custo de ir e como costuma ser para a pessoa. Ela decide (contas em js/onde-rodar.js) ---------- */
+let ondeLoc = null, ondeAberto = "", ondeGrupo = "perto";   // a posição fica só na memória, até fechar o app
+function paneOnde(host) {
+  const d = new Date(), hj = hoje(), agora = `${pad(d.getHours())}:${pad(d.getMinutes())}`, { regra } = painelDoMotorista(), fx = faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}), ex = extrasDasOfertas();
+  const bz = Object.assign({}, ...Object.values(trilhas()).map((x) => x.bz || {}));   // nome do bairro por quadrado, guardado pelas jornadas
+  const minhas = (S.prefs.ofertas || []).filter((o) => o.t >= Date.now() - 60 * 864e5 && ex[o.t]?.lat).map((o) => ({ ...o, lat: Number(ex[o.t].lat), lng: Number(ex[o.t].lng), bairro: bz[celula(Number(ex[o.t].lat), Number(ex[o.t].lng))] || "" })), nota = (o) => avaliaOferta(o, fx)?.geral || null;
+  const eventos = eventosNoMapa(S.prefs.eventos || [], hj, agora).map((e) => ({ ...e, id: `ev-${e.nome}-${e.data}`, evento: true })), longe = foraDaRegiao([...PONTOS_DE_DEMANDA, ...CIDADES], ondeLoc);
+  if (DICAS[ondeAberto]) ondeGrupo = ondeAberto === "cajamar" ? "grande" : "perto";
+  const lugares = [...PONTOS_DE_DEMANDA.filter((p) => ondeGrupo === (p.id === "cajamar" ? "grande" : "perto")), ...CIDADES.filter((c) => c.g === ondeGrupo)], recado = recadoDaEpoca(ondeGrupo, hj);
+  const cartao = (l) => {
+    const i = ida(ondeLoc, l, regra.custoKm || 0), c = comoCostumaSer(l, minhas, d.getHours(), nota), voto = fraseDosVotos(S.prefs.ondeVotos, l.id), on = ondeAberto === l.id, dica = DICAS[l.id], bom = on ? bairroBomPorPerto(l, minhas, d.getHours(), nota) : null, cr = on && l.cidade ? contaDeIr(i, regra.custoKm || 0, regra.minimo || 0) : null;
+    const SELO = { bom: "Costuma ser bom", medio: "Costuma ser médio", fraco: "Costuma ser fraco" };
+    return `<li class="or-card"><button type="button" class="or-topo" data-or="${esc(l.id)}" aria-expanded="${on}"><span><b>${esc(l.nome)}</b><small>${l.evento ? `${l.fim ? `Público sai por volta de ${esc(l.fim)}` : l.ini ? `Começa às ${esc(l.ini)}` : "Hoje"}` : i ? `${virg(i.km)} km · ${tempoDeIda(i.min)}${i.custo !== null ? ` · gasta ${brl(i.custo)}` : ""}` : c.sabe ? SELO[c.tom] : voto || l.sub || "Toque para ver"}</small></span>${c.sabe && i ? `<span class="or-selo ${c.tom}">${c.tom === "bom" ? "Bom" : c.tom === "medio" ? "Médio" : "Fraco"}</span>` : ""}${ico("chev")}</button>
+      ${on ? `<div class="or-mais">${l.evento && i ? `<p>${virg(i.km)} km · ${tempoDeIda(i.min)}${i.custo !== null ? ` · gasta ${brl(i.custo)}` : ""}</p>` : ""}<p>${c.frase}</p>${voto && !l.evento ? `<p>${voto}</p>` : ""}
+        ${cr ? `<div class="or-conta"><p><span>Ir e voltar sem corrida</span><b>${brl(cr.vazio)}</b></p>${cr.corrida ? `<p><span>Corrida para lá compensa a partir de</span><b>${brl(cr.corrida)}</b></p>` : ""}<small>Já conta a volta vazia. Falta somar o pedágio.</small></div>` : ""}
+        ${dica?.parar ? `<p class="or-parar"><b>Onde parar</b>${dica.parar}</p>` : ""}
+        <a class="btn primary" href="${linkWaze(l)}" target="_blank" rel="noopener">Ir com o Waze</a>
+        ${dica ? `<button type="button" class="btn" data-or-sala="${esc(dica.sala)}">Ver o que falam de lá agora</button>` : ""}
+        ${dica?.perto.length || bom ? `<div class="or-perto"><b>Sem corrida lá? Tente por perto</b>${bom ? `<a class="btn" href="${linkWazeNome(bom.nome)}" target="_blank" rel="noopener"><span>${esc(bom.nome)}</span><small>${bom.boas} ofertas boas suas</small></a>` : ""}${(dica?.perto || []).map((x) => `<a class="btn" href="${linkWazeNome(x.nome)}" target="_blank" rel="noopener"><span>${esc(x.nome)}</span><small>${virg(ida(l, x).km)} km de lá</small></a>`).join("")}</div>` : ""}
+        ${l.evento ? "" : `<div class="or-voto" role="group" aria-label="Você foi? Valeu a pena?"><span>Você foi?</span><button type="button" class="btn" data-or-voto="1">Valeu</button><button type="button" class="btn" data-or-voto="0">Não valeu</button></div>`}</div>` : ""}</li>`;
+  };
+  host.innerHTML = `<div class="or-tela">
+    <h2 class="or-h">Compensa ir até lá?</h2>
+    ${ondeLoc ? (longe ? `<p class="hint">Por enquanto, os lugares são só do estado de São Paulo.</p>` : `<p class="hint">Distância, tempo e gasto são estimativas, sem o trânsito.</p>`) : `<button type="button" class="btn primary" id="orLoc">Ver a distância e o gasto</button>`}
+    <div class="or-grupos" role="group" aria-label="Região">${GRUPOS.map(([k, n]) => `<button type="button" data-or-g="${k}" aria-pressed="${ondeGrupo === k}">${n}</button>`).join("")}</div>
+    ${recado ? `<p class="or-recado">${recado}</p>` : ""}
+    ${ondeGrupo === "perto" && eventos.length ? `<h3>Eventos de hoje</h3><ul class="or-lista">${emOrdem(eventos, ondeLoc).map(cartao).join("")}</ul>` : ""}
+    ${ondeGrupo === "perto" && eventos.length ? "<h3>Lugares de movimento</h3>" : ""}<ul class="or-lista">${emOrdem(lugares, ondeLoc).map(cartao).join("")}</ul>
+    <div class="or-pe"><button type="button" class="btn" id="orDin">Dinâmico alto e não toca?</button><button type="button" class="btn" id="orSalas">Perguntar a outros motoristas</button><button type="button" class="btn" id="orEv">Colar eventos do dia</button></div></div>`;
+  if ($("orLoc")) $("orLoc").onclick = () => {
+    const b = $("orLoc"), nao = () => { if ($("orLoc")) { b.disabled = false; b.textContent = "Ver a distância e o gasto"; } toast("Não consegui a localização. Permita no celular e tente de novo."); };
+    if (!navigator.geolocation) return nao();
+    b.disabled = true; b.textContent = "Procurando…";
+    navigator.geolocation.getCurrentPosition((p) => { ondeLoc = { lat: p.coords.latitude, lng: p.coords.longitude }; if (motSub === "onde") render(); }, nao, { timeout: 15000, maximumAge: 120000 });
+  };
+  host.querySelectorAll("[data-or]").forEach((b) => (b.onclick = () => { const id = b.dataset.or; ondeAberto = ondeAberto === id ? "" : id; render(); host.querySelector(`[data-or="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }));
+  host.querySelectorAll("[data-or-voto]").forEach((b) => (b.onclick = () => {
+    const antes = S.prefs.ondeVotos; S.prefs.ondeVotos = votou(antes, ondeAberto, b.dataset.orVoto === "1", Date.now()); salvaPrefs(); render();
+    toastDesfazer("Anotado para a próxima vez.", () => { S.prefs.ondeVotos = antes || {}; salvaPrefs(); render(); });
+  }));
+  host.querySelectorAll("[data-or-sala]").forEach((b) => (b.onclick = () => { const s = b.dataset.orSala; motEntra("salas"); salas.irPara(s); }));
+  host.querySelectorAll("[data-or-g]").forEach((b) => (b.onclick = () => { ondeGrupo = b.dataset.orG; ondeAberto = ""; render(); host.querySelector(`[data-or-g="${ondeGrupo}"]`)?.focus({ preventScroll: true }); }));
+  $("orDin").onclick = () => openDlg(`<h3>Dinâmico alto e não toca?</h3><ol class="or-passos"><li><b>Entre na parte mais forte.</b> O preço sobe por pedaço do mapa. Às vezes, uma ou duas quadras mudam tudo.</li><li><b>Fique onde dá para embarcar.</b> Prefira a saída do lugar, em rua que o passageiro alcança.</li><li><b>Veja os filtros do app da corrida.</b> Destino, categoria ou tipo de pagamento desligado seguram as chamadas.</li><li><b>Dê uns 10 minutos.</b> Se não tocar, mude de lugar: pode haver muito carro parado ali.</li></ol><div class="actions"><button class="btn primary" type="button" data-close>Entendi</button></div>`);
+  $("orSalas").onclick = () => motEntra("salas"); $("orEv").onclick = () => eventosTela("");
 }
 
 /* ---------- Demanda e eventos (na tela do mapa) ---------- */
