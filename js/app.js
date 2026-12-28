@@ -36,6 +36,7 @@ import { linhaDaSemana } from "./semana.js";
 import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, corteDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
+import { criaGestao } from "./gestao.js";
 import { criaGrupo } from "./grupo.js";
 import { emUnidades, emQuilos, RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { exercicio as exercicioDe } from "./treino.js";
@@ -739,7 +740,7 @@ document.addEventListener("visibilitychange", () => {
   if (saiuEm && Date.now() - saiuEm > 3 * 60 * 1000 && travaId()) { try { sessionStorage.removeItem("cg-destravado"); } catch { /* nada */ } travar(); }
 });
 async function startApp(store, quem) {
-  S.store = store; S.loaded = false; S.acesso = null; S.casal = null; S.parteExt = undefined;
+  gestao.limpa(); S.store = store; S.loaded = false; S.acesso = null; S.casal = null; S.parteExt = undefined;
   if (store.addLancamentos && !store.medido) { const orig = store.addLancamentos.bind(store); store.addLancamentos = async (rows) => { const r = await orig(rows); uso("lancamento", { n: (rows || []).length }); return r; }; store.medido = true; }
   $("auth").hidden = true; $("acesso").hidden = true; $("app").hidden = false; $("bnav").hidden = false;
   $("whoName").textContent = quem;
@@ -777,6 +778,7 @@ async function startApp(store, quem) {
     uso("aberto", { d: diasDeUso() });
     try { if (!localStorage.getItem("cg-cor-visto") && S.store?.demo !== true && sessionStorage.getItem("cg-modo") !== "demo") { localStorage.setItem("cg-cor-visto", "1"); setTimeout(() => { if (!document.querySelector("dialog[open]") && !document.body.classList.contains("lancando") && !jornadaRodando()) toastAcao("Dá para trocar a cor do app em Mais.", "Ver", () => document.querySelector("[data-nav=menu]")?.click(), 6000); }, 9000); } } catch { /* nada */ }   // v374/v381: uma vez só, fora da demonstração, depois do primeiro uso, e some em 6 s
     guardaParceiro();
+    if (store.kind === "supabase" && !daCopia) gestao.confere().then((q) => { if (q?.papel || q?.parceiro) renderMais(); });
     if (store.kind === "supabase" && !daCopia && S.conviteDaConta && S.prefs.grupoConvite !== S.conviteDaConta && !lsTexto("cg-grupo-cod")) { try { localStorage.setItem("cg-grupo-cod", S.conviteDaConta); } catch { /* nada */ } }
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     if (lsSessao("cg-area") === null && !S.prefs.motorista?.ativo?.ini && usouMotorista() && ["fin", "mot"].includes(lsTexto("cg-abre-em"))) modoApp = lsTexto("cg-abre-em");   // abre direto na área escolhida nos Ajustes
@@ -857,7 +859,7 @@ function avisoDeRenovacao() {
     const f = Math.round((Date.UTC(+a.ate.slice(0, 4), +a.ate.slice(5, 7) - 1, +a.ate.slice(8, 10)) - Date.UTC(+hoje().slice(0, 4), +hoje().slice(5, 7) - 1, +hoje().slice(8, 10))) / 86400000);
     const feito = resumoDoTeste(motDados().turnos, seteDiasAntes(a.ate), hojeMot(), S.prefs.veiculo || {}), extra = feito ? ` Até aqui, você registrou ${brl(feito.ganho)} rodando.` : " Seus dados ficam guardados.";
     return showBanner(f <= 0 ? `Hoje é o último dia do seu teste grátis.${extra}` : `Faltam ${f} ${f === 1 ? "dia" : "dias"} do seu teste grátis.${extra}`,
-      LINK_COMPRA ? [[`Assinar por ${PRECO_PLANO}`, () => open(linkCompra(), "_blank", "noopener")]] : []);
+      LINK_COMPRA ? [[`Assinar por ${PRECO_PLANO}`, () => { contaToque(); open(linkCompra(), "_blank", "noopener"); }]] : []);
   }   // quem usa a assinatura da outra pessoa não é quem renova
   const d = Math.round((Date.UTC(+a.ate.slice(0, 4), +a.ate.slice(5, 7) - 1, +a.ate.slice(8, 10)) - Date.UTC(+hoje().slice(0, 4), +hoje().slice(5, 7) - 1, +hoje().slice(8, 10))) / 86400000);
   if (d > (a.status === "cancelado" ? 15 : 3)) return;
@@ -5411,6 +5413,8 @@ function vaiPara(k) {
   if (k === "lancar") return ACOES_AREA.lancar();
   if (k === "irFin") return irArea("fin");
   if (AJUSTE_DIRETO[k]) return AJUSTE_DIRETO[k]();
+  if (k === "gestao") return gestao.abre();
+  if (k === "indicacoes") return gestao.indicacoes();
   if (k === "novidades") return novidadesTela();
   if (k === "atrasadas") { if (!atrasoExplicado(contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde), hoje(), "").n) { abrirContas(); return toast("Nenhuma conta atrasada."); } return atrasadasTela(); }   // sem atraso, abre Contas em vez de só avisar
   if (k === "reservas") { motoristaTela(); return motEntra("reservas"); }
@@ -5520,6 +5524,7 @@ function gruposDoMais(tudo = false) {
     { id: "assunto", nome: "Gastos por assunto", curto: "Por assunto", itens: Object.entries(ASSUNTOS).map(([k, a]) => ({ assunto: k, nome: a.nome, ico: a.ic, dica: a.diz, vivo: "" })) },
     { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir ou avisar erro", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
   if (emMot()) g.unshift(...g.splice(3, 1));   // no Motorista, o carro vem primeiro
+  const q = gestao.quem(); if (q?.papel || q?.parceiro) g.unshift({ id: "gestao", nome: "Só para você", itens: [q.papel ? x("gestao", "Gestão", "painel", "Números, plano, pedidos e indicações") : null, q.parceiro ? x("indicacoes", "Minhas indicações", "grafico", "Quem abriu, testou e assinou pelo seu link") : null] });
   if (!tudo) {
     const outras = { id: "areas", nome: "Outras áreas", itens: [x("irComida", "Comida", "talher", "Receitas, mercado e dieta"), x("irTreino", "Treino", "halter", "Treinos, peso e medidas"), f("grupo", "Meu grupo"), emMot() || !mot ? null : x("irMot", "Motorista", "carro", "Ganhos, jornada e o carro"), x("irAreas", "Ver as áreas", "painel", "Finanças, Comida, Treino e Motorista")] };
     for (let i = g.length - 1; i >= 0; i--) if (g[i].id === "vida" || (g[i].id === "mot" && !emMot())) g.splice(i, 1);
@@ -8130,6 +8135,10 @@ const resumoAnual = criaResumoAnual({ $, esc, brl, toast: (t) => toast(t), hoje,
   dados: () => ({ st: S.data, turnos: motDados().turnos }), meus: () => { const m = S.prefs.recibo || {}; return { nome: m.nome, doc: m.doc, carro: m.carro, placa: m.placa }; } });
 /* Conversa do desafio: mora em js/chat.js. Aqui só entregamos o que ela usa do app. */
 const conversa = criaConversa({ convidar: (d) => convidaPara(d.nome, d.codigo), $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition, voltar: () => { motSub = "desafios"; render(); } });
+/* Gestão (quem cuida do app) e Minhas indicações (quem indica): mora em js/gestao.js. */
+const gestao = criaGestao({ $, esc, openDlg: (h) => openDlg(h), toast: (t) => toast(t), armDelete, store: () => S.store, versao: APP_VERSAO, novidades: NOVIDADES, ddmm });
+const contaToque = () => { const cod = S.prefs?.parceiro || parceiroLocal(); if (parceiroValido(cod) && S.store?.kind === "supabase") S.store.gestao("parceiro_conta", { cod, passo: "toque" }).catch(() => {}); };
+addEventListener("click", (e) => { if (e.target.closest?.('a[href*="hotmart.com/"]')) contaToque(); });
 /* Comunidade: salas de conversa com texto e áudio curto. Mora em js/salas.js. */
 const salas = criaSalas({ $, esc, ico, toast: (t) => toast(t), armDelete, uso, hhmm, ddmm, isoLocal, hoje, store: () => S.store, Reconhecedor: window.SpeechRecognition || window.webkitSpeechRecognition,
   apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a), ativa: () => motSub === "salas", voltar: () => motSai(), onde: (id) => { ondeAberto = id || ""; motEntra("onde"); },

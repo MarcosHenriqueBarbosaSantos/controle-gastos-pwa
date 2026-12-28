@@ -19,7 +19,7 @@
 <meta name="twitter:title" content="Meus Gastos: as quatro partes da sua vida, alinhadas">
 <meta name="twitter:description" content="Finanças, receitas com lista de compra, treino e modo motorista. Teste 7 dias grátis, sem cartão.">
 <meta name="twitter:image" content="https://meugastos.com.br/site/img/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"149.90","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Meus Gastos","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","url":"https://meugastos.com.br/site/","image":"https://meugastos.com.br/site/img/og.jpg","description":"Controle de gastos no celular: saldo livre do mês, contas a vencer, lista de mercado, conta de casal e modo motorista de aplicativo.","offers":{"@type":"Offer","price":"89.00","priceCurrency":"BRL","description":"Plano anual, com 7 dias grátis para testar sem cartão"}}</script>
 <meta name="theme-color" content="#12305a">
 <link rel="icon" href="img/icone.png">
 <!-- O site fica dentro do app (pasta site/). Com estas linhas, o navegador oferece a instalação do app a partir daqui. -->
@@ -1073,7 +1073,7 @@ picture{display:contents}
 //               por exemplo "Lançamento: R$ 29,90 no primeiro ano, para as 100 primeiras pessoas."
 //   link:       o endereço da página de pagamento na Hotmart. É ele que liga a venda no site.
 //   mensal e linkMensal: o plano por mês. Só aparece no site com o link da Hotmart preenchido.
-const OFERTA = { preco: "R$ 149,90 por ano", mensal: "R$ 19,90 por mês", linkMensal: "", detalhe: "Plano anual, com 7 dias de garantia e até 3x sem juros no cartão. Acesso no celular e no computador, com avisos por e-mail e notificação.", lancamento: "", lancamentoAte: "", linkLancamento: "", link: "https://pay.hotmart.com/X108304792E" };
+const OFERTA = { preco: "R$ 89 por ano", mensal: "R$ 19,90 por mês", linkMensal: "", detalhe: "Plano anual, com 7 dias de garantia e até 3x sem juros no cartão. Acesso no celular e no computador, com avisos por e-mail e notificação.", lancamento: "", lancamentoAte: "", linkLancamento: "", link: "https://pay.hotmart.com/X108304792E" };
 // ================= preço de lançamento com data para acabar =================
 // lancamentoAte: último dia da oferta, no formato "2026-10-31". Depois dele, o aviso some e o link volta ao normal sozinho.
 // linkLancamento: o link de pagamento que já abre com o cupom aplicado (a Hotmart mostra esse link na tela do cupom).
@@ -1082,7 +1082,11 @@ const EM_LANCAMENTO = Boolean(OFERTA.lancamento) && (!OFERTA.lancamentoAte || ho
 if (!EM_LANCAMENTO) OFERTA.lancamento = "";
 // Link de parceiro (?p=código do hotlink): o primeiro parceiro que trouxe a pessoa recebe a comissão, no site e no app.
 try { var pc = new URLSearchParams(location.search).get("p"); if (pc && /^[A-Za-z0-9]{4,24}$/.test(pc) && !localStorage.getItem("cg-parceiro")) localStorage.setItem("cg-parceiro", pc); } catch (e) { /* sem armazenamento: a venda fica sem parceiro */ }
+// Conta, sem guardar quem é, que o link de alguém foi aberto (uma vez por navegador) ou que tocaram em assinar.
+const contaDoLink = (passo) => { if (!parceiro) return; import("../js/config.js").then((c) => fetch(c.SUPABASE_URL + "/rest/v1/rpc/parceiro_conta", { method: "POST", keepalive: true, headers: { apikey: c.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ cod: parceiro, passo }) })).catch(() => {}); };
 let parceiro = ""; try { parceiro = localStorage.getItem("cg-parceiro") || ""; } catch (e) { /* sem armazenamento */ }
+try { if (parceiro && localStorage.getItem("cg-parceiro-visto") !== parceiro) { localStorage.setItem("cg-parceiro-visto", parceiro); contaDoLink("visita"); } } catch (e) { /* sem armazenamento */ }
+addEventListener("click", (e) => { if (e.target.closest?.('a[href*="hotmart.com/"]')) contaDoLink("toque"); });
 const LINK_PAGAMENTO = parceiro ? `https://go.hotmart.com/${parceiro}?dp=1` : (EM_LANCAMENTO && OFERTA.linkLancamento) || OFERTA.link;
 
 const q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];

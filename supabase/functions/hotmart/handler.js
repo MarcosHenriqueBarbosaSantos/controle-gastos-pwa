@@ -34,6 +34,8 @@ export function interpreta(corpo, agora = new Date()) {
   const email = String(d.buyer?.email || d.subscriber?.email || d.subscription?.subscriber?.email || "").trim().toLowerCase();
   const base = { evento, email, transacao: d.purchase?.transaction ? String(d.purchase.transaction) : null,
     assinante: String(d.subscription?.subscriber?.code || d.subscriber?.code || "") || null, produto: d.product?.id != null ? String(d.product.id) : null };
+  // Quem indicou (só em compra com link de afiliado). Vai para o painel de quem indica.
+  const af = String(d.affiliates?.[0]?.affiliate_code || ""); if (/^[A-Za-z0-9]{4,24}$/.test(af)) base.parceiro = af;
   if (LIBERAM.includes(evento)) {
     const proxima = dataDe(d.purchase?.date_next_charge ?? d.date_next_charge), aprovada = dataDe(d.purchase?.approved_date) || dataDe(d.purchase?.order_date) || agora;
     // Data de renovação no passado (aviso atrasado ou de teste) não vale: conta o período do plano a partir da compra (o nome do plano na Hotmart diz se é mensal).
@@ -103,7 +105,9 @@ export function criaHandler({ createClient, env, agora = () => new Date() }) {
       const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora());
       const efeito = produto && a.produto && a.produto !== String(produto) ? "outro produto: ignorado" : await aplica(db, a, hoje);
       // O registro guarda só o necessário para conferir: nada de nome, telefone ou documento de quem comprou.
-      await db.from("acesso_eventos").insert({ evento: a.evento.slice(0, 60), email: a.email.slice(0, 200) || null, transacao: a.transacao?.slice(0, 60) || null, efeito });
+      const linha = { evento: a.evento.slice(0, 60), email: a.email.slice(0, 200) || null, transacao: a.transacao?.slice(0, 60) || null, efeito };
+      const reg = await db.from("acesso_eventos").insert(a.parceiro ? { ...linha, parceiro: a.parceiro } : linha);
+      if (reg?.error && a.parceiro) await db.from("acesso_eventos").insert(linha);   // banco ainda sem a coluna: o registro não se perde
       return json({ ok: true, evento: a.evento, efeito });
     } catch (e) {
       console.error(e);

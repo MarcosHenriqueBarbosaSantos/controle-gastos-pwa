@@ -134,5 +134,11 @@ test("plano mensal sem data de renovação: vale 1 mês, nunca 1 ano; com a data
 });
 test("preço: app, site e o que o Google lê dizem o mesmo valor", async () => {
   const fs = await import("node:fs"), ler = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8"), app = /PRECO_PLANO = "([^"]+)"/.exec(ler("js/config.js"))[1], site = ler("site/index.html");
-  assert.equal(/OFERTA = \{ preco: "([^"]+)"/.exec(site)[1], app); assert.equal(/"price":"([\d.]+)"/.exec(site)[1].replace(".", ","), /[\d,]+/.exec(app)[0]);
+  assert.equal(/OFERTA = \{ preco: "([^"]+)"/.exec(site)[1], app); assert.equal(Number(/"price":"([\d.]+)"/.exec(site)[1]), Number(/[\d,]+/.exec(app)[0].replace(",", ".")));
+});
+
+test("compra com afiliado: guarda só o código de quem indicou; sem afiliado, nada muda", async () => {
+  const c = compra("PURCHASE_APPROVED"); c.data.affiliates = [{ affiliate_code: "Q58388177J", name: "Fulano" }];
+  const amb = ambiente(); await amb.manda(c); assert.equal(amb.t.acesso_eventos[0].parceiro, "Q58388177J"); assert.ok(!JSON.stringify(amb.t.acesso_eventos).includes("Fulano"));
+  c.data.affiliates = [{ affiliate_code: "<script>" }]; assert.equal(interpreta(c, AGORA).parceiro, undefined);
 });

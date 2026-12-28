@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **28/12/2026 (v417):** área de Gestão no Mais (só para quem gerencia) e Minhas indicações (só para quem indica). Só aparecem depois de rodar `supabase/gestao.sql`. A função `hotmart` nova guarda por qual link a venda veio: falta o Deploy.
 - **28/12/2026 (v415):** tela "Onde rodar" ligada à Comunidade. Dicas de parada conferidas em: uber.com/global/pt-br/r/airports/gru/driver-information, gazetasp.com.br (regras de GRU), panrotas.com.br e mercadoeeventos.com.br (bolsão de Congonhas), baressp.com.br (Espaço Uber no Tietê, notícia sem data). Reconferir de tempos em tempos.
 - **28/12/2026 (v413, botões no lugar de links):** "Entender e mudar" e os textos sublinhados viraram botões em todo o app; Contas fixas sem a aba Previstas (repetia a tela Contas) e com o cadastro recolhido; Cartões com os botões arrumados.
 - **28/12/2026 (v412, Finanças):** Início com um número só; o livre do mês, a nota, o cartão, a reserva e o fechamento do mês passado ficam em "Mais de (mês)". Contas virou uma lista só do mês (Venceu, Próximos 7 dias, Depois, Pagas), e o total é a soma da lista. Contas de outro mês: uma linha que leva ao mês delas. Extrato com um quadro por dia.
@@ -74,7 +75,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 ## 2. O que só você pode fazer (em ordem)
 
 - [ ] **Testar a compra na Hotmart.** Compre pelo link `pay.hotmart.com/X108304792E` com outro e-mail. Confira se o acesso é liberado no app e peça o reembolso. É o risco número 1 antes de divulgar.
-- [ ] **Testar o link de afiliado.** Com um afiliado de teste, confira se a venda aparece com a comissão de 40%.
+- [ ] **Testar o link de afiliado.** Com um afiliado de teste, confira se a venda aparece com a comissão combinada (só na primeira venda do plano anual).
 - [ ] **Desativar o produto antigo** (link G107911431C) pelo suporte da Hotmart.
 - [x] **Ligar o "Quem pagou?" das contas fixas (casal).** `supabase/pago-por.sql` aplicado pelo Claude em 15/11/2026.
 - [x] **Ligar a Conversa do desafio.** `supabase/desafio-chat.sql` aplicado pelo Claude em 15/11/2026.

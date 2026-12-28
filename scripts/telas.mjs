@@ -3173,6 +3173,42 @@ await teste("v408 treino pronto: um toque monta a comida do mês pela meta", "#d
   await clica("#acMes"); await w(400); if (await pg.locator('[data-dieta="eu"]').count()) await clica('[data-dieta="eu"]'); await w(900); confere(/Semana 4/.test(await texto("#dlgBody")), "não montou o mês: " + limpa(await texto("#dlgBody")).slice(0, 160));
 });
 
+// Gestão e Minhas indicações (js/gestao.js), com um banco de mentira: quem não é da equipe não vê nada.
+const bancoDaGestao = (quem) => {
+  const srvG = criaServidorFalso({ prefs: PREFS_MOTORISTA }), base = srvG.rpc.bind(srvG), num = { visitas: 40, toques: 6, contas: 12, testando: 4, assinaram: 3, reembolsos: 1 };
+  srvG.pedidas = []; srvG.notas = [{ id: "n1", tipo: "meta", titulo: "100 assinantes até março", texto: "", link: null, etapa: "fazendo", resultado: "", medida: "assinantes", alvo: 100, ate: "2027-03-31", dia: "2026-12-28" }, { id: "n2", tipo: "ideia", titulo: "Aviso por voz perto de evento", texto: "Falar quando a corrida cai perto de um show.", link: null, etapa: "planejado", resultado: "", medida: null, alvo: null, ate: null, dia: "2026-12-28" }];
+  const R = { painel_meu: () => quem, gestao_resumo: () => ({ contas: 58, novas: 21, testando: 14, acabando: 3, assinantes: 7, cancelaram: 1, reembolsos: 1, aparelhos: 37, pedidos: 2, erros: [{ mensagem: "TypeError: x is null", versao: "417", vezes: 2 }] }), gestao_notas_lista: () => srvG.notas,
+    gestao_nota_salvar: ({ i, n }) => { if (i) Object.assign(srvG.notas.find((x) => x.id === i), n); else srvG.notas.push({ id: `n${srvG.notas.length + 1}`, dia: "2026-12-28", ...n }); return "ok"; },
+    gestao_pedidos: () => [{ id: "p1", tipo: "melhoria", texto: "Queria ver <b>tudo</b> por semana", tela: "", versao: "417", status: "nova", resposta: null, para_parceiro: false, dia: "2026-12-28", parceiro: "Ana" }], gestao_responder: () => null,
+    gestao_parceiros: () => [{ codigo: "ABC123", nome: "Ana", email: "ana@x.com", tipo: "influenciador", ativo: true, numeros: num }], gestao_equipe: () => [{ email: "motorista@teste.com", papel: "dono" }, { email: "ajuda@x.com", papel: "gestor" }],
+    parceiro_painel: () => ({ codigo: "ABC123", nome: "Ana", tipo: "influenciador", numeros: num, semana: 18, comentarios: [{ tipo: "melhoria", texto: "Queria ver por semana", status: "feita", resposta: "Já está no app.", dia: "2026-12-28" }] }) };
+  srvG.rpc = (nome, args, ap) => { srvG.pedidas.push([nome, args]); return R[nome] ? { data: R[nome](args), error: null } : base(nome, args, ap); };
+  return srvG;
+};
+const abreGestao = async (quem) => { const banco = bancoDaGestao(quem), a = await abreAparelho(banco, "cel", { width: 390, height: 844 }, 0); return { banco, ...a }; };
+await teste("Gestão: versão, plano com meta e como se saiu, pedidos e equipe", "#demo", async () => {
+  const { banco, pg, erros } = await abreGestao({ papel: "dono", parceiro: null }), ate = (r) => pg.waitForFunction((x) => new RegExp(x).test(document.getElementById("dlgBody").textContent), r, { timeout: 8000 }), foto = async (n) => { if (process.env.FOTOS) await pg.screenshot({ path: `${process.env.FOTOS}/ge-${n}.png` }); };
+  await pg.waitForSelector('#bnav [data-nav="menu"]', { timeout: 15000 }); await pg.waitForFunction(() => !document.getElementById("app").hidden && document.querySelector("#bnav").offsetParent, null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500); await pg.evaluate(() => document.querySelector('#bnav [data-nav="menu"]').click()); await pg.waitForSelector('#mais [data-mais="gestao"]', { timeout: 8000 }); await foto("mais");
+  confere(!(await pg.locator('#mais [data-mais="indicacoes"]').count()), "mostrou o painel de quem indica para quem não indica"); await pg.click('#mais [data-mais="gestao"]'); await ate("Baixar no Android"); await foto("agora");
+  await pg.addScriptTag({ content: AXE });
+  for (const [k, r] of [["plano", "7 de 100"], ["numeros", "Erros da semana"], ["pedidos", "Veio por Ana"], ["links", "Abriram o link"], ["equipe", "Tirar da equipe"]]) {
+    await pg.click(`[data-ge="${k}"]`); await ate(r); await foto(k);
+    const v = await pg.evaluate(async () => ({ larg: document.getElementById("dlgBody").scrollWidth - document.getElementById("dlgBody").clientWidth, axe: (await window.axe.run("#dlgBody", { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((x) => `${x.id}: ${x.nodes[0].html.slice(0, 90)}`), baixo: [...document.querySelectorAll("#geCorpo .btn")].filter((b) => b.offsetHeight < 44).length }));
+    confere(v.larg <= 1, `${k} passa da largura: ${v.larg}`); confere(!v.axe.length, `${k}: ${v.axe.join(" | ")}`); confere(!v.baixo, `${k}: botão menor que 44`);
+  }
+  await pg.click('[data-ge="pedidos"]'); await ate("Veio por Ana"); confere(!(await pg.locator("#geCorpo p b").count()), "o texto de um pedido virou código na tela");
+  await pg.click('[data-ge="plano"]'); await ate("7 de 100"); await pg.click('[data-nota="n1"]'); await pg.fill("#gnR", "Chegamos a 7 na primeira semana"); await foto("mudar"); await pg.click("#geOk"); await ate("Como se saiu: Chegamos a 7");
+  await pg.click("#geNova"); await pg.selectOption("#gnT", "ideia"); confere(await pg.locator("#gnMeta").isHidden(), "ideia pediu número de meta"); await pg.fill("#gnTi", "Ideia nova"); await pg.click("#geOk"); await ate("Ideia nova");
+  confere(banco.notas.length === 3, "não guardou a ideia"); confere(!erros.length, erros.join(" | ")); await pg.context().close();
+});
+await teste("Minhas indicações: só o próprio link; pessoa comum não vê nada", "#demo", async () => {
+  let a = await abreGestao({ papel: null, parceiro: "ABC123" }); const mais = async (pg) => { await pg.waitForSelector('#bnav [data-nav="menu"]', { timeout: 15000 }); await pg.waitForFunction(() => !document.getElementById("app").hidden && document.querySelector("#bnav").offsetParent, null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500); await pg.evaluate(() => document.querySelector('#bnav [data-nav="menu"]').click()); };
+  await mais(a.pg); await a.pg.waitForSelector('#mais [data-mais="indicacoes"]', { timeout: 8000 }); confere(!(await a.pg.locator('#mais [data-mais="gestao"]').count()), "quem indica viu a gestão");
+  await a.pg.click('#mais [data-mais="indicacoes"]'); await a.pg.waitForSelector("#geManda", { timeout: 8000 }); if (process.env.FOTOS) await a.pg.screenshot({ path: `${process.env.FOTOS}/ge-indica.png` });
+  const t = await a.pg.locator("#dlgBody").textContent(); confere(/Abriram o link40/.test(t) && /Criaram a conta1230%/.test(t) && /Assinaram325%/.test(t), "funil errado: " + t.slice(0, 200)); confere(!a.erros.length, a.erros.join(" | ")); await a.pg.context().close();
+  a = await abreGestao({ papel: null, parceiro: null }); await mais(a.pg); await a.pg.waitForTimeout(800); confere(!(await a.pg.locator('#mais [data-mais="gestao"], #mais [data-mais="indicacoes"]').count()), "pessoa comum viu a área"); await a.pg.context().close();
+});
+
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;
 for (const r of resultados) console.log(`${r.ok ? "ok  " : "FALHOU"} ${r.nome}${r.ok ? "" : `\n       ${r.motivo}`}`);

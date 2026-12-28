@@ -111,6 +111,8 @@ export function createSupabaseStore(client) {
     async token() { return (await client.auth.getSession()).data.session?.access_token || ""; },
     // Acesso de quem comprou: a resposta vem do banco (supabase/acesso.sql).
     async meuAcesso() { return ok(await client.rpc("meu_acesso")); },
+    /** Área de gestão e painel de quem indica (supabase/gestao.sql). O banco decide quem pode. */
+    async gestao(fn, args) { if (!/^(gestao|parceiro|painel)_[a-z_]+$/.test(fn)) throw new Error("sem_permissao"); return ok(await client.rpc(fn, args)); },
     // Conta de casal (supabase/casal.sql): duas pessoas, cada uma com o seu login, nas mesmas contas.
     // A última resposta fica guardada neste aparelho, para o app abrir sem internet sabendo com quem as contas são divididas.
     async casalMeu() {
