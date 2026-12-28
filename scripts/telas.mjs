@@ -88,7 +88,8 @@ await teste("Não pagar este mês tira a conta só do mês", "#demo", async ({ p
   confere(/ficou fora/.test(await aviso()), "não avisou que a conta ficou fora do mês");
 });
 await teste("Os números do Início batem com o Planejar", "#demo", async ({ pg, w, clica, texto }) => {
-  const livre = dinheiro(await texto(".hero.banco .v")), cabeHoje = dinheiro(await pg.locator(".agora").first().innerText().catch(() => ""));
+  await clica("#iniMais summary"); await w(300);
+  const livre = dinheiro(await texto("#iniMais .v")), cabeHoje = dinheiro(await pg.locator(".agora").first().innerText().catch(() => ""));
   await clica('#bnav [data-nav="m"]'); await w(1000);
   const plan = limpa(await pg.locator("#pane-m").innerText().catch(() => ""));
   confere(livre && plan.includes(livre), `livre do Início (${livre}) não aparece no Planejar`);
@@ -615,7 +616,7 @@ for (const [nome, hash, caixa, tipoTela] of [["geral", "#demo", "Viagem", "geral
     };
     // O número do Início que a caixinha mexe: no geral, "Livre para gastar" (cai); no motorista, "falta ganhar" (sobe). Lido sempre no Início.
     const livre = async () => { await clica('#bnav [data-nav="inicio"]'); await w(600);
-      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector(".hero.banco .v")?.innerText) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/(?:falta ganhar|Faltam) R\$\s*[\d.]+,\d{2}/i) || [""])[0]); };
+      return tipoTela === "geral" ? pg.evaluate(() => document.querySelector("#iniMais .v")?.textContent) : pg.evaluate(() => (document.querySelector(".hero.banco")?.innerText.match(/(?:falta ganhar|Faltam) R\$\s*[\d.]+,\d{2}/i) || [""])[0]); };
     const sinal = tipoTela === "geral" ? -1 : 1, saldoCaixa = async () => {
       await abreCaixinhas(); await pg.evaluate((c) => document.querySelector(`[data-caixa="${c}"]`).click(), caixa); await w(400);
       const v = reais(await pg.locator(".caixa-valor").innerText()); return v;
@@ -698,7 +699,8 @@ await teste("Análise do mês: só Por categoria, Custo acumulado e Últimos mes
   confere(!vis.some((x) => ["grafSobraSec", "kpis", "insight", "teto", "metas"].includes(x)), "a Análise ainda mostra cartões repetidos: " + vis.join(","));
   confere(vis.includes("graficos"), "a Análise perdeu o Por categoria");
 });
-await teste("Início: o dinheiro que acaba e o 'cabem hoje' falam do mesmo fim de mês", "#demo", async ({ pg }) => {
+await teste("Início: o dinheiro que acaba e o 'cabem hoje' falam do mesmo fim de mês", "#demo", async ({ pg, w, clica }) => {
+  await clica("#iniMais summary"); await w(300);
   const t = limpa(await pg.locator("main, body").first().innerText());
   // v365: uma resposta só. Na demonstração devem sobrar R$ 230, então nada diz que o dinheiro acaba (antes dizia dia 27) e a linha do cartão está à vista.
   confere(!/o dinheiro (do mês )?acaba dia/.test(t) && /vai fechar bem/.test(t), "o Início contradiz a previsão de sobra");
