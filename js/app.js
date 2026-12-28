@@ -4346,8 +4346,7 @@ function paneF(c) {
     // Pelo mesmo caminho de todas as telas (mudaPago): a tela muda na hora, o envio vai em fila e a atualização automática espera.
     const f = S.data.fixos.find((z) => z.id === id);
     const x = { tipo: "fixo", id, chave: mes, titulo: f?.descricao || "Conta", valor: Number(f?.valor || 0), data: mes, mes: mKey(mes) };
-    const fim = pago ? fimDoPrazo(id, mes) : "";
-    mudaPago(x, pago).then((ok) => { if (ok && fim) toastOuFlash(fim); });
+    (pago ? pagarConta : naoPaguei)(x);   // v413: os dois têm o Desfazer no aviso, como na tela Contas
   }));
   host.querySelectorAll("[data-end]").forEach((b) => armDelete(b, () => encerraFixo(b.dataset.end), "Encerrar mesmo"));
   if ($("xCarro")) { const auto = () => { $("xCarro").checked = contaEhDoCarro({ descricao: $("xDesc").value, categoria: $("xCat").value }); }; $("xDesc").addEventListener("input", auto); $("xCat").addEventListener("change", auto); }   // já vem ligado para as contas do carro (Combustível, Manutenção, parcela do carro, Sem Parar...)
