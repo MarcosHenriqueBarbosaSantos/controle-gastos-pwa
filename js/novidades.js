@@ -1,6 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
-  { versao: "417", itens: ["Quem indica o app acompanha o próprio link em Mais, Minhas indicações: quantas pessoas abriram, testaram e assinaram."] },
+  { versao: "417", itens: ["Ajustes internos para quem vai indicar o app acompanhar o próprio link."] },
   { versao: "416", itens: ["Onde rodar: escolha a região, veja só os eventos de hoje, os melhores horários dali e mande uma imagem pronta para os grupos de motoristas."] },
   { versao: "415", itens: ["Motorista: nova tela Onde rodar. Veja quanto custa ir até a rodoviária, o aeroporto, o interior ou a praia, onde dá para parar, o que os motoristas falam de lá e para onde ir se estiver fraco. Os eventos já chegam prontos."] },
   { versao: "414", itens: ["Motorista: se a leitura das corridas estiver desligada, o app avisa. A tela O que falta ligar mostra cada permissão, para que serve e onde tocar. Precisa baixar de novo o app do Android."] },
