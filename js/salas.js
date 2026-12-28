@@ -229,7 +229,7 @@ export function criaSalas(app) {
     $("slFalarTxt").onchange = (e) => { falar = e.target.checked; try { localStorage.setItem("cg-sala-falar", falar ? "1" : "0"); } catch { /* nada */ } };
     if ($("slConvida")) $("slConvida").onclick = async () => {
       const t = textoDoConvite(s.nome, s.codigo);
-      try { if (navigator.share) return await navigator.share({ text: t }); } catch { return; }
+      try { if (navigator.share) return await navigator.share({ text: t }); } catch (e) { if (e?.name === "AbortError") return; }
       try { await navigator.clipboard.writeText(t); toast("Convite copiado. Cole no WhatsApp."); } catch { toast(`Código: ${s.codigo}`); }
     };
     armDelete($("slSair"), async () => { try { await app.store().salaSair(s.id); para(); vista = "lista"; lista = null; atual = null; tela(host); } catch (e) { toast(erroDaSala(e)); } }, "Toque de novo para sair");
