@@ -32,7 +32,7 @@ import { ganhoContraGasto } from "./ganhogasto.js";
 import { ligaCapturaDeErros, montaErro } from "./erros.js";
 import { linhaDaSemana } from "./semana.js";
 import { criaConversa, erroGeral } from "./chat.js";
-import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
+import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, corteDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaGrupo } from "./grupo.js";
 import { RECEITAS, ingredienteDoNome } from "./receitas.js";
@@ -49,7 +49,7 @@ import { criaTanque } from "./tanque.js";
 import { desenhoDoGasto, desenhoDaCompra, DESENHO_DO_ICONE } from "./desenhos.js";
 import { criaResumoAnual } from "./anual.js";
 import { saudeParaCopia, juntaSaude } from "./copia-saude.js";
-import { contaDoAlugado, proprioOuAlugado, ehGastoDoVeiculo, faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp, pausaPedida, marcasDaAba } from "./motorista.js";
+import { tempoDaMeta, appsQueViraramODia, contaDoAlugado, proprioOuAlugado, ehGastoDoVeiculo, faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp, pausaPedida, marcasDaAba } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
   avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, corredorDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, emailProvavel, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
@@ -8586,10 +8586,11 @@ function paneReservas(host) {
  * "Essa corrida vale?" em poucos toques: teclado grande, só valor e km (os minutos são opcionais), resposta enorme em cor,
  * e os botões Aceitei e Recusei, que guardam a oferta num histórico. Com o tempo o app mostra o que costuma valer a pena aceitar.
  */
-function corridaValeTela() {
+function corridaValeTela(lida = null) {
   uso("vale_usado");
   const { regra } = painelDoMotorista(), minimoHora = regra.minimoHora || 0;
-  const campos = { valor: "", km: "", min: "" }; let ativo = "valor";
+  const emCampo = (v) => (Number(v) > 0 ? String(round2(v)).replace(".", ",") : "");   // lida: os números que vieram do print, para corrigir só o que estiver errado
+  const campos = { valor: emCampo(lida?.valor), km: emCampo(lida?.km), min: emCampo(lida?.min) }; let ativo = "valor", app = lida?.app || "";
   const nome = { boa: ["cv-boa", "Corrida boa"], vale: ["cv-vale", "Vale"], limite: ["cv-limite", "No limite"], nao: ["cv-nao", "Não vale"] };
   const teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apaga"];
   openDlg(`<h3>Essa corrida vale?</h3>
@@ -8638,9 +8639,9 @@ function corridaValeTela() {
   document.querySelectorAll("[data-cv-campo]").forEach((b) => (b.onclick = () => { ativo = b.dataset.cvCampo; pinta(); }));
   document.querySelectorAll("[data-cv-acao]").forEach((b) => (b.onclick = () => {
     const r = leitura(); if (!r) return;
-    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: parseMoney(campos.valor), km: Number(campos.km.replace(",", ".")), min: Number(campos.min) || 0, acao: b.dataset.cvAcao, v: r.veredito }].slice(-MAX_OFERTAS);
+    S.prefs.ofertas = [...(S.prefs.ofertas || []), { t: Date.now(), valor: parseMoney(campos.valor), km: Number(campos.km.replace(",", ".")), min: Number(campos.min) || 0, acao: b.dataset.cvAcao, v: r.veredito, ...(app ? { app } : {}) }].slice(-MAX_OFERTAS);
     uso("oferta", { acao: b.dataset.cvAcao });
-    salvaPrefs(); vibra(15); campos.valor = campos.km = campos.min = ""; ativo = "valor"; pinta(); hist();
+    salvaPrefs(); vibra(15); app = ""; campos.valor = campos.km = campos.min = ""; ativo = "valor"; pinta(); hist();
     toast(b.dataset.cvAcao === "aceitei" ? "Aceita, registrada." : "Recusada, registrada.");
   }));
   if ($("cvFalar")) $("cvFalar").onclick = () => {
@@ -8684,9 +8685,9 @@ const salvoHoje = () => contadoNoDia(motDados().turnos, Date.now());
 function camposGanhoAgora(a) {
   const lista = appsDaJornada(a), pa = a.parcialApps || {}, semApp = !Object.keys(pa).length && a.parcial > 0, contado = salvoHoje();   // ganho de antes dos campos por app vai para o primeiro
   const proprio = {}; lista.forEach(([k], i) => { const v = pa[k] > 0 ? pa[k] : semApp && i === 0 ? a.parcial : 0; if (v > 0) proprio[k] = v; });
-  const total = totalDoDiaPorApp(proprio, contado), jaSalvo = somaValores(contado);
-  return `<div class="ag-grid${lista.length === 1 ? " um" : ""}">${lista.map(([k, n]) => `<label class="ag">Total que o ${esc(n)} mostra hoje (R$)<input class="in money" data-ag="${k}" inputmode="decimal" placeholder="0,00" enterkeyhint="next" value="${total[k] > 0 ? esc(virg(total[k])) : ""}"></label>`).join("")}</div>
-    ${jaSalvo > 0 ? `<p class="hint ag-salvo">Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.</p>` : `<p class="hint ag-salvo">Digite o total de hoje, não só a última corrida.</p>`}
+  const total = totalDoDiaPorApp(proprio, contado), jaSalvo = somaValores(contado), zerou = appsQueViraramODia(lista.map(([k]) => k), a.ini, Date.now());   // o app zerou no meio da jornada: o campo passa a ser o total da jornada
+  return `<div class="ag-grid${lista.length === 1 ? " um" : ""}">${lista.map(([k, n]) => `<label class="ag">${zerou.includes(k) ? `${esc(n)}: antes e depois ${corteDoApp(k) ? "das 04:00" : "da meia-noite"}, somados (R$)` : `Total que o ${esc(n)} mostra hoje (R$)`}<input class="in money" data-ag="${k}" inputmode="decimal" placeholder="0,00" enterkeyhint="next" value="${total[k] > 0 ? esc(virg(total[k])) : ""}"></label>`).join("")}</div>
+    ${jaSalvo > 0 ? `<p class="hint ag-salvo">Já salvo hoje: <b>${brl(jaSalvo)}</b>, de jornadas anteriores. Digite o total do dia que o app mostra e eu descubro o que foi desta jornada.</p>` : `<p class="hint ag-salvo">${zerou.length ? `O ${esc(nomeDoApp(zerou[0]))} zerou ${corteDoApp(zerou[0]) ? "às 04:00" : "à meia-noite"}: some o que fez antes.` : "Digite o total de hoje, não só a última corrida."}</p>`}
     <p class="ag-tot" id="agTot" aria-live="polite"></p>
     <label class="ag">Km rodados até agora (opcional)<input class="in" id="agKm" inputmode="decimal" maxlength="7" placeholder="ex.: 62" value="${a.kmAgora > 0 ? esc(virg(a.kmAgora)) : ""}"></label>
     ${a.odoIni ? `<label class="ag">Ou o km do painel agora (começou em ${esc(odoTxt(a.odoIni))})<input class="in" id="agPainel" inputmode="numeric" maxlength="9" placeholder="ex.: ${esc(odoTxt(a.odoIni + 60))}"></label>` : ""}`;
@@ -8849,8 +8850,9 @@ function htmlFaltaHoje(d, linha = false) {
   const { meta, semContas } = d, feito = feitoNoDia(d.doDia.ganho, d.m.ativo?.parcial), alvo = (semContas && !meta.propria) || meta.coberto ? 0 : meta.brutoDia, bateu = alvo > 0 && feito >= alvo;
   const cx = meta.coberto && !semContas ? caixaFalta() : null;   // a mesma frase do Início quando o dinheiro de hoje não paga as contas
   const rot = bateu ? "Meta de hoje batida" : alvo ? "Faltam para a meta de hoje" : "Hoje sem meta", num = bateu ? brl(feito) : alvo ? brl(round2(alvo - feito)) : "";
-  const sub = bateu ? `A meta era ${brl(alvo)}` : alvo ? `de ${brl(alvo)}` : semContas ? "Cadastre as contas do mês e a meta aparece aqui." : cx ? cx.frase : "As contas do mês estão cobertas.";
-  return `<section class="jor-falta${linha ? " linha" : ""}${bateu ? " ok" : ""}" aria-label="Meta de hoje"><button type="button" class="jor-num ocultavel" data-ir-metas title="Minhas metas"><small>${rot}</small>${num ? `<b>${num}</b>` : ""}${!alvo || feito > 0 || linha ? `<span>${sub}</span>` : ""}</button>${sinal("jor-meta")}
+  const tempo = alvo && !bateu ? tempoDaMeta(round2(alvo - feito), d.ritmo?.ganhoPorHora) : "", mostraDe = feito > 0 || linha;
+  const sub = bateu ? `A meta era ${brl(alvo)}` : alvo ? [mostraDe ? `de ${brl(alvo)}` : "", tempo ? `${tempo} no seu ritmo` : ""].filter(Boolean).join(" · ") : semContas ? "Cadastre as contas do mês e a meta aparece aqui." : cx ? cx.frase : "As contas do mês estão cobertas.";
+  return `<section class="jor-falta${linha ? " linha" : ""}${bateu ? " ok" : ""}" aria-label="Meta de hoje"><button type="button" class="jor-num ocultavel" data-ir-metas title="Minhas metas"><small>${rot}</small>${num ? `<b>${num}</b>` : ""}${sub ? `<span>${sub}</span>` : ""}</button>${sinal("jor-meta")}
     ${alvo && (feito > 0 || linha) ? `<div class="mot-meta-bar ocultavel" role="img" aria-label="${Math.min(100, Math.round((feito / alvo) * 100))}% da meta de hoje"><i style="width:${Math.min(100, Math.round((feito / alvo) * 100))}%"></i></div>` : ""}</section>`;
 }
 /** Jornada parada: depois da primeira jornada do dia, os três números dela (feito hoje, por hora e por km). Antes disso seriam só zeros, então não aparecem. */
@@ -9200,7 +9202,7 @@ function paneMot() {
         <button type="button" class="jn-circulo jn-roda-bt" id="motCirc" style="--pct:${motPctMeta}" ><small>${pausada ? "Pausada" : `Rodando desde ${hhmm(a.ini)}`}</small><b class="mot-cron" id="motCron">${relogio(msAndamento(a))}</b><span>${pausada ? "Toque para continuar" : "Toque para pausar"}</span></button>
         ${htmlLinhaDoTurno(linhaDaJornada(a))}
         </section>
-      ${htmlFaltaHoje({ m, doDia, meta, semContas }, true)}${htmlAluguel()}
+      ${htmlFaltaHoje({ m, doDia, meta, semContas, ritmo }, true)}${htmlAluguel()}
       <div class="mot-comandos mot-perto" role="group" aria-label="Gastos e mapa da jornada">
         <div class="mot-tiles">
           ${tile('data-mot-gasto="Combustível"', "bomba", "Abastecer")}
@@ -9328,7 +9330,7 @@ function paneMot() {
   if ($("motPainelMuda")) $("motPainelMuda").onclick = () => { $("motOdoWrap").hidden = false; $("motPainelMuda").hidden = true; $("motOdoIni").focus(); };
   if ($("motOleo")) $("motOleo").onclick = () => pecaTela("oleo");
   if ($("motProg")) $("motProg").onclick = () => abrirGanhos("dia", hj);
-  if ($("motVale")) $("motVale").onclick = corridaValeTela;
+  if ($("motVale")) $("motVale").onclick = () => corridaValeTela();
   if ($("motSemana")) $("motSemana").onclick = () => abrirGanhos("semana", $("motSemana").dataset.ref);
   if ($("motGanhos")) $("motGanhos").onclick = () => abrirGanhos("semana", hj);
   if ($("motSemanaShare")) $("motSemanaShare").onclick = () => compartilharResultadoMot("Nesta semana", resumoTurnos(m.turnos, semana[0].de, semana[6].ate, veicD));   // 2 toques: a aba Ganhos e este botão
@@ -13665,7 +13667,12 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-b
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
 function faixasParaBolha() { const d = painelDoMotorista(), fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta();
   return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}`,
-    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}|${cv.tema}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), ...combParaBolha() }; }
+    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}|${cv.tema}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), mt: metaParaBolha(d), ...combParaBolha() }; }
+/** A meta do dia para a aba lateral: "começo da jornada|quanto faltava ao começar". Vazio sem jornada ou sem meta. A aba tira daí o que ler nesta jornada. */
+function metaParaBolha(d) {
+  const ini = Math.round(Number(d.m.ativo?.ini) || 0), alvo = (d.semContas && !d.meta.propria) || d.meta.coberto ? 0 : d.meta.brutoDia;
+  return ini > 0 && alvo > 0 ? `${ini}|${round2(Math.max(0, alvo - d.doDia.ganho))}` : "";
+}
 /** Preço do litro e km por litro do combustível usado, para a aba da bolinha (vazio quando não preenchido). */
 function combParaBolha() { const c = combustivelUsado(S.prefs.veiculo || {}); return c ? { cb: `${c.nome}|${c.litro}|${c.kml}` } : { cb: "" }; }
 
@@ -13953,9 +13960,10 @@ async function ofertaDoPrint(arquivo) {
     <div class="of-nums">${num("km", r.porKm, "por km")}${num("hora", r.porHora, "por hora")}${num("min", r.porMin, "por minuto")}</div>
     <p class="hint">${o.buscaKm > 0 ? `Busca ${o.buscaKm} km (${o.buscaMin} min) + viagem ${o.viagemKm} km (${o.viagemMin} min).` : `Viagem ${o.viagemKm} km (${o.viagemMin} min).`} <button type="button" class="link" id="ofFaixas">Botão flutuante</button></p>
     ${o.destino ? `<a class="of-destino" href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener"><span><b>Ver o destino no Maps</b><small>${esc(o.destino)}</small></span>${ico("chev")}</a>` : ""}
-    <p class="hint">Confira os números com a oferta: a leitura do print pode errar.</p>
+    <button type="button" class="btn" id="ofCorrige">Algum número errado? Corrigir</button>
     <div class="actions"><button class="btn primary" type="button" data-of="aceitei">Aceitei</button><button class="btn" type="button" data-of="recusei">Recusei</button><button class="btn" type="button" data-close>Fechar</button></div>`;
   $("ofFaixas").onclick = () => leitorTela();
+  $("ofCorrige").onclick = () => { $("dlg").close(); corridaValeTela(o); };
   $("dlgBody").querySelectorAll("[data-of]").forEach((b) => (b.onclick = () => {
     const t = Date.now(); guardaExtrasDeOfertas([{ t, dest: o.destino }]);
     S.prefs.ofertas = [...(S.prefs.ofertas || []), { t, valor: o.valor, km: o.km, min: o.min, acao: b.dataset.of, v, app: o.app || "" }].slice(-MAX_OFERTAS);
@@ -13993,6 +14001,27 @@ function aplicaGanhosDaBolha({ texto = "", ini, liq }) {
   gravaMot(mm); render(); toast(`O botão flutuante leu ${brl(mm.ativo.parcial)} nesta jornada. Ao encerrar, você escolhe se salva.`);
 }
 
+/** Corrigir na mão uma corrida que a leitura anotou errado: valor, km e minutos, com Desfazer. */
+function corrigeOfertaTela(t, filtro) {
+  const o = (S.prefs.ofertas || []).find((x) => x.t === t); if (!o) return;
+  const txt = (v) => (Number(v) > 0 ? String(round2(v)).replace(".", ",") : "");
+  openDlg(`<h3>Corrigir a corrida</h3><form id="coForm" class="dlg-form"><label class="f wide">Valor (R$)<input class="in" id="coValor" inputmode="decimal" value="${o.valor > 0 ? virg(Number(o.valor).toFixed(2)) : ""}"></label>
+    <label class="f wide">Km, com a busca<input class="in" id="coKm" inputmode="decimal" value="${txt(o.km)}"></label>
+    <label class="f wide">Minutos<input class="in" id="coMin" inputmode="numeric" value="${txt(o.min)}"></label>
+    <div class="actions"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="coVolta">Cancelar</button></div></form>`);
+  $("coVolta").onclick = () => historicoDeOfertas(filtro);
+  $("coForm").onsubmit = (e) => {
+    e.preventDefault();
+    const n = (id) => Number($(id).value.trim().replace(",", ".")) || 0, valor = parseMoney($("coValor").value), km = round2(n("coKm")), min = Math.round(n("coMin"));
+    if (!(valor > 0) || !(km > 0)) return toast("Escreva o valor e os km.");
+    const de = { valor: o.valor, km: o.km, min: o.min, v: o.v };
+    const poe = (x) => { S.prefs.ofertas = (S.prefs.ofertas || []).map((y) => (y.t === t ? { ...y, ...x } : y)); salvaPrefs(); };
+    const { regra } = painelDoMotorista(), a = avaliaOferta({ valor, km, min }, faixasDasMedidas(regra.sugestao, S.prefs.faixasCorrida || {}));
+    poe({ valor, km, min, v: { otima: "boa", mediana: "limite", ruim: "nao" }[a?.geral] || "" }); historicoDeOfertas(filtro);
+    toastDesfazer("Corrida corrigida.", () => { poe(de); if ($("hoFaixas")) historicoDeOfertas(filtro); });
+  };
+}
+
 /* ---------- Histórico de ofertas: as que tocaram, pegas ou não, com a nota, os números e o embarque e destino no Maps ---------- */
 document.addEventListener("click", (e) => { if (e.target.closest?.("[data-hist-ofertas]")) historicoDeOfertas(); });
 function historicoDeOfertas(filtro = "todas") {
@@ -14003,8 +14032,8 @@ function historicoDeOfertas(filtro = "todas") {
   const acao = { aceitei: "Você pegou", recusei: "Você recusou", vista: "Tocou" };
   const item = ({ o, a }) => `<li class="ho-item ho-${a.geral}"><div class="ho-topo"><b>${nome[a.geral]}</b><span>${esc(o.app || "")} · ${hora(o.t)} · ${acao[o.acao] || ""}</span></div>
       <div class="ho-nums"><span class="of-${a.cores.km}">${brl(a.porKm)}/km</span>${a.porHora !== null ? `<span class="of-${a.cores.hora}">${brl(a.porHora)}/h</span>` : ""}${a.porMin !== null ? `<span class="of-${a.cores.min}">${brl(a.porMin)}/min</span>` : ""}</div>
-      <small>${brl(o.valor)} · ${o.km} km${o.min ? ` · ${o.min} min` : ""}</small>
-      ${o.embarque || o.destino ? `<div class="ho-mapas">${o.embarque ? `<a href="${linkDoDestino(o.embarque)}" target="_blank" rel="noopener">Embarque no Maps</a>` : ""}${o.destino ? `<a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</div>` : ""}${linkDaFoto(o.t)}</li>`;
+      <small>${brl(o.valor)} · ${virg(o.km)} km${o.min ? ` · ${o.min} min` : ""}</small>
+      ${o.embarque || o.destino ? `<div class="ho-mapas">${o.embarque ? `<a href="${linkDoDestino(o.embarque)}" target="_blank" rel="noopener">Embarque no Maps</a>` : ""}${o.destino ? `<a href="${linkDoDestino(o.destino)}" target="_blank" rel="noopener">Destino no Maps</a>` : ""}</div>` : ""}${linkDaFoto(o.t)}<button type="button" class="link link-toque" data-ho-corrige="${o.t}">Corrigir os números</button></li>`;
   const chip = (k, t) => `<button type="button" class="chip" data-ho="${k}" aria-pressed="${filtro === k}">${t}</button>`;
   const boasPerdidas = todas.filter(({ o, a }) => a.geral === "otima" && o.acao !== "aceitei").length;
   openDlg(`<h3>Histórico de ofertas</h3>
@@ -14014,6 +14043,7 @@ function historicoDeOfertas(filtro = "todas") {
     <div class="actions"><button class="btn" type="button" id="hoFaixas">Botão flutuante</button><button class="btn primary" type="button" data-close>Fechar</button></div>`);
   document.querySelectorAll("[data-ho]").forEach((b) => (b.onclick = () => historicoDeOfertas(b.dataset.ho)));
   $("hoFaixas").onclick = () => leitorTela();
+  document.querySelectorAll("[data-ho-corrige]").forEach((b) => (b.onclick = () => corrigeOfertaTela(Number(b.dataset.hoCorrige), filtro)));
 }
 
 /* ---------- Mapa da jornada: o trajeto (app Android), onde as ofertas tocaram, paradas por bairro e os melhores horários ---------- */

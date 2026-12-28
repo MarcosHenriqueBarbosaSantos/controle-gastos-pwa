@@ -639,6 +639,18 @@ export function horasDeTrabalho(valor, vh) {
   return horas >= 10 ? `${Math.round(horas)} h` : `${Math.floor(min / 60)}h${pad(min % 60)}`;
 }
 
+/**
+ * Quanto tempo falta para a meta no ritmo da pessoa (ganho por hora dos últimos 30 dias, de ritmoHistorico): "umas 4 horas".
+ * Sem ritmo ainda (menos de dois dias rodados), ou quando não cabe num dia (mais de 14 h), vazio: melhor calar do que assustar.
+ */
+export function tempoDaMeta(falta, porHora) {
+  const f = Number(falta) || 0, r = Number(porHora) || 0;
+  if (!(f > 0) || !(r > 0)) return "";
+  const h = f / r;
+  if (h > 14) return "";
+  return h < 0.75 ? "menos de 1 hora" : h < 1.5 ? "cerca de 1 hora" : `umas ${Math.round(h)} horas`;
+}
+
 /** Quanto cada aplicativo rendeu no período, do maior para o menor, com a parte de cada um no total. */
 /** Os últimos `n` dias até `ate` ("AAAA-MM-DD"), do mais antigo ao mais novo: ganho e lucro de cada dia (zero no dia sem turno). */
 export function ganhosPorDia(turnos, ate, veic, n = 7) {
@@ -1196,6 +1208,8 @@ export function contadoNoDia(turnos, ref, { antesDe = Infinity, semId = null } =
   });
   return por;
 }
+/** Os apps que zeraram no meio da jornada (o 99 e o inDrive à meia-noite, o Uber às 04:00): o número que eles mostram agora já não tem o que veio antes. */
+export const appsQueViraramODia = (apps, ini, agora) => (Number(ini) > 0 ? (apps || []).filter((k) => diaDoApp(k, Number(ini)) !== diaDoApp(k, agora)) : []);
 /**
  * O passo "Você já ganhou algo hoje?" ao iniciar. Cada campo é o total de hoje que o app (Uber, 99…) mostra:
  * começa pelo que o app já contou hoje e, se a bolinha leu mais, pelo que ela leu. `lido` = { uber: 223.48 }.

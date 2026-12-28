@@ -22,6 +22,7 @@ public class BolhaActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (b != null) jaFoiAosAjustes = b.getBoolean("jaFoi");   // o Android refez a tela enquanto a pessoa estava nos ajustes
         try { trata(); }
         catch (Throwable t) { Registro.erro(this, "BolhaActivity.onCreate", t); try { finish(); } catch (Throwable ignorado) { } }   // nenhum erro daqui derruba o app
     }
@@ -41,7 +42,7 @@ public class BolhaActivity extends Activity {
             String faixas = u.getQueryParameter("faixas");
             if (faixas == null) { String h = u.getQueryParameter("hora"), d = u.getQueryParameter("dias"); faixas = (h != null && h.matches("\\d{2}:\\d{2}") && d != null && !d.isEmpty()) ? d + "|" + h + "|" + ("1".equals(u.getQueryParameter("alarme")) ? "1" : "0") : ""; }   // formato antigo (uma faixa)
             Agenda.salva(this, faixas);
-            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            boolean perguntaAviso = !faixas.isEmpty() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED;
             int alarmes = 0, total = 0;
             for (String f : faixas.split(";")) {
                 String[] p = f.split("\\|"); if (p.length < 3 || !p[1].matches("\\d{2}:\\d{2}")) continue; total++;
@@ -58,7 +59,8 @@ public class BolhaActivity extends Activity {
             }
             if (alarmes > 0) Toast.makeText(this, alarmes == 1 ? "Aviso e despertador marcados" : "Aviso e " + alarmes + " despertadores marcados", Toast.LENGTH_SHORT).show();
             else Toast.makeText(this, total == 0 ? "Aviso desligado" : "Aviso marcado", Toast.LENGTH_SHORT).show();
-            finish();
+            if (perguntaAviso) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);   // a tela só fecha depois da resposta (onRequestPermissionsResult)
+            else finish();
             return;
         }
         if ("foto".equals(o)) {   // o Histórico de ofertas do app pede a foto de uma oferta (pelo horário t): abre aqui no celular, a foto não sai dele
@@ -103,6 +105,7 @@ public class BolhaActivity extends Activity {
             return;
         }
         // "estado" (ou so=atualiza): só avisa o botão que já está ligado do relógio da jornada; nunca pede permissão
+        if ("bolha".equals(o) && BolhaService.ligado && !sobrepor()) { segue(); return; }   // o botão está ligado, mas a permissão foi tirada: ele não aparece. Leva ao ajuste
         if (BolhaService.ligado || "estado".equals(o) || "atualiza".equals(u == null ? null : u.getQueryParameter("so"))) {
             if (BolhaService.ligado) startService(comEstado(new Intent(this, BolhaService.class), u));
             else if (!"estado".equals(o) && !"atualiza".equals(u == null ? null : u.getQueryParameter("so"))) { segue(); return; }
@@ -175,8 +178,8 @@ public class BolhaActivity extends Activity {
             long agora = System.currentTimeMillis();
             if (AbaGarante.podeAvisarPermissao(agora, sp.getLong("abaAvisoEm", 0))) {
                 sp.edit().putLong("abaAvisoEm", agora).apply();
-                Toast.makeText(this, "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração na tela Jornada", Toast.LENGTH_LONG).show();
-                voltaAoApp("sem_permissao", ini);
+                modoAba = true; automatico = true;
+                faltaSobrepor();
                 return;
             }
         }
@@ -189,19 +192,14 @@ public class BolhaActivity extends Activity {
         Uri d = getIntent().getData();
         long ini = num(d == null ? null : d.getQueryParameter("ini"));
         if (!sobrepor()) {
-            if (jaFoiAosAjustes) { voltaAoApp("sem_permissao", ini); return; }   // voltou da configuração sem permitir
-            jaFoiAosAjustes = true;
-            foiAosAjustes = true;
-            Toast.makeText(this, "Ative \"Meus Gastos\" para aparecer sobre outros apps e volte", Toast.LENGTH_LONG).show();
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            if (jaFoiAosAjustes) faltaSobrepor(); else vaiPermitirSobrepor();   // voltou da configuração sem permitir: a tela fica aberta e diz o que fazer
             return;
         }
         Intent s = comEstado(new Intent(this, BolhaService.class), d);
         try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); }
         catch (Throwable t) {
             Registro.erro(this, "BolhaActivity.segueAba", t);
-            Toast.makeText(this, "Não deu para ligar a aba agora. Tente de novo.", Toast.LENGTH_LONG).show();
-            voltaAoApp("desligada", ini);
+            naoLigou(this::segueAba);
             return;
         }
         Toast.makeText(this, "Aba lateral ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
@@ -225,6 +223,7 @@ public class BolhaActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
         super.onRequestPermissionsResult(pedido, p, r);
+        if (pedido == 1) { finish(); return; }   // avisos dos horários de trabalho: com ou sem eles, os horários já estão guardados
         if (pedido == 2) { try { segue(); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.permissoes", t); finish(); } }   // com ou sem localização, o botão liga (sem ela, só não tem mapa)
     }
 
@@ -232,17 +231,17 @@ public class BolhaActivity extends Activity {
     protected void onResume() {
         super.onResume();
         try {
+            if (!saiu) return;   // o ajuste acabou de ser pedido e a tela dele ainda nem abriu: não é a volta (sem isto, a pessoa era mandada embora na hora)
+            saiu = false;
             if (foiAosAjustes) { foiAosAjustes = false; segue(); }
-            else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else pedePrint(); }
+            else if (foiAcessibilidade) { foiAcessibilidade = false; if (leituraLigada(this)) liga(null, 0); else faltaLeitura(); }
         } catch (Throwable t) { Registro.erro(this, "BolhaActivity.onResume", t); finish(); }
     }
 
     private void segue() {
         if (modoAba) { segueAba(); return; }   // pedido do botão da tela Jornada: só precisa da permissão de aparecer sobre outros apps
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Ative \"Meus Gastos\" para aparecer sobre outros apps e volte", Toast.LENGTH_LONG).show();
-            foiAosAjustes = true;
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+            if (jaFoiAosAjustes) faltaSobrepor(); else vaiPermitirSobrepor();
             return;
         }
         // leitura automática ligada em Acessibilidade: liga direto, sem pedir para transmitir a tela
@@ -252,10 +251,7 @@ public class BolhaActivity extends Activity {
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Ler as corridas sozinho")
             .setMessage("Ligue uma vez só e o app lê as ofertas do Uber, do 99 e do inDrive sem transmitir a tela.\n\nNa tela que vai abrir: toque em \"Meus Gastos: leitura das corridas\", ligue a chave e volte.")
-            .setPositiveButton("Ligar agora", (d, w) -> {
-                foiAcessibilidade = true;
-                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) { foiAcessibilidade = false; pedePrint(); }
-            })
+            .setPositiveButton("Ligar agora", (d, w) -> vaiLigarLeitura())
             .setNegativeButton("Usar print da tela", (d, w) -> { p.edit().putBoolean("naoPerguntarLeitura", true).apply(); pedePrint(); })
             .setOnCancelListener(d -> finish())
             .show();
@@ -266,9 +262,91 @@ public class BolhaActivity extends Activity {
         try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, LeitorService.class), 0); return true; } catch (Exception e) { return false; }
     }
     private void pedePrint() {
-        MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-        startActivityForResult(m.createScreenCaptureIntent(), PEDE_TELA);
+        try {
+            MediaProjectionManager m = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(m.createScreenCaptureIntent(), PEDE_TELA);
+        } catch (Throwable t) { Registro.erro(this, "BolhaActivity.pedePrint", t); naoLigou(this::pedePrint); }   // há celular sem a tela de captura
     }
+
+    /* ---------- Falta uma permissão: a tela fica aberta, com uma frase e o botão que leva ao ajuste certo ---------- */
+    private boolean automatico = false;   // foi o app que pediu sozinho (jornada rodando), não um toque no botão
+
+    /** Abre um ajuste do Android; se este celular não tiver a tela pedida, tenta a seguinte. Devolve false se nenhuma abriu. */
+    private boolean saiu = false;         // a tela de ajustes abriu de verdade por cima desta (onPause)
+    private boolean abre(Intent... opcoes) {
+        saiu = false;
+        for (Intent i : opcoes) try { startActivity(i); return true; } catch (Throwable t) { Registro.erro(this, "BolhaActivity.abre", t); }
+        Toast.makeText(this, "Abra os Ajustes do celular, em Apps, Meus Gastos.", Toast.LENGTH_LONG).show();
+        return false;
+    }
+    private Intent dadosDoApp() { return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())); }
+    private void vaiPermitirSobrepor() {
+        jaFoiAosAjustes = true;
+        Toast.makeText(this, "Ative \"Meus Gastos\" para aparecer sobre outros apps e volte", Toast.LENGTH_LONG).show();
+        foiAosAjustes = abre(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())), new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), dadosDoApp());
+        if (!foiAosAjustes) faltaSobrepor();
+    }
+    private void vaiLigarLeitura() {
+        foiAcessibilidade = abre(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), dadosDoApp());
+        if (!foiAcessibilidade) faltaLeitura();
+    }
+    private void faltaSobrepor() {
+        tela("Falta uma permissão", "Ligue \"Meus Gastos\" na lista para a aba aparecer em cima do Uber e do 99.",
+            "Abrir a configuração", this::vaiPermitirSobrepor, "A chave não liga?", () -> chaveTravada(() -> foiAosAjustes = true, this::faltaSobrepor), "Agora não", this::agoraNao);
+    }
+    private void faltaLeitura() {
+        tela("A leitura ainda está desligada", "Toque em \"Meus Gastos: leitura das corridas\" e ligue a chave.",
+            "Abrir a configuração", this::vaiLigarLeitura, "A chave não liga?", () -> chaveTravada(() -> foiAcessibilidade = true, this::faltaLeitura), "Usar print da tela", () -> { limpaTela(); pedePrint(); });
+    }
+    /** Android 13 em diante: app instalado fora da loja fica com "configuração restrita" até a pessoa liberar nos dados do app. */
+    private void chaveTravada(Runnable aoSair, Runnable volta) {
+        tela("Liberar a chave", "Toque nos três pontinhos no alto da tela, em \"Permitir configurações restritas\", e volte aqui.",
+            "Abrir os dados do app", () -> { if (abre(dadosDoApp())) aoSair.run(); }, "Voltar", volta, null, null);
+    }
+    private void naoLigou(Runnable denovo) {
+        tela("Não deu para ligar agora", "Nada foi perdido: a sua jornada continua contando.", "Tentar de novo", () -> { limpaTela(); denovo.run(); }, null, null, "Agora não", this::agoraNao);
+    }
+    private void agoraNao() {
+        long ini = num(getIntent().getData() == null ? null : getIntent().getData().getQueryParameter("ini"));
+        if (automatico) marcaDesligada(ini);   // disse não ao pedido automático: nesta jornada o app não pergunta de novo
+        if (modoAba) voltaAoApp(AbaGarante.estado(BolhaService.ligado, sobrepor()), ini); else finish();
+    }
+    private void limpaTela() { setContentView(new android.view.View(this)); }
+
+    /** Um cartão no meio da tela: título, uma frase, o botão grande e até dois botões menores . */
+    private void tela(String titulo, String frase, String botao, Runnable faz, String outro, Runnable fazOutro, String rotFecha, Runnable fecha) {
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this); l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        l.setPadding((int) (22 * d), (int) (22 * d), (int) (22 * d), (int) (14 * d));
+        android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable(); f.setColor(android.graphics.Color.parseColor("#0a1424")); f.setCornerRadius(22 * d); f.setStroke((int) Math.max(1, d), android.graphics.Color.parseColor("#2a4468")); l.setBackground(f);
+        l.addView(palavra(titulo, 24, "#ffffff", true));
+        android.widget.TextView t = palavra(frase, 18, "#c3c6cc", false); t.setPadding(0, (int) (8 * d), 0, (int) (18 * d)); l.addView(t);
+        l.addView(botaoDaTela(botao, true, faz));
+        if (outro != null) l.addView(botaoDaTela(outro, false, fazOutro));
+        if (fecha != null) l.addView(botaoDaTela(rotFecha, false, fecha));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(0xB3000000);
+        android.widget.LinearLayout meio = new android.widget.LinearLayout(this); meio.setGravity(android.view.Gravity.CENTER); meio.setPadding((int) (16 * d), (int) (40 * d), (int) (16 * d), (int) (40 * d));
+        meio.addView(l, new android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        sv.addView(meio);
+        setContentView(sv);
+    }
+    private android.widget.TextView palavra(String t, int sp, String cor, boolean forte) {
+        android.widget.TextView v = new android.widget.TextView(this); v.setText(t); v.setTextSize(sp); v.setTextColor(android.graphics.Color.parseColor(cor));
+        if (forte) v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        return v;
+    }
+    private android.view.View botaoDaTela(String t, boolean cheio, Runnable faz) {
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.Button b = new android.widget.Button(this, null, android.R.attr.borderlessButtonStyle); b.setText(t); b.setAllCaps(false); b.setTextSize(18); b.setMinHeight((int) (52 * d));
+        b.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); b.setTextColor(android.graphics.Color.parseColor(cheio ? "#0a1424" : "#a9c8ff"));
+        if (cheio) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(android.graphics.Color.parseColor("#a9c8ff")); g.setCornerRadius(16 * d); b.setBackground(g); }
+        else b.setBackgroundColor(0);
+        b.setOnClickListener(v -> { try { faz.run(); } catch (Throwable e) { Registro.erro(this, "BolhaActivity.tela", e); } });
+        return b;
+    }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("jaFoi", jaFoiAosAjustes); }
+    @Override protected void onPause() { super.onPause(); if (foiAosAjustes || foiAcessibilidade) saiu = true; }
+
     /** A leitura por acessibilidade (LeitorService) está ligada nos ajustes do celular? */
     static boolean leituraLigada(android.content.Context c) {
         String lig = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -283,8 +361,9 @@ public class BolhaActivity extends Activity {
         Intent s = comEstado(new Intent(this, BolhaService.class), getIntent().getData());
         if (dados != null) s.putExtra("codigo", resultado).putExtra("dados", dados);
         try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s); }
-        catch (Throwable t) { Registro.erro(this, "BolhaActivity.liga", t); Toast.makeText(this, "Não deu para ligar o botão agora. Tente de novo.", Toast.LENGTH_LONG).show(); finish(); return; }
+        catch (Throwable t) { Registro.erro(this, "BolhaActivity.liga", t); naoLigou(dados == null ? () -> liga(null, 0) : this::pedePrint); return; }
         Toast.makeText(this, dados != null ? "Pronto! Abra o Uber ou o 99 na tela de ganhos e toque no botão azul" : "Pronto! A leitura das corridas está ligada. Pode abrir o Uber ou o 99", Toast.LENGTH_LONG).show();
+        if (dados == null) { finish(); return; }   // só a leitura: volta para onde a pessoa estava, sem fechar o app na cara dela
         Intent casa = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(casa);
         finish();
@@ -295,17 +374,14 @@ public class BolhaActivity extends Activity {
         super.onActivityResult(pedido, resultado, dados);
         if (pedido != PEDE_TELA) return;
         if (resultado == RESULT_OK && dados != null) { try { liga(dados, resultado); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.onActivityResult", t); finish(); } return; }
-        else {
-            Toast.makeText(this, "Sem a permissão de print, o botão não liga", Toast.LENGTH_LONG).show();
-        }
-        finish();
+        tela("O botão ainda não ligou", "Toque em Tentar de novo e, na pergunta do Android, em \"Iniciar\".", "Tentar de novo", () -> { limpaTela(); pedePrint(); }, null, null, "Agora não", this::finish);
     }
 
     /** ini, pausado e pausaIni da jornada (em milissegundos), vindos do site. */
     static Intent comEstado(Intent i, Uri u) {
         if (u == null || u.getQueryParameter("ini") == null) return i;
         i.putExtra("ini", num(u.getQueryParameter("ini"))).putExtra("pausado", num(u.getQueryParameter("pausado"))).putExtra("pausaIni", num(u.getQueryParameter("pausaIni")));
-        for (String f : new String[]{"fk", "fh", "fm", "cv", "be", "mp", "mps", "ck", "cb"}) if (u.getQueryParameter(f) != null) i.putExtra(f, u.getQueryParameter(f));   // faixas (ruim,ótima), aparência do cartão, bairros evitados, mensagens prontas (mp = a primeira; mps = a lista, em JSON) e custo por km
+        for (String f : new String[]{"fk", "fh", "fm", "cv", "be", "mp", "mps", "ck", "cb", "mt"}) if (u.getQueryParameter(f) != null) i.putExtra(f, u.getQueryParameter(f));   // faixas (ruim,ótima), aparência do cartão, bairros evitados, mensagens prontas (mp = a primeira; mps = a lista, em JSON) e custo por km
         return i;
     }
     private static long num(String t) { try { return t == null ? 0 : Long.parseLong(t); } catch (Exception e) { return 0; } }
