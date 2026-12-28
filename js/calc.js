@@ -78,7 +78,7 @@ export const diaDaSemana = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso
 export function ocorrencias(fixos, m, tipo = "Despesa") {
   const n = dim(m), todas = [];
   fixosDoMes(fixos, m, tipo).forEach((f) => {
-    const out = f.vezes ? { push: (o) => todas.push(o.chave in f.vezes ? { ...o, valor: Number(f.vezes[o.chave]) } : o) } : todas;   // o valor que veio diferente só naquele mês
+    const out = f.vezes || f.datas ? { push: (o) => todas.push({ ...o, ...(f.vezes && o.chave in f.vezes ? { valor: Number(f.vezes[o.chave]) } : {}), ...(f.datas?.[o.chave]?.slice(0, 7) === m ? { data: f.datas[o.chave] } : {}) }) } : todas;   // o valor (ou o dia) que veio diferente só naquele mês
     if (f.repete === "diario") {
       for (let d = 1; d <= n; d++) { const data = `${m}-${pad(d)}`; if (data >= f.desde && (!f.fim || data <= f.fim)) out.push({ ...f, data, chave: data }); }
     } else if (f.repete === "semanal") {
@@ -92,9 +92,20 @@ export function ocorrencias(fixos, m, tipo = "Despesa") {
 }
 
 /** Prende em cada conta fixa os valores que valem só para uma vez: `valorDaVez` = { "id|chave": valor }. Fica fora da gravação da conta. */
-export function prendeVezes(fixos, valorDaVez) {
-  const por = new Map(); for (const [k, v] of Object.entries(valorDaVez || {})) { const i = k.lastIndexOf("|"), id = k.slice(0, i); if (!por.has(id)) por.set(id, {}); por.get(id)[k.slice(i + 1)] = v; }
-  for (const f of fixos || []) { const v = por.get(String(f.id)); if (v || f.vezes) Object.defineProperty(f, "vezes", { value: v, configurable: true, writable: true, enumerable: false }); }
+export function prendeVezes(fixos, valorDaVez, dataDaVez) {   // `dataDaVez` = { "id|chave": "AAAA-MM-DD" }: a entrada que atrasou e chega em outro dia do mesmo mês
+  for (const [campo, mapa] of [["vezes", valorDaVez], ["datas", dataDaVez]]) {
+    const por = new Map(); for (const [k, v] of Object.entries(mapa || {})) { const i = k.lastIndexOf("|"), id = k.slice(0, i); if (!por.has(id)) por.set(id, {}); por.get(id)[k.slice(i + 1)] = v; }
+    for (const f of fixos || []) { const v = por.get(String(f.id)); if (v || f[campo]) Object.defineProperty(f, campo, { value: v, configurable: true, writable: true, enumerable: false }); }
+  }
+}
+/**
+ * A entrada fixa do mês (o salário) que já devia ter chegado e ninguém confirmou: o app pergunta em vez de contar como certa.
+ * Só do dia marcado até 5 dias depois. `vistas` = respostas já dadas ("id|chave|data"): se a data muda, pergunta de novo no dia novo.
+ */
+export function entradaParaConfirmar(st, hoje, vistas = []) {
+  const fora = new Set(st.foraDoMes || []);
+  return ocorrencias(st.fixos || [], mKey(hoje), "Receita").find((o) => o.repete !== "semanal" && o.repete !== "diario" && Number(o.valor) > 0 && o.data <= hoje && diasEntre(hoje, o.data) >= -5
+    && mKey(o.desde) <= mKey(hoje) && !fora.has(`${o.id}|${o.chave}`) && !vistas.includes(`${o.id}|${o.chave}|${o.data}`)) || null;
 }
 /** Em que mês a conta pode ser encerrada sem apagar o que já foi pago (ou recebido) no mês `m`. */
 export function encerraDesde(st, id, m, hoje) {
@@ -167,6 +178,17 @@ export function valorDasParcelas(valor, n) {
   const base = Math.floor((Number(valor) * 100) / n + 1e-6) / 100, out = Array(n).fill(base);
   out[0] = round2(Number(valor) - base * (n - 1));
   return out;
+}
+
+/**
+ * Uma compra parcelada hoje: `cobradas` = parcelas de faturas que já fecharam; `ficam` = essas mais a da fatura aberta;
+ * `resta` = o valor das que ainda vêm depois da fatura aberta (o que dá para antecipar) e `nResta` quantas são. À vista = null.
+ */
+export function parcelasDaCompra(cartao, x, hoje) {
+  const n = Math.max(1, Number(x.parcelas) || 1); if (!cartao || n < 2) return null;
+  const v = valorDasParcelas(x.valor, n), soma = (a) => round2(a.reduce((t, y) => t + y, 0)), aberta = mesDaFatura(cartao, hoje);
+  const cobradas = Math.min(n, Math.max(0, mesesEntre(mesDaFatura(cartao, x.data), aberta))), ficam = Math.min(n, cobradas + 1);
+  return { n, cobradas, ficam, aberta, valorCobrado: soma(v.slice(0, cobradas)), valorFicam: soma(v.slice(0, ficam)), resta: soma(v.slice(ficam)), nResta: n - ficam, some: soma(v.slice(cobradas)), nSome: n - cobradas };
 }
 
 /** A chave que guarda "esta fatura não é mais devida" em foraDoMes: uma por cartão (ou por fatura lançada à mão) e mês. */
@@ -504,9 +526,9 @@ export function contasPorAba(c, hoje) {
  * esse gasto: a fatia do dia = (saldo + gasto de hoje) ÷ dias que restam (contando hoje); o que sobra dela é o que ainda cabe.
  * Só existe no mês atual; sem sobra no mês, a fatia é zero e `resta` fica negativo (quanto já passou).
  */
-export function podeGastarHoje(c, gastoHoje = 0) {
+export function podeGastarHoje(c, gastoHoje = 0, metas = 0) {   // `metas`: o que falta guardar das caixinhas, quando a pessoa pediu para contar (o mesmo do Livre do mês)
   if (c.fase !== "atual") return null;
-  const restam = c.n - c.dias + 1, fatia = c.saldo + gastoHoje > 0 ? round2((c.saldo + gastoHoje) / restam) : 0;
+  const restam = c.n - c.dias + 1, livre = round2(c.saldo - Math.max(0, Number(metas) || 0) + gastoHoje), fatia = livre > 0 ? round2(livre / restam) : 0;
   return { fatia, gasto: round2(gastoHoje), resta: round2(fatia - gastoHoje), restam };
 }
 
@@ -1300,10 +1322,11 @@ export function rotaDoMes(st, hoje, { comMedia = true } = {}) {
     const dia = iso(d);
     const ent = d === hj ? [] : entradas.filter((e) => e.data === dia), sai = saidas.filter((x) => (d === hj ? x.data <= dia : x.data === dia));
     saldo = round2(saldo + ent.reduce((t, e) => t + e.valor, 0) - sai.reduce((t, x) => t + x.valor, 0) - (d > hj ? mediaDia : 0));
+    const faltaAntes = Math.max(0, round2(-minimo));   // o que falta até a véspera: quem espera o salário precisa deste valor
     minimo = Math.min(minimo, saldo);
     const zera = saldo < 0 && !zerou;
     if (zera) zerou = true;
-    if (ent.length || sai.length || zera) pontos.push({ data: dia, dias: d - hj, entradas: ent.map(({ titulo, valor }) => ({ titulo, valor })), saidas: sai.map(({ titulo, valor }) => ({ titulo, valor })), saldo, precisa: Math.max(0, round2(-minimo)), zera });
+    if (ent.length || sai.length || zera) pontos.push({ data: dia, dias: d - hj, entradas: ent.map(({ titulo, valor }) => ({ titulo, valor })), saidas: sai.map(({ titulo, valor }) => ({ titulo, valor })), saldo, precisa: Math.max(0, round2(-minimo)), faltaAntes, zera });
   }
   return { saldoHoje, mediaDia, pontos, prazo: pontos.find((p) => p.precisa > 0) || null, proximo: pontos.find((p) => p.saidas.length) || null, pior: pontos.reduce((a, p) => (!a || p.precisa > a.precisa ? p : a), null) };
 }
@@ -1628,7 +1651,7 @@ export function lembreteDoDia(st, hoje, { semGasto = [], anotouHoje = false, des
 
 /* ===================== Conta de casal ===================== */
 /** O que passa a ser um só para os dois quando as contas são divididas. O resto (avisos, tema, quadros do início) continua de cada um. */
-export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado", "foraDoMes", "valorDaVez", "faturaPaga"];   // naoRepetidos: pares que alguém dos dois disse que não são repetidos; naoAssinaturas: cobranças que alguém disse que não são assinatura
+export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado", "foraDoMes", "valorDaVez", "dataDaVez", "faturaPaga"];   // naoRepetidos: pares que alguém dos dois disse que não são repetidos; naoAssinaturas: cobranças que alguém disse que não são assinatura
 
 /** Só as chaves que são dos dois. */
 export function comumDoCasal(prefs) {
@@ -1654,7 +1677,7 @@ export function juntaPrefsDoCasal(deQuemConvidou = {}, deQuemAceitou = {}) {
   if (a.naoAssinaturas || b.naoAssinaturas) out.naoAssinaturas = [...new Set([...(a.naoAssinaturas || []), ...(b.naoAssinaturas || [])])];
   if (a.revisados || b.revisados) out.revisados = [...new Set([...(b.revisados || []), ...(a.revisados || [])])].slice(-300);
   if (a.foraDoMes || b.foraDoMes) out.foraDoMes = [...new Set([...(a.foraDoMes || []), ...(b.foraDoMes || [])])];
-  for (const k of ["valorDaVez", "faturaPaga"]) if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
+  for (const k of ["valorDaVez", "dataDaVez", "faturaPaga"]) if (a[k] || b[k]) out[k] = { ...(b[k] || {}), ...(a[k] || {}) };
   if (a.semGasto || b.semGasto) out.semGasto = [...new Set([...(a.semGasto || []), ...(b.semGasto || [])])].sort().slice(-90);
   return out;
 }
@@ -2133,7 +2156,7 @@ export function fraseDoCaixa(rota, { brl, esc = (x) => x, mes = "" }) {
   const entra = rota.pontos.find((x) => x.dias > p.dias && x.entradas.length);
   if (contas) return { falta: true, frase: ult ? `Seu dinheiro paga as contas até ${quando(ult)}.` : `${quando(p)[0].toUpperCase()}${quando(p).slice(1)} faltam ${brl(p.precisa)} para ${contas}.`,
     sub: [ult ? `${contasCob}.` : "", ult ? `${depois} Arrume um jeito de pagar essa parte.` : "Arrume um jeito de pagar.", entra ? `Depois entra ${junta(entra.entradas)}, ${quando(entra)}.` : ""].filter(Boolean).join("\n") };
-  return { falta: true, frase: entra ? `Faltam ${brl(p.precisa)} até entrar ${junta(entra.entradas)}, ${quando(entra)}.` : `No ritmo de agora, o dinheiro acaba ${quando(p)}.`, sub: "" };
+  return { falta: true, frase: entra ? `Faltam ${brl(Math.max(p.precisa, entra.faltaAntes || 0))} até entrar ${junta(entra.entradas)}, ${quando(entra)}.` : `No ritmo de agora, o dinheiro acaba ${quando(p)}.`, sub: "" };
 }
 /** A frase do caixa de hoje, pronta para qualquer modo: a mesma conta e o mesmo texto no Finanças e no Motorista. */
 export const mensagemDoCaixa = (st, hoje, fmt) => fraseDoCaixa(rotaDoMes(st, hoje), fmt);

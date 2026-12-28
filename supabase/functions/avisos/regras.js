@@ -23,7 +23,7 @@ export const diaDaSemana = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso
 export function ocorrencias(fixos, m, tipo = "Despesa") {
   const n = dim(m), todas = [];
   fixosDoMes(fixos, m, tipo).forEach((f) => {
-    const out = f.vezes ? { push: (o) => todas.push(o.chave in f.vezes ? { ...o, valor: Number(f.vezes[o.chave]) } : o) } : todas;
+    const out = f.vezes || f.datas ? { push: (o) => todas.push({ ...o, ...(f.vezes && o.chave in f.vezes ? { valor: Number(f.vezes[o.chave]) } : {}), ...(f.datas?.[o.chave]?.slice(0, 7) === m ? { data: f.datas[o.chave] } : {}) }) } : todas;
     if (f.repete === "diario") {
       for (let d = 1; d <= n; d++) { const data = `${m}-${pad(d)}`; if (data >= f.desde && (!f.fim || data <= f.fim)) out.push({ ...f, data, chave: data }); }
     } else if (f.repete === "semanal") {
@@ -327,10 +327,11 @@ export function rotaDoMes(st, hoje, { comMedia = true } = {}) {
     const dia = iso(d);
     const ent = d === hj ? [] : entradas.filter((e) => e.data === dia), sai = saidas.filter((x) => (d === hj ? x.data <= dia : x.data === dia));
     saldo = round2(saldo + ent.reduce((t, e) => t + e.valor, 0) - sai.reduce((t, x) => t + x.valor, 0) - (d > hj ? mediaDia : 0));
+    const faltaAntes = Math.max(0, round2(-minimo));
     minimo = Math.min(minimo, saldo);
     const zera = saldo < 0 && !zerou;
     if (zera) zerou = true;
-    if (ent.length || sai.length || zera) pontos.push({ data: dia, dias: d - hj, entradas: ent.map(({ titulo, valor }) => ({ titulo, valor })), saidas: sai.map(({ titulo, valor }) => ({ titulo, valor })), saldo, precisa: Math.max(0, round2(-minimo)), zera });
+    if (ent.length || sai.length || zera) pontos.push({ data: dia, dias: d - hj, entradas: ent.map(({ titulo, valor }) => ({ titulo, valor })), saidas: sai.map(({ titulo, valor }) => ({ titulo, valor })), saldo, precisa: Math.max(0, round2(-minimo)), faltaAntes, zera });
   }
   return { saldoHoje, mediaDia, pontos, prazo: pontos.find((p) => p.precisa > 0) || null, proximo: pontos.find((p) => p.saidas.length) || null, pior: pontos.reduce((a, p) => (!a || p.precisa > a.precisa ? p : a), null) };
 }
@@ -365,7 +366,7 @@ export function lembreteDoDia(st, hoje, { semGasto = [], anotouHoje = false, des
   if (parado > 7) return null;
   return { seq: sequenciaDeDias(st, hoje, semGasto).dias, parado };
 }
-export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado", "foraDoMes", "valorDaVez", "faturaPaga"];
+export const COMUM_DO_CASAL = ["categorias", "limites", "limiteCartao", "teto", "metas", "levarSaldo", "saldoDesde", "saldoInicial", "semGasto", "naoRepetidos", "naoAssinaturas", "revisados", "iconesCat", "fotos", "listaMercado", "precosMercado", "foraDoMes", "valorDaVez", "dataDaVez", "faturaPaga"];
 export function comumDoCasal(prefs) {
   const out = {};
   for (const k of COMUM_DO_CASAL) if (prefs && prefs[k] !== undefined && prefs[k] !== null) out[k] = prefs[k];
