@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **28/12/2026 (v411):** Meu grupo: aviso no celular quando um amigo posta e apelidos iguais separados. **Falta a pessoa dona rodar `supabase/grupo-avisos.sql` e publicar a função `avisos`**; sem isso o app segue como antes e não mostra o botão de avisar.
 - **28/12/2026 (v410):** jornada encerrada há mais de 3 dias em outro aparelho voltava aberta (o banco não devolve mais o fim dela). O fim recusado agora fecha no aparelho; turno repetido vira um. O banco falso dos testes ganhou a regra dos 3 dias.
 - **28/12/2026 (v409):** treino de 1 hora de quem começa com até 9 exercícios, objetivo novo acerta séries e descanso do treino (`mudaObjetivo`), receita do livro abre pelo grupo (`cardapio.peloNome`), Comparar mercados fora de Mais opções.
 - **28/12/2026 (v408):** treino por foco (corpo desenhado, glúteos), dias indicados com o motivo, prazo do treino e troca de lugar, dia a mais, comida puxada do treino, marmita num dia só (`js/marmita.js`), leitura do rótulo (`js/rotulo.js`), valor indicado, lista de mercado sem conta na linha, treino juntos e ranking semanal no grupo. Preços do mercado: 21 de pesquisa pública e 92 estimados, sem ligação com os sites dos mercados.
