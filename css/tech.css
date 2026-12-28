@@ -1296,7 +1296,7 @@ body.lancando .ar-troca{display:none}
 /* v402: o que falta aparece ao lado do campo; o botão preso tem fundo, para nada espiar por baixo */
 .vd-erro{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--bad);font-size:var(--f2);font-weight:700} .vd-un .in[aria-invalid],#vpNome[aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
 .vd-passo{display:grid;gap:8px} .vd-passo small{font-size:var(--f2);color:var(--ink-2)}
-#dlg .rc-pe{isolation:isolate} #dlg .rc-pe:not(:last-child)::before{bottom:-8px!important} #dlg .rc-pe::before{content:"";position:absolute;inset:-12px -4px -60px;z-index:-1;background:linear-gradient(transparent,var(--dlg-fundo,var(--bg)) 12px);pointer-events:none}
+#dlg .rc-pe{isolation:isolate} #dlg .rc-pe:not(:last-child)::before{bottom:-8px!important} #dlg .rc-pe::before{content:"";position:absolute;inset:-12px -4px calc(-40px - env(safe-area-inset-bottom,0px));z-index:-1;background:linear-gradient(transparent,var(--dlg-fundo,var(--bg)) 12px);pointer-events:none}
 .vd-dois .rc-chip{justify-content:center;text-align:center}
 @media (max-width:700px){#dlg:has(#vdRoot):not(:has(.rc-pe))>.toast.com-acao{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}}   /* no treino, sem botão preso embaixo: o aviso não cobre o título */
 @media (min-width:701px){#dlg{--dlg-fundo:var(--surface)}}
@@ -1533,3 +1533,20 @@ html[data-letra="grande"] .mais-previa{max-width:calc((100vw - 24px) / 1.12)} ht
 #bgRes .caixa-mais{border-radius:20px;background:var(--surface)} #bgRes .caixa-mais .mais-item{box-shadow:none}
 @media (min-width:701px){.bg-blocos{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 html:root body .mais-previa button .ava{border-radius:14px;background:var(--series-soft);color:var(--series);width:44px;height:44px}
+
+/* o corpo desenhado: toca na parte que quer treinar mais */
+.cp{display:grid;grid-template-columns:1fr 1fr;max-width:340px;margin:0 auto} .cp span{display:grid;justify-items:center;gap:2px} .cp svg{width:100%;height:clamp(200px,34vh,300px)} .cp small{color:var(--muted);font-size:var(--f2)}
+.cp-z{fill:var(--series-soft);stroke:var(--border);stroke-width:1;cursor:pointer;transition:fill .2s} .cp-z .cp-b{fill:none;stroke:var(--series-soft);stroke-linecap:round;transition:stroke .2s} .cp-z.on{fill:var(--destaque);stroke:none} .cp-z.on .cp-b{stroke:var(--destaque)} .cp-n{fill:var(--series-soft)} .cp-h{fill:var(--ink)}
+.vd-h4s{display:flex;align-items:center;gap:6px;flex-wrap:wrap} .vd-dias .rc-chip{display:grid;justify-items:center;line-height:1.1} .vd-dias small{font-size:var(--f1);font-weight:600}
+.vd-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px} .vd-semana span{padding:8px 0;border-radius:10px;text-align:center;font-size:var(--f2);background:var(--series-soft);color:var(--muted)} .vd-semana .on{background:var(--destaque);color:var(--on-destaque);font-weight:700}
+@media (prefers-reduced-motion:reduce){.cp-z,.cp-z .cp-b{transition:none}}
+.vd-ate{text-align:left;min-height:44px;font-size:var(--f3)}
+.rc-chips.vd-dias{display:grid;grid-template-columns:repeat(6,1fr);gap:6px} .vd-dias .rc-chip{align-content:center;padding:4px 0;min-height:52px;min-width:0;border-radius:14px} .vd-dias small{font-size:max(11px,.68em)}
+.rc-chips.cp-op{display:grid;grid-template-columns:1fr 1fr;gap:8px} .cp-op .rc-chip{justify-content:center;text-align:center;padding:8px 6px;min-width:0;border-radius:14px}
+@media (max-width:360px){.rc-chips.vd-dias{grid-template-columns:repeat(3,1fr)}}
+.rc-topo{align-items:center} .rc-topo h3{margin:0} .rc-topo .link{min-height:44px;white-space:nowrap}
+.gp-junto{display:grid;gap:10px} .gp-enc{display:grid;gap:4px;padding:14px;border-radius:16px;background:var(--series-soft)} .gp-enc b{font-size:var(--f5)} .gp-enc p{margin:0} .gp-enc .btn{margin-top:6px} .gp-enc .link{justify-self:start;min-height:44px} .gp-lug{font-style:normal;font-weight:700;min-width:28px;text-align:center}
+.ro-campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end} .rc-lote{margin:0;padding-left:22px;display:grid;gap:8px} .rc-indica{margin-top:6px}
+@media (max-width:700px){#dlg .ml-barra{bottom:calc(-28px - env(safe-area-inset-bottom,0px));margin-inline:-18px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-width:1px 0 0;border-radius:16px 16px 0 0}}   /* v408: no iPhone a lista aparecia por baixo da barra */
+.ml-pl .ml-cada{display:block;font-size:var(--f1);font-weight:400;color:var(--muted)} .ml-pl:has(.ml-cada){text-align:left} .ml-qtd output{white-space:nowrap}
+.mlx .ml-qtd output{font-size:var(--f3);min-width:34px} .ml-pl .mk-est{white-space:nowrap}

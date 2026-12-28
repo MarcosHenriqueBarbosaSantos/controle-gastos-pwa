@@ -30,7 +30,7 @@ test("conferir a compra: o total é o da lista, usa mais sobra fecha com a embal
     assert.equal(d.total, custoDaCompra(ids, { pessoas })); assert.equal(Math.round((d.usado + d.sobra) * 100), Math.round(d.total * 100));
     for (const x of d.itens) {
       assert.equal(x.usa + x.sobra, x.vem, x.ing); assert.equal(x.vem, x.qtd * INGREDIENTES[x.ing].vem); assert.ok(x.usa > 0 && x.sobra >= 0 && x.pratos >= 1 && x.parte <= 1);
-      assert.match(fraseDoUso(x), /^Usa (tudo, em \d+ pratos?|.+ de .+)$/);
+      assert.match(fraseDoUso(x), /^Usa (tudo, em \d+ pratos?|.+, sobra .+)$/);
     }
   }
 });
@@ -43,7 +43,7 @@ test("o que já tem em casa aparece desmarcado e sai do total; a compra que vai 
 });
 test("o exemplo do fermento: compra o pote, usa um pouco e diz o que sobra", () => {
   const f = compraDetalhada(["bolo-fuba"], { pessoas: 4 }).itens.find((x) => x.ing === "fermento");
-  assert.equal(f.qtd, 1); assert.equal(fraseDoUso(f), "Usa 10 g de 100 g");
+  assert.equal(f.qtd, 1); assert.equal(fraseDoUso(f), "Usa 10 g, sobra 90 g");
   assert.ok(!RECEITAS.some((r) => r.passos.some((p) => /fermento/i.test(p)) && !r.ing.fermento && !r.ing.fermentobio), "receita que manda pôr fermento precisa ter o fermento na conta");
 });
 test("prato avulso soma na lista: a compra da semana não some", () => {

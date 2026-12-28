@@ -68,7 +68,9 @@ export function opcoesDe(g, p, todos = false) {   // `todos` = também os que s�
 const CORPO = [["agacha", "empurra", "puxa", "posterior", "abdomen", "ombro", "panturrilha"], ["posterior", "puxa", "empurra", "perna1", "abdomen", "braco", "panturrilha"], ["agacha", "puxa", "ombro", "posterior", "empurra", "braco", "abdomen"]];
 /* Em cima: um treino puxa mais o peito e o outro mais as costas. Na semana os dois ficam iguais, e a barriga vai nos dias de perna. */
 const CIMA = [["empurra", "puxa", "ombro", "empurra", "braco", "puxa", "abdomen"], ["puxa", "empurra", "puxa", "ombro", "braco", "empurra", "abdomen"]], BAIXO = [["agacha", "posterior", "perna1", "panturrilha", "abdomen", "posterior", "agacha"], ["posterior", "agacha", "perna1", "posterior", "abdomen", "panturrilha", "agacha"]];
-const DIAS_BONS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
+/* Dia de glúteos: "gluteo" pede os exercícios que miram nele, e não os de trás da coxa. */
+const GLUTEO = ["gluteo", "perna1", "gluteo", "agacha", "gluteo", "abdomen", "panturrilha"], MIRA = new Set(["hip-thrust", "quadril-maquina", "ponte", "ponte1", "ponte-halter", "ponte-mochila", "coice-polia", "coice-chao", "stiff-halter", "stiff-barra"]);
+export const DIAS_BONS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
 /** Séries e repetições pelo objetivo e pelo nível. `descanso` em segundos. */
 export function volume(p) {
   const leve = p.nivel === "novo" || Boolean(precisaDeProfissional(p)) || p.idade >= 60;
@@ -84,6 +86,7 @@ function cabeNoTempo(ex, descanso, tempo) {
 const LADO = [(e) => !e.id.startsWith("rosca"), (e) => e.id.startsWith("rosca")];
 /** O exercício deste grupo. `velhos` = os do plano que acabou: vem outro enquanto houver, também dos que entram por troca. */
 function escolhe(g, p, usados, velhos, lado = 0) {
+  if (g === "gluteo") { const l = opcoesDe("posterior", p, true).filter((e) => MIRA.has(e.id) && !usados.has(e.id)); return l.find((e) => !velhos.has(e.id)) || l[0] || escolhe("posterior", p, usados, velhos, lado); }
   const livre = (l) => l.filter((e) => !usados.has(e.id)), do2 = (l) => (g !== "braco" ? l : l.some(LADO[lado]) ? l.filter(LADO[lado]) : l), l = do2(livre(opcoesDe(g, p)));
   return l.find((e) => !velhos.has(e.id)) || (velhos.size && do2(livre(opcoesDe(g, p, true))).find((e) => !velhos.has(e.id) && e.conta === (l[0]?.conta || e.conta))) || l[0];
 }
@@ -91,9 +94,10 @@ function escolhe(g, p, usados, velhos, lado = 0) {
 export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou: o próximo troca os exercícios que puder
   const velhos = new Set((antes?.dias || []).flatMap((d) => d.ex.map((x) => x.id)));
   const v = volume(p), n = precisaDeProfissional(p) ? Math.min(3, p.dias) : p.dias, q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : p.dias >= 6 && v.series > 2 ? 6 : 7) - v.mais, folego = p.objetivo !== "ganhar";
-  const letras = "ABCDEF", tipos = n <= 3 ? Array.from({ length: n }, (_, i) => ["Corpo todo", CORPO[i % 3]]) : Array.from({ length: n }, (_, i) => (p.foco === "pernas" ? i % 2 === 0 : i % 2 === 1) ? ["Pernas e glúteos", BAIXO[(i >> 1) % 2]] : ["Peito, costas e braços", CIMA[(i >> 1) % 2]]);
+  const deGluteo = p.foco === "gluteo" && n >= 3, letras = "ABCDEF", tipos = deGluteo ? Array.from({ length: n }, (_, i) => (i % 2 ? ["Peito, costas e braços", CIMA[(i >> 1) % 2]] : i === 2 ? ["Pernas e glúteos", BAIXO[0]] : ["Glúteos", GLUTEO])) : n <= 3 ? Array.from({ length: n }, (_, i) => ["Corpo todo", CORPO[i % 3]]) : Array.from({ length: n }, (_, i) => (p.foco === "pernas" ? i % 2 === 0 : i % 2 === 1) ? ["Pernas e glúteos", BAIXO[(i >> 1) % 2]] : ["Peito, costas e braços", CIMA[(i >> 1) % 2]]);
   const dias = tipos.map(([nome, grupos], i) => {
     let gs = [...grupos];
+    if (n < 3 && p.foco === "gluteo") gs = ["gluteo", "agacha", "gluteo", ...gs.filter((g) => !["agacha", "posterior"].includes(g))];
     if (n <= 3 && p.foco === "pernas") gs = ["posterior", "agacha", ...gs.filter((g, j) => !(["agacha", "posterior"].includes(g) && j < 4)), "perna1"];
     if (n <= 3 && p.foco === "cima") { const perna = i % 2 ? "posterior" : "agacha"; gs = ["empurra", "puxa", perna, "ombro", ...gs.filter((g) => !["empurra", "puxa", "ombro", perna].includes(g))]; }   // foco em cima não tira a perna: uma por treino, sempre
     const usados = new Set(), ex = [];
@@ -103,13 +107,33 @@ export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou
   });
   return { dias, descanso: v.descanso };
 }
+/** Quantos dias é bom treinar. Do Colégio Americano de Medicina do Esporte: 2 a 3 para quem começa, 3 a 4 para quem já treina, 4 a 5 para quem treina há anos. */
+export const diasIndicados = (p) => (p.nivel === "novo" || precisaDeProfissional(p) || p.idade >= 60 ? 3 : p.nivel === "atleta" ? 5 : 4);
+/** Por que os dias ficam nessa ordem, em uma frase. */
+export const porDosDias = (n) => ({ 1: "Um dia já ajuda. Com dois, o corpo responde melhor.", 2: "Os dois dias ficam longe um do outro, para o músculo descansar.", 3: "Um dia sim, um dia não: o músculo descansa e volta com força." }[n] || (n === 4 ? "Dois dias, uma folga, mais dois. Cada dia treina uma parte." : "Cada dia treina uma parte. Enquanto isso, a outra descansa."));
+/** O que combina com um dia a mais, olhando a véspera e o dia seguinte: { tipo, dia } (`dia` = o vizinho que pesou na escolha). */
+export function combinaCom(plano, dia, foco = "geral") {
+  const perto = plano.dias.filter((d) => [(dia + 6) % 7, (dia + 1) % 7].includes(d.dia)), perna = perto.find((d) => ["Pernas e glúteos", "Glúteos"].includes(d.foco)), cima = perto.find((d) => d.foco === "Peito, costas e braços"), baixo = foco === "gluteo" ? "gluteo" : "baixo";
+  if (perna && !cima) return { tipo: "cima", dia: perna.dia }; if (cima && !perna) return { tipo: baixo, dia: cima.dia };
+  return perto.length ? { tipo: foco === "cima" ? "cima" : foco === "geral" ? "todo" : baixo, dia: null, seguido: true } : { tipo: "todo", dia: null };
+}
 /** O que dá para treinar num dia, quando a pessoa quer mudar só aquele. */
-export const TIPOS_DE_DIA = [["cima", "Peito, costas e braços"], ["baixo", "Pernas e glúteos"], ["todo", "Corpo todo"]];
+export const TIPOS_DE_DIA = [["cima", "Peito, costas e braços"], ["baixo", "Pernas e glúteos"], ["gluteo", "Glúteos"], ["todo", "Corpo todo"]];
 /** Monta só um dia. `antes` = os exercícios que saem: o app escolhe outros enquanto houver. */
 export function montaDia(p, tipo, antes = []) {
-  const velhos = new Set(antes.map((x) => x.id)), v = volume(p), q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, gs = { cima: CIMA, baixo: BAIXO, todo: CORPO }[tipo]?.[0] || CORPO[0], usados = new Set(), ex = [];
+  const velhos = new Set(antes.map((x) => x.id)), v = volume(p), q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, gs = { cima: CIMA, baixo: BAIXO, gluteo: [GLUTEO], todo: CORPO }[tipo]?.[0] || CORPO[0], usados = new Set(), ex = [];
   for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q) break; const e = escolhe(g, p, usados, velhos, antes.some((x) => x.id.startsWith("triceps")) ? 1 : 0); if (e) { usados.add(e.id); ex.push(e); } }
   return { foco: (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[2])[1], ex: cabeNoTempo(ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) })), v.descanso, p.tempo) };
+}
+/** Treinar junto: põe esta parte do corpo neste dia da semana mexendo o mínimo. Troca de lugar com o dia que já é disso, ou muda para cá, ou monta. `jeito` = "igual" | "trocou" | "mudou" | "montou" | "pos". */
+export function encaixaDia(plano, p, dia, tipo) {
+  const nome = (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[3])[1], perna = (f) => (tipo === "gluteo" || tipo === "baixo" ? ["Pernas e glúteos", "Glúteos"].includes(f) : f === nome), l = plano.dias, i = l.findIndex((d) => d.dia === dia);
+  let j = l.findIndex((d) => d.foco === nome); if (j < 0) j = l.findIndex((d) => perna(d.foco));
+  const com = (dias, jeito) => ({ plano: { ...plano, dias }, jeito, de: jeito === "trocou" || jeito === "mudou" ? l[j].dia : null });
+  if (i >= 0 && l[i].foco === nome) return com(l, "igual");
+  if (j >= 0 && j !== i) return com(l.map((d, k) => (k === j ? { ...d, dia } : k === i ? { ...d, dia: l[j].dia } : d)), i >= 0 ? "trocou" : "mudou");
+  if (i >= 0) return com(l.map((d, k) => (k === i ? { ...d, ...montaDia(p, tipo, d.ex) } : d)), "montou");
+  return com([...l, { dia, nome: `Treino ${"ABCDEFG".split("").find((x) => !l.some((d) => d.nome === `Treino ${x}`)) || "G"}`, ...montaDia(p, tipo, l.flatMap((d) => d.ex)) }], "pos");
 }
 /** Treino que veio de outra pessoa: fica o que serve no lugar, nos aparelhos e nas dores de quem recebeu; o resto é trocado. As séries são as do nível de quem recebeu. */
 export function adaptaTreino(ids, p) {
@@ -158,8 +182,14 @@ const passaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate
 const diasEntre = (a, b) => Math.round((Date.parse(b + "T12:00:00") - Date.parse(a + "T12:00:00")) / 864e5) || 0;
 /** Até quando seguir este treino: 3 meses para quem começa (o corpo ainda aprende os movimentos), 2 meses para os outros. */
 export function validade(plano, p, hoje) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(plano?.ate || "")) return { fim: plano.ate, venceu: hoje > plano.ate, meu: true, depois: plano.depois && plano.depois !== p.local ? plano.depois : "" };   // a data que a pessoa escolheu: o último dia ainda conta
   if (!plano?.desde) return null; const meses = p.nivel === "novo" ? 3 : 2, fim = passaDias(plano.desde, meses * 30);
   return { meses, fim, venceu: hoje >= fim };
+}
+/** As escolhas de prazo: [chave, nome, último dia]. `meta` = o dia em que o peso desejado deve chegar, se houver. */
+export function prazos(plano, p, hoje, meta = "") {
+  const sem = new Date(hoje + "T12:00:00").getDay(), app = validade({ ...plano, ate: "", desde: plano.desde || hoje }, p, hoje), fim = app.venceu ? passaDias(hoje, app.meses * 30) : app.fim;
+  return [["semana", "Só esta semana", passaDias(hoje, (7 - sem) % 7)], ["mes", "Um mês", passaDias(hoje, 30)], ["app", `${app.meses} meses, o indicado`, fim], ...(meta > hoje ? [["meta", "Até o peso que eu quero", meta]] : [])];
 }
 /** O dia certo de treinar: { hoje, falta, dia }. `falta` = quantos dias até o próximo marcado (0 = é hoje). */
 export function diaDeTreinar(plano, hoje) { const w = new Date(hoje + "T12:00:00").getDay(); for (let n = 0; n < 7; n++) if (plano.dias.some((d) => d.dia === (w + n) % 7)) return { falta: n, dia: (w + n) % 7 }; return { falta: 0, dia: w }; }
@@ -218,9 +248,9 @@ export function limpaTreinos(o) {
   const series = (l) => (Array.isArray(l) ? l : []).filter(Array.isArray).slice(0, 12).map((s) => [n(s[0], 999), n(s[1], 999)]);
   const lista = (l) => (Array.isArray(l) ? l : []).filter((x) => POR.has(x?.id)).slice(0, 14).map((x) => ({ id: x.id, series: Math.max(1, Math.min(8, Math.round(x.series) || 2)), min: Math.max(1, n(x.min, 200) || 8), max: Math.max(1, n(x.max, 200) || 12) }));
   const dias = (Array.isArray(o?.plano?.dias) ? o.plano.dias : []).slice(0, 7).map((d) => ({ dia: Number.isInteger(d.dia) && d.dia >= 0 && d.dia <= 6 ? d.dia : 1, nome: String(d.nome || "Treino").slice(0, 30), foco: String(d.foco || "").slice(0, 40), ex: lista(d.ex) })).filter((d) => d.ex.length);
-  const feitos = (Array.isArray(o?.feitos) ? o.feitos : []).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f?.data || "") && Array.isArray(f.ex)).slice(-300).map((f) => ({ id: String(f.id || f.data), data: f.data, i: Number.isInteger(f.i) ? f.i : -1, nome: String(f.nome || "Treino").slice(0, 30), min: Math.round(n(f.min, 600)), ...(f.foco ? { foco: String(f.foco).slice(0, 40) } : {}), ex: f.ex.filter((x) => POR.has(x?.id)).map((x) => ({ id: x.id, s: series(x.s) })) }));
+  const feitos = (Array.isArray(o?.feitos) ? o.feitos : []).filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f?.data || "") && Array.isArray(f.ex)).slice(-300).map((f) => ({ id: String(f.id || f.data), data: f.data, i: Number.isInteger(f.i) ? f.i : -1, nome: String(f.nome || "Treino").slice(0, 30), min: Math.round(n(f.min, 600)), ...(f.foco ? { foco: String(f.foco).slice(0, 40) } : {}), ...(f.tudo ? { tudo: true } : {}), ex: f.ex.filter((x) => POR.has(x?.id)).map((x) => ({ id: x.id, s: series(x.s) })) }));
   const a = o?.andando, andando = a && Number.isInteger(a.i) && dias[a.i] && Number(a.ini) > 0 ? { i: a.i, ini: Number(a.ini), ...(a.curto ? { curto: true } : {}), ...(lista(a.ex).length ? { ex: lista(a.ex) } : {}), ...(Number(a.ult) > 0 ? { ult: Number(a.ult), pausa: Math.max(0, Number(a.pausa) || 0) } : {}), s: Object.fromEntries(Object.entries(a.s || {}).filter(([k]) => POR.has(k)).map(([k, l]) => [k, series(l)])) } : null;
-  return { plano: dias.length ? { dias, descanso: [30, 60, 90, 120, 180].includes(o.plano.descanso) ? o.plano.descanso : 60, desde: /^\d{4}-\d{2}-\d{2}$/.test(o.plano.desde || "") ? o.plano.desde : "" } : null, feitos, andando };
+  return { plano: dias.length ? { dias, descanso: [30, 60, 90, 120, 180].includes(o.plano.descanso) ? o.plano.descanso : 60, desde: /^\d{4}-\d{2}-\d{2}$/.test(o.plano.desde || "") ? o.plano.desde : "", ...(/^\d{4}-\d{2}-\d{2}$/.test(o.plano.ate || "") ? { ate: o.plano.ate, depois: ["casa", "academia"].includes(o.plano.depois) ? o.plano.depois : "" } : {}) } : null, feitos, andando };
 }
 
 /* ---------- o desenho do movimento: duas posições do mesmo boneco, de lado ----------

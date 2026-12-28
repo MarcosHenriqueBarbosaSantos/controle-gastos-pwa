@@ -17,8 +17,8 @@ test("o que se manda para o grupo volta inteiro na leitura", () => {
 test("placar: só a semana de agora, o maior número de cada pessoa e quem fez mais em cima", () => {
   const l = [msg(1, "Bia", textoDoFeito("treino", 5), "2026-11-08T10:00:00"), msg(2, "Bia", textoDoFeito("treino", 1), "2026-11-09T10:00:00"), msg(3, "Léo", textoDoFeito("treino", 2), "2026-11-11T10:00:00"), msg(4, "Eu", textoDoFeito("dieta", 4), "2026-11-14T08:00:00", true), msg(5, "Léo", "oi", "2026-11-14T08:00:00")];
   const p = placarDaSemana(l, "2026-11-14", dia);
-  assert.deepEqual(p.map((x) => [x.apelido, x.treino, x.dieta]), [["Eu", 0, 4], ["Léo", 2, 0], ["Bia", 1, 0]]);
-  assert.equal(p[0].hoje.dieta, true); assert.equal(p[1].hoje.treino, undefined);
+  assert.deepEqual(p.map((x) => [x.apelido, x.treino, x.dieta]), [["Léo", 2, 0], ["Bia", 1, 0], ["Eu", 0, 4]]);
+  assert.equal(p[2].hoje.dieta, true); assert.equal(p[0].hoje.treino, undefined);
 });
 test("qualquer dia de treino e qualquer receita cabem numa mensagem de 280 letras", () => {
   for (const local of ["casa", "academia"]) for (const dias of [2, 6]) for (const d of montaTreino(limpaPerfil({ local, dias, sexo: "m", idade: 30, peso: 80, altura: 180, objetivo: "ganhar", tempo: 60, nivel: "atleta" })).dias) assert.ok(textoDoDiaDeTreino(d).length <= 280);

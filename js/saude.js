@@ -6,7 +6,9 @@ const num = (v, min, max) => { const n = Number(String(v ?? "").replace(",", "."
 const um = (v, l, padrao) => (l.includes(v) ? v : padrao);
 const varios = (v, l) => (Array.isArray(v) ? [...new Set(v.filter((x) => l.includes(x)))] : []);
 export const OBJETIVOS = [["perder", "Perder gordura"], ["ganhar", "Ganhar músculo"], ["manter", "Manter a saúde"]];
-export const FOCOS = [["geral", "Corpo todo"], ["pernas", "Pernas e glúteos"], ["cima", "Peito, costas e braços"]];
+export const FOCOS = [["geral", "Corpo todo"], ["gluteo", "Glúteos"], ["pernas", "Pernas e glúteos"], ["cima", "Peito, costas e braços"]];
+/** Só o ponto de partida: a pessoa toca em outro e pronto. */
+export const focoSugerido = (sexo) => ({ f: "gluteo", m: "cima" }[sexo] || "geral");
 export const DORES = [["joelho", "Joelho"], ["coluna", "Coluna"], ["ombro", "Ombro"], ["punho", "Punho"]];
 export const EQUIPOS = [["halter", "Halteres"], ["elastico", "Elástico"], ["barra", "Barra fixa"], ["banco", "Banco"]];
 export const CUIDADOS = [["gestante", "Estou grávida ou amamento"], ["doenca", "Tenho doença do coração, rim, diabetes ou pressão alta"], ["transtorno", "Já tive transtorno alimentar"]];

@@ -51,6 +51,13 @@ await teste("caminho inteiro de duas pessoas", async (ap) => {
   await B.grupo(); await B.pg.fill("#gpTxt", "Bora amanhã?"); await B.clica("#gpForm button", 2600); confere(s.salas[0].msgs.some((m) => m.texto === "Bora amanhã?"), "a mensagem não foi");
   confere(!(await A.rolaDeLado()) && !(await B.rolaDeLado()), "rola para o lado");
 });
+await teste("treinar juntos: uma marca, a outra diz que vai, e dá para desistir", async (ap) => {
+  const s = criaServidorDoGrupo(); s.salas.push({ id: "ABC123", nome: "💪 Turma", codigo: "ABC123", dono: "uA", membros: new Map(), msgs: [] }); const A = await ap(s, "A"), B = await ap(s, "B");
+  for (const [d, n] of [[A, "Ana"], [B, "Bia"]]) { await d.abre("#grupo=ABC123"); await d.conta(`${n}@teste.com`, true); await d.w(700); await d.pg.fill("#gpAp", n); await d.clica("#gpEntra button", 900); }
+  await A.clica("#gpMarca"); await A.clica('[data-mt="baixo"]'); await A.pg.fill("#mjHora", "19:00"); await A.foto("10-marcar"); await A.clica("#mjVai", 900); confere(/Falta montar o seu treino/.test(await A.texto()), "sem treino, devia oferecer montar: " + (await A.texto()).slice(0, 200)); await A.clica("#jtNao", 700); confere(/Vai: você/.test(await A.texto("#gpJunto")), "A: " + await A.texto("#gpJunto"));
+  await B.pg.waitForSelector("[data-gp-v]", { timeout: 9000 }); await B.foto("11-convite"); await B.clica("[data-gp-v]", 2800); await B.clica("#jtNao", 700); confere(/Vão: Ana e você/.test(await B.texto("#gpJunto")), "B: " + await B.texto("#gpJunto")); await B.foto("12-vou");
+  await B.clica("[data-gp-nv]", 200); await B.clica("[data-gp-nv]", 900); confere(/Vai: Ana/.test(await B.texto("#gpJunto")) && await B.pg.locator("[data-gp-v]").count(), "não desistiu: " + await B.texto("#gpJunto")); confere(!(await B.rolaDeLado()), "rola para o lado");
+});
 await teste("convite não se perde ao confirmar o e-mail, nem em outro navegador, e o link vale com o app aberto", async (ap) => {
   const s = criaServidorDoGrupo({ confirmarEmail: true }); for (const c of ["ABC123", "XYZ999"]) s.salas.push({ id: c, nome: `💪 Turma ${c}`, codigo: c, dono: "uA", membros: new Map([["uA", "Ana"]]), msgs: [] });
   const B = await ap(s, "B"), C = await ap(s, "C"); await B.abre("#grupo=ABC123"); await B.conta("b@b.com", true); confere(/O convite está guardado/.test(await B.texto("#auth")), "não avisou que guardou"); await B.foto("9-confirma");

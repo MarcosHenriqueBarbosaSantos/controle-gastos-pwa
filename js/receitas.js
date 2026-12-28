@@ -511,14 +511,16 @@ function monta1({ orcamento = 0, pessoas = 1, dias = 7, refeicoes = ["a", "j"], 
   for (let d = 0; d < dias; d++) for (const r of refs) { if (r === "s" && !doces.includes(d)) continue; const b = diasSem.includes(d) ? r + "*" : r, quer = forca >= 1 || (d + (r === "j" ? 1 : 0)) % 2 === 0, k = r === refEsp && especiais.includes(d) && opcoes[b + "!"] ? b + "!" : quer && opcoes[b + "+"] ? b + "+" : b; if (opcoes[k].length) vagas.push({ dia: d, ref: r, k }); else if (!falta.includes(r)) falta.push(r); }
   if (!vagas.length) return { slots: [], total: 0, cabe: false, falta, minimo: 0 };
   const k = contador([...new Set(Object.values(opcoes).flat())], pessoas, casa, precos, despensa);
+  // Ovo é barato e rende proteína: sem um freio, ele tomava a semana. Até 3 por adulto no dia, se houver outra receita.
+  const ovosDe = new Map(), ovos = (id) => { if (!ovosDe.has(id)) ovosDe.set(id, receitaDe(id).ing.ovo || 0); return ovosDe.get(id); }, ovoCabe = (ids, id, i) => { const n = ovos(id); if (!n) return true; let t = n; for (let j = 0; j < vagas.length; j++) if (j !== i && vagas[j].dia === vagas[i].dia && ids[j]) t += ovos(ids[j]); return t <= 3; };
   const fecha = (ids, total, cabe) => ({ slots: vagas.map((v, i) => ({ dia: v.dia, ref: v.ref, id: ids[i] })), total: reais(total), cabe, falta });
   const vizinha = (ids, id, i) => vagas.some((v, j) => j !== i && ids[j] === id && Math.abs(v.dia - vagas[i].dia) <= 1);
   // 1) variado e trocando o que mais economiza
   for (let tent = 0; tent < (limite > 0 ? 3 : 0); tent++) {
     // Nas duas primeiras tentativas, nada do que foi servido há pouco volta. Almoço e jantar procuram uma mistura diferente da refeição anterior.
-    const velhas = new Set(tent < 2 ? [...recentes, ...vistos] : []), ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i) && !velhas.has(id); let ultima = "";
+    const velhas = new Set(tent < 2 ? [...recentes, ...vistos] : []), ids = [], usos = new Map(), pode = (id, i) => (usos.get(id) || 0) < 2 && !vizinha(ids, id, i) && !velhas.has(id) && ovoCabe(ids, id, i); let ultima = "";
     vagas.forEach((v, i) => {
-      const l = opcoes[v.k], novas = l.filter((r) => !usos.get(r.id)), frescas = novas.filter((r) => !velhas.has(r.id)), boas = frescas.length ? frescas : novas.length ? novas : l.filter((r) => pode(r.id, i)); let de = boas.length ? boas : l;
+      const l = opcoes[v.k], novas = l.filter((r) => !usos.get(r.id)), frescas = novas.filter((r) => !velhas.has(r.id)), boas = frescas.length ? frescas : novas.length ? novas : l.filter((r) => pode(r.id, i)); let de = boas.length ? boas : l; const semOvo = de.filter((r) => ovoCabe(ids, r.id, i)); if (semOvo.length) de = semOvo;
       if ("aj".includes(v.ref)) {   // sorteia primeiro a mistura e depois o prato: a que tem mais receitas não toma a semana
         const ms = [...new Set(de.map(misturaDe))].filter((m) => m !== ultima); if (ms.length) { const m = ms[Math.floor(rnd() * ms.length)]; de = de.filter((r) => misturaDe(r) === m); }
       }
@@ -637,7 +639,7 @@ export function compraDetalhada(ids, { pessoas = 1, casa = [], precos = PRECOS_R
 /** "Usa 250 g em 2 pratos · sobra 750 g" */
 export function fraseDoUso(x) {
   const onde = `em ${x.pratos} ${x.pratos === 1 ? "prato" : "pratos"}`;
-  return x.sobra < x.vem * 0.03 ? `Usa tudo, ${onde}` : `Usa ${textoDaMedida(x.ing, x.usa)} de ${textoDaMedida(x.ing, x.vem)}`;
+  return x.sobra < x.vem * 0.03 ? `Usa tudo, ${onde}` : `Usa ${textoDaMedida(x.ing, x.usa)}${x.ing === "ovo" ? (x.usa > 1 ? " ovos" : " ovo") : ""}, sobra ${textoDaMedida(x.ing, x.sobra)}`;
 }
 /** O que muda quando a compra muda: serve para saber se a que está na lista ainda é esta. */
 export const marcaDaCompra = (itens) => itens.map((x) => `${x.ing}${x.qtd}`).sort().join(" ");
@@ -649,6 +651,12 @@ const APELIDO = { linguica: "calabresa", queijo: "mucarela", mussarela: "mucarel
 const TAMANHO = /\b(\d+(?:[.,]\d+)?) ?(kg|quilos?|g|gramas?|ml|l|litros?)\b/i;
 const semTamanho = (nome) => normalizaNome(String(nome || "").replace(TAMANHO, " ").replace(/\((?:d[uú]zia|ma[cç]o)\)|\b(?:d[uú]zias? de|pacotes? de|em lata|em kg|d[uú]zia|bandeja de|caixas? de)\b/gi, " "));
 const PELO_NOME = new Map(); for (const [k, g] of Object.entries(INGREDIENTES)) for (const n of [g.curto, g.nome]) if (!PELO_NOME.has(semTamanho(n))) PELO_NOME.set(semTamanho(n), k);
+/* Quanto pesa um, em média: no mercado a pessoa pega por unidade, não por grama. */
+const PESA = { tomate: 120, cebola: 130, pepino: 250, cenoura: 100, batata: 150, maca: 140, banana: 110, abobrinha: 250, chuchu: 280, beterraba: 150, batatadoce: 250, berinjela: 280, pimentao: 150, laranja: 170, manga: 350, limao: 80 };
+/** "umas 2 unidades" para meio quilo de pepino. "" quando não se compra por unidade. */
+export function emUnidades(k, kg) { const p = PESA[k]; if (!p || !(kg > 0)) return ""; const n = Math.max(1, Math.round((kg * 1000) / p)); return n === 1 ? "1 unidade" : `umas ${n} unidades`; }
+/** 0,5 kg vira "500 g": ninguém pede "zero vírgula cinco". */
+export const emQuilos = (q) => (q < 1 ? `${Math.round(q * 1000)} g` : `${String(Math.round(q * 1000) / 1000).replace(".", ",")} kg`);
 /** O ingrediente pelo jeito que a pessoa escreveu: "Arroz", "Arroz 5 kg" e "Arroz 1 kg" são o mesmo. "" quando não é de receita ou não dá para saber. */
 export const ingredienteDoNome = (nome) => { const n = semTamanho(nome); return n ? chaveDoIngrediente(nome) || PELO_NOME.get(n) || (Object.hasOwn(APELIDO, n) ? APELIDO[n] : "") : ""; };
 /** Quanto uma embalagem traz, na medida da receita: o tamanho escrito no nome ("5 kg" = 5000) ou a embalagem comum. */

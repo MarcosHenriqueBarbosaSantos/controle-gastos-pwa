@@ -6,18 +6,20 @@ import { juntaMsgs } from "./chat.js";
 import { codigoLimpo, ehGrupo, MARCA_GRUPO } from "./salas.js";
 import { criaMomentos, erroDoGrupo, erroDoMomento, reduzFoto, semInternet } from "./momentos.js";
 import { comPrazo } from "./store.js";
-import { TODOS as EXERCICIOS, inicioDaSemana, exercicio } from "./treino.js";
+import { TODOS as EXERCICIOS, TIPOS_DE_DIA, inicioDaSemana, exercicio } from "./treino.js";
 
 export const nomeDoGrupo = (s) => String(s?.nome || "").replace(MARCA_GRUPO, "").trim() || "Meu grupo";
 const listaEx = (ex, cabe) => { let t = ""; for (let i = 0; i < ex.length; i++) { const p = `${i ? "; " : ""}${exercicio(ex[i].id)?.nome || ex[i].id} ${ex[i].series}x${ex[i].max}`; if (t.length + p.length > cabe) return `${t}; e mais ${ex.length - i}`; t += p; } return t; };
 /** O combinado do dia: três coisas simples, cada uma num toque. */
 export const COMBINADO = [["treino", "🏋️", "Treinei", "Treino contado no grupo.", "treino", "treinos"], ["dieta", "🥗", "Comi bem", "Dia contado no grupo.", "dia comendo bem", "dias comendo bem"], ["agua", "💧", "Bebi água", "Água contada no grupo.", "dia com água", "dias com água"]];
+/* O ✅ depois do nome do treino = fez todas as séries, sem pular exercício. */
+const TUDO = "✅";
 /** "treino" ou "dieta" viram uma mensagem comum, que também se lê em qualquer versão do app. `f` = o treino feito e marcado no app: { foco, min, ex }. Sem ele, a pessoa só tocou no botão. */
-export const textoDoFeito = (tipo, n, f = null) => (tipo === "treino" ? `🏋️ Treinei${f ? `: ${f.foco} · ${f.min || 1} min · ${listaEx(f.ex, 175)}` : ""} · ${n}º treino da semana` : `${tipo === "agua" ? "💧 Bebi água hoje" : "🥗 Comi bem hoje"} · ${n}º dia da semana`);
+export const textoDoFeito = (tipo, n, f = null) => (tipo === "treino" ? `🏋️ Treinei${f ? `: ${f.foco}${f.tudo ? ` ${TUDO}` : ""} · ${f.min || 1} min · ${listaEx(f.ex, 175)}` : ""} · ${n}º treino da semana` : `${tipo === "agua" ? "💧 Bebi água hoje" : "🥗 Comi bem hoje"} · ${n}º dia da semana`);
 /** Lê a mensagem de volta: { tipo, n } ou null. O número vem na própria mensagem, então o placar vale mesmo com a conversa longa. */
 export function leFeito(txt) {
   const m = /^(🏋️|🥗|💧) .*?(\d)º (?:treino|dia) da semana$/u.exec(String(txt || "")); if (!m) return null;
-  const n = Number(m[2]); return n >= 1 && n <= 7 ? { tipo: { "🥗": "dieta", "💧": "agua" }[m[1]] || "treino", n } : null;
+  const n = Number(m[2]); return n >= 1 && n <= 7 ? { tipo: { "🥗": "dieta", "💧": "agua" }[m[1]] || "treino", n, ...(/^🏋️ Treinei: [^·]+ ✅ · /u.test(txt) ? { tudo: true } : {}) } : null;
 }
 export const textoDaReceita = (nome) => `🍽️ Receita: ${nome}`;
 export const leReceita = (txt) => /^🍽️ Receita: (.+)$/u.exec(String(txt || ""))?.[1] || "";
@@ -27,7 +29,33 @@ export const textoDoDiaDeTreino = (d) => `📋 Treino: ${d.foco} · ${listaEx(d.
 export function leTreino(txt) {
   const m = /^(?:🏋️ Treinei|📋 Treino): (.+?) · (?:(\d+) min · )?(.+?)(?: · \dº treino da semana)?$/u.exec(String(txt || "")); if (!m) return null;
   const ex = m[3].split("; ").map((p) => { const y = /^(.+) (\d+)x(\d+(?:\.\d+)?)$/.exec(p), e = y && EXERCICIOS.find((k) => k.nome === y[1]); return e ? { id: e.id, series: Number(y[2]), max: Number(y[3]) } : null; }).filter(Boolean);
-  return ex.length ? { foco: m[1].slice(0, 40), min: Number(m[2]) || 0, ex } : null;
+  return ex.length ? { foco: m[1].replace(` ${TUDO}`, "").slice(0, 40), ...(m[1].endsWith(TUDO) ? { tudo: true } : {}), min: Number(m[2]) || 0, ex } : null;
+}
+/* Treinar juntos: um dia marcado e quem vai. São mensagens comuns, que qualquer versão do app mostra. */
+const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"], diaMes = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`, diaDoIso = (iso) => SEMANA[new Date(iso + "T12:00:00").getDay()];
+export const textoDoEncontro = ({ data, hora = "", tipo }) => `📅 Treino juntos: ${diaDoIso(data)}, ${diaMes(data)}${hora ? `, às ${hora}` : ""} · ${TIPOS_DE_DIA.find((x) => x[0] === tipo)[1]}`;
+export const textoDoVou = (data) => `✅ Vou treinar junto ${diaDoIso(data)}, ${diaMes(data)}`;
+/** O ano não vai na mensagem: é o primeiro dia assim depois de ela ser escrita. */
+const comAno = (dm, criado) => { const [d, m] = dm.split("/"), a = Number(criado.slice(0, 4)), iso = `${a}-${m}-${d}`, x = iso < criado ? `${a + 1}-${m}-${d}` : iso, t = new Date(x + "T12:00:00"); return t.getDate() === Number(d) && t.getMonth() + 1 === Number(m) ? x : ""; };
+/** Lê o convite de volta: { data, hora, tipo, nome } ou null. `criado` = o dia (AAAA-MM-DD) da mensagem. */
+export function leEncontro(txt, criado) {
+  const m = /^📅 Treino juntos: \S+, (\d\d\/\d\d)(?:, às (\d\d:\d\d))? · (.+)$/u.exec(String(txt || "")), t = m && TIPOS_DE_DIA.find((x) => x[1] === m[3]), data = t ? comAno(m[1], criado) : ""; return data ? { data, hora: m[2] || "", tipo: t[0], nome: t[1] } : null;
+}
+export const leVou = (txt, criado) => { const m = /^✅ Vou treinar junto \S+, (\d\d\/\d\d)$/u.exec(String(txt || "")); return m ? comAno(m[1], criado) : ""; };
+/** Guarda no aparelho os convites que ainda valem, como o placar: a conversa longa não some com eles. */
+export function juntaEncontros(guardados, msgs, hoje, diaDe) {
+  const vale = (m) => { if (m.tipo !== "texto") return false; const d = diaDe(m.criado), x = leEncontro(m.texto, d)?.data || leVou(m.texto, d); return Boolean(x) && x >= hoje; }, de = msgs.length ? msgs[0].id : Infinity, p = new Map();
+  for (const m of guardados || []) if (m.id < de && vale(m)) p.set(m.id, m);
+  for (const m of msgs) if (vale(m)) p.set(m.id, { id: m.id, apelido: m.apelido, tipo: "texto", texto: m.texto, criado: m.criado, eu: Boolean(m.eu) });
+  return [...p.values()].sort((a, b) => a.id - b.id);
+}
+/** Os próximos treinos juntos, um por dia (vale o último convite do dia), com quem vai. Quem marcou já conta. */
+export function encontros(l, diaDe) {
+  const p = new Map();
+  for (const m of l) { const e = leEncontro(m.texto, diaDe(m.criado)); if (e) p.set(e.data, { ...e, id: m.id, meu: Boolean(m.eu), vao: [{ eu: Boolean(m.eu), apelido: m.apelido, id: 0 }] }); }
+  for (const m of l) { const e = p.get(leVou(m.texto, diaDe(m.criado))); if (e) e.vao.push({ eu: Boolean(m.eu), apelido: m.apelido, id: m.id }); }
+  for (const e of p.values()) { const v = new Map(); for (const x of e.vao) v.set(x.eu ? "eu" : x.apelido, { ...x, id: x.id || v.get(x.eu ? "eu" : x.apelido)?.id || 0 }); e.vao = [...v.values()]; e.eu = v.get("eu") || null; }
+  return [...p.values()].sort((a, b) => a.data.localeCompare(b.data));
 }
 const BOTAO = { treino: "gpTreinei", dieta: "gpComi", agua: "gpAgua" };
 const juntaNomes = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l.at(-1)}`);
@@ -38,10 +66,10 @@ export function placarDaSemana(msgs, hoje, diaDe) {
   const ini = inicioDaSemana(hoje), p = new Map();
   for (const m of msgs) {
     const f = m.tipo === "texto" && leFeito(m.texto), dia = diaDe(m.criado); if (!f || dia < ini) continue;
-    const k = m.eu ? "eu" : `x:${m.apelido}`, x = p.get(k) || { apelido: m.apelido, eu: Boolean(m.eu), treino: 0, dieta: 0, agua: 0, hoje: {} };
-    x[f.tipo] = Math.max(x[f.tipo], f.n); if (dia === hoje) x.hoje[f.tipo] = true; p.set(k, x);
+    const k = m.eu ? "eu" : `x:${m.apelido}`, x = p.get(k) || { apelido: m.apelido, eu: Boolean(m.eu), treino: 0, dieta: 0, agua: 0, tudo: 0, hoje: {} };
+    x[f.tipo] = Math.max(x[f.tipo], f.n); if (f.tudo) x.tudo = Math.min(7, x.tudo + 1); if (dia === hoje) x.hoje[f.tipo] = true; p.set(k, x);
   }
-  return [...p.values()].sort((a, b) => b.treino + b.dieta + b.agua - (a.treino + a.dieta + a.agua) || b.treino - a.treino || a.apelido.localeCompare(b.apelido, "pt-BR"));
+  return [...p.values()].sort((a, b) => b.treino - a.treino || b.tudo - a.tudo || b.dieta + b.agua - (a.dieta + a.agua) || a.apelido.localeCompare(b.apelido, "pt-BR"));
 }
 /** O servidor só devolve as últimas 50 mensagens. O que já contou na semana fica guardado no aparelho, para o placar não diminuir quando a conversa cresce. O que foi apagado sai. */
 export function juntaFeitos(guardados, msgs, hoje, diaDe) {
@@ -50,6 +78,8 @@ export function juntaFeitos(guardados, msgs, hoje, diaDe) {
   for (const m of msgs) if (vale(m)) p.set(m.id, { id: m.id, apelido: m.apelido, tipo: "texto", texto: m.texto, criado: m.criado, eu: Boolean(m.eu) });
   return [...p.values()].sort((a, b) => a.id - b.id);
 }
+/** O lugar no ranking. Quem empata em tudo divide o mesmo lugar. */
+export const lugar = (p, i) => { const c = (x) => [x.treino, x.tudo, x.dieta + x.agua].join(); return p.findIndex((x) => c(x) === c(p[i])) + 1; };
 /** Quantas das três coisas do combinado a pessoa já contou hoje. */
 export const feitasHoje = (x) => COMBINADO.filter(([k]) => x.hoje[k]).length;
 export const parabens = (apelido) => `👏 Boa, ${apelido}!`;
@@ -60,7 +90,7 @@ export const conviteDoGrupo = (nome, codigo) => `Vem treinar e comer bem comigo 
 /** app: { $, esc, ico, openDlg, voltaPasso, toast, toastDesfazer, armDelete, uso, hoje, isoLocal, hhmm, ddmm, store(), temConta(), criarConta(), apelido(), guardaApelido(a), dias(), feitosNaSemana(), treinoDeHoje(), abreReceita(nome, volta), receitas(), convite(), limpaConvite(), demo(), copos(), comeuHoje() } */
 export function criaGrupo(app) {
   const { $, esc, ico, openDlg, voltaPasso, toast, toastDesfazer, armDelete, uso, hoje, isoLocal, hhmm, ddmm } = app;
-  let grupos = null, atual = null, msgs = [], timer = 0, vez = 0, chegou = false, feitos = [];
+  let grupos = null, atual = null, msgs = [], timer = 0, vez = 0, chegou = false, feitos = [], juntos = [];
   const lembra = (id) => { try { if (id) localStorage.setItem("cg-grupo", id); else localStorage.removeItem("cg-grupo"); } catch { /* nada */ } }, lembrado = () => { try { return localStorage.getItem("cg-grupo") || ""; } catch { return ""; } };
   const para = () => { clearInterval(timer); timer = 0; }, diaDe = (iso) => isoLocal(new Date(iso).getTime());
   const tela = (html, volta = null) => { para(); openDlg(`<div id="gpRoot" class="rcx vdx gp">${volta ? `<button type="button" class="link rc-volta" id="gpVolta">‹ Voltar</button>` : ""}${html}</div>`); voltaPasso(volta); if ($("gpVolta")) $("gpVolta").onclick = volta; $("dlg").scrollTop = 0; };
@@ -70,8 +100,8 @@ export function criaGrupo(app) {
   async function meusGrupos() {
     try { const l = (await comPrazo(app.store().salasLista(), 12000)).filter(ehGrupo); grava("cg-grupo-lista", l); return l; } catch (e) { const l = le("cg-grupo-lista", []); if (semInternet(e) && l.length) return l; throw e; }
   }
-  const guardaFeitos = () => { feitos = juntaFeitos(feitos, msgs, hoje(), diaDe); const t = le("cg-grupo-placar", {}); t[atual.id] = feitos; grava("cg-grupo-placar", t); };
-  const esqueceFeitos = () => { try { localStorage.removeItem(chave("cg-grupo-placar")); } catch { /* nada */ } feitos = []; };
+  const guardaFeitos = () => { juntos = juntaEncontros(juntos, msgs, hoje(), diaDe); const g = le("cg-grupo-junto", {}); g[atual.id] = juntos; grava("cg-grupo-junto", g); feitos = juntaFeitos(feitos, msgs, hoje(), diaDe); const t = le("cg-grupo-placar", {}); t[atual.id] = feitos; grava("cg-grupo-placar", t); };
+  const esqueceFeitos = () => { try { localStorage.removeItem(chave("cg-grupo-placar")); localStorage.removeItem(chave("cg-grupo-junto")); } catch { /* nada */ } feitos = []; juntos = []; };
   /** Duas mensagens em menos de 2 segundos o servidor recusa: espera e manda de novo, uma vez. */
   async function manda(id, t) {
     const vai = () => comPrazo(app.store().salaMsgEnviar(id, t), 15000);
@@ -115,10 +145,11 @@ export function criaGrupo(app) {
   const minha = () => placarDaSemana(feitos, hoje(), diaDe).find((x) => x.eu) || { treino: 0, dieta: 0, agua: 0, hoje: {} };
   const quando = (iso) => (diaDe(iso) === hoje() ? hhmm(new Date(iso).getTime()) : ddmm(diaDe(iso)));
   function dentro() {
-    lembra(atual.id); msgs = []; feitos = le("cg-grupo-placar", {})[atual.id] || [];
+    lembra(atual.id); msgs = []; feitos = le("cg-grupo-placar", {})[atual.id] || []; juntos = le("cg-grupo-junto", {})[atual.id] || [];
     tela(`<h3>${esc(nomeDoGrupo(atual))}</h3>${grupos.length > 1 ? `<div class="rc-chips">${grupos.map((g) => `<button type="button" class="rc-chip" data-gp-id="${esc(g.id)}" aria-pressed="${g.id === atual.id}">${esc(nomeDoGrupo(g))}</button>`).join("")}</div>` : ""}
       <section class="gp-gente" id="gpGente" hidden></section>
       ${momentos.html()}
+      <section class="gp-junto" id="gpJunto"></section>
       <section class="gp-placar" id="gpPlacar" aria-live="polite"><p class="rc-info">Carregando…</p></section>
       <section class="gp-comb"><h4>Combinado de hoje <span id="gpQuantos"></span></h4><p class="hint" id="gpDica" hidden></p>
         <div class="gp-feitos">${COMBINADO.map(([k, e, n]) => `<button type="button" class="btn primary" id="${BOTAO[k]}"><i aria-hidden="true">${e}</i><span>${n}</span></button>`).join("")}</div></section>
@@ -155,8 +186,8 @@ export function criaGrupo(app) {
     try { const novas = await app.store().salaMsgs(id, primeira ? 0 : msgs.at(-1)?.id || 0); if (atual?.id !== id || !$("gpLista")) return; msgs = primeira ? novas : juntaMsgs(msgs, novas); guardaFeitos(); if (atual.pessoas === 1 && novas.some((m) => !m.eu)) gente(); $("gpMsg").textContent = ""; if (primeira || novas.length) desenha(primeira); } catch (e) { if ($("gpLista")) { erro(e); if (primeira) desenha(true); } }
   }
   function desenha(rolar) {
-    const ul = $("gpLista"); if (!ul) return; const p = placarDaSemana(feitos, hoje(), diaDe), eu = minha(), perto = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 80;
-    $("gpPlacar").innerHTML = p.length ? `<b class="gp-hoje">${esc(quemFoiHoje(p))}</b><h4>Na semana</h4><ol>${p.map((x) => `<li${x.eu ? ' class="eu"' : ""}><b>${x.eu ? "Você" : esc(x.apelido)}<small${feitasHoje(x) === 3 ? ' class="tudo"' : ""}>${feitasHoje(x) === 3 ? "Fechou o dia" : `Hoje, ${feitasHoje(x)} de 3`}</small></b>${COMBINADO.map(([k, e, , , um, mais]) => `<span aria-label="${x[k]} ${x[k] === 1 ? um : mais}">${e} ${x[k]}</span>`).join("")}</li>`).join("")}</ol>` : `<p class="gp-zero"><b>Quem começa a semana?</b> Toque embaixo no que você já fez hoje.</p>`;
+    const ul = $("gpLista"); if (!ul) return; pintaJunto(); const p = placarDaSemana(feitos, hoje(), diaDe), eu = minha(), perto = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 80;
+    $("gpPlacar").innerHTML = p.length ? `<b class="gp-hoje">${esc(quemFoiHoje(p))}</b><h4>Ranking da semana</h4><ol>${p.map((x, i) => `<li${x.eu ? ' class="eu"' : ""}><i class="gp-lug" aria-label="${lugar(p, i)}º lugar">${["", "🥇", "🥈", "🥉"][lugar(p, i)] || `${lugar(p, i)}º`}</i><b>${x.eu ? "Você" : esc(x.apelido)}<small${feitasHoje(x) === 3 ? ' class="tudo"' : ""}>${feitasHoje(x) === 3 ? "Fechou o dia" : `Hoje, ${feitasHoje(x)} de 3`}${x.tudo ? ` · ${x.tudo} ${x.tudo === 1 ? "treino completo" : "treinos completos"}` : ""}</small></b>${COMBINADO.map(([k, e, , , um, mais]) => `<span aria-label="${x[k]} ${x[k] === 1 ? um : mais}">${e} ${x[k]}</span>`).join("")}</li>`).join("")}</ol><p class="hint">Ganha quem treina mais dias. No empate, quem não pulou exercício. Recomeça na segunda.</p>` : `<p class="gp-zero"><b>Quem começa a semana?</b> Toque embaixo no que você já fez hoje.</p>`;
     COMBINADO.forEach(([k, e, n]) => { const b = $(BOTAO[k]); if (!b) return; if (!b.dataset.vai) b.disabled = Boolean(eu.hoje[k]); b.innerHTML = `<i aria-hidden="true">${eu.hoje[k] ? "✓" : e}</i><span>${n}</span>`; });
     const q = feitasHoje(eu), falta = [["treino", "O treino", () => app.treinoDeHoje()], ["dieta", "O que você comeu", () => app.comeuHoje()], ["agua", "A água", () => app.copos()]].filter(([k, , f]) => !eu.hoje[k] && f()).map(([, n]) => n);
     $("gpQuantos").textContent = q === 3 ? "· dia fechado" : `· ${q} de 3`; $("gpDica").hidden = !falta.length; $("gpDica").textContent = falta.length ? `${falta[0]} de hoje já está no app. Toque para contar ao grupo.` : "";
@@ -167,7 +198,24 @@ export function criaGrupo(app) {
     ul.querySelectorAll("[data-gp-t]").forEach((b) => (b.onclick = () => { const m = msgs.find((x) => x.id === Number(b.dataset.gpT)); para(); app.recebeTreino(leTreino(m.texto), m.apelido, dentro); }));
     ul.querySelectorAll("[data-gp-x]").forEach((b) => armDelete(b, () => apaga(Number(b.dataset.gpX)), "Toque de novo"));
   }
-  async function apaga(id) { try { await app.store().salaMsgApagar(id); msgs = msgs.filter((m) => m.id !== id); feitos = feitos.filter((m) => m.id !== id); guardaFeitos(); desenha(); } catch (e) { erro(e); } }
+  /** O próximo treino juntos, com um toque para dizer que vai. Sem nenhum, só o botão de marcar. */
+  function pintaJunto() {
+    const el = $("gpJunto"); if (!el) return; const l = encontros(juntos, diaDe), html = l.map((e) => { const n = [...e.vao.filter((x) => !x.eu).map((x) => esc(x.apelido)), ...(e.eu ? ["você"] : [])], d = diaDoIso(e.data);
+      return `<div class="gp-enc"><small>Treino juntos · ${e.data === hoje() ? "hoje" : `${d}, ${diaMes(e.data)}`}${e.hora ? `, às ${e.hora}` : ""}</small><b>${esc(e.nome)}</b><p>${n.length === 1 ? "Vai" : "Vão"}: ${juntaNomes(n)}</p>${e.eu ? `<button type="button" class="link" data-gp-nv="${e.data}">${e.meu ? "Desmarcar" : "Não vou mais"}</button>` : `<button type="button" class="btn primary" data-gp-v="${e.data}">Eu vou</button>`}</div>`; }).join("") + `<button type="button" class="btn" id="gpMarca">📅 Marcar um treino juntos</button>`;
+    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html; $("gpMarca").onclick = marca;
+    el.querySelectorAll("[data-gp-v]").forEach((b) => (b.onclick = async () => { b.disabled = true; const e = l.find((x) => x.data === b.dataset.gpV); if (await envia(textoDoVou(e.data))) { para(); app.treinarJunto(e, dentro); } else if (b.isConnected) b.disabled = false; }));
+    el.querySelectorAll("[data-gp-nv]").forEach((b) => { const e = l.find((x) => x.data === b.dataset.gpNv); armDelete(b, () => apaga(e.meu ? e.id : e.eu.id), "Toque de novo"); });
+  }
+  function marca() {
+    const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(hoje() + "T12:00:00"); d.setDate(d.getDate() + i); return isoLocal(d.getTime()); }); let data = dias[1], tipo = "todo", hora = "";
+    const ch = (at, k, n, on) => `<button type="button" class="rc-chip" ${at}="${k}" aria-pressed="${on}">${n}</button>`, mostra = () => {
+      tela(`<h3>Marcar um treino juntos</h3><h4>Que dia?</h4><div class="rc-chips">${dias.map((d, i) => ch("data-mj", d, i === 0 ? "hoje" : i === 1 ? "amanhã" : `${diaDoIso(d).slice(0, 3)} ${diaMes(d)}`, d === data)).join("")}</div><label class="f">Que horas? (se quiser)<input class="in" type="time" id="mjHora" value="${hora}"></label>
+        <h4>O que treinar?</h4><div class="rc-chips">${TIPOS_DE_DIA.map(([k, n]) => ch("data-mt", k, n, k === tipo)).join("")}</div><p class="rc-info">Cada um faz no seu nível, com a sua carga.</p><p class="auth-msg err" id="gpMsg" role="alert"></p><div class="rc-pe"><button type="button" class="btn primary" id="mjVai">Chamar o grupo</button></div>`, dentro);
+      const de = (s, f) => $("dlgBody").querySelectorAll(s).forEach((b) => (b.onclick = () => { hora = $("mjHora").value; f(b); const y = $("dlg").scrollTop; mostra(); $("dlg").scrollTop = y; })); de("[data-mj]", (b) => { data = b.dataset.mj; }); de("[data-mt]", (b) => { tipo = b.dataset.mt; });
+      $("mjVai").onclick = async () => { const b = $("mjVai"); b.disabled = true; hora = $("mjHora").value; if (await envia(textoDoEncontro({ data, hora, tipo }))) app.treinarJunto({ data, tipo }, dentro); else if (b.isConnected) b.disabled = false; };
+    }; mostra();
+  }
+  async function apaga(id) { try { await app.store().salaMsgApagar(id); msgs = msgs.filter((m) => m.id !== id); feitos = feitos.filter((m) => m.id !== id); juntos = juntos.filter((m) => m.id !== id); guardaFeitos(); desenha(); } catch (e) { erro(e); } }
   async function envia(t) {
     const id = atual.id;
     try { const m = await manda(id, t); uso("chat_mensagem"); if (atual.id !== id) return m; msgs = juntaMsgs(msgs.filter((x) => x.id !== m.id), [m]); guardaFeitos(); if ($("gpMsg")) $("gpMsg").textContent = ""; desenha(true); return m; } catch (e) { erro(e); return null; }

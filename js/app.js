@@ -35,7 +35,7 @@ import { criaConversa, erroGeral } from "./chat.js";
 import { diaDoTurno as diaT, diasDoTurno, diaDeTrabalho, diaDoApp, corteDoApp, horasPorDia, horasPorDiaDosTurnos, fatiaTurnos, fatiasDoTurno } from "./dia.js";
 import { criaSalas } from "./salas.js";
 import { criaGrupo } from "./grupo.js";
-import { RECEITAS, ingredienteDoNome } from "./receitas.js";
+import { emUnidades, emQuilos, RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { exercicio as exercicioDe } from "./treino.js";
 import { criaRecibo } from "./recibo.js";
 import { MERCADOS_COMUNS, criaCardapio } from "./cardapio.js";
@@ -3728,7 +3728,7 @@ function areaComida() {
     grupos: [
       { id: "coz", nome: "Cozinhar", itens: [fim ? null : ["agora", "🎤", "O que dá para fazer?", "Fale o que tem em casa"], ["todas", "📖", "Receitas", "Mais de 18 mil", 1], ["receber", "🎉", "Receber gente", "Prato, doce e compra"], ["estoque", "🥫", "Estoque de casa", "O que tem, o que acabou"], slots.length ? ["lembrar", "⏰", "Lembrar de cozinhar", "No calendário do celular"] : null] },
       { id: "com", nome: "Comprar", itens: [["comparar", "🏷️", "Mercado mais barato", "Compare a sua lista"], falta ? ["precos", "✏️", "Anotar preços", "De qualquer mercado"] : null, mes > 0 ? ["gastomerc", "💸", "Gasto no mercado", `${brl0(mes)} neste mês`, 1] : null] },
-      { id: "die", nome: "Dieta", itens: [["comi", "🍌", "Anotar o que comi", "Escreva, fale ou toque"], ["corpo", "🎯", "Quanto comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["grupo", "👥", "Meu grupo", "Coma bem junto", 1], ["postar", "📸", "Postar", "Seu prato no Instagram"]] },
+      { id: "die", nome: "Dieta", itens: [["comi", "🍌", "Anotar o que comi", "Escreva, fale ou toque"], ["rotulo", "🏷️", "Posso comer?", "Foto do rótulo"], ["corpo", "🎯", "Quanto comer", vida.temMeta() ? "Sua meta e de onde ela vem" : "Pelo seu peso e objetivo"], ["grupo", "👥", "Meu grupo", "Coma bem junto", 1], ["postar", "📸", "Postar", "Seu prato no Instagram"]] },
     ] });
 }
 function areaTreino() {
@@ -3746,7 +3746,7 @@ const ACOES_AREA = {
   agora: () => cardapio.deFora(() => cardapio.agora()), receber: () => cardapio.deFora(() => cardapio.receber()), receitas: () => cardapio.abrir(), semana: () => cardapio.deFora(() => cardapio.comeca()), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), estoque: () => cardapio.deFora(() => cardapio.estoque()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
   copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => { S.mes = mKey(hoje()); detalheCategoria("Mercado"); },
-  postar: () => postarAlgo(), grupo: () => grupo.abrir(), meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
+  postar: () => postarAlgo(), grupo: () => grupo.abrir(), meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), rotulo: () => vida.deFora(vida.rotulo), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
 };
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#modoAreas, [data-areas]")) return irArea("hub");
@@ -6881,7 +6881,7 @@ const cardapio = criaCardapio({ postar, praOGrupo: (nome) => grupo.receita(nome)
 /* Meu grupo: quem treina e come junto. Mora em js/grupo.js e usa as salas privadas que já existem. */
 const grupo = criaGrupo({ $, esc, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (m, f) => toastDesfazer(m, f), armDelete, uso, hoje, isoLocal: (t) => isoLocal(t), hhmm: (t) => hhmm(t), ddmm: (d) => ddmm(d), store: () => S.store,
   temConta: () => !S.semLogin && typeof S.store?.salasLista === "function", criarConta: () => contaAPartirDaDemo(), apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a),
-  dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.feitoHoje(), recebeTreino: (t, de, volta) => vida.recebe(t, de, volta), receitas: () => cardapio.deFora(() => cardapio.todas()),
+  dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.feitoHoje(), recebeTreino: (t, de, volta) => vida.recebe(t, de, volta), treinarJunto: (e, volta) => vida.junto(e, volta), receitas: () => cardapio.deFora(() => cardapio.todas()),
   temReceita: (n) => RECEITAS.some((r) => r.nome === n), abreReceita: (n, volta) => cardapio.receita(RECEITAS.find((r) => r.nome === n).id, volta),
   convite: () => lsTexto("cg-grupo-cod"), limpaConvite: () => { const c = lsTexto("cg-grupo-cod"); if (!c) return; try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } if (S.store?.kind === "supabase" && c === S.conviteDaConta) { S.prefs.grupoConvite = c; salvaPrefs(); } },
   demo: () => S.store?.kind === "local", copos: () => { try { return Number(JSON.parse(localStorage.getItem(chaveVida()))?.agua?.[hoje()]) || 0; } catch { return 0; } }, comeuHoje: () => vida.comidasDeHoje().length });
@@ -7017,7 +7017,7 @@ function mercado() {
   });
   ensina("com-lista", () => {
     const l = listaDe(), dm = dadosMerc(), t = MC.totaisDaLista(l.itens, dm.atual, baseMerc()), onde = MC.nomeDoMercadoPorId(dm, dm.atual), cabe = MC.arredonda(l.limite - t.todos.total); if (!l.itens.length) return null;
-    return { titulo: "Quanto vai dar a compra?", valor: t.todos.total > 0 ? brl(t.todos.total) : "Sem preço ainda", por: `É a soma do preço do pacote inteiro de cada item${onde ? `, no ${onde}` : ""}. Item com ≈ ainda é estimativa: toque nele e ponha o preço da prateleira.`,
+    return { titulo: "Quanto vai dar a compra?", valor: t.todos.total > 0 ? brl(t.todos.total) : "Sem preço ainda", por: `É a soma do preço do pacote inteiro de cada item${onde ? `, no ${onde}` : ""}. Onde está escrito em média, ainda é estimativa: toque nele e ponha o preço da prateleira.`,
       conta: t.todos.total > 0 ? [["No carrinho", brl(t.carrinho.total)], ["Falta pegar", brl(MC.arredonda(t.todos.total - t.carrinho.total))], ["Lista inteira", brl(t.todos.total)]] : null,
       ate: "Vale até você tocar em Finalizar compra. Aí o gasto entra nas suas contas, e o que foi pago sai da lista.",
       mudar: [{ nome: l.limite > 0 ? "Mudar quanto quero gastar" : "Dizer quanto quero gastar", fn: () => { const o = $("dlgBody").querySelector(".ml-opc"); if (o) { o.open = true; $("mlLimite").focus(); $("mlLimite").scrollIntoView({ block: "center" }); } } }, { nome: "Anotar preços de um mercado", fn: () => telaPrecos() }],
@@ -7114,20 +7114,20 @@ function mercado() {
       const pr = ln.preco, q = ln.qtd, qtxt = `${MC.textoDaQtd(q)}${x.un === "kg" || x.un === "L" ? " " + x.un : ""}`;
       if (!(pr.valor > 0)) return atual ? `<span class="mk-sem">sem preço</span>` : (x.un ? qtxt : "");
       const vr = MC.variacaoNoMercado(base, x.nome, x.un || "", atual, pr.valor);
-      const est = pr.fonte === "estimado", valorTxt = `${est ? "≈ " : ""}${brl(ln.centavos / 100)}${q > 1 || x.un === "kg" || x.un === "L" ? ` (${qtxt} × ${brl(pr.valor)})` : ""}`;
-      if (est) return `<span class="mk-est">${valorTxt}<span class="so-leitor"> estimado</span></span>`;
-      return `${valorTxt}${vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}%` : ""}`;
+      const est = pr.fonte === "estimado", valorTxt = `${brl(ln.centavos / 100)}${est ? " em média" : ""}`, conta = x.un === "kg" ? emUnidades(ingredienteDoNome(x.nome || ""), q) : !x.un && q > 1 ? `${brl(pr.valor)} cada` : "", embaixo = conta ? `<small class="ml-cada">${conta}</small>` : "";
+      if (est) return `<span class="mk-est">${valorTxt}<span class="so-leitor"> estimado</span></span>${embaixo}`;
+      return `${valorTxt}${vr ? ` · ${vr.pct > 0 ? "subiu" : "baixou"} ${Math.abs(vr.pct)}%` : ""}${embaixo}`;
     };
     const emCasaDe = (nome) => cardapio.temEmCasa(nome || "");
     const linha = (x) => {
       const ln = t.linhas.get(x.id), pr = ln.preco, q = ln.qtd, id = esc(x.id), qt = MC.textoDaQtd(q), un = x.un || "", nm = esc(x.nome || "item"), abre = aberto === x.id;
       return `<li class="ml-item${x.pego ? " pego" : ""}${abre ? " aberto" : ""}">
         <button class="ml-check" type="button" data-pega="${id}" aria-pressed="${Boolean(x.pego)}" aria-label="${x.pego ? "Tirar do carrinho" : "Colocar no carrinho"}: ${nm}">${ico(x.pego ? "carrinhoCheio" : "carrinho")}</button>
-        <span class="ml-corpo"><span class="ml-nome"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i>${esc(x.nome || "Item")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="${esc(String(textoPreco(x, ln) || "Pôr o preço").replace(/<[^>]*>/g, "").trim())}. Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button>${!x.pego && emCasaDe(x.nome) ? `<small class="ml-casa">Tem em casa${emCasaDe(x.nome) === "sim" ? "" : `: ${esc(emCasaDe(x.nome))}`}</small>` : ""}</span>
-        <span class="ml-qtd" role="group" aria-label="Quantidade de ${nm}">${q <= MC.passoDaQtd(un) ? `<button type="button" class="ml-lixo" data-x="${id}" aria-label="Tirar ${nm} da lista">${ico("lixo")}</button>` : `<button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button>`}<output>${qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
+        <span class="ml-corpo"><span class="ml-nome"><b><i class="emo" aria-hidden="true">${desenhoDaCompra(x.nome)}</i>${esc(x.nome || "Item").replace(/(\d) (kg|g|ml|l|un)\b/gi, "$1\u00a0$2")}</b></span><button type="button" class="ml-pl" data-mdet="${id}" aria-expanded="${abre}" aria-label="${esc(String(textoPreco(x, ln) || "Pôr o preço").replace(/<[^>]*>/g, "").trim())}. Preço e detalhes de ${nm}">${textoPreco(x, ln) || "Pôr o preço"}</button>${!x.pego && emCasaDe(x.nome) ? `<small class="ml-casa">Tem em casa${emCasaDe(x.nome) === "sim" ? "" : `: ${esc(emCasaDe(x.nome))}`}</small>` : ""}</span>
+        <span class="ml-qtd" role="group" aria-label="Quantidade de ${nm}">${q <= MC.passoDaQtd(un) ? `<button type="button" class="ml-lixo" data-x="${id}" aria-label="Tirar ${nm} da lista">${ico("lixo")}</button>` : `<button type="button" data-menos="${id}" aria-label="Menos${un === "kg" ? " meio quilo" : " um"}">−</button>`}<output>${un === "kg" ? emQuilos(q) : un === "L" ? `${qt} L` : qt}</output><button type="button" data-mais="${id}" aria-label="Mais${un === "kg" ? " meio quilo" : " um"}">+</button></span>
         ${abre ? `<div class="ml-det">
           <label class="ml-dl">Nome<input class="in" data-nome="${id}" maxlength="40" value="${esc(x.nome || "")}" enterkeyhint="done"></label>
-          <div class="ml-dlinha"><label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${nm}${un ? ` (por ${un})` : ""}" placeholder="${pr.valor > 0 ? esc((pr.fonte === "estimado" ? "≈ " : "") + pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${pr.fonte === "informado" ? esc(pr.valor.toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${nm} pela câmera">${ico("camera")}</button></label>
+          <div class="ml-dlinha"><label class="ml-preco"><span>R$</span><input class="money" data-preco="${id}" inputmode="decimal" aria-label="Preço de cada ${nm}${un ? ` (por ${un})` : ""}" placeholder="${pr.valor > 0 ? esc(pr.valor.toFixed(2).replace(".", ",")) : "0,00"}" value="${pr.fonte === "informado" ? esc(pr.valor.toFixed(2).replace(".", ",")) : ""}"><button class="ml-foto" type="button" data-foto="${id}" aria-label="Ler o preço de ${nm} pela câmera">${ico("camera")}</button></label>
           <select class="in ml-un" data-un="${id}" aria-label="Medida de ${nm}">${[["", "sem medida"], ["un", "por un"], ["kg", "por kg"], ["L", "por L"]].map(([v, r]) => `<option value="${v}"${v === un ? " selected" : ""}>${r}</option>`).join("")}</select></div>
           ${l.outraCat ? `<select class="in ml-cat" data-cat="${id}" aria-label="Categoria de ${nm}">${(catsD.includes(catDoItem(x)) ? catsD : [catDoItem(x), ...catsD]).map((k) => `<option${k === catDoItem(x) ? " selected" : ""}>${esc(k)}</option>`).join("")}${optNova("Despesa")}</select>` : ""}
           <button class="btn ml-tira" type="button" data-x="${id}">Tirar da lista</button>
@@ -7158,7 +7158,7 @@ function mercado() {
         <div class="mk-linha"><div class="mk-chips" id="mkRola">${dm.mercados.map((m) => `<button class="mk-chip" type="button" data-merc="${esc(m.id)}" aria-pressed="${m.id === atual}">${esc(m.nome)}</button>`).join("")}</div><button class="mk-chip mk-novo" type="button" id="mkNovo" aria-expanded="${novoAberto}"${dm.mercados.length ? ' aria-label="Novo mercado"' : ""}>${dm.mercados.length ? "+ Novo" : "Em qual mercado? +"}</button></div>
         ${novoAberto ? `<form id="mkForm" class="mk-form" autocomplete="off"><input class="in" id="mkNome" maxlength="30" placeholder="Nome do mercado" aria-label="Nome do mercado novo" enterkeyhint="done"><button class="btn primary" type="submit">Usar este mercado</button><button class="btn" type="button" id="mkCancela">Cancelar</button></form>` : ""}
       </div>
-      ${vazia ? "" : `<div class="cm-total"><span><small>Lista inteira${t.todos.naoInformado > 0 || e.pelaMedia > 0 ? ", estimado" : ""}</small><b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "≈ " + brl(e.pelaMedia) : "Sem preço"}</b></span>${sinal("com-lista")}</div>`}
+      ${vazia ? "" : `<div class="cm-total"><span><small>Lista inteira${t.todos.naoInformado > 0 || e.pelaMedia > 0 ? ", estimado" : ""}</small><b>${t.todos.total > 0 ? brl(t.todos.total) : e.pelaMedia > 0 ? "cerca de " + brl(e.pelaMedia) : "Sem preço"}</b></span>${sinal("com-lista")}</div>`}
       ${cartaoMelhor()}
       ${falta.length ? `<h4 class="ml-h">Faltam <span>${falta.length}</span>${nocar.length ? "" : "<small>Pegou? Toque no carrinho.</small>"}</h4>${falta.length >= 6 ? agrupaPorCorredor(falta).map((g) => `<h5 class="ml-corr">${esc(g.corredor)}</h5><ul class="ml-lista">${g.itens.map(linha).join("")}</ul>`).join("") : `<ul class="ml-lista">${falta.map(linha).join("")}</ul>`}` : l.itens.length ? `<p class="ml-vazio">Tudo no carrinho. Toque em Finalizar compra.</p>` : ""}
       ${nocar.length ? `<h4 class="ml-h">No carrinho <span>${nocar.length}</span></h4><ul class="ml-lista">${nocar.map(linha).join("")}</ul>` : ""}
@@ -7208,7 +7208,7 @@ function mercado() {
       if (modo === "mercado" && pe.valor > 0 && pe.fonte !== "estimado") novo.pego = true;   // só o que já foi pago aqui vai direto ao carrinho; o estimado espera a confirmação do preço
       muda((m) => { m.itens.push(novo); });
       busca = ""; sugAtual = []; desenha(); vibra?.(); $("mlNome")?.focus();
-      toast(pe.valor > 0 ? `${novo.nome} ${novo.pego ? "no carrinho" : "anotado"}: ${pe.fonte === "estimado" ? "≈ " : ""}${brl(pe.valor)} (${MC.origemDoPreco(pe, base)}).${pe.fonte === "estimado" ? " Confirme o preço no mercado." : ""}` : `${novo.nome} anotado. Ainda sem preço.`);
+      toast(pe.valor > 0 ? `${novo.nome} ${novo.pego ? "no carrinho" : "anotado"}: ${brl(pe.valor)}${pe.fonte === "estimado" ? " em média" : ""} (${MC.origemDoPreco(pe, base)}).${pe.fonte === "estimado" ? " Confirme o preço no mercado." : ""}` : `${novo.nome} anotado. Ainda sem preço.`);
     };
     $("mlNome").addEventListener("input", () => { busca = $("mlNome").value; aplicaBusca(); mostraSug(); });
     mostraSug();
@@ -7252,7 +7252,7 @@ function mercado() {
       busca = ""; sugAtual = []; desenha(); $("mlNome").focus();
       const corte = MC.avisoDeCorte({ cortados: sep.cortados }), fim = corte ? " " + corte : "";
       if (comPreco) toast(`${nome.slice(0, 40)} já está no carrinho: ${brl(pv)}.${fim}`);
-      else if (pe && pe.valor > 0) toast(`${novo.nome} ${novo.pego ? "no carrinho" : "anotado"}: ${pe.fonte === "estimado" ? "≈ " : ""}${brl(pe.valor)} (${MC.origemDoPreco(pe, base)}).${pe.fonte === "estimado" ? " Confirme o preço no mercado." : ""}${fim}`);
+      else if (pe && pe.valor > 0) toast(`${novo.nome} ${novo.pego ? "no carrinho" : "anotado"}: ${brl(pe.valor)}${pe.fonte === "estimado" ? " em média" : ""} (${MC.origemDoPreco(pe, base)}).${pe.fonte === "estimado" ? " Confirme o preço no mercado." : ""}${fim}`);
       else if (corte) toast(`${novo.nome} anotado. ${corte}`);
     });
     // Câmera ao lado do preço: aponta para a etiqueta (peça pesada ou placa da prateleira) e o app preenche nome e preço; a pessoa confere e toca em +.
