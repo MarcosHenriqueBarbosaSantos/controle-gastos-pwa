@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   estadoDaJornada, eventosDaMudanca, criaNuvem, paraAtivoLocal, mesmaJornada, escolheDesvio, medeDesvio, paraServidor, paraLocal, limpaEvento, semTabela,
 } from "../js/jornada-nuvem.js";
-import { msAndamento, jornadaEsquecida, fimProvavel, turnoDaJornada } from "../js/motorista.js";
+import { semTurnoRepetido, turnoQueJaValia, msAndamento, jornadaEsquecida, fimProvavel, turnoDaJornada } from "../js/motorista.js";
 import { horasPorDia, diaDeTrabalho } from "../js/dia.js";
 
 const H = 3600000, MIN = 60000;
@@ -431,4 +431,25 @@ test("a nuvem guarda só o que precisa: pouca coisa por evento", () => {
   const e = eventosDaMudanca(null, { ini: T0, parcial: 0, antes: [], pausado: 0, pausaIni: null, categoria: "UberX", odoIni: null }, ctx());
   assert.ok(JSON.stringify(e[0]).length < 600);
   assert.deepEqual(Object.keys(e[0].dados).sort(), ["base", "disp", "ini", "pausado", "rotulo"]);
+});
+
+/** O banco de verdade só devolve os últimos 3 dias das jornadas encerradas (jornada_ler). */
+function soTresDias(srv, tempo) { const ler = srv.ler; srv.ler = async () => { const r = await ler(); return { ...r, eventos: r.eventos.filter((e) => e.em > tempo.t - 72 * H || !srv.lista.some((f) => f.jornada === e.jornada && ["encerrar", "descartar"].includes(f.tipo))) }; }; return srv; }
+for (const como of ["encerrar", "descartar"]) test(`jornada encerrada há dias no outro aparelho: ${como} aqui fecha de vez e ela não volta`, async () => {
+  const tempo = { t: T0 }, srv = soTresDias(servidor(tempo), tempo), cel = aparelho(srv, tempo), tab = aparelho(srv, tempo, { disp: "B" });
+  const a1 = ativoNovo(cel); cel.n.mudou(null, a1); await cel.n.sincroniza(); await tab.n.sincroniza();
+  tempo.t += 8 * H; const lc = cel.n.ativoLocal(cel.n.estado().ativa); cel.n.mudou(lc, null, { turnos: [{ id: lc.id, ini: lc.ini, fim: cel.agora() }] }); await cel.n.sincroniza();
+  tempo.t += 5 * 24 * H; await tab.n.sincroniza(); assert.equal(tab.n.estado().ativa?.id, a1.id, "o tablet, fechado esse tempo, ainda acha que ela roda");
+  const lt = tab.n.ativoLocal(tab.n.estado().ativa); tab.n.mudou(lt, null, { turnos: como === "encerrar" ? [{ id: lt.id, ini: lt.ini, fim: tab.agora() }] : [] }); await tab.n.sincroniza();
+  assert.equal(tab.n.estado().ativa, null); tempo.t += 60000; await tab.n.sincroniza(); assert.equal(tab.n.estado().ativa, null, "voltou"); assert.equal(tab.n.pendentes(), 0);
+  assert.equal(aparelho(srv, tempo, { disp: "B", guarda: tab.guarda }).n.estado().ativa, null, "voltou ao abrir de novo"); assert.equal(srv.lista.filter((e) => ["encerrar", "descartar"].includes(e.tipo)).length, 1);
+});
+test("fechar só aqui: não manda nada ao banco e não mexe em jornada que não existe", async () => {
+  const tempo = { t: T0 }, srv = servidor(tempo), cel = aparelho(srv, tempo), a = ativoNovo(cel); cel.n.mudou(null, a); await cel.n.sincroniza(); tempo.t += 2 * H; const n = srv.lista.length;
+  assert.equal(cel.n.fechaAqui(J2, tempo.t), false); assert.equal(cel.n.fechaAqui(a.id, tempo.t - H), true); assert.equal(cel.n.estado().ativa, null); await cel.n.sincroniza(); assert.equal(srv.lista.length, n); assert.equal(cel.n.fechaAqui(a.id, tempo.t), false);
+});
+test("turno repetido vira um só, o mais curto; jornada de dias não troca o fim que já valia", () => {
+  const t = (fim, id = "a") => ({ id, ini: 0, fim }), l = [t(9 * H), t(5 * H, "b")]; assert.equal(semTurnoRepetido(l), l);
+  assert.deepEqual(semTurnoRepetido([t(140 * H), t(5 * H, "b"), t(8 * H), t(141 * H)]), [t(8 * H), t(5 * H, "b")]);
+  assert.deepEqual(turnoQueJaValia([t(8 * H)], t(140 * H)), t(8 * H)); assert.equal(turnoQueJaValia([t(8 * H)], t(10 * H)), null, "reaberta no mesmo dia vale o fim novo"); assert.equal(turnoQueJaValia([], t(140 * H)), null);
 });

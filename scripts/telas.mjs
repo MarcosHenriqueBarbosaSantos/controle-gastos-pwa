@@ -2039,6 +2039,15 @@ function semeiaJornada(servidor, { horas, ganho = 0, ganhoHaHoras = 0 }) {
   if (ganho) { const em = Date.now() - ganhoHaHoras * 3600000; servidor.eventos.push({ id: "e0000000-0000-4000-8000-000000000002", jornada, tipo: "campos", em, ciclo: 0, dados: { campos: { parcial: ganho, parcialApps: { uber: ganho }, parcialEm: em }, disp: "outro" } }); servidor.ids.add("e0000000-0000-4000-8000-000000000002"); }
   return jornada;
 }
+for (const [caso, comTurno, bt] of [["a conta tem o turno: some sozinha", true, ""], ["Encerrar", false, "#motParar"], ["Descartar", false, "#motDescarta"]]) { const DIA = 86400000, ini = Date.now() - 6 * DIA, fim = ini + 8 * 3600000, jornada = "aaaaaaaa-0000-4000-8000-000000000009"; await testeDois(`v410 jornada encerrada há dias no outro aparelho não prende este: ${caso}`, async ({ cel, servidor }) => {
+  const e0 = { id: "e0000000-0000-4000-8000-000000000091", jornada, tipo: "iniciar", em: ini, ciclo: 0, dados: { ini, base: { categoria: "UberX", antes: [] }, disp: "outro", rotulo: "tablet" } };
+  servidor.eventos.push({ ...e0, criado: ini }, { id: "e0000000-0000-4000-8000-000000000092", jornada, tipo: "encerrar", em: fim, criado: fim, ciclo: 0, dados: { fim } }); servidor.fins.add(`${jornada}:0`);
+  const poe = () => cel.pg.evaluate((e) => { const k = Object.keys(localStorage).find((x) => x.endsWith("-jn-ev")); localStorage.setItem(k, JSON.stringify([e])); }, e0);
+  await poe(); await cel.pg.reload(); await cel.w(2600); await cel.fecha(); await cel.jornada();
+  if (bt) { confere(await cel.tem("#motCirc"), "o caso não se repetiu: a jornada velha não apareceu"); await cel.clica(bt); await cel.w(150); await cel.clica(bt); await cel.w(900); await cel.fecha(); }
+  await cel.w(VOLTA); confere(!(await cel.tem("#motCirc")), "a jornada velha voltou"); await cel.pg.reload(); await cel.w(2600); await cel.fecha(); await cel.jornada(); confere(!(await cel.tem("#motCirc")), "voltou ao abrir de novo");
+  const l = (servidor.preferencias.dados.motorista?.turnos || []).filter((t) => t.id === jornada); confere(l.length <= 1 || (comTurno && l.length === 2), "duplicou o turno: " + l.length);
+}, comTurno ? { prefs: { ...PREFS_MOTORISTA, motorista: { ...PREFS_MOTORISTA.motorista, turnos: [...(PREFS_MOTORISTA.motorista?.turnos || []), { id: jornada, ini, fim: Date.now() - 1000, pausado: 0 }, { id: jornada, ini, fim, pausado: 0 }] } } } : {}); }
 await testeDois("Dois aparelhos: encerrar com ganhos no celular lança uma vez só, e o tablet, com o formulário aberto, não lança de novo", async ({ cel, tab, servidor }) => {
   semeiaJornada(servidor, { horas: 4 });
   await cel.pg.reload(); await tab.pg.reload(); await cel.w(2500); await tab.w(2500);

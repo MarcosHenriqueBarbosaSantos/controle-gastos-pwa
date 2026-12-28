@@ -797,6 +797,14 @@ export const HORAS_ABERTA_ESQUECIDA = 16;
  * A jornada ficou aberta por engano? Pausada há muito tempo ou aberta há mais horas do que alguém roda num dia.
  * Devolve { tipo: "pausada" | "aberta", horas } ou null. Na pausada as horas são as da pausa; na aberta, desde o começo.
  */
+/** Um turno só por jornada. Repetido: fica o mais curto (o outro nasceu de uma jornada velha que voltava aberta). */
+export function semTurnoRepetido(turnos) {
+  const por = new Map(); let rep = false;
+  for (const t of turnos) { const v = t?.id ? por.get(t.id) : null; if (!v) { por.set(t?.id || por.size, t); continue; } rep = true; if (Number(t.fim) > 0 && !(Number(v.fim) <= Number(t.fim))) por.set(t.id, t); }
+  return rep ? [...por.values()] : turnos;
+}
+/** O turno que a conta já tem desta jornada, quando o fim de agora daria mais de 24 horas: a jornada já estava encerrada, e vale o de lá. */
+export const turnoQueJaValia = (turnos, turno) => (turno.fim - turno.ini > 24 * 3600000 && turnos.find((t) => t.id === turno.id && Number(t.fim) > 0 && t.fim <= turno.fim)) || null;
 export function jornadaEsquecida(a, agora = Date.now()) {
   if (!a?.ini) return null;
   const h = 3600000, parada = a.pausaIni ? agora - a.pausaIni : 0;

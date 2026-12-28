@@ -86,7 +86,7 @@ export function criaServidorFalso({ prefs = {}, sqlAplicado = true } = {}) {
         if (!s.sqlAplicado) return SEM_FUNCAO("jornada_ler without parameters");
         s.chamadas.ler.set(aparelho, (s.chamadas.ler.get(aparelho) || 0) + 1);
         const doDia = s.lancamentos.filter((l) => l.data >= "0");
-        return { data: { agora, eventos: [...s.eventos].sort((a, b) => a.em - b.em).map((e) => JSON.parse(JSON.stringify(e))), lanc: `${doDia.length}:${doDia.at(-1)?.created_at || ""}` }, error: null };
+        return { data: { agora, eventos: [...s.eventos].filter((e) => (e.criado || agora) > agora - 3 * 86400000 || !s.eventos.some((f) => f.jornada === e.jornada && (f.tipo === "encerrar" || f.tipo === "descartar"))).sort((a, b) => a.em - b.em).map((e) => JSON.parse(JSON.stringify(e))), lanc: `${doDia.length}:${doDia.at(-1)?.created_at || ""}` }, error: null };
       }
       if (nome === "jornada_enviar") {
         if (!s.sqlAplicado) return SEM_FUNCAO("jornada_enviar(json)");

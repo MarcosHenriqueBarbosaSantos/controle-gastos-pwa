@@ -217,6 +217,7 @@ export function criaNuvem({ api, guarda, chave, agora = () => Date.now(), uuid =
   let fila = le(K.fila, []).filter((id) => eventos.has(id));
   let desvio = le(K.desvio, null);
   const tentativas = new Map(), conflitos = [];
+  let finsRecusados = [];   // encerramentos que o banco não gravou: se depois de ler a jornada ainda parecer aberta, ela fecha aqui
   const st = { indisponivel: false, semConexao: false, leu: false, sinal: "", lancMudou: false, erro: "" };
   const salva = () => { grava(K.ev, [...eventos.values()]); grava(K.fila, fila); };
   const estado = () => estadoDaJornada([...eventos.values()]);
@@ -232,7 +233,8 @@ export function criaNuvem({ api, guarda, chave, agora = () => Date.now(), uuid =
     if (semRede(e)) { st.semConexao = true; return "rede"; }
     st.erro = String(e?.message || e || "erro"); return "erro";
   }
-  const solta = (id) => { eventos.delete(id); fila = fila.filter((x) => x !== id); tentativas.delete(id); };
+  const ehFim = (e) => e?.tipo === "encerrar" || e?.tipo === "descartar";
+  const solta = (id) => { const e = eventos.get(id); if (ehFim(e)) finsRecusados.push(e); eventos.delete(id); fila = fila.filter((x) => x !== id); tentativas.delete(id); };
 
   async function enviaFila() {
     for (const id of [...fila]) {
@@ -265,6 +267,9 @@ export function criaNuvem({ api, guarda, chave, agora = () => Date.now(), uuid =
     const novoDesvio = escolheDesvio(desvio, t0, t1, Number(r.agora));
     if (novoDesvio !== desvio) { desvio = novoDesvio; grava(K.desvio, desvio); }
     for (const x of r.eventos) { const l = limpaEvento(x); if (l) eventos.set(l.id, l); }
+    // O banco só devolve os últimos 3 dias. Jornada encerrada antes disso em outro aparelho: o encerramento nunca chegava aqui, o deste
+    // aparelho era recusado ("ja_encerrada") e a jornada voltava sozinha para sempre. Quem pediu o fim manda: fecha neste aparelho.
+    for (const e of finsRecusados.splice(0)) if (estado().jornadas[e.jornada]?.aberta) eventos.set(e.id, e);
     const sinal = String(r.lanc ?? "");
     if (st.sinal !== "" && sinal !== st.sinal) st.lancMudou = true;
     st.sinal = sinal;
@@ -336,6 +341,12 @@ export function criaNuvem({ api, guarda, chave, agora = () => Date.now(), uuid =
       junta(evs);
       sincroniza().catch(() => {});
       return evs[0]?.jornada || null;
+    },
+    /** A conta já tem esta jornada encerrada, mas o aviso do fim não chega mais do banco: fecha só neste aparelho, sem mandar nada. */
+    fechaAqui(jornada, fim) {
+      const j = estado().jornadas[jornada]; if (!j?.aberta) return false;
+      const e = limpaEvento({ id: uuid(), jornada, tipo: "encerrar", em: paraServidor(agora(), valorDesvio()), ciclo: j.ciclo, dados: { fim: paraServidor(fim, valorDesvio()), disp } }); if (!e) return false;
+      eventos.set(e.id, e); fila = fila.filter((x) => eventos.get(x)?.jornada !== jornada); salva(); return true;
     },
     /** Se este aparelho está sem conexão e quantas mudanças esperam. */
     sinal: () => ({ semConexao: st.semConexao, pendentes: fila.length, indisponivel: st.indisponivel }),
