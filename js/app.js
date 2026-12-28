@@ -18,7 +18,7 @@ import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
 import { pareceEventos, eventosDoTexto, eventosQueValem, eventosNoMapa, PONTOS_DE_DEMANDA } from "./eventos.js";
-import { ida, comoCostumaSer, votou, fraseDosVotos, emOrdem, foraDaRegiao, linkWaze, linkWazeNome, DICAS, bairroBomPorPerto, CIDADES, GRUPOS, recadoDaEpoca, contaDeIr, tempoDeIda, eventosProntos, ideiaParaAgora } from "./onde-rodar.js";
+import { ida, comoCostumaSer, votou, fraseDosVotos, emOrdem, foraDaRegiao, linkWaze, linkWazeNome, DICAS, bairroBomPorPerto, CIDADES, GRUPOS, recadoDaEpoca, contaDeIr, tempoDeIda, eventosProntos, ideiaParaAgora, linkEsperar } from "./onde-rodar.js";
 import { decodificaTrilha, codificaTrilha, distM, kmDaTrilha, paradasDaTrilha, tempoDoTurno, regioesDoTurno, ofertasPorHora, curtasOuLongas, ganhoPorHoraDoDia, celula, faixaHora, calorDasOfertas, destaquesDoTurno, fraseMelhorRegiao, paradasComOfertas, linhaDoTurno, NEON, camadasNeon, CORES_MAPA, estiloDoQuadrado, legendaDoMapa, periodoDosDados, textoDosDados, centroDaRegiao, dadosDoCartaoNoMapa, htmlCartaoOferta } from "./mapa.js";
 import { criaLancarPrints } from "./prints.js";
 import { tocaNoMapa, desenhaEstatico, preparaCena, fundoDoFilme, desenhaQuadro, gravaVideo, formatoDoAparelho, DURACAO_DO_VIDEO } from "./video-turno.js";
@@ -14345,6 +14345,7 @@ function paneOnde(host) {
         ${l.pronto && l.dica ? `<p class="or-parar"><b>Bom saber</b>${esc(l.dica)}</p>` : ""}
         ${dica?.parar ? `<p class="or-parar"><b>Onde parar</b>${dica.parar}</p>` : ""}
         <div class="or-ir"><a class="btn primary" href="${linkWaze(l)}" target="_blank" rel="noopener">Ir com o Waze</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">Google Maps</a></div>
+        <a class="btn or-esp" href="${linkEsperar(l)}" target="_blank" rel="noopener"><span>Onde esperar ali perto<small>Postos 24 horas, com luz e gente</small></span></a>
         ${dica ? `<button type="button" class="btn" data-or-sala="${esc(dica.sala)}">Ver o que falam de lá agora</button>` : ""}
         ${dica?.perto.length || bom ? `<div class="or-perto"><b>Sem corrida lá? Tente por perto</b>${bom ? `<a class="btn" href="${linkWazeNome(bom.nome)}" target="_blank" rel="noopener"><span>${esc(bom.nome)}</span><small>${bom.boas} ofertas boas suas</small></a>` : ""}${(dica?.perto || []).map((x) => `<a class="btn" href="${linkWazeNome(x.nome)}" target="_blank" rel="noopener"><span>${esc(x.nome)}</span><small>${virg(ida(l, x).km)} km de lá</small></a>`).join("")}</div>` : ""}
         ${l.pronto ? `<a class="btn" href="${esc(l.fonte)}" target="_blank" rel="noopener">Ver a notícia</a>` : ""}

@@ -62,6 +62,8 @@ export const DICAS = {
   cajamar: { sala: "Cajamar (polo 24h)", parar: "", perto: [] },
 };
 export const linkWazeNome = (nome) => `https://waze.com/ul?q=${encodeURIComponent(`${nome}, SP`)}&navigate=yes`;
+/** Onde esperar sem atrapalhar: postos 24 horas em volta do lugar (luz, gente e vaga). O app não garante rua segura; o mapa mostra o que está aberto. */
+export const linkEsperar = (l) => `https://www.google.com/maps/search/${encodeURIComponent("posto de gasolina 24 horas")}/@${l.lat},${l.lng},15z`;
 /** O ponto que corresponde a uma sala da Comunidade, ou "". */
 export const pontoDaSala = (nome) => Object.keys(DICAS).find((k) => DICAS[k].sala === nome) || "";
 

@@ -435,7 +435,7 @@ await teste("Motorista: Onde rodar mostra distância, gasto, onde parar e abre a
   await clica('[data-or-g="perto"]'); await w(300);
   await clica('[data-or="guarulhos"]'); await w(400);
   const t = await pg.locator(".or-card", { hasText: "Aeroporto de Guarulhos" }).innerText();
-  confere(/km · \d+ min/.test(t) && /Onde parar/.test(t) && /Tente por perto/.test(t), "o cartão de Guarulhos não ajudou: " + t);
+  confere(/km · \d+ min/.test(t) && /Onde parar/.test(t) && /Tente por perto/.test(t) && /Onde esperar ali perto/.test(t), "o cartão de Guarulhos não ajudou: " + t);
   const baixos = await pg.evaluate(() => [...document.querySelectorAll(".or-tela button, .or-tela a")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
   confere(!baixos, baixos + " botões com menos de 44 px");
   await clica('[data-or-voto="1"]'); await w(500);

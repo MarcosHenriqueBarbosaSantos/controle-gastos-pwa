@@ -1617,7 +1617,7 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .or-parar{padding:12px;border-radius:12px;background:var(--surface-2)}.or-parar b{display:block;margin-bottom:2px}
 .or-perto{display:grid;gap:8px}.or-perto .btn{display:flex;justify-content:space-between;gap:10px;text-align:left}.or-perto small{flex:none;color:var(--ink-2);font-weight:500}
 .sala-onde{display:flex;width:100%;justify-content:center;min-height:48px;margin:0 0 10px}
-.or-mais a.btn{text-decoration:none}.or-perto a.btn{color:var(--ink)}
+.or-mais a.btn{text-decoration:none}.or-mais a.btn:not(.primary){color:var(--ink)}
 .or-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;padding:4px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}
 .or-grupos button{min-height:44px;padding:4px;border:0;border-radius:11px;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:var(--f2);cursor:pointer}.or-grupos [aria-pressed="true"]{background:var(--series);color:var(--surface)}
 .or-recado{margin:0;font-weight:600}
@@ -1625,3 +1625,4 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .or-passos{display:grid;gap:12px;padding-left:22px;margin:12px 0}
 .or-ideia{display:grid;gap:4px;width:100%;padding:16px;border:0;border-radius:18px;background:var(--series);color:var(--surface);font:inherit;text-align:left;cursor:pointer}.or-ideia b{font-size:var(--f5);line-height:1.2}
 .or-ir{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.or-ideia small{font-size:var(--f2);font-weight:600}
+.or-esp span{display:grid;gap:2px;text-align:center}.or-esp small{color:var(--ink-2);font-weight:500}
