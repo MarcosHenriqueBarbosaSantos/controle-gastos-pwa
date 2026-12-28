@@ -28,7 +28,7 @@ public class PermissaoTest {
         toca(c.get(), "Abrir os dados do app"); Assert.assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, proxima().getAction());
         ShadowSettings.setCanDrawOverlays(true); volta(c);   // ligou: segue sozinho e volta ao app
         Assert.assertNotNull(Shadows.shadowOf(app()).getNextStartedService());
-        Assert.assertNotNull("a aba ligou com a leitura desligada, sem avisar", acha(c.get(), "Ligue a leitura das corridas"));
+        Assert.assertNotNull("a aba ligou com a leitura desligada, sem avisar", acha(c.get(), "Falta ligar"));
         toca(c.get(), "Agora não"); Assert.assertTrue(proxima().getDataString().contains("ab=ligada")); Assert.assertTrue(c.get().isFinishing());
     }
     @Test public void aTelaRefeitaPeloAndroidNaoSePerde() {
@@ -86,6 +86,18 @@ public class PermissaoTest {
         AvisoLeitura.confere(app(), INI, 0, true, false); Assert.assertNotNull(s.getNotification(AvisoLeitura.ID));
         AvisoLeitura.confere(app(), INI, 1, true, false); Assert.assertNull("a pausa tira o aviso", s.getNotification(AvisoLeitura.ID));
     }
+    @Test public void listaMostraOQueFaltaELevaAoLugarCerto() {
+        leitura(false); Shadows.shadowOf(app()).denyPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_FINE_LOCATION);
+        ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=permissoes&ini=0").create().start().resume(); BolhaActivity a = c.get();
+        Assert.assertNotNull(acha(a, "Falta ligar"));
+        List<TextView> l = new ArrayList<>(); junta(a.getWindow().getDecorView(), l); TextView leit = null, aba = null;
+        for (TextView v : l) { if ("Ligar Leitura das corridas".contentEquals(String.valueOf(v.getContentDescription()))) leit = v; if ("Ligar Aba lateral".contentEquals(String.valueOf(v.getContentDescription()))) aba = v; }
+        aba.performClick(); Assert.assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, proxima().getAction());
+        ShadowSettings.setCanDrawOverlays(true); volta(c); Assert.assertNotNull("a lista não atualizou na volta", acha(a, "✓ Já ligado: aba lateral"));
+        l.clear(); junta(a.getWindow().getDecorView(), l); for (TextView v : l) if ("Ligar Leitura das corridas".contentEquals(String.valueOf(v.getContentDescription()))) leit = v;
+        leit.performClick(); Assert.assertNotNull(acha(a, "1. Toque em")); toca(a, "Abrir a configuração"); Assert.assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, proxima().getAction());
+        leitura(true); volta(c); Assert.assertNotNull(acha(a, "Falta ligar")); toca(a, "Agora não"); Assert.assertTrue(a.isFinishing()); Assert.assertNull(proxima()); leitura(false);
+    }
     @Test public void horariosEsperamARespostaDosAvisos() {
         Shadows.shadowOf(app()).denyPermissions(Manifest.permission.POST_NOTIFICATIONS);
         ActivityController<BolhaActivity> c = abre("meusgastos://agenda?faixas=1,2|07:00|0").create().start().resume();
@@ -98,6 +110,12 @@ public class PermissaoTest {
         android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(640, 1280, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm)); new java.io.File("build/fotos").mkdirs();
         try (java.io.FileOutputStream o = new java.io.FileOutputStream("build/fotos/leitura.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o); }
         Assert.assertTrue(acha(c.get(), "Agora não").getHeight() >= 88);
+    }
+    @Test @Config(sdk = 34, qualifiers = "w360dp-h760dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) public void fotoDaLista() throws Exception {
+        leitura(false); ShadowSettings.setCanDrawOverlays(true); Shadows.shadowOf(app()).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION); ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=permissoes&ini=0").create().start().resume(); View v = c.get().findViewById(android.R.id.content);
+        v.measure(View.MeasureSpec.makeMeasureSpec(720, 1 << 30), View.MeasureSpec.makeMeasureSpec(1520, 1 << 30)); v.layout(0, 0, 720, 1520);
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(720, 1520, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm)); new java.io.File("build/fotos").mkdirs();
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream("build/fotos/lista.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, o); }
     }
     @Test @Config(sdk = 34, qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) @GraphicsMode(GraphicsMode.Mode.NATIVE) public void cabeNaTelaPequena() throws Exception {
         ActivityController<BolhaActivity> c = abre("meusgastos://aba?acao=garante&ini=" + INI).create().start().resume(); View v = c.get().findViewById(android.R.id.content);

@@ -2324,7 +2324,7 @@ await testeDois("Aba lateral: com a resposta 'sem permissão' o app mostra o avi
   await cel.pg.goto(BASE + `?atalho=jornada&ab=ligada&ini=${ini}&le=0`); await cel.w(2600);   // v414: a leitura desligada aparece com o botão que resolve
   confere(/leitura está desligada/.test(await cel.pg.locator(".jn-aba").innerText()), "não avisou que a leitura está desligada");
   await cel.clica("[data-leitura-liga]"); await cel.w(300);
-  confere((await cel.intents()).some((x) => x.host === "aba" && x.q.acao === "leitura"), "o botão não pediu para ligar a leitura");
+  confere((await cel.intents()).some((x) => x.host === "aba" && x.q.acao === "permissoes"), "o botão não pediu para ligar a leitura");
   await cel.pg.goto(BASE + `?atalho=jornada&ab=sem_permissao&ini=${ini}&le=0`); await cel.w(2600);
   confere(/Falta permitir exibir sobre outros apps/.test(await cel.avisos()), "não apareceu o aviso de falta de permissão: " + await cel.avisos());
   await cel.pg.evaluate(() => sessionStorage.removeItem("__i"));

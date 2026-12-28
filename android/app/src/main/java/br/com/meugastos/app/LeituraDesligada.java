@@ -36,7 +36,18 @@ final class LeituraDesligada {
     static String titulo(boolean ligadaNosAjustes) { return ligadaNosAjustes ? "A leitura parou" : "Ligue a leitura das corridas"; }
     static String frase(boolean ligadaNosAjustes) {
         return ligadaNosAjustes ? "Desligue e ligue de novo a chave \"Meus Gastos: leitura das corridas\"."
-            : "Sem ela, o app não lê as ofertas nem soma os seus ganhos. Toque em \"Meus Gastos: leitura das corridas\" e ligue a chave.";
+            : PASSOS;
     }
+    /** O passo a passo. Samsung e outros guardam os serviços de apps numa pasta ("Apps instalados" ou "Apps baixados"). */
+    static final String PASSOS = "1. Toque em \"Apps instalados\", se tiver.\n2. Escolha \"Meus Gastos\".\n3. Ligue a chave e volte.";
+
+    /* A lista "O que falta ligar": nome, para que serve. A ordem é a de quem começa a usar. */
+    static final String[][] ITENS = {
+        {"Aba lateral", "Fica em cima do Uber e do 99"},
+        {"Leitura das corridas", "Lê ofertas e soma os ganhos"},
+        {"Avisos", "Contam se algo parar"},
+        {"Localização", "Conta os km e faz o mapa"},
+    };
+    static String tituloDaLista(int faltam) { return faltam <= 0 ? "Tudo ligado" : "Falta ligar"; }
     static final String TEXTO_AVISO = "O app não está lendo as corridas nem os ganhos.", ROTULO = "Ligar agora";
 }

@@ -1066,7 +1066,7 @@ function listaBanco(editando = "") {
 /* ---------- chegar por atalho do ícone ou por "Compartilhar" de outro aplicativo ---------- */
 async function aoChegar() {
   const atalho = S.atalho, compartilhado = S.compartilhado; S.atalho = ""; S.compartilhado = false;
-  if (S.abaMsg) { const m = S.abaMsg; S.abaMsg = ""; setTimeout(() => toast(m === "sem_leitura" ? "A leitura está desligada. Toque em Ligar a leitura." : m === "ligada" ? "Aba lateral ligada. Pode abrir o Uber ou o 99." : m === "desligada" ? "Aba lateral desligada." : "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração."), 700); }
+  if (S.abaMsg) { const m = S.abaMsg; S.abaMsg = ""; setTimeout(() => toast(m === "sem_leitura" ? "A leitura está desligada. Toque em Ver o que falta ligar." : m === "ligada" ? "Aba lateral ligada. Pode abrir o Uber ou o 99." : m === "desligada" ? "Aba lateral desligada." : "Falta permitir exibir sobre outros apps. Toque em Abrir a configuração."), 700); }
   if (S.ganhosBolha) { aplicaGanhosDaBolha(S.ganhosBolha); S.ganhosBolha = null; }
   recebeAvisosBanco();   // os avisos do banco: só entram numa fila para conferir (nada é lançado sem um toque)
   if (Array.isArray(S.ofertasBolha)) {   // as ofertas que a bolinha viu: valores na conta (vão para a nuvem); endereços e local só neste aparelho
@@ -5387,7 +5387,7 @@ function novidadesTela() {
 /** Outras telas do app que a busca geral também sabe abrir. `mot`: só para quem usa o modo motorista. */
 const DESTINOS = [
   { id: "reservas", mot: true, t: "Reserva do carro", s: "Manutenção, IPVA, seguro, férias e 13º: quanto guardar por dia", k: "salario de autonomo reserva carro manutencao ipva seguro ferias decimo terceiro 13 guardar caixinha" },
-  { id: "leitor", mot: true, t: "Botão flutuante", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens" },
+  { id: "leitor", mot: true, t: "Botão flutuante", s: "Que corrida eu aceito (boa, média e ruim), cartão, bairros evitados e mensagens", k: "corridas boas faixas filtros minhas faixas oferta corrida ruim media boa por km por hora bolinha cartao bairros mensagens permissao permissoes ligar leitura acessibilidade desligada nao le ganhos" },
   { id: "lancardia", mot: true, t: "Lançar o dia", s: "Os ganhos de um dia rodado sem jornada no app", k: "lancar outro dia lancar uma jornada esqueci jornada ganhos do dia rodei prints" },
   { id: "l", t: "Extrato", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista desfazer apagar excluir corrigir errei" },
   { id: "f", t: "Contas fixas", s: "Aluguel, internet, salário e o que se repete", k: "assinaturas recorrente mensal boleto pagar pago site segunda via contas fixas entradas fixas salario renda receita cancelar encerrar conta luz agua internet aluguel" },
@@ -13601,7 +13601,7 @@ function htmlAba() {
 }
 document.addEventListener("click", (e) => {
   const a = motDados().ativo;
-  if (e.target.closest?.("[data-leitura-liga]")) { if (jornadaViva(a)) { S.abaManual = Date.now(); abaIntent(urlAba("leitura", a, faixasParaBolha())); } }   // app Android antigo: trata como "liga"
+  if (e.target.closest?.("[data-leitura-liga]")) { if (jornadaViva(a)) { S.abaManual = Date.now(); abaIntent(urlAba("permissoes", a, faixasParaBolha())); } }   // app Android antigo: trata como "liga"
   else if (e.target.closest?.("[data-aba-liga]")) { try { localStorage.removeItem("cg-aba-off"); } catch { /* nada */ } toast("Ligando a aba lateral..."); pedeAba("liga", a); }
   else if (e.target.closest?.("[data-aba-desliga]")) { if (!jornadaViva(a)) return; try { localStorage.setItem("cg-aba-off", String(Math.round(a.ini))); } catch { /* nada */ } toast("Desligando a aba lateral..."); pedeAba("desliga", a); }
 });
@@ -13737,12 +13737,13 @@ function leitorTela() {
   const regra = painelDoMotorista().regra, cv = cartaoDaOferta(), be = S.prefs.bairrosEvitados || [], mp = S.prefs.msgsProntas || MSGS_PADRAO;
   const b = (id, ic, tit, sub) => `<button type="button" class="lt-bt" id="${id}"><span class="ic-box">${ico(ic)}</span><span><b>${tit}</b><small>${sub}</small></span>${ico("chev")}</button>`;
   openDlg(`<h3>Botão flutuante</h3>
-    ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Ele liga sozinho com a jornada. Se não aparecer, use o botão acima.</p>` : ""}
+    ${ehAppAndroid() ? `<button type="button" class="btn primary lt-liga" data-liga-bolha>Ligar o botão flutuante agora</button><p class="hint">Ele liga sozinho com a jornada. Se não aparecer, use o botão acima.</p><button type="button" class="btn lt-liga" id="ltFalta">Ver o que falta ligar</button>` : ""}
     ${htmlQueCorridaAceito(regra)}
     <div class="lt-lista">${b("ltCartao", "olho", "Aparência do cartão", `${MODELOS_CARTAO.find((m) => m.k === cv.modelo).nome}, tamanho ${cv.tam}%`)}
     ${b("ltBairros", "rumo", "Bairros evitados", be.length ? `${be.length} ${be.length === 1 ? "bairro" : "bairros"}` : "Nenhum ainda")}${b("ltMsgs", "balao", "Mensagens prontas", `${mp.length} ${mp.length === 1 ? "mensagem" : "mensagens"} para o passageiro`)}
     ${b("ltHist", "agenda", "Histórico de ofertas", "As corridas que tocaram, com o mapa")}</div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
+  if ($("ltFalta")) $("ltFalta").onclick = () => { S.abaManual = Date.now(); abaIntent(urlAba("permissoes", motDados().ativo, faixasParaBolha())); };
   $("ltFiltros").onclick = faixasTela; $("ltCartao").onclick = cartaoTela; $("ltBairros").onclick = bairrosTela; $("ltMsgs").onclick = msgsTela; $("ltHist").onclick = () => historicoDeOfertas();
 }
 /** A prévia do cartão, igual ao que aparece por cima do app de corrida (exemplo de R$ 18,00 por 8,6 km em 18 min). */

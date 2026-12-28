@@ -58,7 +58,7 @@ export function quadro({ android, ativo, estado, leitura = null }) {
   if (!android || !jornadaViva(ativo)) return { visivel: false };
   const pausada = Number(ativo.pausaIni) > 0;
   if (estado === "sem_permissao") return { visivel: true, tom: "aviso", estado, texto: "Falta permitir exibir sobre outros apps. Sem isso a aba lateral não aparece.", ligar: "Abrir a configuração", desligar: false };
-  if (leitura === false) return { visivel: true, tom: "aviso", estado: estado || "pedida", leitura: true, texto: "A leitura está desligada. Sem ela, o app não lê as corridas nem soma os seus ganhos.", ligar: "Ligar a leitura", desligar: false };
+  if (leitura === false) return { visivel: true, tom: "aviso", estado: estado || "pedida", leitura: true, texto: "A leitura está desligada. Sem ela, o app não lê as corridas nem soma os seus ganhos.", ligar: "Ver o que falta ligar", desligar: false };
   if (estado === "ligada") {
     const t = pausada ? "A aba lateral está ligada e volta a aparecer quando você continuar a jornada." : "A aba lateral está ligada.";
     return { visivel: true, tom: "ok", estado, texto: t, ligar: "Ligar de novo a aba lateral", desligar: true };

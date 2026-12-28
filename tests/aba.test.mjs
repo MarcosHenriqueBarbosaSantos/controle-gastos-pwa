@@ -64,7 +64,7 @@ test("o quadro: ligada, desligada, sem permissão e ainda sem resposta, com text
   assert.equal(n.estado, "pedida"); assert.equal(n.ligar, "Ligar a aba lateral"); assert.match(n.texto, /Se ela não aparecer/);
   assert.match(quadro({ android: true, ativo: pausada, estado: "ligada" }).texto, /volta a aparecer quando você continuar/);
   assert.match(quadro({ android: true, ativo: ativa, estado: "ligada", leitura: false }).texto, /leitura está desligada/);
-  assert.equal(quadro({ android: true, ativo: ativa, estado: null, leitura: false }).ligar, "Ligar a leitura");
+  assert.equal(quadro({ android: true, ativo: ativa, estado: null, leitura: false }).ligar, "Ver o que falta ligar");
   assert.equal(quadro({ android: true, ativo: ativa, estado: "sem_permissao", leitura: false }).ligar, "Abrir a configuração");
 });
 

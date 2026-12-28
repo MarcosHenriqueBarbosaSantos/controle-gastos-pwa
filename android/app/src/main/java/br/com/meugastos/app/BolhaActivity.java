@@ -149,6 +149,7 @@ public class BolhaActivity extends Activity {
             return;
         }
         if ("garante".equals(acao)) { garante(u, ini, sobrepor); return; }
+        if ("permissoes".equals(acao)) { modoAba = true; perguntouLeitura = true; listaDePermissoes(); return; }   // "O que falta ligar": cada item com o que faz e o botão que leva ao lugar certo
         if ("leitura".equals(acao)) {   // o aviso "Ligue a leitura" (notificação ou tela Jornada): a tela que ensina, com o botão que leva ao ajuste
             modoAba = true; perguntouLeitura = true; soAviso = "1".equals(u.getQueryParameter("aviso"));
             if (!temLeitor() || (leituraLigada(this) && LeitorService.ativo)) { fimDaLeitura(); return; }
@@ -238,6 +239,11 @@ public class BolhaActivity extends Activity {
     public void onRequestPermissionsResult(int pedido, String[] p, int[] r) {
         super.onRequestPermissionsResult(pedido, p, r);
         if (pedido == 1) { finish(); return; }   // avisos dos horários de trabalho: com ou sem eles, os horários já estão guardados
+        if (pedido == 3) {   // da lista: se o Android não pergunta mais, leva aos dados do app
+            try { boolean deu = r.length > 0 && r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED; if (!deu && p.length > 0 && !shouldShowRequestPermissionRationale(p[0])) abreDadosDaLista(); else listaDePermissoes(); }
+            catch (Throwable t) { Registro.erro(this, "BolhaActivity.lista", t); }
+            return;
+        }
         if (pedido == 2) { try { segue(); } catch (Throwable t) { Registro.erro(this, "BolhaActivity.permissoes", t); finish(); } }   // com ou sem localização, o botão liga (sem ela, só não tem mapa)
     }
 
@@ -245,6 +251,8 @@ public class BolhaActivity extends Activity {
     protected void onResume() {
         super.onResume();
         try {
+            if (naLista && !saiu) return;
+            if (naLista && !foiAosAjustes) { saiu = false; foiAcessibilidade = false; listaDePermissoes(); return; }
             if (!saiu) return;   // o ajuste acabou de ser pedido e a tela dele ainda nem abriu: não é a volta (sem isto, a pessoa era mandada embora na hora)
             saiu = false;
             if (foiAosAjustes) { foiAosAjustes = false; segue(); }
@@ -301,7 +309,10 @@ public class BolhaActivity extends Activity {
         if (!foiAosAjustes) faltaSobrepor();
     }
     private void vaiLigarLeitura() {
-        foiAcessibilidade = abre(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), dadosDoApp());
+        String nome = new android.content.ComponentName(this, LeitorService.class).flattenToString(); Bundle marca = new Bundle(); marca.putString(":settings:fragment_args_key", nome);
+        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", nome).putExtra(":settings:show_fragment_args", marca);   // muitos celulares rolam até o item e o destacam
+        Toast.makeText(this, "Apps instalados > Meus Gastos > ligue a chave e volte", Toast.LENGTH_LONG).show();
+        foiAcessibilidade = abre(i, dadosDoApp());
         if (!foiAcessibilidade) faltaLeitura();
     }
     private void faltaSobrepor() {
@@ -312,13 +323,54 @@ public class BolhaActivity extends Activity {
         boolean chave = leituraLigada(this);
         tela(modoAba ? LeituraDesligada.titulo(chave) : "A leitura ainda está desligada", LeituraDesligada.frase(chave),
             "Abrir a configuração", this::vaiLigarLeitura, "A chave não liga?", () -> chaveTravada(() -> foiAcessibilidade = true, this::faltaLeitura),
-            modoAba ? "Agora não" : "Usar print da tela", modoAba ? this::fimDaLeitura : () -> { limpaTela(); pedePrint(); });
+            naLista ? "Voltar" : modoAba ? "Agora não" : "Usar print da tela", naLista ? this::listaDePermissoes : modoAba ? this::fimDaLeitura : () -> { limpaTela(); pedePrint(); });
+    }
+    /* ---------- "O que falta ligar": a lista única, com o que já está ligado e o que falta ---------- */
+    private boolean naLista = false, foiDaLista = false;
+    private boolean temPermissao(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+    private boolean avisosLigados() { android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class); return nm != null && nm.areNotificationsEnabled(); }
+    private void listaDePermissoes() {
+        naLista = true; foiDaLista = false; foiAcessibilidade = false;
+        boolean leitor = temLeitor();
+        boolean[] on = {sobrepor(), leituraLigada(this), avisosLigados(), temPermissao(Manifest.permission.ACCESS_FINE_LOCATION)};
+        Runnable[] liga = {
+            () -> { foiDaLista = true; Toast.makeText(this, "Ative \"Meus Gastos\" e volte", Toast.LENGTH_LONG).show(); abre(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())), new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), dadosDoApp()); },
+            this::faltaLeitura,
+            () -> { if (Build.VERSION.SDK_INT >= 33 && !temPermissao(Manifest.permission.POST_NOTIFICATIONS)) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3); else abreDadosDaLista(); },
+            () -> { if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 3); },
+        };
+        int faltam = 0; for (int i = 0; i < on.length; i++) if (!on[i] && (i != 1 || leitor)) faltam++;
+        float d = getResources().getDisplayMetrics().density;
+        tela(LeituraDesligada.tituloDaLista(faltam), faltam > 0 ? "" : "Pode abrir o Uber ou o 99.", faltam > 0 ? null : "Pronto", this::fimDaLista, faltam > 0 ? "Agora não" : null, this::fimDaLista, null, null);
+        StringBuilder ja = new StringBuilder();
+        android.widget.LinearLayout caixa = (android.widget.LinearLayout) ((android.view.ViewGroup) ((android.view.ViewGroup) ((android.view.ViewGroup) findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0)).getChildAt(0);
+        int onde = caixa.getChildCount() - 1;   // antes do botão Pronto
+        for (int i = 0; i < on.length; i++) {
+            if (i == 1 && !leitor) continue;
+            if (on[i]) { ja.append(ja.length() > 0 ? ", " : "✓ Já ligado: ").append(LeituraDesligada.ITENS[i][0].toLowerCase(java.util.Locale.ROOT)); continue; }
+            android.widget.LinearLayout r = new android.widget.LinearLayout(this); r.setGravity(android.view.Gravity.CENTER_VERTICAL); r.setPadding(0, 0, 0, (int) (14 * d));
+            android.widget.LinearLayout t = new android.widget.LinearLayout(this); t.setOrientation(android.widget.LinearLayout.VERTICAL);
+            t.addView(palavra(LeituraDesligada.ITENS[i][0], 18, "#ffffff", true)); t.addView(palavra(LeituraDesligada.ITENS[i][1], 15, "#c3c6cc", false));
+            r.addView(t, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            { android.view.View b = botaoDaTela("Ligar", true, liga[i]); b.setPadding((int) (18 * d), 0, (int) (18 * d), 0); b.setContentDescription("Ligar " + LeituraDesligada.ITENS[i][0]); r.addView(b); }
+            caixa.addView(r, onde++);
+        }
+        if (faltam > 0 && ja.length() > 0) caixa.addView(palavra(ja.toString(), 15, "#c3c6cc", false), onde);
+    }
+    private void abreDadosDaLista() { foiDaLista = true; abre(dadosDoApp()); }
+    private void fimDaLista() {
+        naLista = false;
+        Uri d = getIntent().getData(); long ini = num(d == null ? null : d.getQueryParameter("ini"));
+        if (leituraLigada(this)) { AvisoLeitura.apaga(this); getSharedPreferences("bolha", MODE_PRIVATE).edit().remove("naoPerguntarLeitura").apply(); }
+        if (ini <= 0) { finish(); return; }   // sem jornada: volta para onde a pessoa estava
+        if (sobrepor() && getSharedPreferences("bolha", MODE_PRIVATE).getLong("abaOffIni", 0) != ini) { segueAba(); return; }
+        voltaAoApp(AbaGarante.estado(BolhaService.ligado, sobrepor()), ini);
     }
     private boolean perguntouLeitura = false, soAviso = false, ligouAgora = false;   // soAviso: veio da notificação, então no fim volta para onde a pessoa estava
     /** Ligou a aba à mão e a leitura está desligada: mostra a tela que ensina, uma vez. true = mostrou. */
     private boolean perguntaLeitura() {
         if (perguntouLeitura || !temLeitor() || leituraLigada(this) || getSharedPreferences("bolha", MODE_PRIVATE).getBoolean("naoPerguntarLeitura", false)) return false;
-        perguntouLeitura = true; faltaLeitura(); return true;
+        perguntouLeitura = true; listaDePermissoes(); return true;
     }
     private void fimDaLeitura() {
         boolean le = leituraLigada(this);
@@ -349,8 +401,8 @@ public class BolhaActivity extends Activity {
         l.setPadding((int) (22 * d), (int) (22 * d), (int) (22 * d), (int) (14 * d));
         android.graphics.drawable.GradientDrawable f = new android.graphics.drawable.GradientDrawable(); f.setColor(android.graphics.Color.parseColor("#0a1424")); f.setCornerRadius(22 * d); f.setStroke((int) Math.max(1, d), android.graphics.Color.parseColor("#2a4468")); l.setBackground(f);
         l.addView(palavra(titulo, 24, "#ffffff", true));
-        android.widget.TextView t = palavra(frase, 18, "#c3c6cc", false); t.setPadding(0, (int) (8 * d), 0, (int) (18 * d)); l.addView(t);
-        l.addView(botaoDaTela(botao, true, faz));
+        android.widget.TextView t = palavra(frase, 18, "#c3c6cc", false); t.setLineSpacing(4 * d, 1f); t.setPadding(0, (int) (8 * d), 0, (int) (18 * d)); if (frase.isEmpty()) t.setTextSize(1); l.addView(t);
+        if (botao != null) l.addView(botaoDaTela(botao, true, faz));
         if (outro != null) l.addView(botaoDaTela(outro, false, fazOutro));
         if (fecha != null) l.addView(botaoDaTela(rotFecha, false, fecha));
         android.widget.ScrollView sv = new android.widget.ScrollView(this); sv.setFillViewport(true); sv.setBackgroundColor(0xB3000000);
@@ -374,7 +426,7 @@ public class BolhaActivity extends Activity {
         return b;
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("jaFoi", jaFoiAosAjustes); }
-    @Override protected void onPause() { super.onPause(); if (foiAosAjustes || foiAcessibilidade) saiu = true; }
+    @Override protected void onPause() { super.onPause(); if (foiAosAjustes || foiAcessibilidade || foiDaLista) saiu = true; }
 
     /** A leitura por acessibilidade (LeitorService) está ligada nos ajustes do celular? */
     static boolean leituraLigada(android.content.Context c) {
