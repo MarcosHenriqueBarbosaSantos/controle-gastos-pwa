@@ -52,7 +52,7 @@ import { saudeParaCopia, juntaSaude } from "./copia-saude.js";
 import { contaDoAlugado, proprioOuAlugado, ehGastoDoVeiculo, faixasDaAgenda, faixasParaAndroid, agendaEmTexto, lucroComCusto, ganhosParaLancar, ridsDoTurno, turnoComGanhoEditado, ganhoNaoLancado, perguntaDoFim, fimDaJornada, pausadoAteOFim, TEXTO_COMUNIDADE, painelDoPeriodo, custoPorDiaDeTrabalho, PERIODOS_DO_PAINEL, jornadaEsquecida, diasSemGanho, ajusteDoVeiculo, ganhoPorKmAgora, limpaGanhosPorApp, semanaDoMotorista, combustivelDoMes, COMB_MIN_AVISO, reservaDoCarro, corridaVale, resumoDasOfertas, MAX_OFERTAS, NOME_RESERVA_CARRO, PARTES_DO_CARRO, PARTES_PADRAO, metaVsKm, ganhosDoPrint, linhaDasContas, valorDaHora, horasDeTrabalho, regraDeAceite, faixasDaCorrida, ganhosDaBolha, kmDoPainelNoTexto, diasSemKmDoPainel, faixasDasMedidas, faixasEmTexto, avaliaOferta, saudeDoCarro, PECAS_DO_CARRO, msAndamento, APPS, TIPOS_GASTO, MAX_TURNOS, isoLocal, ganhoDoTurno, somaValores, duracaoMs, relogio, horasCurtas, custoVariavelPorKm, custoTotalPorKm, resumoTurnos, resumoDoTurno, rodouNoDia, kmPorDia, metaEmTresMedidas, metaDoDia, ritmoAoVivo, fraseDoDia, lerHoras, contaDoDia, appsDoPerfil, APPS_POR_VEICULO, CATEGORIAS_POR_VEICULO, resumoDoTeste, categoriasDoPerfil, categoriaDoTurno, painelAtual, avisoOleo, resultadoPorCategoria, placarDosDias, CRITERIOS_DESAFIO, VENCE_DESAFIO, regrasEmTexto, rodizioAgora, avisoDeRodizio, APPS_DO_DESAFIO, CATEGORIAS_DO_GRUPO, categoriasDosApps, appsDasCategorias, turnoValeNoDesafio, corridasPrevistas, reservasDoMotorista, CATEGORIAS_DESAFIO, categoriaPodeEntrar, motivoDoPlacar, totaisDoDesafio, rankingDoDesafio, faltaParaPassar, destaqueDoDesafio, ganhoPorApp, vazioDoMotorista, VAZIO_PADRAO, kmTotalEstimado, porKmComVazio, periodoDe, andaPeriodo, barrasDoPeriodo, melhorDiaDaSemana, ritmoHistorico, alcanceDaMeta, kmRealPorMes, metasDoMotorista, anotaMetaBatida, PERIODOS_DA_META, nivelDoMotorista, medalhasDoMotorista, PONTOS_DO_NIVEL, COMBUSTIVEIS, fichaDoCarro, fichaEmTexto , combustivelUsado, curvaDoFaturamento, contadoNoDia, passoGanhoDeAntes, ganhoDeAntes, turnoDeAntes, encerramentoAuto, reabrirJornada, ondeEntra, ondeEntraNoDia, fraseDaJornada as fraseDoTurno, avisoDaJornada, pausaAposEdicao, sobreposicao, feitoNoDia, ganhoDaJornadaPeloTotal, totalDoDiaPorApp, fraseDoCorte, fimProvavel, turnoDaJornada, diaPedeHoras, POR_HORA_BRUTO, POR_HORA_LIVRE, perguntasDoFim, turnoComGanhosRespondidos, reescalaPartes, frasesDoDiaDoApp, dividePeloCorte, naApp, pausaPedida, marcasDaAba } from "./motorista.js";
 import { desempenhoDoMes, planosSugeridos, parceiroValido, linkDeCompra, cadastrosDe, mudaCadastro, rendimentoDeGuardar, quantoGuardarPorMes, liberdadeFinanceira, parcelaComJuros, jurosCompostos, ferias, decimoTerceiro, MODOS_DESAFIO, criaDesafio, valorDaSemana, totalDoDesafio, andamentoDoDesafio,
   resumoDoAno, MOEDAS, valorEmReais, textoDaMoeda, entendeMensagemBanco, csvDoAno, relatorioEmLinhas, pdfDeLinhas, SEP, nomeDeSub, agrupaPorPai,
-  avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, corredorDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
+  avaliaConta, revisaoDoMes, custoDoVeiculo, combustivelPorKm, custoDaCasa, pesoDaCasa, dicaDoDia, chaveDoItem, corredorDoItem, itemNaLista, precoDoItem, agrupaPorCorredor, registraPrecos, variacaoDoPreco, itensParaRepetir, sugestoesDeItens, resumoDaCompra, estimativaDaLista, ticketMedioMercado, juntaLista, compraDoCarrinho, textoDaLista, buscaDeFuncoes, emailProvavel, filtraLancamentos, naParteDoExtrato, totaisDoExtrato, fraseDoMercado, conquistas, novasConquistas, acertoDoCasal, rolagemDosLimites, conferirDivisao, montaBackup, leBackup, faltaRestaurar, ajustesRestauraveis, linhasDoMes, linhasDoCartao, csvDoMes, csvDoCartao, CAB_EXTRATO, CAB_CARTAO, extratoDoMesEmLinhas, cartaoEmLinhas } from "./extras.js";
 import { conferirListaComNota, valoresDaLinha as valoresDaLinhaNota } from "./notamercado.js";
 import * as MC from "./mercado.js";   // mercado com preço e comparação (contas puras)
 import { interpretaQr, criaLeitorDeCodigos, codigosDaImagem, leituraDaNota, itensEmTexto } from "./qr.js";
@@ -473,6 +473,7 @@ function authModo(m, msg = "", kind = "") {
   const entrada = m === "entrar" || m === "criar";
   $("authEntrada").hidden = !entrada || Boolean(S.semLogin); $("authEsqueci").hidden = m !== "esqueci"; $("authCodigo").hidden = m !== "codigo"; $("authConfirma").hidden = m !== "confirma";
   $("authRodape").hidden = !entrada;
+  if (entrada) $("aEntrar").after($("authMsg")); else $("authSuporte").before($("authMsg"));   // o aviso aparece junto do botão que a pessoa tocou
   document.querySelectorAll("#authSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modo === m));
   $("aEntrar").textContent = m === "criar" ? "Criar minha conta" : "Entrar";
   $("aSenha").autocomplete = m === "criar" ? "new-password" : "current-password";
@@ -534,6 +535,14 @@ $("authForm").addEventListener("submit", (e) => {
   if (!emailOk(email)) { $("aEmail").focus(); return authMsg("Digite o seu e-mail completo, como voce@exemplo.com.", "err"); }
   if (!senha) { $("aSenha").focus(); return authMsg(criar ? "Escolha uma senha." : "Digite a sua senha.", "err"); }
   if (criar && senha.length < 6) { $("aSenha").focus(); return authMsg("A senha precisa ter pelo menos 6 caracteres.", "err"); }
+  // Com o e-mail errado a confirmação nunca chega: pergunta uma vez. Tocar de novo no botão segue com o que foi escrito.
+  const outro = criar && AUTH.conferido !== email ? emailProvavel(email) : "";
+  if (outro) {
+    AUTH.conferido = email; authMsg(`Você quis dizer ${outro}?`, "duvida");
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.id = "aCorrige"; b.textContent = "Sim, corrigir"; $("authMsg").append(b); b.focus();
+    b.onclick = () => { $("aEmail").value = outro; authMsg(""); $("aEntrar").focus(); };
+    return;
+  }
   authFaz($("aEntrar"), criar ? "Criando sua conta…" : "Entrando…", async () => {
     if (!criar) return entrar(email, senha);
     const { data, error } = await S.client.auth.signUp({ email, password: senha, options: { emailRedirectTo: voltaPara() } });
@@ -905,7 +914,7 @@ function render(modo) {
   if (!leve) { const prevCorridas = S.loaded && emMot() ? corridasPrevistas(motDados().turnos, hojeMot(), motDados().diasSemana) : null;
   S.prevCorridas = prevCorridas; } S.data.corridasPrevistas = 0;   // v370: "Entra" e "Previsão do mês" são iguais nos dois modos; as corridas previstas aparecem à parte, só no Motorista
   const [y, mo] = S.mes.split("-").map(Number);
-  if (S.view !== "inicio") mudaArea("");   // abriu uma tela de Finanças ou da Jornada: saiu da escolha das áreas
+  if (S.view !== "inicio") { if (area) S.daArea = area; mudaArea(""); }   // abriu uma tela de Finanças ou da Jornada: saiu da escolha das áreas
   if ((S.view === "mais" || S.view === "analise") && !noCelular() && !comMenuLateral()) S.view = "inicio";
   if (!(S.view === "listas" && S.tab === "mot" && (motSub === "desafios" || motSub === "salas"))) $("comAbas").hidden = true;   // a troca Comunidade/Desafios só existe nessas duas telas   // em tela média não há Mais nem Análise: tudo fica à vista
   const naMais = S.view === "mais", sub = S.view === "listas" && SUBS.includes(S.tab);
@@ -3623,7 +3632,7 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("#modoNivel, 
 function trocaModo(para) {
   if (para === "mot" && !usouMotorista()) { motoristaTela(); return; }   // primeira vez: abre o começo do modo motorista
   if ((para === "mot") === emMot() && !area) return;
-  mudaArea(""); modoApp = para === "fin" ? "fin" : "mot";
+  S.daArea = ""; mudaArea(""); modoApp = para === "fin" ? "fin" : "mot";
   try { localStorage.setItem("cg-modo-app", modoApp); } catch { /* nada */ }
   motSub = null; S.view = "inicio"; S.tab = "l"; S.sel = null;
   render(); window.scrollTo(0, 0);
@@ -3647,7 +3656,7 @@ function irArea(k) {
     return mostraHub();
   }
   try { if (!history.state?.area) history.pushState({ area: true }, ""); } catch { /* sem histórico: o quadradinho do alto leva de volta */ }
-  uso("area", { k });
+  uso("area", { k }); S.daArea = "";
   if (k === "comida" || k === "treino") { S.view = "inicio"; mudaArea(k); render(); focaArea(); return scrollTo(0, 0); }
   mudaArea("");
   if (k === "mot" && (!usouMotorista() || S.prefs.motorista?.ativo?.ini)) { if (usouMotorista()) { modoApp = "mot"; try { localStorage.setItem("cg-modo-app", "mot"); } catch { /* nada */ } } return motoristaTela(); }
@@ -3655,12 +3664,12 @@ function irArea(k) {
   motSub = null; S.view = "inicio"; S.tab = "l"; S.sel = null; render(); scrollTo(0, 0);
   if (k === "fin" && !S.prefs.tourVisto && !S.data.lancamentos.length && !S.data.fixos.length) comecoDasFinancas();
 }
-function mostraHub() { motSub = null; motFechando = false; S.view = "inicio"; S.tab = "l"; mudaArea("hub"); render(); focaArea(); scrollTo(0, 0); }
+function mostraHub() { S.daArea = ""; motSub = null; motFechando = false; S.view = "inicio"; S.tab = "l"; mudaArea("hub"); render(); focaArea(); scrollTo(0, 0); }
 /** Quem usa teclado ou leitor de tela começa pelo alto da área, e não pela barra de baixo. */
 function focaArea() { const h = $("hub").querySelector("h1,h2,.ar-topo b,button"); if (!h) return; if (h.tagName !== "BUTTON") h.tabIndex = -1; h.focus({ preventScroll: true }); }
 /** A frase de agora de cada bloco: o que pede atenção, em poucas palavras. */
 /** Nos blocos cabe pouco: de um milhão para cima, "R$ 2,2 mi". */
-const brlBloco = (v) => (Math.abs(v) >= 1e6 ? `R$ ${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : brl0(v));
+const brlBloco = (v) => (Math.abs(v) < 1e4 ? brl(v) : Math.abs(v) >= 1e6 ? `R$ ${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : brl0(v));
 function vivoDasAreas() {
   const hj = hoje(), atras = contasEmAtraso(S.data, hj, S.prefs.saldoDesde).itens.length, c = calcMes(S.data, mKey(hj), hj), pg = !S.data.lancamentos.length || semEntradaNoMes(c) ? null : podeGastarHoje(c, gastoAVistaDoDia(S.data, hj));
   const falta = listaDe().itens.filter((x) => !x.pego).length, pr = proximoPrato(), t = vida.treinoDia(), a = S.prefs.motorista?.ativo?.ini;
@@ -3675,7 +3684,7 @@ function vivoDasAreas() {
 const proximoPrato = () => { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(); return p.find((x) => Number(x.hora.slice(0, 2)) + 1 >= h) || null; };
 function pintaArea() {
   if (!area || !S.loaded) return; const host = $("hub"), foco = host.contains(document.activeElement) ? document.activeElement.dataset : null;
-  host.innerHTML = area === "hub" ? htmlHub({ oi: saudacaoCurta(), nome: nomeDaSaudacao(), vivo: vivoDasAreas(), hoje: htmlVidaIni() }) : (area === "comida" ? areaComida() : areaTreino()) + htmlTroca(area);
+  host.innerHTML = area === "hub" ? htmlHub({ oi: saudacaoCurta(), nome: nomeDaSaudacao(), vivo: vivoDasAreas(), hoje: htmlVidaIni(), instalar: noCelular() && !appInstalado() && lsTexto("cg-inst-fora") !== "1" }) : (area === "comida" ? areaComida() : areaTreino()) + htmlTroca(area);
   host.dataset.a = area; host.setAttribute("aria-label", { comida: "Comida", treino: "Treino" }[area] || "Escolher a área");
   if (foco) { const [k, v] = Object.entries(foco)[0] || []; if (k) host.querySelector(`[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); }
 }
@@ -3702,7 +3711,7 @@ function areaTreino() {
     ] });
 }
 const ACOES_AREA = {
-  lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), mais: () => previaDoMais($("arMais")),
+  lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), instalar: () => instalarApp(), mais: () => previaDoMais($("arMais")),
   agora: () => cardapio.deFora(() => cardapio.agora()), receber: () => cardapio.deFora(() => cardapio.receber()), receitas: () => cardapio.abrir(), semana: () => cardapio.deFora(() => cardapio.comeca()), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), estoque: () => cardapio.deFora(() => cardapio.estoque()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
   copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => { S.mes = mKey(hoje()); detalheCategoria("Mercado"); },
@@ -5037,7 +5046,8 @@ addEventListener("popstate", (e) => {
   if (S.paraInicio || S.paraHub) telasDeAntes.length = 0;
   else if (telasDeAntes.length && S.view !== "mais") { Object.assign(S, telasDeAntes.pop()); render(); scrollTo(0, 0); return; }
   // Toque em Início com telas abertas por cima: volta o histórico até o começo, uma entrada por vez.
-  if (S.paraInicio) { if (e.state?.aba || e.state?.sub) return history.back(); S.paraInicio = false; motSub = null; motFechando = false; S.view = "inicio"; render(); scrollTo(0, 0); return; }
+  if (S.paraInicio) { if (e.state?.aba || e.state?.sub) return history.back(); S.paraInicio = false; motSub = null; motFechando = false; S.view = "inicio"; if (S.daArea && !e.state?.area) try { history.pushState({ area: true }, ""); } catch { /* nada */ } S.daArea = ""; render(); scrollTo(0, 0); return; }
+  if (S.daArea && !e.state?.sub && !e.state?.aba) { const k = S.daArea; S.daArea = ""; if (k === "hub") return mostraHub(); motSub = null; motFechando = false; S.view = "inicio"; mudaArea(k); render(); focaArea(); scrollTo(0, 0); return; }   // a tela foi aberta de dentro de uma área (busca, Mais opções): o Voltar devolve para ela
   if (S.view === "listas" && S.tab === "mot" && !usouMotorista() && e.state?.area) return irArea("hub");   // só espiou o Motorista a partir das áreas: volta para elas
   if (S.view === "inicio" && area !== "hub" && !location.hash && !e.state?.area && !e.state?.aba && !e.state?.sub) return mostraHub();   // no começo de uma área, o Voltar leva à escolha das áreas
   if (!e.state?.sub && S.view === "contas") { sairDasContas(); return; }
@@ -5051,7 +5061,7 @@ const abreMaisCompleto = () => $("bnav").querySelector('[data-nav="menu"]').clic
 $("btnMaisM").onclick = () => previaDoMais($("btnMaisM"));
 /* ---------- Os três pontinhos: uma prévia no próprio lugar (ícone + nome curto), sem abrir tela cheia. "Ver tudo" abre o Mais. ---------- */
 function fechaPreviaDoMais(devolveFoco = false) {
-  const p = document.getElementById("maisPrevia"); if (!p) return;
+  const p = document.getElementById("maisPrevia"); if (!p) return; p._voltar?.destroy();
   const ancora = p._ancora; p.remove();
   document.querySelectorAll('[aria-expanded][data-previa]').forEach((b) => { b.setAttribute("aria-expanded", "false"); });
   if (devolveFoco) ancora?.focus();
@@ -5062,12 +5072,13 @@ function previaDoMais(ancora) {
   // O balão nasce encostado no botão que a pessoa tocou. Se esse botão estiver escondido (outra tela, tela deitada), usa o que está à vista.
   if (!pontinhoVisivel(ancora)) ancora = [...document.querySelectorAll(".hero-mais-bt,#btnMaisM")].find(pontinhoVisivel) || ancora;
   const itens = itensDaPrevia({ motorista: Boolean(emMot()) && !naoEMotorista(), jaInstalado: appInstalado() });
-  const p = document.createElement("div"); p.id = "maisPrevia"; p.className = "mais-previa"; p.setAttribute("role", "group"); p.setAttribute("aria-label", "Atalhos do Mais"); p._ancora = ancora;
+  const p = document.createElement("div"); p.id = "maisPrevia"; p.className = "mais-previa"; p.setAttribute("role", "region"); p.setAttribute("aria-label", "Atalhos do Mais"); p._ancora = ancora;
   p.innerHTML = itens.map((x) => `<button type="button" data-p="${x.id}"${x.id === "btnAjustes" && avisoDaVersao().pontinho ? ' class="com-ponto"' : ""}><span class="ava">${ico(x.ico)}</span><b>${esc(x.nome)}</b></button>`).join("");
   document.body.append(p);
   const r = pontinhoVisivel(ancora) ? ancora.getBoundingClientRect() : { left: innerWidth - 52, right: innerWidth - 12, bottom: 52, width: 40 }, larg = Math.min(320, innerWidth - 24);
   const esq = Math.max(12, Math.min(innerWidth - larg - 12, r.right - larg));
-  p.style.width = `${larg}px`; p.style.left = `${Math.round(esq)}px`; p.style.top = `${Math.round(Math.max(8, Math.min(r.bottom + 8, innerHeight - p.offsetHeight - 8)))}px`;
+  p.style.width = `${larg}px`; p.style.left = `${Math.round(esq)}px`; const cabe = r.bottom + 8 + p.offsetHeight <= innerHeight - 8; p.classList.toggle("sem-seta", !cabe);
+  p.style.top = `${Math.round(Math.max(8, cabe ? r.bottom + 8 : r.top >= p.offsetHeight + 16 ? r.top - p.offsetHeight - 8 : innerHeight - p.offsetHeight - 8))}px`;   // sem espaço embaixo, abre acima do botão
   p.style.setProperty("--seta", `${Math.round(Math.max(14, Math.min(larg - 24, r.left + r.width / 2 - esq)))}px`);
   ancora.dataset.previa = "1"; ancora.setAttribute("aria-expanded", "true");
   p.querySelectorAll("button").forEach((b) => (b.onclick = () => {
@@ -5075,6 +5086,7 @@ function previaDoMais(ancora) {
     if (id === "tudo") { maisFiltro = ""; return abreMaisCompleto(); }
     vaiPara(id);
   }));
+  try { if (window.CloseWatcher) { p._voltar = new CloseWatcher(); p._voltar.onclose = () => fechaPreviaDoMais(true); } } catch { /* sem isso, o toque fora fecha */ }   // o Voltar do Android fecha o balão, e não o app
   p.tabIndex = -1; p.focus({ preventScroll: true });   // o foco entra no balão (leitor de tela lê as opções); o anel só aparece ao navegar com Tab
   const fora = (e) => { if (!p.isConnected) return removeEventListener("pointerdown", fora, true); if (!p.contains(e.target) && !ancora.contains(e.target)) { fechaPreviaDoMais(); removeEventListener("pointerdown", fora, true); } };
   addEventListener("pointerdown", fora, true);
@@ -5164,7 +5176,7 @@ $("listaVoltar").onclick = () => { if (S.tab === "mot" && (motSub || motFechando
 const GRUPOS_FERR = [
   { titulo: "No dia a dia", itens: [
     { id: "planos", k: "plano sonho ferias casa carro viagem reserva emergencia independencia liberdade guardar", ico: "sol", t: "Meus planos", s: "Férias, casa, carro: quanto guardar por mês" },
-    { id: "motorista", k: "uber 99 indrive motorista aplicativo corrida turno rodar renda extra", ico: "carro", t: "Motorista", s: "Inicie a jornada, veja o lucro do dia e quanto rodar para fechar o mês" },
+    { id: "motorista", k: "uber 99 indrive motorista aplicativo iniciar comecar jornada ganhos corrida turno rodar renda extra", ico: "carro", t: "Motorista", s: "Inicie a jornada, veja o lucro do dia e quanto rodar para fechar o mês" },
     { id: "salas", k: "comunidade salas conversa chat radio audio amigos motoristas tietê congonhas guarulhos", ico: "balao", t: "Comunidade", s: "Salas por ponto de demanda e com amigos, com texto e áudio curto" },
     { id: "recibo", k: "recibo nota comprovante cliente particular corrida empresa whatsapp", ico: "clipe", t: "Recibo de corrida", s: "Para a corrida particular: o recibo com a conta, pronto para o WhatsApp" },
     { id: "prints", k: "print captura tela ganhos uber 99 indrive varios dias lancar semana tablet", ico: "imagem", t: "Ler prints", s: "Os prints da tela de ganhos de cada app viram os ganhos de cada dia" },
@@ -5173,10 +5185,10 @@ const GRUPOS_FERR = [
     { id: "estoque", k: "estoque despensa armario geladeira acabou acabando tenho em casa falta comprar sobrou", ico: "casa", t: "Estoque de casa", s: "O que tem, o que está acabando e o que acabou" },
     { id: "receber", k: "receber gente visita churrasco festa almoco de domingo amigos familia convidados dividir comida cada um leva", ico: "talher", t: "Receber gente", s: "Prato, doce, compra e quem leva o quê" },
     { id: "receitas", k: "receita receitas cardapio almoco jantar cafe lanche comida cozinhar marmita fit dieta vegano vegetariano sobremesa proteina caloria nutricao despensa", ico: "talher", t: "Receitas da semana e do mês", s: "O que cozinhar, quanto gastar e o que comprar" },
-    { id: "treino", k: "treino academia musculacao casa exercicio personal personal gym peso emagrecer massa muscular bulking cutting bioimpedancia proteina suplemento whey creatina imc", ico: "halter", t: "Treino e corpo", s: "Treino em casa ou na academia, meta do dia e medidas" },
-    { id: "meudia", k: "hoje dia comida comi caloria calorias kcal proteina agua copo dieta refeicao comer nutricionista macro", ico: "sol", t: "Meu dia", s: "O que comer, calorias, água e o treino de hoje" },
+    { id: "treino", k: "treino treinar academia musculacao casa exercicio personal personal gym peso emagrecer massa muscular bulking cutting bioimpedancia proteina suplemento whey creatina imc", ico: "halter", t: "Treino e corpo", s: "Treino em casa ou na academia, meta do dia e medidas" },
+    { id: "meudia", k: "hoje dia anotar comida comi almocei jantei beber caloria calorias kcal proteina agua copo dieta refeicao comer nutricionista macro", ico: "sol", t: "Meu dia", s: "O que comer, calorias, água e o treino de hoje" },
     { id: "postar", k: "postar instagram facebook stories foto compartilhar rede social treino comida prato conquista", ico: "camera", t: "Postar", s: "Treino, comida e conquistas, com a sua foto" },
-    { id: "grupo", k: "grupo turma amigos academia treino dieta comida compartilhar juntos convite placar desafio", ico: "casal", t: "Meu grupo", s: "Treine e coma bem com a sua turma" },
+    { id: "grupo", k: "grupo turma chamar convidar amigo amigos amiga academia treino dieta comida compartilhar juntos convite placar desafio", ico: "casal", t: "Meu grupo", s: "Treine e coma bem com a sua turma" },
     { id: "vitorias", k: "vitoria meta semana conquista premio desafio merito dia do lixo sobremesa recompensa", ico: "trofeu", t: "Vitórias da semana", s: "Cumpra o que você escolheu e ganhe uma receita especial" },
     { id: "tanque", k: "km por litro abastecer abasteci gasolina alcool etanol combustivel consumo tanque hodometro odometro rendimento litros", ico: "carro", t: "Km por litro", s: "Abasteceu? Veja quanto o carro fez e se gastou mais" },
     { id: "alugado", k: "carro alugado aluguel locadora alugar moto semana compensa proprio limite km", ico: "carro", t: "Carro alugado", s: "Veja se está compensando" },
@@ -5203,11 +5215,11 @@ const GRUPOS_FERR = [
     { id: "pof", k: "para onde foi dinheiro gastei categoria mes anterior onde errei melhorar compara", ico: "grafico", t: "Para onde foi o dinheiro", s: "Quanto gastou, o que mudou desde o mês passado e o que fazer" },
     { id: "desemp", k: "comparar evolucao", ico: "rumo", t: "Meu desempenho", s: "O seu mês em frases, comparado com os outros" },
     { id: "ano", k: "anual relatorio ano", ico: "grafico", t: "Resumo do ano", s: "Mês a mês, melhor e pior mês e para onde foi o dinheiro" },
-    { id: "assin", k: "assinaturas streaming netflix spotify recorrente mensalidade cobranca renovacao academia aplicativo", ico: "fixo", t: "Assinaturas", s: "O que se repete todo mês e quanto custa por ano" },
+    { id: "assin", k: "assinaturas cancelar streaming netflix spotify recorrente mensalidade cobranca renovacao academia aplicativo", ico: "fixo", t: "Assinaturas", s: "O que se repete todo mês e quanto custa por ano" },
     { id: "conq", k: "medalhas premios", ico: "medalha", t: "Conquistas", s: "As medalhas que você já ganhou e as próximas" }] },
   { titulo: "Levar com você", itens: [
     { id: "share", k: "imagem compartilhar redes status", ico: "imagem", t: "Compartilhar o mês", s: "Uma imagem do seu mês, com ou sem os valores" },
-    { id: "btnExport", k: "excel pdf csv planilha exportar baixar", ico: "baixar", t: "Exportar relatório", s: "Excel ou PDF" },
+    { id: "btnExport", k: "excel pdf csv planilha exportar baixar imprimir", ico: "baixar", t: "Exportar relatório", s: "Excel ou PDF" },
     { id: "copia", k: "backup restaurar seguranca", ico: "baixar", t: "Cópia de segurança", s: "Baixe tudo num arquivo e restaure quando precisar" }] },
 ];
 /**
@@ -5355,12 +5367,12 @@ const DESTINOS = [
   { id: "lancardia", mot: true, t: "Lançar o dia", s: "Os ganhos de um dia rodado sem jornada no app", k: "lancar outro dia lancar uma jornada esqueci jornada ganhos do dia rodei prints" },
   { id: "l", t: "Extrato", s: "Todos os gastos e entradas do mês", k: "extrato lancamentos gastos historico lista desfazer apagar excluir corrigir errei" },
   { id: "f", t: "Contas fixas", s: "Aluguel, internet, salário e o que se repete", k: "assinaturas recorrente mensal boleto pagar pago site segunda via contas fixas entradas fixas salario renda receita cancelar encerrar conta luz agua internet aluguel" },
-  { id: "c", t: "Cartões e faturas", s: "Cadastre o cartão e a fatura se monta sozinha", k: "cartao credito fatura parcelado" },
+  { id: "c", t: "Cartões e faturas", s: "Cadastre o cartão e a fatura se monta sozinha", k: "cartao credito fatura parcelado nubank itau bradesco santander inter caixa banco" },
   { id: "cal", t: "Calendário de vencimentos", s: "O que vence e o que entra em cada dia", k: "agenda datas vencimento" },
   { id: "atrasadas", t: "Contas atrasadas", s: "O que falta pagar, uma por uma", k: "boleto vencido vencida atraso atrasado atrasada quanto eu devo devendo divida ja paguei pagar conta segunda via" },
-  { id: "m", t: "Planejar: limites e metas", s: "Limite por categoria, metas e caixinhas", k: "planejar limite teto meta caixinha reserva guardar" },
+  { id: "m", t: "Planejar: limites e metas", s: "Limite por categoria, metas e caixinhas", k: "planejar limite teto meta caixinha reserva guardar juntar poupar dinheiro" },
   { id: "casal", t: "Conta de casal", s: "Divida as contas com outra pessoa", k: "casal parceiro dividir compartilhar" },
-  { id: "btnAjustes", t: "Ajustes: cor, letra e categorias", s: "Categorias, avisos, tema, letra e a sua conta", k: "configuracoes tema escuro letra contraste notificacao categorias conta senha" },
+  { id: "btnAjustes", t: "Ajustes: cor, letra e categorias", s: "Categorias, avisos, tema, letra e a sua conta", k: "configuracoes tema escuro letra contraste notificacao categorias conta senha assinar assinatura renovar pagar plano" },
   { id: "btnAjuda", t: "Como usar", s: "Respostas para as dúvidas mais comuns", k: "ajuda duvida tutorial suporte" },
   { id: "novidades", t: "Novidades", s: "O que mudou em cada versão", k: "novidades versao atualizacao mudou novo" },
   { id: "btnSugerir", t: "Sugerir melhoria ou correção", s: "Conte o que falta ou o que deu errado", k: "feedback problema erro sugestao" },
@@ -5368,6 +5380,9 @@ const DESTINOS = [
 /** Abre uma tela ou ferramenta pelo id: usado pela tela Mais, pelo botão Ferramentas e pela busca geral. */
 function vaiPara(k) {
   if (HUBS[k]) return hubTela(k);
+  if (k === "lancar") return ACOES_AREA.lancar();
+  if (k === "irFin") return irArea("fin");
+  if (AJUSTE_DIRETO[k]) return AJUSTE_DIRETO[k]();
   if (k === "novidades") return novidadesTela();
   if (k === "atrasadas") { if (!atrasoExplicado(contasEmAtraso(S.data, hoje(), S.prefs.saldoDesde), hoje(), "").n) { abrirContas(); return toast("Nenhuma conta atrasada."); } return atrasadasTela(); }   // sem atraso, abre Contas em vez de só avisar
   if (k === "reservas") { motoristaTela(); return motEntra("reservas"); }
@@ -5379,13 +5394,32 @@ function vaiPara(k) {
   if (FER[k]) FER[k](); else if (k === "cal") calendario(mKey(hoje())); else if (k === "casal") abrirCasal(); else if (["f", "c", "l", "m"].includes(k)) abrirSub(k); else $(k).click();
 }
 /* ---------- Busca geral: uma lupa que acha tanto telas e ferramentas quanto lançamentos ---------- */
-const destinosDaBusca = () => DESTINOS.filter((x) => !(x.mot && (naoEMotorista() || !emMot())));
+/** Um pedaço dos Ajustes, já aberto e na frente. O que é da conta não existe na demonstração: o app diz isso em vez de abrir uma tela sem o botão. */
+const abreAjuste = (id) => { ajAberto.clear(); ajAberto.add(id); ajustes(); $("dlgBody").querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "start" }); };
+const soComConta = (fn) => () => (S.store?.kind === "supabase" ? fn() : toast("Na demonstração não há conta. Crie a sua para usar isto."));
+const AJUSTE_DIRETO = {
+  ajAparencia: () => abreAjuste("aparencia"), ajAvisos: soComConta(() => abreAjuste("avisos")), ajSenhaNova: soComConta(() => trocarSenha()), ajExcluirConta: soComConta(() => excluirConta()),
+  ajDigital: soComConta(async () => { if (!(await biometriaDisponivel())) return toast("Este aparelho não tem digital ou rosto para o app usar."); $("btnAjustes").click(); setTimeout(() => $("ajSeg")?.scrollIntoView({ block: "center" }), 200); }),
+};
+/** O que só a busca mostra com nome próprio: no Mais, cada um mora dentro de outra função (Ajustes, Lançar, Finanças). */
+const SO_NA_BUSCA = [
+  { id: "lancar", ico: "editar", t: "Lançar um gasto", s: "Anote o que gastou ou recebeu", k: "lancar lancamento adicionar anotar registrar incluir novo nova colocar gasto gastos gastei comprei compra paguei pix despesa entrada recebi dinheiro" },
+  { id: "irFin", ico: "saldo", t: "Quanto dá para gastar", s: "O dinheiro livre de hoje e do mês", k: "saldo sobra livre financas dinheiro quanto tenho sobrou gastar hoje esconder valores olho" },
+  { id: "ajAparencia", ico: "ajustes", t: "Cor do app e tamanho da letra", s: "Claro, noite, letra grande", k: "tema modo escuro claro noite dark mudar trocar cor cores fonte letra tamanho grande maior contraste aparencia visual fundo" },
+  { id: "btnInstall", ico: "instalar", t: "Instalar no celular", s: "O ícone na tela inicial", k: "instalar baixar aplicativo icone tela inicial download atalho android iphone" },
+  { id: "ajAvisos", ico: "ajustes", t: "Avisos e lembretes", s: "O que avisar e por onde", k: "aviso avisos lembrete lembretes notificacao notificacoes email desligar parar" },
+  { id: "ajDigital", ico: "ajustes", t: "Pedir a digital ou o rosto", s: "Proteja o app neste celular", k: "digital biometria rosto face bloqueio bloquear travar trava seguranca senha proteger" },
+  { id: "ajSenhaNova", ico: "editar", t: "Trocar a senha", s: "A senha de entrar no app", k: "senha mudar trocar alterar nova esqueci" },
+  { id: "btnSair", ico: "sair", t: "Sair da conta", s: "Neste aparelho", k: "sair deslogar logout trocar de conta desconectar" },
+  { id: "ajExcluirConta", ico: "x", t: "Excluir minha conta", s: "Apagar a conta e tudo o que está nela", k: "excluir apagar deletar remover encerrar cancelar conta cadastro perfil" },
+];
+const destinosDaBusca = () => [...SO_NA_BUSCA, ...DESTINOS].filter((x) => !(x.id === "btnInstall" && appInstalado()) && !(x.mot && (naoEMotorista() || !emMot())));
 function buscaGeral() {
   const todas = [...TODAS_FERR(), ...destinosDaBusca()];
-  const sugeridas = ["mercado", "calc", "l", "m", "f", "btnAjustes"].map((id) => todas.find((x) => x.id === id));
+  const sugeridas = ["lancar", "meudia", "treino", "mercado", "f", "ajAparencia"].map((id) => todas.find((x) => x.id === id));
   const icDe = new Map(gruposDoMais(true).flatMap((g) => g.itens).map((i) => [i.id, i.ico])), linha = (x) => `<button class="mais-item" type="button" data-go="${x.id}"><span class="ic-box">${ico(icDe.get(x.id) || x.ico || "lupa")}</span><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span>${ico("chev")}</button>`;
   openDlg(`<h3>Buscar</h3>
-    <div class="busca"><label class="so-leitor" for="bgQ">O que você procura?</label>${ico("lupa")}<input class="in" id="bgQ" type="search" placeholder="Ex.: mercado, férias, aluguel, cartão" autocomplete="off" enterkeyhint="search" maxlength="60"></div>
+    <div class="busca"><label class="so-leitor" for="bgQ">O que você procura?</label>${ico("lupa")}<input class="in" id="bgQ" type="search" placeholder="Ex.: férias, cartão" autocomplete="off" enterkeyhint="search" maxlength="60"></div>
     <div id="bgRes" aria-live="polite"></div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   const desenha = () => {
@@ -5396,7 +5430,8 @@ function buscaGeral() {
       res.innerHTML = (cf.length ? `<h4 class="ferr-h">Suas contas</h4><div class="caixa-mais">${cf.map((f) => `<button class="mais-item" type="button" data-cfixa="${esc(f.id)}"><span class="ic-box">${ico("fixo")}</span><span class="tx"><b>${esc(f.descricao)}</b><span>Pagar, mudar o valor ou encerrar</span></span><span class="bg-val">${brl(f.valor)}</span></button>`).join("")}</div>` : "") + (fs.length ? `<h4 class="ferr-h">Telas e ferramentas</h4><div class="caixa-mais">${fs.map(linha).join("")}</div>` : "")
         + (ls.total ? `<h4 class="ferr-h">Lançamentos</h4><div class="caixa-mais">${ls.itens.map((x) => `<button class="mais-item" type="button" data-lanc="${esc(x.id)}"><span class="ic-box">${ava(x.categoria, x.tipo, x.descricao)}</span><span class="tx"><b>${esc(x.descricao || x.categoria)}</b><span>${ddmm(x.data)}/${x.data.slice(2, 4)} · ${esc(x.categoria)}</span></span><span class="bg-val">${x.tipo === "Receita" ? "+ " : ""}${brl(x.valor)}</span></button>`).join("")}</div>
           <button class="btn bg-todos" type="button" id="bgTodos">${ls.total > ls.itens.length ? `Ver os ${ls.total} lançamentos` : "Ver no extrato"}</button>` : "")
-        + (!fs.length && !ls.total && !cf.length ? `<p class="hint" style="margin:12px 2px">Nada encontrado para "${esc(q)}". Tente uma palavra mais curta, como "cartão", "meta" ou o nome de um gasto.</p>` : "");
+        + (!fs.length && !ls.total && !cf.length ? `<p class="hint" style="margin:12px 2px">Nada encontrado para "${esc(q)}". Tente uma palavra só.</p><button class="btn bg-todos" type="button" id="bgFuncoes">Ver todas as funções</button>` : "");
+      if ($("bgFuncoes")) $("bgFuncoes").onclick = () => { $("dlg").close(); maisFiltro = ""; setTimeout(abreMaisCompleto, 120); };
     }
     res.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { const id = b.dataset.go; $("dlg").close(); setTimeout(() => vaiPara(id), 120); }));
     res.querySelectorAll("[data-lanc]").forEach((b) => (b.onclick = () => { const id = b.dataset.lanc; $("dlg").close(); setTimeout(() => editarLancamento(id), 120); }));

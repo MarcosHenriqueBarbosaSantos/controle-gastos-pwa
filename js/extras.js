@@ -836,21 +836,53 @@ export function revisaoDoMes(st, m, hoje, limites = {}) {
  * Todas as palavras digitadas precisam aparecer em algum lugar do item; título vale mais que descrição e palavras-chave.
  * Ignora acentos e maiúsculas, e aceita o começo da palavra ("merc" acha "mercado").
  */
-export function buscaDeFuncoes(q, itens, limite = 8) {
-  const ps = semAcento(q).split(/\s+/).filter(Boolean);
-  if (!ps.length) return [];
-  const pontos = (it) => {
-    const t = semAcento(it.t), s = semAcento(it.s), k = semAcento(it.k);
-    let total = 0;
-    for (const p of ps) {
-      const noTitulo = t.split(/\W+/).some((w) => w.startsWith(p)), t_ = t.includes(p);
-      const p_ = noTitulo ? 4 : t_ ? 3 : k.split(/\s+/).some((w) => w.startsWith(p)) ? 2 : (s.includes(p) || k.includes(p)) ? 1 : 0;
-      if (!p_) return 0;
-      total += p_;
+const VAZIAS_DA_BUSCA = new Set("a o as os e de do da dos das um uma no na em com por para pra pro que se eu me meu minha meus minhas quero queria ver onde como fazer faco posso app aplicativo".split(" "));
+const palavrasDe = (t) => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean);
+/** "cartões" e "cartão", "receitas" e "receita": a mesma palavra para a busca. */
+const semPlural = (w) => (w.length < 5 ? w : w.replace(/(o|a)es$/, "ao").replace(/s$/, ""));
+/** Quantas letras erradas, faltando, sobrando ou trocadas de lugar separam duas palavras (para de contar quando passa de `max`). */
+export function letrasDeDiferenca(a, b, max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let antes2 = [], antes = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const linha = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const igual = a[i - 1] === b[j - 1];
+      linha[j] = Math.min(antes[j] + 1, linha[j - 1] + 1, antes[j - 1] + (igual ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) linha[j] = Math.min(linha[j], antes2[j - 2] + 1);
     }
-    return total;
+    antes2 = antes; antes = linha;
+  }
+  return antes[b.length];
+}
+/** Primeiro, como a pessoa escreveu; se nada servir, com erro de digitação ("treno", "atrazada"); por último, com uma parte das palavras. */
+export function buscaDeFuncoes(q, itens, limite = 8) {
+  const escritas = semAcento(q).split(/\s+/).filter(Boolean), uteis = escritas.filter((p) => !VAZIAS_DA_BUSCA.has(p)), ps = uteis.length ? uteis : escritas;
+  if (!ps.length) return [];
+  const fichas = itens.map((it) => ({ it, t: semAcento(it.t), s: semAcento(it.s), k: semAcento(it.k), tw: palavrasDe(it.t), kw: semAcento(it.k).split(/\s+/), sw: palavrasDe(it.s) }));
+  const certo = (f, p) => {
+    const u = semPlural(p), igual = (w) => semPlural(w) === u;
+    return f.tw.some(igual) ? 5 : f.tw.some((w) => w.startsWith(p)) ? 4 : f.t.includes(p) ? 3 : f.kw.some(igual) ? 2.5 : f.kw.some((w) => w.startsWith(p)) ? 2 : f.s.includes(p) || f.k.includes(p) ? 1 : 0;
   };
-  return itens.map((it, i) => ({ it, i, p: pontos(it) })).filter((x) => x.p > 0).sort((a, b) => b.p - a.p || a.i - b.i).slice(0, limite).map((x) => x.it);
+  const quase = (f, p) => {
+    const c = certo(f, p); if (c || p.length < 4 || /\d/.test(p)) return c;
+    const max = p.length >= 8 ? 2 : 1, perto = (w) => w.length >= 4 && w[0] === p[0] && letrasDeDiferenca(semPlural(w), semPlural(p), max) <= max;
+    return f.tw.some(perto) ? 1.5 : f.kw.some(perto) ? 1 : f.sw.some(perto) ? 0.5 : 0;
+  };
+  const acha = (nota, minimo) => fichas.map((f, i) => { const n = ps.map((p) => nota(f, p)), ok = n.filter(Boolean).length; return { it: f.it, i, ok, p: ok >= minimo ? n.reduce((a, b) => a + b, 0) : 0 }; })
+    .filter((x) => x.p > 0).sort((a, b) => b.ok - a.ok || b.p - a.p || a.i - b.i).slice(0, limite).map((x) => x.it);
+  for (const [nota, minimo] of [[certo, ps.length], [quase, ps.length], [quase, 1]]) { const r = acha(nota, minimo); if (r.length) return r; }
+  return [];
+}
+
+const EMAILS_COMUNS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com.br", "yahoo.com", "icloud.com", "live.com", "uol.com.br", "bol.com.br", "terra.com.br"];
+const EMAILS_CERTOS = new Set([...EMAILS_COMUNS, "hotmail.com.br", "outlook.com.br", "ymail.com", "mail.com", "email.com", "gmx.com", "me.com", "msn.com", "aol.com", "ig.com.br", "globo.com", "globomail.com"]);
+/** O e-mail que a pessoa deve ter querido escrever ("joao@gmial.con" → "joao@gmail.com"), ou "" quando o final parece certo. */
+export function emailProvavel(email) {
+  const [, nome, fim] = /^([^@\s]+)@([^@\s]+)$/.exec(String(email || "").trim()) || []; if (!nome) return "";
+  const d = fim.toLowerCase(); if (EMAILS_CERTOS.has(d)) return "";
+  const certo = d === "gmail.com.br" ? "gmail.com" : EMAILS_COMUNS.map((x) => [letrasDeDiferenca(d, x), x]).filter(([n]) => n <= 2).sort((a, b) => a[0] - b[0])[0]?.[1];
+  return certo ? `${nome}@${certo}` : "";
 }
 
 /** Filtros do Extrato: por tipo (Despesa, Receita, Reserva, ou Fixas para contas e entradas que se repetem) e por categoria. Vazio = não filtra. */
