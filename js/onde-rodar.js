@@ -138,9 +138,9 @@ export function costumeDaHora(dia, h) {
 export function ideiaParaAgora({ de = null, data, ofertas = [], nota = () => null, eventos = [], pontos = [] }) {
   const km = (l) => (de ? (distM(de, l) / 1000) * VOLTAS : 0), h = data.getHours(), g = (l) => l.g || (l.id === "cajamar" ? "grande" : "perto");
   const ev = eventos.filter((e) => { const m = (data - new Date(e.pico || NaN)) / 60000; return m >= -60 && m <= 120 && km(e) <= 40; }).sort((a, b) => km(a) - km(b))[0];
-  if (ev) return { id: ev.id, nome: ev.nome, g: ev.g, porque: `${ev.quando}. O público está saindo ou vai sair em breve.` };
+  if (ev) return { id: ev.id, nome: ev.nome, g: ev.g, l: ev, porque: `${ev.quando}. O público está saindo ou vai sair em breve.` };
   const meus = [...pontos, ...CIDADES].map((l) => ({ l, c: comoCostumaSer(l, ofertas, h, nota) })).filter((x) => x.c.tom === "bom" && km(x.l) <= 30).sort((a, b) => b.c.boas / b.c.n - a.c.boas / a.c.n || km(a.l) - km(b.l))[0];
-  if (meus) return { id: meus.l.id, nome: meus.l.nome, g: g(meus.l), porque: meus.c.frase };
+  if (meus) return { id: meus.l.id, nome: meus.l.nome, g: g(meus.l), l: meus.l, porque: meus.c.frase };
   const [id, porque] = costumeDaHora(data.getDay(), h), p = pontos.find((x) => x.id === id);
-  return p && km(p) <= 30 ? { id, nome: p.nome, g: g(p), porque } : null;
+  return p && km(p) <= 30 ? { id, nome: p.nome, g: g(p), l: p, porque } : null;
 }

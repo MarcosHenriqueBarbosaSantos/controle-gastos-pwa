@@ -24,6 +24,7 @@ test("Site: a barra de baixo explicada é a do app (Início, Contas, Lançar, Pl
   for (const n of ["Início", "Contas", "Lançar", "Planejar", "Mais"]) assert.ok(bloco.includes(`<b>${n}</b>`), "falta " + n);
 });
 
-test("Site: não cita o que ainda não existe (eventos, mapa de demanda)", () => {
-  assert.ok(!/eventos de hoje|mapa de demanda|radar/i.test(ler("site/index.html")));
+test("Site: não cita o que não existe (mapa de demanda ao vivo) e leva à página de eventos", () => {
+  assert.match(ler("site/index.html"), /href="\.\.\/eventos\/"/);
+  assert.ok(!/mapa de demanda|radar/i.test(ler("site/index.html")));
 });

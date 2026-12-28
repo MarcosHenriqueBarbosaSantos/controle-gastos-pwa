@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eventos em São Paulo para motoristas | Meus Gastos</title>
+<meta name="description" content="Eventos de hoje em São Paulo, no interior e na praia, com o melhor horário de cada região para quem roda de aplicativo.">
+<link rel="canonical" href="https://meugastos.com.br/eventos/">
+<meta property="og:title" content="Eventos em São Paulo para motoristas">
+<meta property="og:description" content="Veja os eventos e os melhores horários de cada região. Teste o Meus Gastos por 7 dias grátis, sem cartão.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://meugastos.com.br/eventos/">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://meugastos.com.br/site/img/og.jpg">
+<meta name="theme-color" content="#12305a">
+<link rel="icon" href="../site/img/icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Os mesmos valores do tema Claro marinho (css/style.css e site/index.html). */
+:root{--branco:#fff;--bg:#f2f5fa;--surface:#fff;--line:#d9e1ec;--ink:#0f2742;--ink-2:#2e3d51;--destaque:#1f5fbf;--navy:#12305a;--navy-mute:#c3d2e6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.w{max-width:640px;margin:0 auto;padding:0 16px}header{background:var(--navy);color:var(--branco);padding:28px 0}h1{margin:0;font-size:32px;line-height:1.15}header p{margin:8px 0 0;color:var(--navy-mute)}
+main.w{display:grid;gap:16px;padding:20px 16px 32px}h2{font-size:20px;margin:8px 0 0}label{font-weight:600;display:grid;gap:6px}
+select,.b{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;padding:0 14px;width:100%}
+.b{display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}.p{background:var(--destaque);color:var(--branco);border:0}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}li{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}li span,li small,.f{color:var(--ink-2)}
+.v{background:var(--navy);color:var(--branco);border-radius:18px;padding:20px;display:grid;gap:12px}.v p{margin:0}.v b{font-size:20px}
+:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>Onde rodar em São Paulo</h1><p>Eventos e melhores horários para quem roda de aplicativo.</p></div></header>
+<main class="w">
+<label>Região<select id="reg"></select></label>
+<section aria-live="polite" id="lista"><p>Carregando…</p></section>
+<button class="b" id="manda" type="button">Mandar para um amigo motorista</button>
+<section class="v"><b>Veja se compensa ir até lá</b><p>No app, você vê a distância, o gasto do carro e quanto sobra. Teste por 7 dias grátis, sem cartão.</p><a class="b p" href="../#sou-motorista">Começar 7 dias grátis</a></section>
+<p class="f">Horários são o que costuma acontecer, não garantia de corrida. Confirme o evento na notícia antes de sair. <a href="../site/">Conhecer o Meus Gastos</a></p>
+</main>
+<script type="module" src="pagina.js"></script>
+<noscript><p class="w">Ligue o JavaScript para ver os eventos.</p></noscript>
+</body>
+</html>

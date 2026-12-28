@@ -1626,3 +1626,7 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .or-ideia{display:grid;gap:4px;width:100%;padding:16px;border:0;border-radius:18px;background:var(--series);color:var(--surface);font:inherit;text-align:left;cursor:pointer}.or-ideia b{font-size:var(--f5);line-height:1.2}
 .or-ir{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.or-ideia small{font-size:var(--f2);font-weight:600}
 .or-esp span{display:grid;gap:2px;text-align:center}.or-esp small{color:var(--ink-2);font-weight:500}
+
+/* v416: regiões e horários */
+.or-tela #orManda,.or-mais-l{width:100%;min-height:48px;justify-content:center}.or-tela .or-ideia,.or-tela .or-lista{margin:0}
+.or-horas{list-style:none;margin:0;padding:0;display:grid;gap:8px}.or-horas li{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}.or-horas span{color:var(--ink-2);font-size:var(--f2)}.or-horas .on{border:2px solid var(--series)}

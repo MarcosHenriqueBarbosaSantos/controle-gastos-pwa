@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "416", itens: ["Onde rodar: escolha a região, veja só os eventos de hoje, os melhores horários dali e mande uma imagem pronta para os grupos de motoristas."] },
   { versao: "415", itens: ["Motorista: nova tela Onde rodar. Veja quanto custa ir até a rodoviária, o aeroporto, o interior ou a praia, onde dá para parar, o que os motoristas falam de lá e para onde ir se estiver fraco. Os eventos já chegam prontos."] },
   { versao: "414", itens: ["Motorista: se a leitura das corridas estiver desligada, o app avisa. A tela O que falta ligar mostra cada permissão, para que serve e onde tocar. Precisa baixar de novo o app do Android."] },
   { versao: "413", itens: ["Entender e mudar e os outros atalhos agora são botões, no app inteiro.", "Contas fixas ficou mais curta: Nova conta ou entrada abre o cadastro só quando você quer.", "O que falta pagar mora em um lugar só: a tela Contas."] },

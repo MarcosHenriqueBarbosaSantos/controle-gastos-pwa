@@ -5,8 +5,8 @@ import { PARTES } from "./areas.js";
 import { lugarDaFoto, menorTamanho, ligaDedos, menor, poeFoto } from "./encaixe.js";
 export const FORMATOS = { story: [1080, 1920], post: [1080, 1350] };
 export const ESTILOS = [["app", "Tela do app"], ["foto", "Foto inteira"], ["adesivo", "Adesivo"], ["noite", "Medalha"], ["claro", "Claro"]];
-const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", gelo: "#d8e3f2", tinta: "#0f2747", tinta2: "#41556f" };
-const fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
+export const COR = { marinho: "#143463", fundo: "#05070a", azul: "#1f5fbf", ceu: "#7ab8ff", ouro: "#ffd24a", ouro2: "#d99a1c", branco: "#ffffff", papel: "#f1f5fb", gelo: "#d8e3f2", tinta: "#0f2747", tinta2: "#41556f" };
+export const fonte = (peso, tam) => `${peso} ${tam}px "Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif`;
 
 /** O coração da marca num desenho: `x` é a esquerda, `y` a linha de baixo do texto ao lado, `alt` a altura. Em fundo escuro vai com as partes claras. */
 export function coracao(g, x, y, alt, escuro = false) {

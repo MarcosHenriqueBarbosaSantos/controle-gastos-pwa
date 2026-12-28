@@ -430,9 +430,11 @@ await teste("Motorista: Onde rodar mostra distância, gasto, onde parar e abre a
   await clica('.mot-tiles-comecar [data-mot-sub="onde"]'); await w(700);
   confere(!/km ·/.test(await pg.locator(".or-tela").innerText()), "mostrou distância sem a pessoa pedir");
   await clica("#orLoc"); await w(900);
-  await clica('[data-or-g="praia"]'); await w(400); await clica('[data-or="santos"]'); await w(300);
+  await pg.locator("#orReg").selectOption("praia"); await w(400); await clica('[data-or="santos"]'); await w(300);
   confere(/Ir e voltar sem corrida/.test(await pg.locator(".or-tela").innerText()), "a praia não mostrou o custo da volta vazia");
-  await clica('[data-or-g="perto"]'); await w(300);
+  confere(/Melhores horários/.test(await pg.locator(".or-tela").innerText()), "a região não mostrou os melhores horários");
+  await clica("#orManda"); await w(500); confere(((await pg.locator("#evImg").getAttribute("src")) || "").length > 20000, "a imagem dos eventos não saiu"); await pg.evaluate(() => document.getElementById("dlg").close()); await w(400);
+  await pg.locator("#orReg").selectOption("guarulhos"); await w(300);
   await clica('[data-or="guarulhos"]'); await w(400);
   const t = await pg.locator(".or-card", { hasText: "Aeroporto de Guarulhos" }).innerText();
   confere(/km · \d+ min/.test(t) && /Onde parar/.test(t) && /Tente por perto/.test(t) && /Onde esperar ali perto/.test(t), "o cartão de Guarulhos não ajudou: " + t);
