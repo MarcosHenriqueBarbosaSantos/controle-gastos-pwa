@@ -3,16 +3,29 @@
    Nada passa sozinho: a pessoa toca para ir à próxima. Quem recebe pode denunciar a foto e bloquear a pessoa. */
 import { erroDaSala } from "./salas.js";
 import { encaixaFoto } from "./encaixe.js";
+import { comPrazo } from "./store.js";
 
 export const MAX_FOTO = 290000, HORAS = 24;
 const ERROS = {
   momentos_demais: "Você já postou 6 fotos em 24 horas. Espere uma sumir.", grupo_cheio_de_momentos: "O grupo já tem 60 fotos hoje. Tente mais tarde.", foto_grande: "Essa foto ficou grande demais. Tente outra.",
   foto_invalida: "Não consegui usar essa foto. Tente outra.", momento_sumiu: "Essa foto já sumiu.", momento_seu: "Essa foto é sua.", longa: "A legenda pode ter até 120 letras.",
+  reacao_invalida: "Não deu para reagir. Tente de novo.", motivo_invalido: "Escolha um motivo da lista.",
 };
+/** O mesmo erro das salas, dito para quem está num grupo de treino e comida. */
+export function erroDoGrupo(e) {
+  const m = String(e?.message ?? e);
+  if (m.includes("salas_demais")) return "Você já criou 5 grupos. Saia de um para criar outro.";
+  if (m.includes("sala_cheia")) return "Esse grupo já tem 30 pessoas.";
+  if (m.includes("fora_da_sala")) return "Você não está mais neste grupo. Peça o convite de novo.";
+  if (m.includes("sala_nao_existe")) return "Esse grupo não existe mais.";
+  if (m.includes("sem_nome")) return "Dê um nome para o grupo.";
+  return erroDaSala(e).replace("no campo de cima ", "").replace("As salas ainda não foram ligadas", "Os grupos ainda não foram ligados");
+}
+export const semInternet = (e) => /^Sem internet/.test(erroDaSala(e));
 export const semMomentos = (e) => /momento|bloqueio/i.test(String(e?.message ?? e)) && /function|does not exist|schema cache/i.test(String(e?.message ?? e));
 export function erroDoMomento(e) {
   if (semMomentos(e)) return "Os momentos ainda não foram ligados no servidor.";
-  const m = String(e?.message ?? e), k = Object.keys(ERROS).find((x) => m.includes(x)); return k ? ERROS[k] : erroDaSala(e).replace("nesta sala", "neste grupo");
+  const m = String(e?.message ?? e), k = Object.keys(ERROS).find((x) => m.includes(x)); return k ? ERROS[k] : erroDoGrupo(e);
 }
 /** "há 5 min", "há 2 h". */
 export function faz(iso, agora) { const m = Math.max(0, Math.floor((agora - new Date(iso).getTime()) / 60000)); return m < 1 ? "agora" : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h`; }
@@ -37,9 +50,15 @@ export async function reduzFoto(arq) {
     throw new Error("foto_grande");
   } finally { URL.revokeObjectURL(u); }
 }
+/* As fotos que não subiram esperam neste aparelho, até 3 e por 7 dias. Nenhuma sobe sozinha: a pessoa toca para postar. */
+export const MAX_ESPERA = 3;
+export function limpaEspera(l, agora) { return (Array.isArray(l) ? l : []).filter((x) => x?.id && /^data:image\/jpeg;base64,/.test(x.foto || "") && agora - x.em < 7 * 86400000); }
+/** Põe ou troca uma foto na espera. Devolve null quando já há 3 outras. */
+export function poeNaEspera(l, x, agora) { const o = limpaEspera(l, agora).filter((y) => y.id !== x.id); return o.length >= MAX_ESPERA ? null : [...o, x]; }
+
 const MOTIVOS = [["improprio", "Foto imprópria"], ["ofensa", "Ofende alguém"], ["outra_pessoa", "Mostra alguém sem permissão"], ["outro", "Outro motivo"]];
 
-/** app: { $, esc, toast, toastDesfazer, armDelete, uso, store(), tela(html, volta), erro } · `volta` devolve à tela do grupo. */
+/** app: { $, esc, toast, toastDesfazer, armDelete, uso, store(), tela(html, volta), chave(k), nomeDaqui(), bloqueou() } · `volta` devolve à tela do grupo. */
 export function criaMomentos(app) {
   const { $, esc, toast, toastDesfazer, armDelete, uso } = app, fotos = new Map(); let lista = [], sala = "", desligado = false;
   const vistos = () => { try { return new Set(JSON.parse(localStorage.getItem("cg-momentos-vistos") || "[]")); } catch { return new Set(); } };
@@ -47,17 +66,24 @@ export function criaMomentos(app) {
   const foto = async (id) => { if (!fotos.has(id)) { if (fotos.size > 30) fotos.delete(fotos.keys().next().value); fotos.set(id, await app.store().momentoFoto(id)); } return fotos.get(id); };
   const segura = (t) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t || "") ? t : "");
 
+  /* a espera */
+  const K = () => app.chave("cg-grupo-fotos"), leEspera = () => { try { return limpaEspera(JSON.parse(localStorage.getItem(K()) || "[]"), Date.now()); } catch { return []; } };
+  const gravaEspera = (l) => { try { if (l.length) localStorage.setItem(K(), JSON.stringify(l)); else localStorage.removeItem(K()); return true; } catch { return false; } };
+  const guarda = (x) => { const l = poeNaEspera(leEspera(), x, Date.now()); return Boolean(l) && gravaEspera(l); }, tiraEspera = (id) => gravaEspera(leEspera().filter((x) => x.id !== id));
+  const novoId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
   const html = () => `<section class="mo" id="moFaixa" aria-label="Momentos do grupo" hidden></section>`;
   async function carrega(id, volta) {
     if (desligado || typeof app.store().momentosLista !== "function") return; if (sala !== id) { lista = []; fotos.clear(); } sala = id;
-    try { const l = await app.store().momentosLista(id); if (sala !== id || !$("moFaixa")) return; lista = l; } catch (e) { if (semMomentos(e)) desligado = true; return; }
+    try { const l = await app.store().momentosLista(id); if (sala !== id || !$("moFaixa")) return; lista = l; } catch (e) { if (semMomentos(e)) { desligado = true; return; } if (sala !== id) return; }   // sem internet o botão de postar continua: a foto espera aqui
     faixa(volta);
   }
   function faixa(volta) {
-    const el = $("moFaixa"); if (!el) return; const p = porPessoa(lista, vistos(), Date.now());
+    const el = $("moFaixa"); if (!el) return; const p = porPessoa(lista, vistos(), Date.now()), esp = leEspera();
     el.hidden = false;
-    el.innerHTML = `<div class="mo-fila"><button type="button" class="mo-p mo-mais" id="moNovo"><i aria-hidden="true">+</i><span>Postar foto</span></button>${p.map((x) => `<button type="button" class="mo-p${x.novo ? " novo" : ""}" data-mo="${x.quem}" aria-label="${x.eu ? "Suas fotos" : `Fotos de ${esc(x.apelido)}`}${x.novo ? ", tem nova" : ""}"><i data-mo-f="${x.itens.at(-1).id}" aria-hidden="true">${esc([...x.apelido][0]?.toUpperCase() || "?")}</i><span>${x.eu ? "Você" : esc(x.apelido)}</span></button>`).join("")}</div>${p.length ? "" : `<p class="hint">Só o grupo vê, e some em 24 horas.</p>`}`;
+    el.innerHTML = `<div class="mo-fila"><button type="button" class="mo-p mo-mais" id="moNovo"><i aria-hidden="true">+</i><span>Postar foto</span></button>${esp.map((x) => `<button type="button" class="mo-p mo-esp" data-mo-g="${esc(x.id)}" aria-label="Foto guardada, falta postar"><i aria-hidden="true"></i><span>Falta postar</span></button>`).join("")}${p.map((x) => `<button type="button" class="mo-p${x.novo ? " novo" : ""}" data-mo="${x.quem}" aria-label="${x.eu ? "Suas fotos" : `Fotos de ${esc(x.apelido)}`}${x.novo ? ", tem nova" : ""}"><i data-mo-f="${x.itens.at(-1).id}" aria-hidden="true">${esc([...x.apelido][0]?.toUpperCase() || "?")}</i><span>${x.eu ? "Você" : esc(x.apelido)}</span></button>`).join("")}</div>${p.length ? "" : `<p class="hint">Só o grupo vê, e some em 24 horas.</p>`}`;
     $("moNovo").onclick = () => escolhe(volta);
+    el.querySelectorAll("[data-mo-g]").forEach((b) => { const x = esp.find((y) => y.id === b.dataset.moG); b.querySelector("i").style.backgroundImage = `url("${segura(x.foto)}")`; b.onclick = () => confirma(sala, x.foto, x.legenda || "", volta, volta, x.id); });
     el.querySelectorAll("[data-mo]").forEach((b) => (b.onclick = () => { const x = p.find((y) => y.quem === Number(b.dataset.mo)), v = vistos(), i = x.itens.findIndex((m) => !v.has(m.id)); ver(p, p.indexOf(x), i < 0 || x.eu ? 0 : i, volta); }));
     el.querySelectorAll("[data-mo-f]").forEach(async (i) => { try { const t = segura(await foto(Number(i.dataset.moF))); if (t && i.isConnected) { i.style.backgroundImage = `url("${t}")`; i.textContent = ""; } } catch { /* fica a letra */ } });
   }
@@ -68,13 +94,19 @@ export function criaMomentos(app) {
     $("moCamBt").onclick = () => $("moCam").click(); $("moGalBt").onclick = () => $("moGal").click();
     $("moCam").onchange = $("moGal").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; $("gpMsg").textContent = ""; try { const cv = await encaixaFoto(f); if (!cv) return; const t = await reduzFoto(await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))); if ($("moCamBt")) confirma(sala, t, "", volta, () => escolhe(volta)); } catch (e) { if ($("gpMsg")) $("gpMsg").textContent = erroDoMomento(e); } };
   }
-  function confirma(id, t, legenda, depois, volta) {
-    app.tela(`<h3>Postar no grupo</h3><img class="mo-foto" id="moPrevia" alt="A sua foto"><label class="f">Legenda (se quiser)<input class="in" id="moLeg" maxlength="120" value="${esc(legenda)}" placeholder="Ex.: treino pago"></label>
-      <p class="auth-msg err" id="gpMsg" role="alert"></p><button class="btn primary" type="button" id="moVai">Postar no grupo</button><p class="hint">Só o grupo vê, e some em 24 horas. Se aparece mais alguém, peça antes.</p>`, volta);
+  function confirma(id, t, legenda, depois, volta, naEspera = "") {
+    const eu = naEspera || novoId();
+    app.tela(`<h3>Postar em ${esc(app.nomeDaqui())}</h3><img class="mo-foto" id="moPrevia" alt="A sua foto"><label class="f">Legenda (se quiser)<input class="in" id="moLeg" maxlength="120" value="${esc(legenda)}" placeholder="Ex.: treino pago"></label>
+      <p class="auth-msg err" id="gpMsg" role="alert"></p><button class="btn primary" type="button" id="moVai">Postar no grupo</button><p class="hint">Só o grupo vê, e some em 24 horas. Se aparece mais alguém, peça antes.</p>${naEspera ? `<div class="gp-fim"><button type="button" class="link" id="moJoga">Apagar esta foto</button></div>` : ""}`, volta);
     $("moPrevia").src = segura(t);
+    if (naEspera) armDelete($("moJoga"), () => { tiraEspera(eu); toast("Foto apagada."); depois(); }, "Toque de novo para apagar");
     $("moVai").onclick = async () => {
       const b = $("moVai"); b.disabled = true; b.textContent = "Postando…";
-      try { const m = await app.store().momentoPostar(id, t, $("moLeg").value.trim()); uso("chat_mensagem"); toastDesfazer("Postado. Some em 24 horas.", async () => { try { await app.store().momentoApagar(m.id); lista = lista.filter((x) => x.id !== m.id); if ($("moFaixa")) faixa(depois); } catch (e) { toast(erroDoMomento(e)); } }); depois(); } catch (e) { if (!$("moVai")) return toast(erroDoMomento(e)); $("gpMsg").textContent = erroDoMomento(e); b.disabled = false; b.textContent = "Postar no grupo"; }
+      const leg = $("moLeg").value.trim(), guardou = guarda({ id: eu, foto: t, legenda: leg, em: Date.now() });   // antes de subir: se o app fechar no meio, a foto está aqui
+      try { const m = await comPrazo(app.store().momentoPostar(id, t, leg), 45000); tiraEspera(eu); uso("chat_mensagem"); toastDesfazer("Postado. Some em 24 horas.", async () => { try { await app.store().momentoApagar(m.id); lista = lista.filter((x) => x.id !== m.id); if ($("moFaixa")) faixa(depois); } catch (e) { toast(erroDoMomento(e)); } }); if (b.isConnected) depois(); else if ($("moFaixa")) carrega(sala, depois); } catch (e) {
+        if (/foto_invalida|foto_grande/.test(String(e?.message ?? e))) tiraEspera(eu);
+        const f = `${semInternet(e) ? "Sem internet agora." : erroDoMomento(e)}${/foto_invalida|foto_grande/.test(String(e?.message ?? e)) ? "" : guardou ? " A foto está guardada no grupo, em Falta postar." : " Não coube guardar a foto. Não feche esta tela."}`;
+        if (!b.isConnected) return toast(f); $("gpMsg").textContent = f; b.disabled = false; b.textContent = "Tentar de novo"; }
     };
   }
   /* ---------- ver ---------- */
@@ -95,7 +127,7 @@ export function criaMomentos(app) {
     const faz1 = async (fn) => { try { await fn(); } catch (e) { if ($("gpMsg")) $("gpMsg").textContent = erroDoMomento(e); else toast(erroDoMomento(e)); } };
     document.querySelectorAll("[data-mo-r]").forEach((b) => (b.onclick = () => faz1(async () => { const k = b.dataset.moR, novo = m.minha === k ? "" : k; b.disabled = true; try { await app.store().momentoReagir(m.id, novo); if (m.minha) m[m.minha]--; if (novo) m[novo]++; m.minha = novo || null; if ($("moImg")) document.querySelectorAll("[data-mo-r]").forEach((c) => { const y = c.dataset.moR; c.setAttribute("aria-pressed", String(m.minha === y)); c.textContent = `${y === "forca" ? "💪" : "👏"} ${m[y] || ""}`; }); } finally { b.disabled = false; } })));
     if ($("moApaga")) armDelete($("moApaga"), () => faz1(async () => { await app.store().momentoApagar(m.id); toast("Foto apagada."); if (x.itens.length > 1) tira(); else { lista = lista.filter((y) => y.id !== m.id); volta(); } }), "Toque de novo para apagar");
-    if ($("moBloq")) armDelete($("moBloq"), () => faz1(async () => { await app.store().momentoBloquear(m.id); lista = lista.filter((y) => y.quem !== m.quem); toast(`${m.apelido} não aparece mais para você.`); volta(); }), "Toque de novo para bloquear");
+    if ($("moBloq")) armDelete($("moBloq"), () => faz1(async () => { await app.store().momentoBloquear(m.id); lista = lista.filter((y) => y.quem !== m.quem); app.bloqueou(); toast(`${m.apelido} não aparece mais para você.`); volta(); }), "Toque de novo para bloquear");
     if ($("moDen")) $("moDen").onclick = () => {
       app.tela(`<h3>Por que denunciar?</h3><p class="rc-info">A foto some para você na hora, e a pessoa não fica sabendo quem denunciou.</p><div class="mo-motivos">${MOTIVOS.map(([k, n]) => `<button type="button" class="btn" data-mo-m="${k}">${n}</button>`).join("")}</div><p class="auth-msg err" id="gpMsg" role="alert"></p>`, () => ver(p, i, j, volta));
       document.querySelectorAll("[data-mo-m]").forEach((b) => (b.onclick = () => faz1(async () => { document.querySelectorAll("[data-mo-m]").forEach((c) => (c.disabled = true)); try { await app.store().momentoDenunciar(m.id, b.dataset.moM); toast("Denúncia enviada. A foto sumiu para você."); tira(); } finally { document.querySelectorAll("[data-mo-m]").forEach((c) => (c.disabled = false)); } })));
@@ -109,5 +141,5 @@ export function criaMomentos(app) {
       document.querySelectorAll("[data-mo-b]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { await app.store().bloqueioTirar(Number(b.dataset.moB)); toast("Desbloqueado."); volta(); } catch (e) { b.disabled = false; $("gpMsg").textContent = erroDoMomento(e); } }));
     };
   }
-  return { html, carrega, confirma, bloqueados };
+  return { html, carrega, confirma, bloqueados, guardaFoto: (t) => guarda({ id: novoId(), foto: t, legenda: "", em: Date.now() }) };
 }

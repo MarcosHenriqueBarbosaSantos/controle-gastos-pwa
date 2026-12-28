@@ -364,6 +364,15 @@ function guardaParceiro() {
   else if (parceiroValido(local)) { S.prefs.parceiro = local; salvaPrefs(); }
 }
 const linkCompra = () => linkDeCompra(LINK_COMPRA, S.prefs?.parceiro || parceiroLocal());
+/** Convite aberto pelo link (#grupo=, #sala= ou #desafio=): o código fica guardado até a pessoa entrar, mesmo que ela precise criar a conta e confirmar o e-mail. */
+function pegaConvite() {
+  const m = /^#(desafio|sala|grupo)=(.+)$/.exec(location.hash); if (!m) return "";
+  let c = m[2].toUpperCase(); if (m[1] !== "desafio") c = c.replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  try { localStorage.setItem(`cg-${m[1]}-cod`, c); } catch { /* nada */ }
+  history.replaceState(null, "", location.pathname); return (S.atalho = { desafio: "desafios", sala: "comunidade", grupo: "grupo" }[m[1]]);
+}
+/** O app já estava aberto e a pessoa tocou num convite: só o fim do endereço muda, e a página não recarrega. */
+addEventListener("hashchange", () => { if (!pegaConvite()) return; if (!$("auth").hidden) return authModo(AUTH.modo); if (S.loaded && $("acesso").hidden) aoChegar(); });
 async function boot() {
   $("authSuporte").innerHTML = suporteHtml();
   // Endereço terminado em #demo (usado no site de apresentação) abre direto a demonstração.
@@ -372,9 +381,7 @@ async function boot() {
   else if (location.hash === "#motorista") { try { sessionStorage.setItem("cg-modo", "demo"); sessionStorage.setItem("cg-demo-mot", "1"); } catch { /* nada */ } S.atalho = "motorista"; history.replaceState(null, "", location.pathname); }
   // #criar (botão "Testar 7 dias grátis" do site): abre a tela de entrada já em "Criar conta".
   else if (location.hash === "#sou-motorista") { try { localStorage.setItem("cg-sou-mot", "1"); } catch { /* nada */ } S.querCriar = true; S.atalho = "motorista"; history.replaceState(null, "", location.pathname); }
-  else if (location.hash.startsWith("#desafio=")) { try { localStorage.setItem("cg-desafio-cod", location.hash.slice(9).toUpperCase()); } catch { /* nada */ } S.atalho = "desafios"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
-  else if (location.hash.startsWith("#sala=")) { try { localStorage.setItem("cg-sala-cod", location.hash.slice(6).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)); } catch { /* nada */ } S.atalho = "comunidade"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
-  else if (location.hash.startsWith("#grupo=")) { try { localStorage.setItem("cg-grupo-cod", location.hash.slice(7).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)); } catch { /* nada */ } S.atalho = "grupo"; S.querCriar = true; history.replaceState(null, "", location.pathname); }
+  else if (pegaConvite()) S.querCriar = !lsTexto("cg-email");   // convite: quem já entrou neste aparelho vê Entrar
   else if (location.hash === "#criar") { S.querCriar = true; history.replaceState(null, "", location.pathname); }
   else if (location.hash === "#entrar") { S.querEntrar = true; history.replaceState(null, "", location.pathname); }   // o "Entrar" do site: quem já tem conta cai direto na aba Entrar
   try { localStorage.removeItem("cg-modo"); } catch { /* nada */ }   // versões antigas guardavam a demonstração para sempre
@@ -428,7 +435,7 @@ async function boot() {
       if (ev === "PASSWORD_RECOVERY") { S.recuperando = true; if (S.store?.kind === "supabase" && S.loaded) pedirNovaSenha(); }
       if (session) {
         try { localStorage.setItem("cg-ultimo", JSON.stringify({ id: session.user.id, email: session.user.email })); } catch { /* nada */ }
-        S.uid = session.user.id; confereDono(S.uid);
+        S.uid = session.user.id; confereDono(S.uid); S.conviteDaConta = String(session.user.user_metadata?.grupo || "");
         if (S.store?.kind !== "supabase") startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + session.user.id }), session.user.email);
         else if (ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN") sincroniza();   // o login voltou a valer (a conexão voltou): manda o que ficou na fila
         return;
@@ -480,6 +487,8 @@ function authModo(m, msg = "", kind = "") {
   // Com o app à venda, quem cria conta fica sabendo do preço e de que o e-mail tem de ser o da compra.
   $("aPago").hidden = m !== "criar" || !LINK_COMPRA;
   if (LINK_COMPRA) $("aPago").innerHTML = `Teste <b>7 dias grátis</b>, sem cartão. Depois, ${esc(PRECO_PLANO)}. Já comprou? Use aqui o mesmo e-mail da compra. <a href="${esc(linkCompra())}" target="_blank" rel="noopener">Quero assinar já</a>`;
+  const conv = !S.semLogin && conviteGuardado(); $("authConvite").hidden = !conv || m === "esqueci" || m === "codigo";
+  if (conv) $("authConvite").innerHTML = `<b>Você foi convidado para ${{ grupo: "um grupo", comunidade: "uma sala", desafios: "um desafio" }[conv]}.</b> ${m === "confirma" ? "O convite está guardado." : m === "criar" ? "Crie a conta para entrar." : "Entre na sua conta."}`;
   authMsg(S.semBiblioteca && entrada ? "Não consegui carregar o login (internet fraca ou bloqueada). Feche e abra o app de novo, ou tente a demonstração." : S.semLogin && entrada ? "O login ainda não está ligado neste endereço. Você pode testar tudo na demonstração." : msg, kind);
 }
 /** Trava os botões enquanto um pedido está indo: um segundo toque mandaria outro e-mail e o primeiro deixaria de valer. */
@@ -536,7 +545,8 @@ $("authForm").addEventListener("submit", (e) => {
   if (criar && senha.length < 6) { $("aSenha").focus(); return authMsg("A senha precisa ter pelo menos 6 caracteres.", "err"); }
   authFaz($("aEntrar"), criar ? "Criando sua conta…" : "Entrando…", async () => {
     if (!criar) return entrar(email, senha);
-    const { data, error } = await S.client.auth.signUp({ email, password: senha, options: { emailRedirectTo: voltaPara() } });
+    // O código do convite vai junto do cadastro: o link do e-mail pode abrir em outro navegador, que não tem nada guardado.
+    const { data, error } = await S.client.auth.signUp({ email, password: senha, options: { emailRedirectTo: voltaPara(), ...(lsTexto("cg-grupo-cod") ? { data: { grupo: lsTexto("cg-grupo-cod") } } : {}) } });
     if (error) return authMsg(traduzErro(error), "err");
     // Quando o e-mail já tem conta, o Supabase responde sem erro e sem identidades (para não revelar cadastros).
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
@@ -594,7 +604,7 @@ $("authCodigo").addEventListener("submit", (e) => {
 });
 $("aDemo").addEventListener("click", startDemo);
 /** O que mora só neste aparelho e é pessoal: trajetos, endereços das ofertas, buscas. Não vai para a nuvem. Fica separado por conta e some ao excluir a conta. */
-const SO_DO_APARELHO = ["cg-trilhas", "cg-ofertas-extra", "cg-fotos-ofertas", "cg-buscas", "cg-saude"];
+const SO_DO_APARELHO = ["cg-trilhas", "cg-ofertas-extra", "cg-fotos-ofertas", "cg-buscas", "cg-saude", "cg-grupo-fotos", "cg-grupo-lista", "cg-grupo-placar"];
 function limpaAparelho() {
   apagaRascunhos();
   try { [...SO_DO_APARELHO, "cg-dono"].forEach((k) => localStorage.removeItem(k)); } catch { /* nada */ }
@@ -756,6 +766,7 @@ async function startApp(store, quem) {
     uso("aberto", { d: diasDeUso() });
     try { if (!localStorage.getItem("cg-cor-visto") && S.store?.demo !== true && sessionStorage.getItem("cg-modo") !== "demo") { localStorage.setItem("cg-cor-visto", "1"); setTimeout(() => { if (!document.querySelector("dialog[open]") && !document.body.classList.contains("lancando") && !jornadaRodando()) toastAcao("Dá para trocar a cor do app em Mais.", "Ver", () => document.querySelector("[data-nav=menu]")?.click(), 6000); }, 9000); } } catch { /* nada */ }   // v374/v381: uma vez só, fora da demonstração, depois do primeiro uso, e some em 6 s
     guardaParceiro();
+    if (store.kind === "supabase" && !daCopia && S.conviteDaConta && S.prefs.grupoConvite !== S.conviteDaConta && !lsTexto("cg-grupo-cod")) { try { localStorage.setItem("cg-grupo-cod", S.conviteDaConta); } catch { /* nada */ } }
     if (S.acesso?.cobranca && !S.acesso.ativo) { telaDeAcesso(); if (S.recuperando) pedirNovaSenha(); return; }
     if (lsSessao("cg-area") === null && !S.prefs.motorista?.ativo?.ini && usouMotorista() && ["fin", "mot"].includes(lsTexto("cg-abre-em"))) modoApp = lsTexto("cg-abre-em");   // abre direto na área escolhida nos Ajustes
     mudaArea(areaAoAbrir({ sessao: lsSessao("cg-area"), preferida: lsTexto("cg-abre-em"), jornada: Boolean(S.prefs.motorista?.ativo?.ini) }));
@@ -764,7 +775,7 @@ async function startApp(store, quem) {
     if (daCopia) showBanner("Sem internet ou com sinal fraco: estes são os dados da última vez que você abriu o app. O que você lançar agora fica guardado neste aparelho e é enviado quando a conexão voltar.", [["Tentar de novo", () => { if (S.store === store && !jornadaRodando()) startApp(store, quem); else toast("Termine ou pause a jornada antes."); }]]);
     else sincroniza();
     if (S.recuperando) pedirNovaSenha();
-    else if (S.compartilhado || S.atalho || temConviteGuardado() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = temConviteGuardado() ? "desafios" : veioDoSiteMotorista() ? "motorista" : ""; try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
+    else if (S.compartilhado || S.atalho || conviteParaAbrir() || veioDoSiteMotorista()) { if (!S.atalho) S.atalho = conviteParaAbrir() || (veioDoSiteMotorista() ? "motorista" : ""); try { localStorage.removeItem("cg-sou-mot"); } catch { /* nada */ } aoChegar(); }
     else if (S.casal?.situacao === "convidado") conviteDeCasal();
     else if (!S.prefs.boasVindas && !S.data.lancamentos.length && !S.data.fixos.length) { S.prefs.boasVindas = S.prefs.trabalhoPerguntado = true; salvaPrefs(); if (!area) comecoDasFinancas(); }   // v404: a escolha é nos quatro blocos; sem pergunta antes deles
     else if (store.kind === "local" && !S.prefs.tourVisto) tourInicial(null, TOUR_DEMO);
@@ -1067,7 +1078,7 @@ async function aoChegar() {
   if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
   if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa da jornada pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "anotarganho") { motoristaTela(); motEntra("ganhos"); } if (atalho === "abasteci") { motoristaTela(); setTimeout(() => (comTanque() ? tanque.abastece() : lancaGastoMot("Combustível")), 300); } if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { motoristaTela(); motEntra("salas"); } if (atalho === "grupo") grupo.abrir(); if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const parou = pausaPedida(mm.ativo, S.pausaQuer?.quer, S.pausaQuer?.em, Date.now()); S.pausaQuer = null; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "anotarganho") { motoristaTela(); motEntra("ganhos"); } if (atalho === "abasteci") { motoristaTela(); setTimeout(() => (comTanque() ? tanque.abastece() : lancaGastoMot("Combustível")), 300); } if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { try { localStorage.setItem("cg-sala-abriu", lsTexto("cg-sala-cod")); } catch { /* nada */ } motoristaTela(); motEntra("salas"); } if (atalho === "grupo") grupo.abrir(); if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const parou = pausaPedida(mm.ativo, S.pausaQuer?.quer, S.pausaQuer?.em, Date.now()); S.pausaQuer = null; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -5439,7 +5450,7 @@ function gruposDoMais(tudo = false) {
     { id: "app", nome: "O app", itens: [f("btnAjustes", "Ajustes", "ajustes"), f("copia", "Cópia de segurança", "subir"), f("btnExport", "Exportar"), f("share", "Compartilhar"), appInstalado() ? null : x("btnInstall", "Instalar", "instalar", "Ícone na tela inicial"), f("btnAjuda", "Como usar", "ajuda"), f("novidades", "Novidades", "presente", `versão ${APP_VERSAO}`), f("btnSugerir", "Sugerir ou avisar erro", "editar"), x("btnSair", $("btnSair").textContent, "sair", "Sair da conta neste aparelho")] }];
   if (emMot()) g.unshift(...g.splice(3, 1));   // no Motorista, o carro vem primeiro
   if (!tudo) {
-    const outras = { id: "areas", nome: "Outras áreas", itens: [x("irComida", "Comida", "talher", "Receitas, mercado e dieta"), x("irTreino", "Treino", "halter", "Treinos, peso e medidas"), emMot() || !mot ? null : x("irMot", "Motorista", "carro", "Ganhos, jornada e o carro"), x("irAreas", "Ver as áreas", "painel", "Finanças, Comida, Treino e Motorista")] };
+    const outras = { id: "areas", nome: "Outras áreas", itens: [x("irComida", "Comida", "talher", "Receitas, mercado e dieta"), x("irTreino", "Treino", "halter", "Treinos, peso e medidas"), f("grupo", "Meu grupo"), emMot() || !mot ? null : x("irMot", "Motorista", "carro", "Ganhos, jornada e o carro"), x("irAreas", "Ver as áreas", "painel", "Finanças, Comida, Treino e Motorista")] };
     for (let i = g.length - 1; i >= 0; i--) if (g[i].id === "vida" || (g[i].id === "mot" && !emMot())) g.splice(i, 1);
     g.splice(g.findIndex((y) => y.id === "app"), 0, outras);
   }
@@ -6741,7 +6752,8 @@ const grupo = criaGrupo({ $, esc, ico, openDlg: (h) => openDlg(h), voltaPasso: (
   temConta: () => !S.semLogin && typeof S.store?.salasLista === "function", criarConta: () => contaAPartirDaDemo(), apelido: () => S.prefs.apelidoDesafio || "", guardaApelido: (a) => guardaApelido(a),
   dias: () => vida.dias(), feitosNaSemana: () => vida.naSemana(), treinoDeHoje: () => vida.feitoHoje(), recebeTreino: (t, de, volta) => vida.recebe(t, de, volta), receitas: () => cardapio.deFora(() => cardapio.todas()),
   temReceita: (n) => RECEITAS.some((r) => r.nome === n), abreReceita: (n, volta) => cardapio.receita(RECEITAS.find((r) => r.nome === n).id, volta),
-  convite: () => { try { return localStorage.getItem("cg-grupo-cod") || ""; } catch { return ""; } }, limpaConvite: () => { try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } } });
+  convite: () => lsTexto("cg-grupo-cod"), limpaConvite: () => { const c = lsTexto("cg-grupo-cod"); if (!c) return; try { localStorage.removeItem("cg-grupo-cod"); } catch { /* nada */ } if (S.store?.kind === "supabase" && c === S.conviteDaConta) { S.prefs.grupoConvite = c; salvaPrefs(); } },
+  demo: () => S.store?.kind === "local", copos: () => { try { return Number(JSON.parse(localStorage.getItem(chaveVida()))?.agua?.[hoje()]) || 0; } catch { return 0; } }, comeuHoje: () => vida.comidasDeHoje().length });
 const chaveVida = () => (S.store?.kind === "supabase" ? "cg-saude" : "cg-saude-demo");
 const vida = criaVida({ postar, praOGrupo: () => grupo.mandarTreino(), ouvir: (window.SpeechRecognition || window.webkitSpeechRecognition) ? (o) => ouvirCozinha(o) : null, $, esc, brl, ico, openDlg: (h) => openDlg(h), voltaPasso: (f) => { S.voltaPasso = f; }, toast: (t) => toast(t), toastDesfazer: (msg, fn) => toastDesfazer(msg, () => { fn(); if (area) pintaArea(); }), hoje, ddmm, vibra: () => vibra?.(),
   le: () => { try { return JSON.parse(localStorage.getItem(chaveVida())); } catch { return null; } },
@@ -7879,7 +7891,9 @@ function panePerfilMot(host) {
 /* Desafios entre amigos: um grupo fechado compara 7 dias. Só os totais do dia saem da conta da pessoa (supabase/desafios.sql). */
 /** Quem chegou por um convite e precisou criar a conta volta para o desafio ao entrar, mesmo depois de confirmar o e-mail em outra aba. */
 function veioDoSiteMotorista() { try { return localStorage.getItem("cg-sou-mot") === "1"; } catch { return false; } }
-function temConviteGuardado() { try { return Boolean(localStorage.getItem("cg-desafio-cod")); } catch { return false; } }
+function conviteGuardado() { return lsTexto("cg-grupo-cod") ? "grupo" : lsTexto("cg-desafio-cod") ? "desafios" : lsTexto("cg-sala-cod") ? "comunidade" : ""; }
+/** Na demonstração, o convite do grupo ou da sala espera a conta de verdade. */
+const conviteParaAbrir = () => { const c = conviteGuardado(); return (S.store?.kind === "local" && c !== "desafios") || (c === "comunidade" && lsTexto("cg-sala-abriu") === lsTexto("cg-sala-cod")) ? "" : c; };
 let dsTodos = false, dsBusca = "", dsCat = "";   // ranking grande: ver todos e a busca
 let dsPrevia = null, dsRegras = { gastos: true, carro: false, vence: "km" }, dsCritDe = "", dsLista = null, dsAberto = "", dsCrit = "hora", dsErro = "", dsFalha = "", dsNovo = "", dsConviteVisto = "", dsVista = "grupos", rkCrit = "hora", rkCat = "", rkPer = "semana", rkDados = null, dsDias = 7;
 async function enviaPlacar(dias) {
