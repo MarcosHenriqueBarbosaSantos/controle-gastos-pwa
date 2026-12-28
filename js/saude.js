@@ -97,6 +97,14 @@ export function leBioimpedancia(texto) {
   const acha = (nomes, min, max, un = "") => { for (const n of nomes) { const r = new RegExp(`${n}[^\\d\\n]{0,28}(\\d{1,3}(?:\\.\\d{1,2})?)${un}`, "g"); let m; while ((m = r.exec(t))) { const v = num(m[1], min, max); if (v) return v; } } return 0; };
   return { peso: acha(["peso corporal", "peso atual", "\\bpeso\\b", "weight"], 30, 300), gordura: acha(["percentual de gordura", "gordura corporal(?: relativa)?", "\\bpgc\\b", "% ?gordura", "body fat", "\\bpbf\\b"], 3, 65, "\\s*(?!\\.?\\d|\\s*kg)"), musculo: acha(["massa muscular(?: esqueletica)?", "musculo esqueletico", "\\bmme\\b", "\\bsmm\\b"], 10, 120, "\\s*(?!\\.?\\d|\\s*%)"), visceral: acha(["gordura visceral", "nivel visceral", "visceral fat"], 1, 60), agua: acha(["agua corporal(?: total)?", "total body water"], 10, 90) };
 }
+/** Apagou a última medida (digitou errado): o peso e a gordura da conta voltam para a medida que sobrou, senão a meta seguia pelo número errado. */
+export function semAMedida(p, antes, depois) {
+  const u = antes[antes.length - 1], v = depois[depois.length - 1]; if (!u || depois.includes(u) || !v) return p;
+  const g = (l) => [...l].reverse().find((m) => m.gordura)?.gordura || 0;
+  return { ...p, ...(p.peso === u.peso ? { peso: v.peso } : {}), ...(u.gordura && p.gordura === u.gordura ? { gordura: g(depois) } : {}) };
+}
+/** Apaga o corpo, mas não o jeito de treinar: sem isto, quem treina na academia passava a ver trocas de casa. */
+export const semCorpo = (p) => limpaPerfil(Object.fromEntries(["local", "objetivo", "nivel", "dias", "tempo", "foco", "equipos", "semAp"].map((k) => [k, p[k]])));
 /** Do primeiro para o último: { peso, gordura, musculo } com o quanto mudou (null = não dá para comparar). */
 export function mudouDesde(medidas) {
   const l = [...medidas].sort((a, b) => a.data.localeCompare(b.data)), dif = (k) => { const c = l.filter((x) => x[k] > 0); return c.length > 1 ? Math.round((c[c.length - 1][k] - c[0][k]) * 10) / 10 : null; };

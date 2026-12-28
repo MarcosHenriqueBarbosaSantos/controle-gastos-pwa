@@ -61,12 +61,13 @@ export const NOME_GRUPO = { agacha: "Pernas", perna1: "Pernas", posterior: "Glú
 /** Os que servem para esta pessoa neste grupo, do mais indicado para o menos. */
 export function opcoesDe(g, p, todos = false) {   // `todos` = também os que só entram por troca
   const serve = (lista) => lista.filter((e) => e.g === g && e.onde.includes(p.local === "academia" ? "a" : "c") && !(p.local === "academia" && (p.semAp || []).includes(AP[e.id])) && !e.dor.some((d) => p.dores.includes(d)) && (p.local === "academia" || e.eq.split(" ").filter(Boolean).every((x) => p.equipos.includes(x)))), so = serve(EXERCICIOS), l = todos ? serve(TODOS) : so.length ? so : serve(MAIS);
-  const leve = p.nivel === "novo" || precisaDeProfissional(p), dificil = new Set(["agacha-barra", "supino-barra", "flexao", "pike", "ponte1", "barra-fixa", "hip-thrust", "prancha"]), facil = new Set(["agacha-cadeira", "flexao-parede", "flexao-joelho", "prancha-joelho", "degrau"]);
-  const nota = (e) => (dificil.has(e.id) ? (leve ? 3 : -1) : facil.has(e.id) ? (leve ? -1 : 3) : 0) - (p.local === "academia" ? (e.onde === "a" ? 1 : 0) : e.eq ? 2 : 0);
+  const leve = p.nivel === "novo" || precisaDeProfissional(p), dificil = new Set(["agacha-barra", "supino-barra", "flexao", "pike", "ponte1", "barra-fixa", "hip-thrust", "prancha"]), pede = new Set(["bulgaro", "stiff-barra", "remada-barra", "flexao-descida", "flexao-fechada", "supino-smith"]), facil = new Set(["agacha-cadeira", "flexao-parede", "flexao-joelho", "prancha-joelho", "degrau"]);
+  const nota = (e) => (dificil.has(e.id) ? (leve ? 3 : -1) : facil.has(e.id) ? (leve ? -1 : 3) : leve && pede.has(e.id) ? 3 : 0) - (p.local === "academia" ? (e.onde === "a" ? 1 : 0) : e.eq ? 2 : 0);
   return l.filter((e) => !(leve && e.id === "pike")).map((e, i) => [nota(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
 }
-const CORPO = [["agacha", "empurra", "puxa", "posterior", "abdomen", "ombro", "panturrilha"], ["posterior", "puxa", "empurra", "perna1", "abdomen", "braco", "panturrilha"], ["agacha", "puxa", "ombro", "posterior", "empurra", "abdomen", "braco"]];
-const CIMA = [["empurra", "puxa", "ombro", "puxa", "braco", "abdomen", "empurra"], ["puxa", "empurra", "puxa", "ombro", "braco", "abdomen", "braco"]], BAIXO = [["agacha", "posterior", "perna1", "panturrilha", "abdomen", "posterior", "agacha"], ["posterior", "agacha", "perna1", "posterior", "abdomen", "panturrilha", "agacha"]];
+const CORPO = [["agacha", "empurra", "puxa", "posterior", "abdomen", "ombro", "panturrilha"], ["posterior", "puxa", "empurra", "perna1", "abdomen", "braco", "panturrilha"], ["agacha", "puxa", "ombro", "posterior", "empurra", "braco", "abdomen"]];
+/* Em cima: um treino puxa mais o peito e o outro mais as costas. Na semana os dois ficam iguais, e a barriga vai nos dias de perna. */
+const CIMA = [["empurra", "puxa", "ombro", "empurra", "braco", "puxa", "abdomen"], ["puxa", "empurra", "puxa", "ombro", "braco", "empurra", "abdomen"]], BAIXO = [["agacha", "posterior", "perna1", "panturrilha", "abdomen", "posterior", "agacha"], ["posterior", "agacha", "perna1", "posterior", "abdomen", "panturrilha", "agacha"]];
 const DIAS_BONS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
 /** Séries e repetições pelo objetivo e pelo nível. `descanso` em segundos. */
 export function volume(p) {
@@ -79,17 +80,24 @@ function cabeNoTempo(ex, descanso, tempo) {
   const l = [...ex]; while (l.length > 3 && minutosDo({ ex: l }, descanso) > tempo) { const g = (x) => exercicio(x.id).g, perna = (x) => ["agacha", "posterior", "perna1"].includes(g(x)), so = l.filter(perna).length < 2; l.splice(l.lastIndexOf(l.filter((x) => g(x) !== "folego" && !(so && perna(x))).pop()), 1); }
   return l;
 }
+/** Bíceps num treino, tríceps no outro: sem isto o app escolhia sempre o mesmo lado do braço. */
+const LADO = [(e) => !e.id.startsWith("rosca"), (e) => e.id.startsWith("rosca")];
+/** O exercício deste grupo. `velhos` = os do plano que acabou: vem outro enquanto houver, também dos que entram por troca. */
+function escolhe(g, p, usados, velhos, lado = 0) {
+  const livre = (l) => l.filter((e) => !usados.has(e.id)), do2 = (l) => (g !== "braco" ? l : l.some(LADO[lado]) ? l.filter(LADO[lado]) : l), l = do2(livre(opcoesDe(g, p)));
+  return l.find((e) => !velhos.has(e.id)) || (velhos.size && do2(livre(opcoesDe(g, p, true))).find((e) => !velhos.has(e.id) && e.conta === (l[0]?.conta || e.conta))) || l[0];
+}
 /** O plano da semana: { dias: [{ dia, nome, ex: [{ id, series, min, max }] }], descanso }. Sem sorteio: a mesma resposta dá sempre o mesmo plano, e a pessoa troca o que quiser. */
 export function montaTreino(p, antes = null) {   // `antes` = o plano que acabou: o próximo troca os exercícios que puder
-  const velhos = new Set((antes?.dias || []).flatMap((d) => d.ex.map((x) => x.id))), escolhe = (l) => l.find((e) => !velhos.has(e.id)) || l[0];
-  const v = volume(p), n = precisaDeProfissional(p) ? Math.min(3, p.dias) : p.dias, q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, folego = p.objetivo !== "ganhar";
+  const velhos = new Set((antes?.dias || []).flatMap((d) => d.ex.map((x) => x.id)));
+  const v = volume(p), n = precisaDeProfissional(p) ? Math.min(3, p.dias) : p.dias, q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : p.dias >= 6 && v.series > 2 ? 6 : 7) - v.mais, folego = p.objetivo !== "ganhar";
   const letras = "ABCDEF", tipos = n <= 3 ? Array.from({ length: n }, (_, i) => ["Corpo todo", CORPO[i % 3]]) : Array.from({ length: n }, (_, i) => (p.foco === "pernas" ? i % 2 === 0 : i % 2 === 1) ? ["Pernas e glúteos", BAIXO[(i >> 1) % 2]] : ["Peito, costas e braços", CIMA[(i >> 1) % 2]]);
   const dias = tipos.map(([nome, grupos], i) => {
     let gs = [...grupos];
     if (n <= 3 && p.foco === "pernas") gs = ["posterior", "agacha", ...gs.filter((g, j) => !(["agacha", "posterior"].includes(g) && j < 4)), "perna1"];
     if (n <= 3 && p.foco === "cima") { const perna = i % 2 ? "posterior" : "agacha"; gs = ["empurra", "puxa", perna, "ombro", ...gs.filter((g) => !["empurra", "puxa", "ombro", perna].includes(g))]; }   // foco em cima não tira a perna: uma por treino, sempre
     const usados = new Set(), ex = [];
-    for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q - (folego ? 1 : 0)) break; const e = escolhe(opcoesDe(g, p).filter((x) => !usados.has(x.id))); if (e) { usados.add(e.id); ex.push(e); } }
+    for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q - (folego ? 1 : 0)) break; const e = escolhe(g, p, usados, velhos, n <= 3 ? (i === 1 ? 0 : 1) : (i >> 1) % 2); if (e) { usados.add(e.id); ex.push(e); } }
     if (folego) { const f = opcoesDe("folego", p)[0]; if (f) ex.push(f); }
     return { dia: DIAS_BONS[n][i], nome: `Treino ${letras[i]}`, foco: nome, ex: cabeNoTempo(ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: p.tempo === 20 ? 3 : 8, max: p.tempo === 60 ? 15 : p.tempo === 20 ? 5 : 10 } : { series: v.series, min: v.min, max: v.max }) })), v.descanso, p.tempo) };
   });
@@ -100,7 +108,7 @@ export const TIPOS_DE_DIA = [["cima", "Peito, costas e braços"], ["baixo", "Per
 /** Monta só um dia. `antes` = os exercícios que saem: o app escolhe outros enquanto houver. */
 export function montaDia(p, tipo, antes = []) {
   const velhos = new Set(antes.map((x) => x.id)), v = volume(p), q = (p.tempo === 20 ? 4 : p.tempo === 40 ? (v.series === 2 ? 6 : 5) : 7) - v.mais, gs = { cima: CIMA, baixo: BAIXO, todo: CORPO }[tipo]?.[0] || CORPO[0], usados = new Set(), ex = [];
-  for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q) break; const l = opcoesDe(g, p).filter((x) => !usados.has(x.id)), e = l.find((x) => !velhos.has(x.id)) || l[0]; if (e) { usados.add(e.id); ex.push(e); } }
+  for (const g of [...gs, "abdomen", "panturrilha", "posterior", "puxa"]) { if (ex.length >= q) break; const e = escolhe(g, p, usados, velhos, antes.some((x) => x.id.startsWith("triceps")) ? 1 : 0); if (e) { usados.add(e.id); ex.push(e); } }
   return { foco: (TIPOS_DE_DIA.find((x) => x[0] === tipo) || TIPOS_DE_DIA[2])[1], ex: cabeNoTempo(ex.map((e) => ({ id: e.id, ...(e.conta === "s" ? { series: v.series, min: 20, max: 40 } : e.conta === "m" ? { series: 1, min: 8, max: 10 } : { series: v.series, min: v.min, max: v.max }) })), v.descanso, p.tempo) };
 }
 /** Treino que veio de outra pessoa: fica o que serve no lugar, nos aparelhos e nas dores de quem recebeu; o resto é trocado. As séries são as do nível de quem recebeu. */
@@ -118,25 +126,32 @@ const DIA_TXT = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "S
 export const textoDoTreino = (plano, nome, alvo) => [`Treino${nome ? ` de ${nome}` : ""}`, ...plano.dias.map((d) => `${DIA_TXT[d.dia]}: ${d.foco}\n${d.ex.map((x, i) => `${i + 1}. ${exercicio(x.id).nome}: ${alvo(x)}`).join("\n")}`), "Feito no Meus Gastos: meugastos.com.br"].join("\n\n");
 /** Quanto tempo leva, em minutos: 40 s por série, mais o descanso e 5 minutos de aquecimento. */
 export const minutosDo = (dia, descanso) => 5 + Math.round(dia.ex.reduce((t, x) => t + (exercicio(x.id)?.conta === "m" ? x.max * 60 : x.series * (40 + descanso)), 0) / 60);
-const passoDaCarga = (e) => (e.eq.includes("halter") ? 1 : e.g === "agacha" ? 5 : 2.5);
+/** Quanto a carga anda de cada vez. Halter: de 1 em 1 kg até 10 e de 2 em 2 depois, como na maioria das academias. */
+const passoDaCarga = (e, c = 0) => (e.eq.includes("halter") ? (c >= 10 ? 2 : 1) : e.g === "agacha" ? 5 : 2.5);
+const sobe = (e, c) => { const p = passoDaCarga(e, c); return p === 2 ? Math.floor(c / 2) * 2 + 2 : c + p; };
+/** Mais leve de verdade: sempre ao menos um passo abaixo, e nunca menos que o primeiro. */
+const desce = (e, c, parte) => { const p = passoDaCarga(e, c * parte); return Math.min(c, Math.max(p, Math.min(arred(c * parte, p), c - p))); };
+/** Sem carga, até onde vale contar mais. Daí em diante, só um exercício mais difícil. */
+const TETO = { r: 30, s: 90, m: 45 };
 const arred = (v, passo) => Math.max(passo, Math.round(v / passo) * passo);
 /** Primeira carga: leve de propósito, para aprender o movimento. Halter: o peso de cada um. */
 export function cargaInicial(id, p) {
   const e = exercicio(id); if (!e?.carga || !p.peso) return 0;
   const base = Math.min(p.peso, p.altura ? 27 * (p.altura / 100) ** 2 : 90), nivel = p.nivel === "atleta" ? 1.7 : p.nivel === "forte" ? 1.5 : p.nivel === "medio" ? 1.15 : 0.75, idade = p.idade < 18 ? 0.6 : p.idade >= 60 ? 0.65 : p.idade >= 45 ? 0.85 : 1;
-  return arred(base * e.carga[p.sexo === "m" ? 0 : 1] * nivel * idade * (precisaDeProfissional(p) ? 0.7 : 1), passoDaCarga(e));
+  return arred(base * e.carga[p.sexo === "m" ? 0 : 1] * nivel * idade * (precisaDeProfissional(p) ? 0.7 : 1), passoDaCarga(e, base * e.carga[p.sexo === "m" ? 0 : 1] * nivel * idade * (precisaDeProfissional(p) ? 0.7 : 1)));
 }
 /** A última vez que fez este exercício: [[carga, repetições], ...] ou null. */
 export function ultimaVez(feitos, id) { for (let i = feitos.length - 1; i >= 0; i--) { const x = feitos[i].ex.find((y) => y.id === id); if (x?.s?.length) return x.s; } return null; }
+const semCarga = (e, fez) => { const t = TETO[e?.conta] || 30; return fez >= t ? { carga: 0, alvo: fez, nota: "Já ficou fácil para você. Troque por um mais difícil." } : { carga: 0, alvo: Math.min(t, fez + (e?.conta === "s" ? 5 : 2)), nota: "Você completou tudo da última vez. Faça um pouco mais." }; };
 /** O que tentar hoje: completou todas no máximo, sobe um passo; não chegou ao mínimo na maioria, baixa; senão repete. */
 export function proxima(feitos, x, p, hoje = "") {
   const e = exercicio(x.id), s = ultimaVez(feitos, x.id);
   if (!s) return { carga: cargaInicial(x.id, p), alvo: x.min, nota: e?.carga ? "Comece leve: pare quando ainda der para fazer mais 3." : "" };
   const c = Math.max(...s.map((y) => y[0])), parado = hoje && feitos.length ? diasEntre(feitos[feitos.length - 1].data, hoje) : 0;
-  if (parado >= 21) return { carga: c > 0 ? Math.max(passoDaCarga(e), arred(c * 0.8, passoDaCarga(e))) : 0, alvo: x.min, nota: "Você ficou um tempo parado. Volte mais leve." };
+  if (parado >= 21) return { carga: c > 0 ? desce(e, c, 0.8) : 0, alvo: x.min, nota: "Você ficou um tempo parado. Volte mais leve." };
   const fez = s.filter((y) => y[1] >= x.max).length, fraco = s.filter((y) => y[1] < x.min).length;
-  if (fez === s.length && s.length >= x.series) return c > 0 ? { carga: c + passoDaCarga(e), alvo: x.min, nota: "Você completou tudo da última vez. Hora de subir." } : { carga: 0, alvo: x.max + (e?.conta === "s" ? 5 : 2), nota: "Você completou tudo da última vez. Faça um pouco mais." };
-  if (c > 0 && fraco > s.length / 2) return { carga: Math.max(passoDaCarga(e), arred(c * 0.9, passoDaCarga(e))), alvo: x.min, nota: "Baixe um pouco e capriche no movimento." };
+  if (fez === s.length && s.length >= x.series) return c > 0 ? { carga: sobe(e, c), alvo: x.min, nota: "Você completou tudo da última vez. Hora de subir." } : semCarga(e, Math.max(x.max, Math.min(...s.map((y) => y[1]))));
+  if (c > 0 && fraco > s.length / 2) { const m = desce(e, c, 0.9); return { carga: m, alvo: x.min, nota: m < c ? "Baixe um pouco e capriche no movimento." : "Já é a carga mais leve. Capriche no movimento, ou troque por um mais fácil." }; }
   return { carga: c, alvo: Math.min(x.max, Math.max(x.min, Math.min(...s.map((y) => y[1])) + 1)), nota: "Mesma carga, uma repetição a mais." };
 }
 const passaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -192,6 +207,11 @@ export function evolucao(feitos, id) {
   if (l.length < 2) return null; const a = l[0], b = l[l.length - 1], dias = diasEntre(a.data, b.data); return dias < 7 ? null : { de: a.kg, para: b.kg, semanas: Math.round(dias / 7) };
 }
 
+/** O treino em andamento vira treino feito quando o plano muda no meio: o que a pessoa marcou nunca some. Sem série marcada: null. */
+export function parteFeita(plano, a, dataDe) {
+  const d = a && plano?.dias[a.i]; if (!d) return null; const ex = (a.ex || d.ex).filter((x) => a.s[x.id]?.length).map((x) => ({ id: x.id, s: a.s[x.id] }));
+  return ex.length ? { id: String(a.ini), data: dataDe(a.ult || a.ini), i: a.i, nome: d.nome, foco: d.foco, min: minutosFeitos(a, a.ult || a.ini), ex } : null;
+}
 /** Deixa o que está guardado sempre usável. */
 export function limpaTreinos(o) {
   const n = (v, max) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x * 100) / 100 : 0; };
