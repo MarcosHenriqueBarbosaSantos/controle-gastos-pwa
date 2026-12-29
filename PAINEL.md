@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **29/12/2026 (v420):** Lista de mercado: "Qual o melhor mercado?" aceita a lista colada (`leListaColada`) e responde só com preço de verdade; "Apagar a lista toda" saiu de Mais opções.
 - **29/12/2026 (v419):** sem internet e com o login vencido, o app esperava o login e passava dos 6 s do vigia; agora abre direto com a cópia. O banco da Gestão (`supabase/gestao.sql`) já foi aplicado.
 - **29/12/2026 (v418):** desenho próprio de cada área (`css/cena-*.svg`, usados como máscara: seguem a cor do tema), luz nos cartões grandes, vidro só nas duas barras fixas e mais respiro. Tudo no fim de `css/tech.css`.
 - **28/12/2026 (v417):** área de Gestão no Mais (só para quem gerencia) e Minhas indicações (só para quem indica). Só aparecem depois de rodar `supabase/gestao.sql`. A função `hotmart` nova guarda por qual link a venda veio: falta o Deploy.

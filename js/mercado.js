@@ -432,12 +432,13 @@ function disputa(linhas, ids, minimo, atualId = "") {
 }
 /**
  * Qual mercado sai melhor para ESTA compra, mesmo sem ter todos os preços: compara só o que tem preço de verdade nos dois, e diz quantos itens entraram.
- * Vale quando ao menos metade da lista entra na conta. null = ainda faltam preços.
+ * Vale quando ao menos metade da lista, ou 10 itens numa lista grande, entra na conta. null = ainda faltam preços.
  */
+export const itensParaComparar = (n) => Math.min(10, Math.ceil(n / 2));
 export function melhorParaALista(itens, base, mercados, atualId = "") {
   const lista = (itens || []).filter((i) => i && !i.apagado), ms = (mercados || []).filter((m) => m?.id), nome = (id) => ms.find((m) => m.id === id)?.nome || "";
   const linhas = lista.map((it) => Object.fromEntries(ms.map((m) => [m.id, Math.round(centavos(precoReal(it, m.id, atualId, base) || 0) * qtdValida(it.qtd, unidadeValida(it.un || "")))])));
-  const d = lista.length ? disputa(linhas, ms.map((m) => m.id), Math.ceil(lista.length / 2), atualId) : null;
+  const d = lista.length ? disputa(linhas, ms.map((m) => m.id), itensParaComparar(lista.length), atualId) : null;
   return d && { id: d.id, nome: nome(d.id), contra: nome(d.contraId), valor: reais(d.centavos), n: d.n, de: lista.length, aqui: d.id === atualId, empate: d.centavos === 0 };
 }
 /** Onde a pessoa costuma pagar menos em cada tipo de compra (carnes, limpeza...), pelo último preço que ela mesma pagou ou anotou. Só tipos com 2 itens ou mais em comum. */
@@ -465,6 +466,27 @@ export function entendePrecos(texto) {
   }
   const dito = out.map((x) => x.mercado).filter(Boolean), unico = dito.length === 1 ? dito[0] : !dito.length && comeco ? nomeDoMercado(comeco) : "";
   return out.map((x) => ({ ...x, mercado: x.mercado || unico }));
+}
+
+/**
+ * A lista colada de outro lugar (mensagem, bloco de notas), uma linha por item, com ou sem preço. Tira marcadores ("-", "•", "1.", "[ ]").
+ * Uma linha só com o nome do mercado e dois-pontos ("Assaí:") vale para os preços de baixo. Devolve { nomes, precos, cortados }.
+ */
+export function leListaColada(texto) {
+  const nomes = [], precos = [], vistos = new Set(); let cortados = 0, onde = "";
+  const linhas = String(texto || "").split(/\n+/).filter((x) => x.trim()), marca = /^\s*(?:[-–—•*·▪✅☑✔]|\[|\d{1,3}[.)]\s)/u;
+  for (const [i, bruta] of linhas.entries()) {
+    const l = bruta.replace(/^\s*(?:[-–—•*·▪✅☑✔]\uFE0F?|\[[ xX]?\]|\d{1,3}[.)](?=\s))\s*/u, "").trim(); if (!l) continue;
+    // Sem marcador e com preço logo abaixo é o nome do mercado; sem preço é só um título ("Limpeza:"). Com marcador ("- Temperos:") é item.
+    const t = /^([^\d,;:]{2,30}):$/.exec(l); if (t && !marca.test(bruta)) { onde = /\d,\d{2}|R\$/.test(linhas[i + 1] || "") && !/^(lista|compras?|mercado|itens)( d[aeo]s? .*)?$/i.test(t[1].trim()) ? nomeDoMercado(t[1]) : ""; continue; }
+    let ps = entendePrecos(l);
+    // "Arroz 5kg - R$ 25,90" e "2 leites 5,49": o nome tem número, mas o preço é o do fim da linha.
+    if (!ps.length || (ps.length === 1 && /\d.*\d+,\d{2}/.test(l.replace(ps[0].nome, "")) && /\d\D+\d/.test(l))) { const m = /^(\D*\d?[^,]*?[^\d,.\s$])\s*(?:R\$\s*)?\s(\d[\d.]*,\d{2})(?:\s+(?:no|na|em)\s+(\D+))?$/i.exec(l), v = m ? Number(m[2].replace(/\./g, "").replace(",", ".")) : 0; if (v > 0) ps = [{ nome: m[1].replace(/\s*R\$?$/i, ""), preco: arredonda(v), un: "", mercado: nomeDoMercado(m[3] || "") }]; }
+    if (ps.length) { precos.push(...ps.map((p) => ({ ...p, nome: p.nome.replace(/[\s:–—-]+$/, "").slice(0, MAX_LETRAS_DO_ITEM), mercado: p.mercado || onde }))); continue; }
+    const s = separaItens(l.replace(/(\d),(\d)/g, "$1\u2024$2").replace(/:$/, "")); cortados += s.cortados;
+    for (const x of s.nomes) { const n = x.replace(/\u2024/g, ","), k = normalizaNome(n) || n.toLowerCase(); if (!vistos.has(k)) { vistos.add(k); nomes.push(n); } }
+  }
+  return { nomes, precos, cortados };
 }
 
 /* ---------- o texto do preço de cada item ---------- */

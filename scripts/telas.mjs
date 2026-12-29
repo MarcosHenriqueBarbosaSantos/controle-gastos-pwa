@@ -1565,7 +1565,7 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
   // o histórico também voltou: o preço do arroz, digitado só na confirmação, não ficou guardado (então o Mercado A ainda não tem o preço de todos os itens)
   await clica("#mlComparar"); await w(500);
   const cmp0 = limpa(await pg.locator("#mcRoot").innerText());
-  confere(/faltam 1 item/.test(cmp0) && /Nenhum mercado tem o preço de todos os itens/.test(cmp0), "o Desfazer não desfez o histórico de preços: " + cmp0.slice(0, 200));
+  confere(/sei 2 de 3 itens/.test(cmp0) && /Falta anotar os de mais um mercado/.test(cmp0), "o Desfazer não desfez o histórico de preços: " + cmp0.slice(0, 200));
   await clica("#mcVolta"); await w(400);
   // de novo, para valer
   await clica("#mlOk"); await w(500); await pg.locator('[data-cpreco]').nth(2).fill("20"); await clica("#mcOk"); await w(1200); await clica("#fOk"); await w(1200);
@@ -1603,7 +1603,7 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
   // comparar
   await clica("#mlComparar"); await w(500);
   const cmp = limpa(await pg.locator("#mcRoot").innerText());
-  confere(/No Mercado B você economiza R\$ 2,00 nesta lista\./.test(cmp), "a comparação não diz a economia: " + cmp.slice(0, 300));
+  confere(/Compre no Mercado B R\$ 2,00 a menos que no Mercado A/.test(cmp), "a comparação não diz a economia: " + cmp.slice(0, 300));
   confere(/Carne: mais barato no Mercado B \(R\$ 36,00\)/.test(cmp), "a comparação não diz onde a carne é mais barata");
   confere(/R\$ 63,00/.test(cmp) && /R\$ 65,00/.test(cmp), "os totais por mercado não aparecem");
   await PR(pg, "09-comparar");
@@ -1663,7 +1663,7 @@ await teste("Mercado com preço: tela de confirmar, preços editáveis, comparar
   await clica("#mlComparar").catch(() => {});
   await fillAdd(pg, w, "Pão", "8");
   await clica("#mlComparar"); await w(500);
-  confere(/Digite o preço uma vez/.test(limpa(await pg.locator("#mcRoot").innerText())), "comparar sem mercado não ensina");
+  confere(/em dois mercados|Falta anotar os de mais um mercado/.test(limpa(await pg.locator("#mcRoot").innerText())), "comparar sem mercado não ensina");
   await PR(pg, "11-comparar-vazio");
   await clica("#mcVolta"); await w(400);
   await pg.addScriptTag({ content: AXE });
@@ -2936,8 +2936,26 @@ await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva a
   await clica('[data-ar="receitas"]'); await w(300); await clica("#rcPor"); await w(300); await clica("#rcAprova"); await w(500);
   await quadro("com-lista"); await muda("quanto quero gastar", /Lista de mercado/); confere(await pg.evaluate(() => document.activeElement.id === "mlLimite"), "o cursor devia ir para o limite"); await quadro("com-lista"); await muda("Anotar preços", /Anotar preços/); await fecha();
   await clica('[data-ar="mercado"]'); await w(400); for (const t of ["arroz 25,90 no Assaí", "arroz 22,90 no Atacadão"]) { await pg.locator("#mlNome").fill(t); await clica(".ml-adicionar"); await w(300); }
-  await clica("#mlComparar"); await w(300); confere(/Comparar mercados/.test(await titulo()), "não abriu a comparação"); await fecha();
+  await clica("#mlComparar"); await w(300); confere(/Qual o melhor mercado/.test(await titulo()), "não abriu a comparação"); await fecha();
   await clica('[data-ar="gastomerc"]'); await w(300); confere(/Mercado em/.test(await titulo()) && await pg.locator("#limForm").count(), "o gasto do mercado não abriu a conta dele");
+});
+await teste("v420 mercado: cola a lista, vê o melhor mercado e apaga a lista toda com Desfazer", "#demo", async (t) => {
+  const { pg, w, clica } = t, corpo = async () => limpa(await pg.locator("#dlgBody").innerText());
+  await abreMercado(t);
+  confere(await pg.locator("#mlLimpa").count() === 0, "lista vazia não precisa de Apagar");
+  await clica("#mlComparar"); await w(300); await clica("#mcForm button[type=submit]"); await w(200); confere(await pg.locator("#mcTexto").count() === 1, "lista em branco não pode seguir");
+  await pg.locator("#mcTexto").fill("- Arroz\n- Feijão\n2 leites"); await clica("#mcForm button[type=submit]"); await w(400);
+  confere(/anote 2 preços em dois mercados/.test(await corpo()) && await pg.locator(".mk-vence").count() === 0, "sem preço não pode escolher mercado: " + await corpo());
+  for (const [m, ps] of [["Assaí", ["20", "8", "5"]], ["Atacadão", ["22", "9", "4"]]]) {
+    await clica("#mcAnota"); await w(300); await clica(`[data-mpm="${m}"]`); await w(200);
+    for (let i = 0; i < 3; i++) await pg.locator("[data-mpp]").nth(i).fill(ps[i]);
+    await clica("#mpRoot button[type=submit]"); await w(400);
+  }
+  const r = limpa(await pg.locator(".mk-vence").innerText()); confere(/Compre no Assaí R\$ 1,00 a menos que no Atacadão\. Comparei 3 de 3 itens/.test(r), "resposta errada (38,00 contra 39,00): " + r);
+  await PR(pg, "v420-melhor"); await clica("#mcVolta"); await w(300);
+  confere(await pg.locator(".ml-item").count() === 3, "a lista devia ter 3 itens");
+  await clica("#mlLimpa"); await w(200); confere(await pg.locator(".ml-item").count() === 3, "um toque só não pode apagar"); await clica("#mlLimpa"); await w(400);
+  confere(await pg.locator(".ml-item").count() === 0, "não apagou"); await clica("#toast button"); await w(500); confere(await pg.locator(".ml-item").count() === 3, "o Desfazer não trouxe a lista de volta");
 });
 // ---------- v405: "Entender e mudar" na parte do carro. SO="v405 carro" npm run telas ----------
 /** Toca no sinal, confere o porquê (e a soma, quando é toda em reais) e devolve o texto; com `mudar`, segue pelo botão. */

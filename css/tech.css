@@ -1654,3 +1654,6 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .hero.banco .ini-dia .pq{margin-top:10px} #venc .cta-gr-t h3{font-size:var(--f4)} .cta-total .pq{margin-top:8px}
 .ext-faixa .ext-num.saiu>:last-child{font-size:var(--f5)} #lFiltros .ext-faixa{margin-top:4px} html:not([data-letra]) #atalhosIni .ir-para{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
 @media (max-width:360px){.ar-bloco::after,.ar-bloco:is(.a-fin,.a-mot)::after{width:84px;height:84px}}
+/* v420: a resposta de "Qual o melhor mercado?" */
+.mk-vence{display:grid;gap:4px;margin:8px 0;padding:18px;border-radius:20px;background:var(--a-comida);color:var(--a-tinta)} .mk-vence small{font-size:var(--f2)} .mk-vence strong{font-size:var(--f6);line-height:1.1;overflow-wrap:anywhere} .mk-vence span{font-size:var(--f3)} #mcForm{display:grid;gap:12px;margin-bottom:12px} #mcTexto{min-height:168px;line-height:1.5}
+#mcRoot>#mcVolta,.ml-limpa{display:flex;justify-content:center;width:100%;min-height:44px;margin-top:8px} .ml-limpa{color:var(--bad)}
