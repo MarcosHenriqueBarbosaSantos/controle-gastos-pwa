@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "418", itens: ["Visual novo: cada área ganhou o seu desenho, com mais luz e mais espaço entre as informações."] },
   { versao: "417", itens: ["Ajustes internos para quem vai indicar o app acompanhar o próprio link."] },
   { versao: "416", itens: ["Onde rodar: escolha a região, veja só os eventos de hoje, os melhores horários dali e mande uma imagem pronta para os grupos de motoristas."] },
   { versao: "415", itens: ["Motorista: nova tela Onde rodar. Veja quanto custa ir até a rodoviária, o aeroporto, o interior ou a praia, onde dá para parar, o que os motoristas falam de lá e para onde ir se estiver fraco. Os eventos já chegam prontos."] },

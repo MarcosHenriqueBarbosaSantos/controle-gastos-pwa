@@ -1637,3 +1637,20 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 .ge-funil{list-style:none;margin:0;padding:0;display:grid} .ge-funil li{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-top:1px solid var(--border)} .ge-funil li:first-child{border-top:0} .ge-funil b{margin-left:auto;font-size:var(--f4)} .ge-funil small{color:var(--muted);min-width:40px;text-align:right}
 .ge-dica{margin:0;padding:12px;border-radius:12px;background:var(--surface-2)} .ge-filtro{display:grid;gap:4px;font-size:var(--f2)} .ge-dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px} .ge-dupla[hidden]{display:none} .f.ge-marca{display:flex;align-items:center;gap:10px;min-height:44px} .ge-marca input{width:22px;height:22px;flex:none}
 .ge-corpo a.btn{text-decoration:none} .sug-lista .ge-funil li{display:flex;padding:10px 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none} .sug-lista .ge-funil li:first-child{border-top:0}
+/* v418: desenho, luz, vidro e respiro. O desenho é uma máscara: pega a cor do tema sozinho e fica longe do texto. */
+.a-fin,.cor-fin,.hero.banco{--cena:url(cena-fin.svg)} .a-comida,#hub[data-a="comida"]{--cena:url(cena-comida.svg)} .a-treino,#hub[data-a="treino"]{--cena:url(cena-treino.svg)} .a-mot{--cena:url(cena-mot.svg)}
+.ar-bloco,.rc-heroi.ar-topo,.hero.banco{position:relative;overflow:hidden;isolation:isolate}
+.ar-bloco,.rc-heroi.ar-topo{background-image:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--branco) 20%,transparent),transparent 62%)}
+:is(.ar-bloco,.rc-heroi.ar-topo,.hero.banco)::after{content:"";position:absolute;z-index:-1;pointer-events:none;background:currentColor;opacity:.34;--some:linear-gradient(var(--preto),var(--preto));-webkit-mask:var(--cena) center/contain no-repeat,var(--some);-webkit-mask-composite:source-in;mask:var(--cena) center/contain no-repeat,var(--some);mask-composite:intersect}
+.ar-bloco::after{width:112px;height:112px;top:-12px;right:-26px} .ar-bloco:is(.a-fin,.a-mot)::after{--some:linear-gradient(var(--preto) 50%,transparent 88%);top:-10px;right:-14px;width:100px;height:100px}
+.rc-heroi.ar-topo::after{width:176px;height:176px;top:-34px;right:-30px} .hero.banco::after{width:150px;height:150px;right:-6px;bottom:-10px;opacity:.2}
+/* vidro: só nas duas barras presas na tela */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){@media (max-width:700px) and (prefers-reduced-transparency:no-preference){
+:root:not([data-contraste="alto"]) :is(.ar-troca,.bnav,.modo-barra){-webkit-backdrop-filter:blur(18px) saturate(1.5)!important;backdrop-filter:blur(18px) saturate(1.5)!important}
+:root:not([data-contraste="alto"]) :is(.ar-troca,.bnav){background:color-mix(in srgb,var(--nav) 82%,transparent)!important} :root:not([data-contraste="alto"]) .modo-barra{background:color-mix(in srgb,var(--bg) 82%,transparent)}}}
+/* luz: o que se toca fica um pouco acima do fundo */
+:root[data-tema="claro"] :is(.ar-item,.cm-dia,.mais-item,.cta,.ext-faixa){box-shadow:0 1px 2px color-mix(in srgb,var(--a-fin) 7%,transparent),0 10px 22px -14px color-mix(in srgb,var(--a-fin) 34%,transparent)}
+/* hierarquia e grade */
+.hero.banco .ini-dia .pq{margin-top:10px} #venc .cta-gr-t h3{font-size:var(--f4)} .cta-total .pq{margin-top:8px}
+.ext-faixa .ext-num.saiu>:last-child{font-size:var(--f5)} #lFiltros .ext-faixa{margin-top:4px} html:not([data-letra]) #atalhosIni .ir-para{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
+@media (max-width:360px){.ar-bloco::after,.ar-bloco:is(.a-fin,.a-mot)::after{width:84px;height:84px}}
