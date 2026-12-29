@@ -3208,6 +3208,20 @@ await teste("Minhas indicações: só o próprio link; pessoa comum não vê nad
   const t = await a.pg.locator("#dlgBody").textContent(); confere(/Abriram o link40/.test(t) && /Criaram a conta1230%/.test(t) && /Assinaram325%/.test(t), "funil errado: " + t.slice(0, 200)); confere(!a.erros.length, a.erros.join(" | ")); await a.pg.context().close();
   a = await abreGestao({ papel: null, parceiro: null }); await mais(a.pg); await a.pg.waitForTimeout(800); confere(!(await a.pg.locator('#mais [data-mais="gestao"], #mais [data-mais="indicacoes"]').count()), "pessoa comum viu a área"); await a.pg.context().close();
 });
+await teste("Sem internet e com o login vencido: abre na hora com a cópia, sem pedir para entrar de novo", "#demo", async () => {
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());   // a biblioteca do login é a de verdade (vendor/)
+  await ctx.addInitScript(() => {
+    const j = (o) => btoa(JSON.stringify(o)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_"), t = `${j({ alg: "HS256", typ: "JWT" })}.${j({ sub: "u1", exp: 1700000000, role: "authenticated" })}.x`;
+    localStorage.setItem("sb-ebaivarzdqekmhnyrwxo-auth-token", JSON.stringify({ access_token: t, refresh_token: "r", expires_at: 1700000000, expires_in: 3600, token_type: "bearer", user: { id: "u1", email: "a@teste.com" } }));
+    localStorage.setItem("cg-ultimo", JSON.stringify({ id: "u1", email: "a@teste.com" })); localStorage.setItem("cg-conhece", "1");
+    localStorage.setItem("cg-u1-copia", JSON.stringify({ lancamentos: [], fixos: [], pagos: [], faturas: [], cartoes: [] })); localStorage.setItem("cg-prefs-u1", JSON.stringify({ boasVindas: true, tourVisto: true, trabalhoPerguntado: true }));
+    Object.defineProperty(navigator, "onLine", { get: () => false });
+  });
+  const pg = await ctx.newPage(), erros = []; pg.on("pageerror", (e) => erros.push(e.message)); await pg.goto(BASE);
+  await pg.waitForFunction(() => window.cgVigia?.desenhou === true, null, { timeout: 5000 });
+  confere(!(await pg.locator("#app").isHidden()), "não abriu o app"); await pg.evaluate(() => { document.querySelector("#whoName").dataset.marca = "1"; });
+  await pg.waitForTimeout(9000); confere(await pg.locator("#auth").isHidden(), "mandou entrar de novo sem internet"); confere(!(await pg.locator("#vigia").count()), "mostrou que não abriu direito"); confere(!erros.length, erros.join(" | ")); await ctx.close();
+});
 
 await nav.close(); srv.close();
 const ok = resultados.filter((r) => r.ok).length;

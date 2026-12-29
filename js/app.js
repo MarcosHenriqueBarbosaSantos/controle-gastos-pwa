@@ -424,13 +424,14 @@ async function boot() {
     S.semLogin = true;
   } else {
     S.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    // Login que não responde (sinal fraco: o token venceu e a renovação fica pendurada): depois de 4 s, quem já usou o app abre com a cópia dos dados.
-    // Se o login nem respondeu, a internet está ruim: os dados também esperam pouco (1,5 s) antes de abrir com a cópia.
-    let chegouLogin = false;
+    // Login que não responde (sinal fraco: o token venceu e a renovação fica pendurada): depois de 2,5 s, quem já usou o app abre com a cópia dos dados.
+    // Se o login nem respondeu, a internet está ruim: os dados também esperam pouco (1 s) antes de abrir com a cópia.
+    // Sem internet nenhuma não há o que esperar: abre na hora com a cópia (com o login vencido, a biblioteca ficava tentando por mais de 6 s).
+    let chegouLogin = false; const semSinal = navigator.onLine === false;
     setTimeout(() => {
       if (chegouLogin || S.store || !ultimoLogin?.id) return;
-      startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + ultimoLogin.id, aoAbrir: 1500 }), ultimoLogin.email);
-    }, 4000);
+      startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + ultimoLogin.id, aoAbrir: semSinal ? 300 : 1000 }), ultimoLogin.email);
+    }, semSinal ? 0 : 2500);
     // O setTimeout evita chamar o Supabase de dentro do próprio callback (recomendação da biblioteca).
     S.client.auth.onAuthStateChange((ev, session) => setTimeout(() => {
       chegouLogin = true;
@@ -445,6 +446,8 @@ async function boot() {
       }
       // Sem conexão, o login guardado pode não ser confirmado. Quem já usou o app neste aparelho entra assim mesmo, com a cópia dos dados.
       let ultimo = null; try { ultimo = JSON.parse(localStorage.getItem("cg-ultimo")); } catch { /* nada */ }
+      // O app já abriu com a cópia e o login continua guardado: só a renovação falhou por falta de sinal. Não recarrega a tela nem manda a pessoa entrar de novo.
+      if (ev === "INITIAL_SESSION" && ultimo?.id && S.store?.kind === "supabase" && loginGuardado()) return;
       if (ev === "INITIAL_SESSION" && navigator.onLine === false && ultimo?.id) return void startApp(comFila(createSupabaseStore(S.client), { chave: "cg-" + ultimo.id }), ultimo.email);
       if (ev === "INITIAL_SESSION" || S.store?.kind === "supabase") semSessao();
     }, 0));
@@ -452,6 +455,8 @@ async function boot() {
   }
   semSessao();
 }
+/** O login deste aparelho ainda está guardado? (a biblioteca só apaga quando o servidor recusa de verdade) */
+function loginGuardado() { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; } }
 /** Conta "sem conexão": cada pedido falha como falha a internet, e o app abre com a cópia dos dados deste aparelho (usado quando a biblioteca do login não carregou). */
 function clienteSemRede() {
   const cai = new Proxy(function () {}, { get: (_, k) => (k === "then" ? (ok, no) => Promise.reject(new Error("Failed to fetch")).then(ok, no) : cai), apply: () => cai });
