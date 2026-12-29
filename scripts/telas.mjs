@@ -1660,7 +1660,7 @@ await teste("Mercado com preço: toque único na bolinha, foco do teclado, +/−
 await teste("Mercado com preço: tela de confirmar, preços editáveis, comparar sem dados e acessibilidade", "#demo", async (t) => {
   const { pg, w, clica } = t;
   await abreMercado(t);
-  await clica("#mlComparar").catch(() => {});
+  await clica("#mlComparar"); await w(400); confere(await pg.locator("#mcTexto").count() === 1, "com a lista vazia, devia pedir a lista"); await clica("#mcVolta"); await w(400);
   await fillAdd(pg, w, "Pão", "8");
   await clica("#mlComparar"); await w(500);
   confere(/em dois mercados|Falta anotar os de mais um mercado/.test(limpa(await pg.locator("#mcRoot").innerText())), "comparar sem mercado não ensina");
