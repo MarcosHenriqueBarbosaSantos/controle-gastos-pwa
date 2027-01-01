@@ -7,7 +7,7 @@ const app = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = fs.readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
 
 test("Início das Finanças: Para pagar e Extrato entram depois do cartão de saldo, só no lado Finanças", () => {
-  assert.match(app, /\$\{dMot \? "" : noCelular\(\) \? `\$\{htmlParaPagarIni\(\)\}\$\{atualM \? htmlHoje\(c\) : ""\}\$\{htmlExtratoIni\(c\)\}`/);
+  assert.match(app, /\$\{dMot \? "" : noCelular\(\) \? `\$\{atualM \? htmlHoje\(c\) : ""\}\$\{htmlParaPagarIni\(\)\}\$\{htmlExtratoIni\(c\)\}`/);
   assert.match(app, /Resumo\|Falta pagar|htmlFaltaPagar\("pp-falta"\)/);
   assert.ok(!/class="ci-contas \$\{l\?\.tom/.test(app), "o cartão 'Contas do mês' do Início saiu");
 });
@@ -32,7 +32,7 @@ test("Motorista: só contas do carro; Finanças não mostra a jornada (só a lin
   assert.match(app, /const eDoCarroApp = /);
   assert.match(app, /proximosVencimentos\(S\.data, hoje\(\), 30\)\.filter\(eDoCarroApp\)/);
   assert.match(app, /\$\("resumo"\)\.innerHTML = `\$\{dMot && S\.prefs\.motorista\?\.ativo\?\.ini/);
-  assert.match(app, /\$\{dMot \? "" : noCelular\(\) \? `\$\{htmlParaPagarIni/);
+  assert.match(app, /\$\{dMot \? "" : noCelular\(\) \? `\$\{atualM \? htmlHoje\(c\) : ""\}\$\{htmlParaPagarIni/);
   assert.match(app, /const h = emMot\(\) \? "" : htmlCartoesIni\(\)/);
   assert.match(app, /id="eCarro"/); assert.match(app, /id="xCarro"/);
   assert.ok(!/<span>\$\{esc\(sub\)\}<\/span><\/span><span class="ir">/.test(app), "a faixa de ganho não lançado é de uma linha");

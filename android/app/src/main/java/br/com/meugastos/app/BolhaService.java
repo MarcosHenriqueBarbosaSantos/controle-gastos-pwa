@@ -1327,10 +1327,12 @@ public class BolhaService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         // sempre no mesmo lugar: onde a pessoa deixou arrastando (ou no alto, no meio)
         cp.gravity = Gravity.TOP | Gravity.LEFT;
-        cp.x = prefs().getInt("cartaoX", naDireita ? (int) (4 * d) : medidas().widthPixels - largura - (int) (4 * d));   // padrão: no alto, no lado oposto ao da aba (fora do centro) cp.y = prefs().getInt("cartaoY", (int) (28 * d));
+        cp.x = prefs().getInt("cartaoX", naDireita ? (int) (4 * d) : medidas().widthPixels - largura - (int) (4 * d));   // padrão: no alto, no lado oposto ao da aba (fora do centro)
+        cp.y = prefs().getInt("cartaoY", (int) (28 * d));
         cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); cp.y = Math.max(0, Math.min(cp.y, medidas().heightPixels - (int) (80 * d)));
         // zona segura: o cartão não desce até o "Aceitar" do Uber/99 (embaixo); se já está grande, sobe
-        final Runnable guardaZona = () -> { c.measure(View.MeasureSpec.makeMeasureSpec(largura, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); cp.y = Aba.cartaoY(cp.y, c.getMeasuredHeight(), medidas().heightPixels, d); };
+        final int[] yDono = {cp.y};   // a altura que a pessoa escolheu: se o cartão subir por ter crescido, volta para cá quando encolher
+        final Runnable guardaZona = () -> { c.measure(View.MeasureSpec.makeMeasureSpec(largura, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); cp.y = Aba.cartaoY(yDono[0], c.getMeasuredHeight(), medidas().heightPixels, d); };
         guardaZona.run();
         // um toque no cartão abre ou fecha os detalhes
         final boolean[] aberto = {false};
@@ -1352,7 +1354,7 @@ public class BolhaService extends Service {
                     if (mexeu[0]) { cp.x = (int) (ini2[2] + dx); cp.y = (int) Math.max(0, ini2[3] + dy); try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } }
                     return true;
                 case android.view.MotionEvent.ACTION_UP: case android.view.MotionEvent.ACTION_CANCEL:
-                    if (mexeu[0]) { cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); guardaZona.run(); try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } prefs().edit().putInt("cartaoX", cp.x).putInt("cartaoY", cp.y).apply(); Toast.makeText(this, "Pronto: o cartão vai aparecer sempre aqui", Toast.LENGTH_SHORT).show(); }
+                    if (mexeu[0]) { cp.x = Math.max(0, Math.min(cp.x, medidas().widthPixels - largura)); yDono[0] = cp.y; guardaZona.run(); if (!aberto[0]) yDono[0] = cp.y; try { wm().updateViewLayout(c, cp); } catch (Exception ignorado) { } prefs().edit().putInt("cartaoX", cp.x).putInt("cartaoY", yDono[0]).apply(); Toast.makeText(this, "Pronto: o cartão vai aparecer sempre aqui", Toast.LENGTH_SHORT).show(); }
                     else if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) alterna.run();   // só tocou, não arrastou
                     renovaPrazoDoCartao();
                     return true;

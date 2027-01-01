@@ -1,7 +1,7 @@
 // Ferramentas extras do app, todas funções puras (sem tela), testadas em tests/extras.test.mjs:
 // "Meu desempenho" em frases, calculadoras, desafio de economia, resumo do ano, subcategorias,
 // valor em outra moeda, colar a mensagem do banco, CSV e PDF do relatório.
-import { CARTAO, parseMoney, calcMes, addM, mKey, round2, MESES, MES3, catMap, comparaCategorias, usoDosLimites, primeiroMes, ocorrencias, diasEntre, ultimosMeses, reservaAcumulada, metasEmAndamento, divisaoDoMes, faturasDoMes } from "./calc.js";
+import { CARTAO, parseMoney, calcMes, addM, mKey, round2, MESES, MES3, catMap, comparaCategorias, usoDosLimites, primeiroMes, ocorrencias, diasEntre, ultimosMeses, reservaAcumulada, metasEmAndamento, divisaoDoMes, faturasDoMes, contasEmAtraso } from "./calc.js";
 
 const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const pad = (n) => String(n).padStart(2, "0");
@@ -381,13 +381,14 @@ export function maiorSequencia(st, semGasto = []) {
   return melhor;
 }
 /** @returns {{id:string, icone:string, titulo:string, texto:string, n:number, de:number, feita:boolean}[]} */
-export function conquistas(st, hoje, { semGasto = [], metas = {}, desafios = {} } = {}) {
+export function conquistas(st, hoje, { semGasto = [], metas = {}, desafios = {}, desde = null } = {}) {
   const cur = mKey(hoje), primeiro = primeiroMes(st);
+  const devendo = new Set(contasEmAtraso(st, hoje, desde).itens.map((x) => x.mes || mKey(x.data)));
   let azuis = 0;
   for (let k = 1; k <= 24; k++) {
     const m = addM(cur, -k); if (!primeiro || m < primeiro) break;
     const c = calcMes(st, m, hoje);
-    if (!(c.rec > 0 || c.custo > 0) || c.saldo < 0) break;
+    if (!(c.rec > 0 || c.custo > 0) || c.saldo < 0 || devendo.has(m)) break;   // v421: mês com conta em atraso ainda não fechou no azul
     azuis++;
   }
   const guardado = reservaAcumulada(st, cur), nMetas = metasEmAndamento(st, metas, hoje).filter((a) => a.concluida).length;

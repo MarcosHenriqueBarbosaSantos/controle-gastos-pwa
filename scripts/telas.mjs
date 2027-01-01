@@ -1738,7 +1738,7 @@ await teste("v367 item 2: duplo toque em 'Está certo, lançar' não abre a Cont
 await teste("v367 itens 3, 6, 10, 11, 12 e 15: vários itens, preço ruim, centavo e valor absurdo", "#demo", async (t) => {
   const { pg, w, clica } = t;
   await abreMercado(t);
-  confere(await pg.locator("#mlNome").getAttribute("maxlength") === "400", "o campo não aceita uma lista inteira");
+  confere(await pg.locator("#mlNome").getAttribute("maxlength") === "6000", "o campo não aceita uma lista inteira");
   const nomes = async () => (await itens(pg)).map((x) => x.split(" ")[0]);
   const itens = (p) => p.locator(".ml-item .ml-nome b").allInnerTexts();
   await pg.locator("#mlNome").fill("arroz, feijão e leite; ovos, sal"); await pg.keyboard.press("Enter"); await w(500);
@@ -2938,6 +2938,18 @@ await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva a
   await clica('[data-ar="mercado"]'); await w(400); for (const t of ["arroz 25,90 no Assaí", "arroz 22,90 no Atacadão"]) { await pg.locator("#mlNome").fill(t); await clica(".ml-adicionar"); await w(300); }
   await clica("#mlComparar"); await w(300); confere(/Qual o melhor mercado/.test(await titulo()), "não abriu a comparação"); await fecha();
   await clica('[data-ar="gastomerc"]'); await w(300); confere(/Mercado em/.test(await titulo()) && await pg.locator("#limForm").count(), "o gasto do mercado não abriu a conta dele");
+});
+await teste("v421 mercado: a lista real colada no campo de cima vira 43 itens, com valor e mercado", "#demo", async (t) => {
+  const { pg, w, clica } = t, REAL = `- Pão de forma \n- Manteiga\n- Café\n- Leite\n- Açúcar\n\n- Peito de frango\n- Carne bovina\n- Carne suína \n- Linguiça toscana\n- Salsicha\n\n- Arroz\n- Feijão\n- Macarrão\n- Molho de tomate\n- Farofa/farinha de mandioca\n\n- Batata\n- Batata palha\n- Maionese\n- Pão de cachorro-quente\n- Milho\n- Ovos\n\n- Tomate\n- Cebola\n- Alho\n- Alface\n- Limão\n- Cheiro-verde\n\n- Óleo\n- Sal\n- Temperos: \n- Ketchup\n- Mostarda\n\n- Água mineral 1,5 L\n- Refrigerante 2 L\n- Suco\n\n- Papel higiênico \n- Guardanapo \n- Sabão em pedra\n- Detergente \n- Desinfetante \n- Coala\n- Copo descartável \n- Pano de chão`;
+  await abreMercado(t); await pg.locator("#mlNome").fill(REAL); await w(600);
+  const r = limpa(await pg.locator(".mk-vence").innerText()); confere(/Costuma sair melhor no \S+.*\d+% abaixo da média\. Sua lista: cerca de R\$ \d/.test(r), "faltou o mercado ou o valor: " + r);
+  confere(/Procon-SP, dezembro de 2025/.test(limpa(await pg.locator("#dlgBody").innerText())), "faltou a fonte"); await PR(pg, "v421-melhor");
+  await clica("#mcVolta"); await w(300); confere(await pg.locator(".ml-item").count() === 43, "deviam ser 43 itens: " + await pg.locator(".ml-item").count());
+});
+await teste("v421 finanças: O que fazer agora tem até 3 passos e o botão abre a tela certa", "#demo", async ({ pg, w }) => {
+  const n = await pg.locator(".hoje-card .hoje-item").count(); confere(n >= 1 && n <= 3, "passos: " + n);
+  confere(await pg.locator(".hoje-card .hoje-item").evaluateAll((l) => l.every((x) => x.querySelector(".btn")?.offsetHeight !== 0)), "passo sem botão");
+  await PR(pg, "v421-passos");
 });
 await teste("v420 mercado: cola a lista, vê o melhor mercado e apaga a lista toda com Desfazer", "#demo", async (t) => {
   const { pg, w, clica } = t, corpo = async () => limpa(await pg.locator("#dlgBody").innerText());

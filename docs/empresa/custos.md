@@ -26,3 +26,12 @@ Período: o banco (Supabase) foi criado em 29/09/2026; o app começou em 04/11/2
 1. Qual plano do Claude a pessoa dona paga e desde quando (um print da cobrança basta).
 2. Quanto pagou pelo domínio e onde.
 3. Se o repositório do GitHub é público ou privado.
+
+## Como gastar menos tokens (regra do dono, 01/01/2027)
+- Sem agente só para vigiar tokens: ele também gasta. Quem coordena confere o gasto.
+- Um agente só entra quando o trabalho é separado e grande. Nunca dois no mesmo assunto.
+- Agente recebe a pergunta fechada, os arquivos certos e um limite de buscas; devolve relatório curto.
+- Modelo menor para procurar e conferir; o maior só para decidir e escrever o código.
+- Saída de comando curta: só falhas e números.
+- A tabela de preços do Procon só é refeita quando sai pesquisa nova.
+- Bateria completa uma vez por versão; antes disso, só o teste da tela mexida.

@@ -61,7 +61,7 @@ test("v367 itens 3 e 15: vírgula, ponto e vírgula, quebra de linha e ' e ' sep
   assert.match(avisoDeCorte({ cortados: 1 }), /1 nome tinha mais de 40 letras e foi cortado/);
   assert.match(avisoDeCorte({ cortados: 2, excedentes: 3 }), /2 nomes tinham.*3 itens ficaram de fora/);
   assert.equal(avisoDeCorte({}), "");
-  assert.match(app, /id="mlNome" maxlength="400"/, "o campo aceita uma lista inteira");
+  assert.match(app, /id="mlNome" rows="1" maxlength="6000"/, "o campo aceita uma lista inteira");
 });
 
 /* ---------- 4: de onde vem o gasto ---------- */

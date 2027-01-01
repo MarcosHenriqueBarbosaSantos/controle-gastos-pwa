@@ -87,7 +87,7 @@ export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPre
     const grupo = (t, h, cls = "") => (h ? `<section class="es-grupo ${cls}"><h4>${t}</h4><ul>${h}</ul></section>` : "");
     const nada = !zero.length && !pouco.length && !tem.length && !c.length && !O.length;
     tela(`<div id="esRoot"><h3>Estoque de casa</h3><p class="rc-info">${nada ? "Escreva o que você tem. Depois, o app soma o que você compra e desconta o que cozinha." : "Toque em um item para mudar quanto tem."}${sinal("com-estoque")}</p>
-      <form id="esForm" class="ag-form" autocomplete="off"><input class="in" id="esTxt" placeholder="Arroz, ovo, detergente" aria-label="O que você tem em casa" enterkeyhint="done" maxlength="300">${ouvir ? `<button type="button" class="ag-mic" id="esMic" aria-label="Falar o que tem">${icone("🎤")}</button>` : ""}<button class="btn${compra.length ? "" : " primary"}" type="submit">Pôr no estoque</button></form><p class="ml-voz" id="esOuve" role="status" aria-live="polite" hidden><span>Ouvindo… diga o que você tem.</span></p>
+      <form id="esForm" class="ag-form" autocomplete="off"><input class="in" id="esTxt" placeholder="Arroz, ovo, detergente" aria-label="O que você tem em casa" enterkeyhint="done" maxlength="3000">${ouvir ? `<button type="button" class="ag-mic" id="esMic" aria-label="Falar o que tem">${icone("🎤")}</button>` : ""}<button class="btn${compra.length ? "" : " primary"}" type="submit">Pôr no estoque</button></form><p class="ml-voz" id="esOuve" role="status" aria-live="polite" hidden><span>Ouvindo… diga o que você tem.</span></p>
       ${compra.length ? `<button class="btn primary es-compra" type="button" id="esLista">Pôr ${compra.length === 1 ? "1 item" : `${compra.length} itens`} na lista de mercado</button>` : ""}
       ${grupo("Acabou", zero.map((k) => li(k, naLista(INGREDIENTES[k].nome) ? "Já está na lista" : "Acabou", "zero")).join("") + oz.map((x) => lo(x, "zero")).join(""), "mal")}
       ${grupo("Está acabando", pouco.map((k) => li(k, quanto(k), "pouco")).join("") + op.map((x) => lo(x, "pouco")).join(""))}
@@ -103,6 +103,7 @@ export function criaEstoque({ $, esc, tela, cada, toastDesfazer, prefs, salvaPre
         prefs().estoque = { acabou: [...new Set([...l.acabou.filter((k) => !ings.includes(k)), ...acabou])], outros: o }; grava({ casa: [...new Set([...casa(), ...ings.filter((k) => !desp()[k])])].filter((k) => !acabou.includes(k)) });
       }, () => abrir());
     };
+    $("esTxt").addEventListener("paste", (ev) => { const t = ev.clipboardData?.getData("text") || ""; if (!/\n/.test(t.trim())) return; ev.preventDefault(); $("esTxt").value = t.split(/\n/).map((x) => x.replace(/^[\s\-–•*·]+|[\s:;,]+$/g, "")).filter(Boolean).join(", "); });   // v421: lista colada entra inteira
     $("esForm").addEventListener("submit", (ev) => { ev.preventDefault(); entra($("esTxt").value.trim().replace(/\bmeia d[uú]zia( de)?\b/gi, "6").replace(/\b(uma )?d[uú]zia( de)?\b/gi, "12")); });
     if ($("esMic")) $("esMic").onclick = () => ouvir({ mostra: (on) => { if ($("esOuve")) { $("esOuve").hidden = !on; $("esMic").classList.toggle("ativo", on); } }, parcial: (t) => { if ($("esOuve")) $("esOuve").firstElementChild.textContent = `“${t}”`; }, texto: (t) => { if ($("esForm")) entra(t); } });
     if ($("esLista")) $("esLista").onclick = () => { anotaNaLista(compra); abrir(); };

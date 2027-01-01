@@ -2011,14 +2011,11 @@ dialog:has(.tour) .dlg-barra{display:none}
 .hoje-topo>span:last-child{font-size:var(--f2);color:var(--muted)}
 .hoje-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .hoje-topo + .hoje-lista,.hoje-topo + .hoje-ok{border-top:1px solid var(--border);padding-top:10px}
-.hoje-item{display:grid;gap:6px}
-.hoje-item>button:first-child{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;padding:6px 0;width:100%;font:inherit;color:inherit;cursor:pointer;min-height:44px}
-.hoje-item .tx{display:grid;gap:1px;flex:1;min-width:0}
-.hoje-item .tx b{font-size:var(--f2)}
-.hoje-item .tx span{font-size:var(--f1);color:var(--muted)}
-.hoje-item .valor{font-weight:700;white-space:nowrap}
-.hoje-item.t-atrasada .tx b,.hoje-item.t-atrasada .valor{color:var(--bad)}
-.hoje-item.t-hoje .tx b{color:var(--warn)}
+.hoje-card h2{margin:0;font-size:var(--f3)}
+.hoje-item{display:flex;align-items:center;gap:12px;padding-top:8px;border-top:1px solid var(--border)}
+.hoje-item .tx{flex:1;min-width:0;font-size:var(--f2);line-height:1.35}
+.hoje-item .btn{flex:none;min-height:44px;max-width:42%}
+.hoje-item:first-child .tx{font-weight:700}
 .hoje-item .btn{justify-self:start}
 .hoje-ok{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--f2);color:var(--muted)}
 .hoje-rod{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:var(--f2)}
@@ -2340,6 +2337,7 @@ button.ct-linha:not(:disabled){cursor:pointer}
   .hero-mes button{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:inherit;cursor:pointer}
   .hero-mes button:first-child .ic{transform:rotate(180deg)}
   .hero-mes .ic{width:20px;height:20px}
+  .hero-mes .hero-hoje{width:auto;height:auto;min-height:44px;min-width:0;white-space:normal;line-height:1.1;padding-block:4px}
   .hero-mes .hero-busca{margin-left:auto}
   .hero.banco.cheia .hero-ver{display:none}
   .hero.banco.cheia .hero-frase + .v{font-family:var(--display);font-size:var(--f5);font-weight:700}

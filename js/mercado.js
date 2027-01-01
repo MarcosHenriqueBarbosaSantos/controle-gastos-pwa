@@ -303,7 +303,8 @@ export function precoEfetivo(item, mercadoId, base) {
   const M = mercadoId || "", un = unidadeValida(item?.un || ""), digitado = Number(item?.preco);
   if (digitado > 0 && (item.mp === undefined || item.mp === null || (item.mp || "") === M)) return { valor: arredonda(digitado), fonte: "informado", mercadoId: M, data: "" };
   const rs = registrosDe(base, item?.nome, un), ult = ultimoPorMercado(rs);
-  if (!rs.length) return Number(item?.ref) > 0 ? { valor: arredonda(item.ref), fonte: "estimado", referencia: true, mercadoId: "", data: "" } : { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };   // v391: item vindo do cardápio traz um preço de referência
+  const ref = Number(item?.ref) || (rs.length ? 0 : Number(base?.partida?.(item?.nome)) || 0);   // v421: sem preço da pessoa, vale o preço médio (js/precos.js)
+  if (!rs.length) return ref > 0 ? { valor: arredonda(ref), fonte: "estimado", referencia: true, mercadoId: "", data: "" } : { valor: 0, fonte: "nenhum", mercadoId: M, data: "" };   // v391: item vindo do cardápio traz um preço de referência
   const maisNovo = (lista) => lista.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i))[0];
   if (!M) { const r = maisNovo([...ult.values()]); return { valor: r.p, fonte: "ultimo", mercadoId: r.m, data: r.d }; }
   const aqui = ult.get(M);
@@ -468,13 +469,17 @@ export function entendePrecos(texto) {
   return out.map((x) => ({ ...x, mercado: x.mercado || unico }));
 }
 
+/** Alguns teclados e campos juntam tudo numa linha só ("- Pão - Café - 2 leites"): com três marcadores ou mais, cada um volta a ser uma linha. */
+const umaPorLinha = (texto) => { const t = String(texto || "").replace(/\r\n?|[\u2028\u2029]/g, "\n"), m = /(?:^|\s|(?<=[^\s\d]))[-–•*·▪✅☑✔]\uFE0F?\s+(?=[\p{L}\d])/gu; return t.split("\n").map((l) => ((l.match(m) || []).length >= 3 ? l.replace(m, "\n- ") : l)).join("\n"); };
+/** Isto é uma lista (várias linhas ou vários marcadores), e não o nome de um item só? */
+export const ehListaColada = (texto) => umaPorLinha(texto).split("\n").filter((l) => l.trim()).length > 1;
 /**
  * A lista colada de outro lugar (mensagem, bloco de notas), uma linha por item, com ou sem preço. Tira marcadores ("-", "•", "1.", "[ ]").
  * Uma linha só com o nome do mercado e dois-pontos ("Assaí:") vale para os preços de baixo. Devolve { nomes, precos, cortados }.
  */
 export function leListaColada(texto) {
   const nomes = [], precos = [], vistos = new Set(); let cortados = 0, onde = "";
-  const linhas = String(texto || "").split(/\n+/).filter((x) => x.trim()), marca = /^\s*(?:[-–—•*·▪✅☑✔]|\[|\d{1,3}[.)]\s)/u;
+  const linhas = umaPorLinha(texto).split(/\n+/).filter((x) => x.trim()), marca = /^\s*(?:[-–—•*·▪✅☑✔]|\[|\d{1,3}[.)]\s)/u;
   for (const [i, bruta] of linhas.entries()) {
     const l = bruta.replace(/^\s*(?:[-–—•*·▪✅☑✔]\uFE0F?|\[[ xX]?\]|\d{1,3}[.)](?=\s))\s*/u, "").trim(); if (!l) continue;
     // Sem marcador e com preço logo abaixo é o nome do mercado; sem preço é só um título ("Limpeza:"). Com marcador ("- Temperos:") é item.

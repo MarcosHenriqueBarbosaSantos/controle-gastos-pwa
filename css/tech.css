@@ -1657,3 +1657,5 @@ button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42p
 /* v420: a resposta de "Qual o melhor mercado?" */
 .mk-vence{display:grid;gap:4px;margin:8px 0;padding:18px;border-radius:20px;background:var(--a-comida);color:var(--a-tinta)} .mk-vence small{font-size:var(--f2)} .mk-vence strong{font-size:var(--f6);line-height:1.1;overflow-wrap:anywhere} .mk-vence span{font-size:var(--f3)} #mcForm{display:grid;gap:12px;margin-bottom:12px} #mcTexto{min-height:168px;line-height:1.5}
 #mcRoot>#mcVolta,.ml-limpa{display:flex;justify-content:center;width:100%;min-height:44px;margin-top:8px} .ml-limpa{color:var(--bad)}
+/* v421: o campo da lista aceita várias linhas, mas continua com cara de campo de uma linha */
+textarea#mlNome,textarea#mercNome{resize:none;overflow:hidden;white-space:pre;display:block} .mlx .ml-add textarea#mlNome{height:60px;padding-block:17px;line-height:1.3} textarea#mercNome{height:48px;padding-block:12px;line-height:1.35}

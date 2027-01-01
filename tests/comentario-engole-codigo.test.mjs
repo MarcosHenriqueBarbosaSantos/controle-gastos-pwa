@@ -15,3 +15,10 @@ test("nenhum comentário de fim de linha esconde declarações (const a = 1 // x
   }
   assert.deepEqual(suspeitas, []);
 });
+
+// v421: no Android, a linha que lembrava a altura do cartão (cp.y = prefs()...) ficou depois de um "//" e o cartão voltava sempre para o topo.
+test("Android: nenhum comentário de fim de linha esconde um comando (a.b = c();)", () => {
+  const dir = new URL("../android/app/src/main/java/br/com/meugastos/app/", import.meta.url), suspeitas = [];
+  for (const arq of fs.readdirSync(dir)) fs.readFileSync(new URL(arq, dir), "utf8").split("\n").forEach((l, i) => { const k = l.search(/\s\/\/\s/); if (k > 0 && l.slice(0, k).trim() && /\s[a-z]\w*\.\w+\s*=\s*[^=].*\);\s*$/.test(l.slice(k))) suspeitas.push(`${arq}:${i + 1}`); });
+  assert.deepEqual(suspeitas, []);
+});

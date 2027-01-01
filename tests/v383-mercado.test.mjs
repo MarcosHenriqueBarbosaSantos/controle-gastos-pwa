@@ -28,7 +28,7 @@ test("sugestoesDoMercado: recentes primeiro, comuns depois, sem repetir e sem o 
 test("tela: linha alta, carrinho vazio/cheio, rodapé e adicionar grande, só com variáveis de cor", () => {
   assert.match(app, /carrinhoCheio:/);
   assert.match(app, /contagemDaLista\(/); assert.match(app, /sugestoesDoMercado\(/);
-  assert.match(app, /id="mlNome" maxlength="400"/);
+  assert.match(app, /id="mlNome" rows="1" maxlength="6000"/);
   assert.match(app, /Finalizar compra/);
   const bloco = css.slice(css.indexOf("/* v383: Lista de mercado fácil"));
   assert.ok(bloco.length > 500, "falta o bloco de CSS da v383");

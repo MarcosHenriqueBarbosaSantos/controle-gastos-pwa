@@ -57,4 +57,17 @@ public class PainelTest {
         p.edit().putString("mt", ini + "|100").commit(); chama("reabrePainel"); Assert.assertNotNull(acha("Meta de hoje batida"));
         p.edit().putString("mt", (ini - 1) + "|300").commit(); chama("reabrePainel"); Assert.assertNull(acha("Faltam R$")); Assert.assertNull(acha("Meta de hoje"));
     }
+    /** O cartão da corrida volta sempre para onde a pessoa deixou: o lado e a altura, também depois de outra corrida. */
+    @Test @Config(qualifiers = "w360dp-h780dp-xhdpi") public void cartaoFicaOndeDeixou() throws Exception {
+        prepara(true, false); Method ver = BolhaService.class.getDeclaredMethod("mostraCartao", Oferta.class); ver.setAccessible(true);
+        for (int vez = 0; vez < 2; vez++) {
+            ver.invoke(b, exemplo()); View c = (View) campo("cartao"); WindowManager.LayoutParams lp = (WindowManager.LayoutParams) c.getLayoutParams();
+            if (vez == 0) {
+                long t = android.os.SystemClock.uptimeMillis(); int y0 = lp.y;
+                c.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 100, 100, 0)); c.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_MOVE, 100, 400, 0)); c.dispatchTouchEvent(MotionEvent.obtain(t, t + 90, MotionEvent.ACTION_UP, 100, 400, 0));
+                Assert.assertEquals("o arrasto não moveu o cartão", y0 + 300, ((WindowManager.LayoutParams) c.getLayoutParams()).y); Assert.assertEquals(y0 + 300, p.getInt("cartaoY", -1));
+            } else Assert.assertEquals("a corrida seguinte apareceu em outra altura", p.getInt("cartaoY", -1), lp.y);
+        }
+    }
+    Oferta exemplo() throws Exception { double[] f = {1.5, 2.0}, h = {25, 40}, m = {0.5, 0.8}; return Oferta.le("UberX\nR$ 22,40\n4 min (1,2 km)\nRua A, 10\n18 min (8,2 km)\nRua B, 20\nAceitar", "Uber", f, h, m); }
 }

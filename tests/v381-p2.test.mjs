@@ -86,7 +86,7 @@ test("15) mercado: 'Está certo, lançar' lança de verdade (fora do cartão) e 
 });
 
 test("16) gasto no cartão: o aviso depois de lançar diz que vai para a fatura e não tira do livre para gastar", () => {
-  assert.match(app, /para a fatura de \$\{nomeMes\(mesDaFatura\(kc, data\)\)\}\. Não tira do livre para gastar\./);
+  assert.match(app, /para a fatura de \$\{nomeMes\(mesDaFatura\(kc, data\)\)\}\.\$\{mesDaFatura\(kc, data\) > mKey\(hoje\(\)\) \? " Não tira do livre para gastar\."/);
 });
 
 test("17) Planejar: a aba de baixo acesa é Planejar; com categoria acima do limite a frase diz 'no total'", () => {
