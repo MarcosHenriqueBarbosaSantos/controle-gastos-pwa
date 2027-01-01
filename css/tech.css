@@ -1670,3 +1670,9 @@ textarea#mlNome,textarea#mercNome{resize:none;overflow:hidden;white-space:pre;di
 }
 html[data-letra] .ex-lin>.ex-t{flex:1 1 5em} html[data-letra] .ex-lin>.ex-v{flex:0 0 auto;margin-left:auto}
 .mot-perfil .link-toque{display:flex;justify-content:center;width:100%;margin-top:8px}
+
+/* v423: desafio do dia na tela das áreas */
+.ar-desafio{display:grid;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.ar-desafio .tx{display:grid;gap:2px}.ar-desafio small{font-size:var(--f1);color:var(--ink-2)}.ar-desafio b{font-size:var(--f3)}
+.ar-desafio.feito small{color:var(--good);font-weight:700}
+.ar-d-bts{display:flex;flex-wrap:wrap;gap:8px}.ar-d-bts .btn{flex:1 1 auto;width:auto;min-width:0;min-height:44px;margin:0;padding-inline:12px}

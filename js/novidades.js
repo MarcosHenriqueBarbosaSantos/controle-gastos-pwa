@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "423", itens: ["Desafio de hoje: uma coisa pequena por dia, para fazer e chamar um amigo.", "Motorista: o app Android avisa por voz quando você está perto de um evento na hora da saída. Baixe o app de novo."] },
   { versao: "422", itens: ["Telas mais alinhadas em Comida, Treino, Finanças e Motorista, também com letra grande."] },
   { versao: "421", itens: ["Mercado: cole a lista no campo de cima e veja o valor e o melhor mercado na hora.", "Finanças: O que fazer agora mostra até 3 passos, com botão.", "O app aberto de um dia para o outro já lança com a data certa.", "Motorista: o cartão da corrida fica onde você deixar. Baixe o app Android de novo."] },
   { versao: "420", itens: ["Mercado: cole a sua lista inteira e veja qual mercado sai melhor.", "O botão Apagar a lista toda agora fica à vista, com Desfazer."] },

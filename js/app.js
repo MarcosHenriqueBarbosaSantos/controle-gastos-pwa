@@ -40,6 +40,7 @@ import { criaGestao } from "./gestao.js";
 import { criaGrupo } from "./grupo.js";
 import { emUnidades, emQuilos, RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { passosDeAgora } from "./passos.js";
+import { desafioDoDia, marcaDesafio, trocaDesafio } from "./desafio-dia.js";
 import { PESQUISA, precoDePartida, redesParaALista } from "./precos.js";
 import { exercicio as exercicioDe } from "./treino.js";
 import { criaRecibo } from "./recibo.js";
@@ -1765,7 +1766,7 @@ function renderKpis(c) {
     <button type="button" data-atalho="plan">${ico("alvo")}<span>Planejar</span></button>`}
     ${celIni && !document.querySelector('#bnav [data-nav="merc"]') ? `<button type="button" data-atalho="merc">${ico("carrinho")}<span>Mercado</span></button>` : ""}
     ${celIni ? `<button type="button" data-atalho="graficos">${ico("grafico")}<span>Análise</span></button>` : ""}
-    <button type="button" data-atalho="cal">${ico("agenda")}<span>Calendário</span></button>
+    ${celIni ? "" : `<button type="button" data-atalho="cal">${ico("agenda")}<span>Calendário</span></button>`}
   </nav>`;
   if ($("atalhosIni")) $("atalhosIni").innerHTML = celIni ? `${atualM && dMot ? cartoesMot(dMot) : ""}${dMot ? "" : navIr}` : "";
   { const sub = document.querySelector("#maisDoMes summary .tx span"); if (sub) sub.textContent = celIni ? "Casal, previsão e dicas" : "Atalhos, casal, cartões, previsão e dicas"; }
@@ -3707,7 +3708,7 @@ function vivoDasAreas() {
 const proximoPrato = () => { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(); return p.find((x) => Number(x.hora.slice(0, 2)) + 1 >= h) || null; };
 function pintaArea() {
   if (!area || !S.loaded) return; const host = $("hub"), foco = host.contains(document.activeElement) ? document.activeElement.dataset : null;
-  host.innerHTML = area === "hub" ? htmlHub({ oi: saudacaoCurta(), nome: nomeDaSaudacao(), vivo: vivoDasAreas(), hoje: htmlVidaIni(), instalar: noCelular() && !appInstalado() && lsTexto("cg-inst-fora") !== "1" }) : (area === "comida" ? areaComida() : areaTreino()) + htmlTroca(area);
+  host.innerHTML = area === "hub" ? htmlHub({ oi: saudacaoCurta(), nome: nomeDaSaudacao(), vivo: vivoDasAreas(), hoje: htmlVidaIni(), desafio: desafioDoDia(S.prefs.desafioDia, hoje()), instalar: noCelular() && !appInstalado() && lsTexto("cg-inst-fora") !== "1" }) : (area === "comida" ? areaComida() : areaTreino()) + htmlTroca(area);
   host.dataset.a = area; host.setAttribute("aria-label", { comida: "Comida", treino: "Treino" }[area] || "Escolher a área");
   if (foco) { const [k, v] = Object.entries(foco)[0] || []; if (k) host.querySelector(`[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); }
 }
@@ -3736,6 +3737,9 @@ function areaTreino() {
 const ACOES_AREA = {
   lancar: () => { S.tipo = "Despesa"; renderForm(); abrirLancar(); }, buscar: () => $("btnBuscar").click(), instalar: () => instalarApp(), mais: () => previaDoMais($("arMais")),
   agora: () => cardapio.deFora(() => cardapio.agora()), receber: () => cardapio.deFora(() => cardapio.receber()), receitas: () => cardapio.abrir(), semana: () => cardapio.deFora(() => cardapio.comeca()), todas: () => cardapio.deFora(() => cardapio.todas()), tenho: () => cardapio.deFora(() => cardapio.tenho()), estoque: () => cardapio.deFora(() => cardapio.estoque()), lembrar: () => cardapio.deFora(() => cardapio.lembrar()), proteina: () => cardapio.deFora(cardapio.comProteina),
+  dfeito: () => { const antes = S.prefs.desafioDia || {}; S.prefs.desafioDia = marcaDesafio(antes, hoje()); salvaPrefs(); pintaArea(); const n = desafioDoDia(S.prefs.desafioDia, hoje()).seguidos; toastDesfazer(n > 1 ? `Muito bem! ${n} dias seguidos.` : "Muito bem! Amanhã tem outro.", () => { S.prefs.desafioDia = antes; salvaPrefs(); pintaArea(); }); },
+  dtroca: () => { S.prefs.desafioDia = trocaDesafio(S.prefs.desafioDia, hoje()); salvaPrefs(); pintaArea(); },
+  dchama: async () => { const d = desafioDoDia(S.prefs.desafioDia, hoje()), texto = `Desafio de hoje: ${d.t}. ${d.feito ? "Eu já fiz! E você?" : "Topa fazer comigo?"} https://meugastos.com.br/`; try { if (navigator.share) await navigator.share({ text: texto }); else { await navigator.clipboard.writeText(texto); toast("Convite copiado. Cole no WhatsApp."); } } catch { /* a pessoa desistiu */ } },
   copia: () => copiaDeSeguranca(), especiais: () => cardapio.deFora(() => cardapio.especiais()), conquistas: () => conquistasTela(),
   mercado: () => mercado(), comparar: () => { mercadoEm = "comparar"; mercado(); }, precos: () => { mercadoEm = "precos"; mercado(); }, gastomerc: () => { S.mes = mKey(hoje()); detalheCategoria("Mercado"); },
   postar: () => postarAlgo(), grupo: () => grupo.abrir(), meudia: () => vida.abrir("dia"), comi: () => vida.deFora(vida.comi), rotulo: () => vida.deFora(vida.rotulo), mexi: () => vida.deFora(vida.mexi), corpo: () => vida.abrir("corpo"), treino: () => vida.abrir("treino"), monta: () => vida.deFora(vida.monta), outra: () => vida.deFora(vida.pessoas), vitorias: () => vida.abrir("vitorias"), plano: () => vida.deFora(vida.plano), medir: () => vida.deFora(vida.medir),
@@ -6975,7 +6979,7 @@ function mercado() {
   /** Qual mercado sai melhor para esta lista, em uma frase e um toque. Sem preços bastantes, convida a anotar. */
   const cartaoMelhor = () => {
     const l = listaDe(), dm = dadosMerc(), b = MC.melhorParaALista(l.itens, baseMerc(), dm.mercados, dm.atual), conferi = b ? (b.n === b.de ? `Comparei ${b.de === 1 ? "o item" : `os ${b.de} itens`}` : `Comparei ${b.n} de ${b.de} itens`) : "";
-    const rd = b ? null : redesParaALista(l.itens); if (rd) return `<div class="rc-acaba mk-melhor bom" role="status"><span><b>Costuma sair melhor no ${esc(rd.redes[0].nome)}</b><small>${rd.redes[0].pct}% abaixo da média</small>${sinal("com-rede")}</span></div>`;
+    const rd = b ? null : redesParaALista(l.itens); if (rd) return `<div class="rc-acaba mk-melhor bom" role="status"><span><b>Costuma sair melhor no ${esc(rd.redes[0].nome)}</b><small>${rd.redes[0].pct}% abaixo da média</small></span></div>`;
     if (!b) return l.itens.length >= 3 ? `<div class="rc-acaba mk-melhor"><span><b>Qual mercado sai mais barato?</b><small>Anote os preços de dois mercados</small></span><button type="button" class="btn sm" id="mkAnota">Anotar preços</button></div>` : "";
     return `<div class="rc-acaba mk-melhor${b.empate ? "" : " bom"}" role="status"><span><b>${b.empate ? `${esc(b.nome)} e ${esc(b.contra)}: mesmo preço` : b.aqui ? `${esc(b.nome)} é o melhor para esta compra` : `Compre no ${esc(b.nome)}`}</b><small>${b.empate ? conferi : `${brl(b.valor)} a menos que no ${esc(b.contra)}`}</small>${sinal("com-melhor")}</span>${b.aqui || b.empate ? `<button type="button" class="btn sm" id="mkAnota">Anotar preços</button>` : `<button type="button" class="btn sm" data-merc="${esc(b.id)}">Vou lá</button>`}</div>`;
   };
@@ -13746,7 +13750,7 @@ document.addEventListener("click", (e) => { if (e.target.closest?.("[data-liga-b
 /** As faixas do motorista para a bolinha pintar o cartão da oferta: "ruim,ótima" de cada medida. */
 function faixasParaBolha() { const d = painelDoMotorista(), fx = faixasDasMedidas(d.regra.sugestao, S.prefs.faixasCorrida || {}), cv = cartaoDaOferta();
   return { fk: `${fx.km.ruim},${fx.km.otima}`, fh: `${fx.hora.ruim},${fx.hora.otima}`, fm: `${fx.min.ruim},${fx.min.otima}`,
-    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}|${cv.tema}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), mt: metaParaBolha(d), ...combParaBolha() }; }
+    cv: `${cv.modelo}|${cv.info.join(",")}|${cv.tam}|${cv.alfa}|${cv.tema}`, be: (S.prefs.bairrosEvitados || []).join(";"), mp: (S.prefs.msgsProntas || MSGS_PADRAO)[0] || "", mps: JSON.stringify((S.prefs.msgsProntas || MSGS_PADRAO).slice(0, 4)), ck: String(round2(d.regra.custoKm || 0)), mt: metaParaBolha(d), ve: S.prefs.vozEvento === false ? "0" : "1", ...combParaBolha() }; }
 /** A meta do dia para a aba lateral: "começo da jornada|quanto faltava ao começar". Vazio sem jornada ou sem meta. A aba tira daí o que ler nesta jornada. */
 function metaParaBolha(d) {
   const ini = Math.round(Number(d.m.ativo?.ini) || 0), alvo = (d.semContas && !d.meta.propria) || d.meta.coberto ? 0 : d.meta.brutoDia;
@@ -14459,6 +14463,7 @@ function paneOnde(host) {
     <h3>Eventos</h3>
     <div class="or-grupos" role="group" aria-label="Quais eventos"><button type="button" data-or-d="hoje" aria-pressed="${ondeDias === "hoje"}">Hoje (${deHoje.length})</button><button type="button" data-or-d="dias" aria-pressed="${ondeDias !== "hoje"}">Próximos dias (${todosEv.length})</button></div>
     ${eventos.length ? `<ul class="or-lista">${emOrdem(eventos, ondeLoc).map(cartao).join("")}</ul>` : `<p class="hint">Nenhum evento grande confirmado ${ondeDias === "hoje" ? "hoje" : "nos próximos dias"}${reg === "todas" ? "" : " nesta região"}.</p>`}
+    <label class="check larga"><input type="checkbox" id="orVoz"${S.prefs.vozEvento === false ? "" : " checked"}> Avisar por voz quando eu estiver perto (app Android)</label>
     <button type="button" class="btn primary" id="orManda">Compartilhar com motoristas</button>
     ${boas.length ? `<h3>Costumam ser boas agora</h3><ul class="or-lista">${boas.map((x) => `<li class="or-card"><button type="button" class="or-topo" data-or-r="${x.k}"><span><b>${x.nome}</b><small>${x.porque[0].toUpperCase() + x.porque.slice(1)}</small></span>${ico("chev")}</button></li>`).join("")}</ul>` : ""}
     ${hs.length ? `<h3>Melhores horários</h3><ul class="or-horas">${hs.map((x) => `<li${x.agora ? ' class="on"' : ""}><b>${x.quando}</b><span>${x.porque}${x.agora ? " · agora" : ""}</span></li>`).join("")}</ul>${minha ? `<p class="or-parar"><b>Para você, por volta das ${minha.h}h</b>${minha.boas} de ${minha.n} ofertas suas ali foram boas.</p>` : ""}` : ""}
@@ -14480,6 +14485,7 @@ function paneOnde(host) {
   $("orReg").onchange = (e) => { mudaReg(e.target.value); $("orReg")?.focus({ preventScroll: true }); };
   host.querySelectorAll("[data-or-r]").forEach((b) => (b.onclick = () => { mudaReg(b.dataset.orR); $("orReg")?.scrollIntoView({ block: "start" }); $("orReg")?.focus({ preventScroll: true }); }));
   host.querySelectorAll("[data-or-d]").forEach((b) => (b.onclick = () => { ondeDias = b.dataset.orD; ondeAberto = ""; render(); host.querySelector(`[data-or-d="${ondeDias}"]`)?.focus({ preventScroll: true }); }));
+  $("orVoz").onchange = (e) => { S.prefs.vozEvento = e.target.checked; salvaPrefs(); toast(`${e.target.checked ? "Aviso por voz ligado." : "Aviso por voz desligado."}${motDados().ativo ? " Vale quando a aba abrir de novo." : ""}`); };
   if ($("orTodos")) $("orTodos").onclick = () => { ondeTodos = true; render(); };
   if ($("orIdeia")) $("orIdeia").onclick = () => { if (reg !== "todas") S.prefs.ondeRegiao = regiaoDe(ideia.l); if (ideia.l.pronto) ondeDias = "dias"; ondeAberto = ideia.id; render(); const c = host.querySelector(`[data-or="${CSS.escape(ideia.id)}"]`); c?.focus({ preventScroll: true }); c?.scrollIntoView({ block: "center" }); };
   $("orManda").onclick = () => {

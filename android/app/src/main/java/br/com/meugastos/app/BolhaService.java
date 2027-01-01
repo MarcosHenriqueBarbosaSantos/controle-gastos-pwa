@@ -125,7 +125,7 @@ public class BolhaService extends Service {
         if (i != null) { fk = faixa(i.getStringExtra("fk"), fk); fh = faixa(i.getStringExtra("fh"), fh); fm = faixa(i.getStringExtra("fm"), fm); }
         if (i != null) {   // aparência do cartão, bairros evitados, mensagem pronta e custo por km: guardados para valer também depois de religar
             android.content.SharedPreferences.Editor e = prefs().edit();
-            for (String k : new String[]{"cv", "be", "mp", "mps", "ck", "cb", "mt"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
+            for (String k : new String[]{"cv", "be", "mp", "mps", "ck", "cb", "mt", "ve"}) if (i.getStringExtra(k) != null) e.putString(k, i.getStringExtra(k));
             e.apply();
         }
         if (projecao == null && i != null && i.hasExtra("dados")) {
@@ -255,6 +255,7 @@ public class BolhaService extends Service {
             if (ini > 0 && (!l.hasAccuracy() || l.getAccuracy() <= 60)) { if (posIni != ini) { posicoes.limpa(); posIni = ini; } posicoes.anota(locEm, lat, lng); }
         } catch (Throwable t) { Registro.erro(this, "noLocal.posicoes", t); }
         if (ini <= 0 || pausaIni > 0) { ultT = 0; return; }   // o que andou parado não conta: na volta, a medida recomeça de onde estiver
+        try { AvisoEvento.posicao(this, lat, lng, locEm); } catch (Throwable t) { Registro.erro(this, "noLocal.evento", t); }
         if (kmDe != ini) { kmDe = ini; ultT = 0; }
         float[] d = new float[1];
         if (ultT > 0) android.location.Location.distanceBetween(ultLat, ultLng, lat, lng, d);
@@ -1128,6 +1129,7 @@ public class BolhaService extends Service {
         if (o != null && !daJanela && o.app != null && !o.app.isEmpty()) app = o.app;
         // a leitura pelo texto é exata; a da foto erra às vezes. Se o texto achou oferta deste app há pouco, a foto não manda
         if (o != null && foto == null && app != null) textoAchouEm.put(app, System.currentTimeMillis());
+        if (o != null && ini > 0 && pausaIni <= 0 && System.currentTimeMillis() - locEm < 600_000L) try { AvisoEvento.oferta(this, lat, lng, o.buscaKm, System.currentTimeMillis()); } catch (Throwable t) { Registro.erro(this, "oferta.evento", t); }
         if (o != null && foto != null && app != null && System.currentTimeMillis() - textoAchouEm.getOrDefault(app, 0L) < 5000) o = null;
         if (o != null && texto != null) Coleta.manda(this, app, foto != null ? "imagem" : "texto", o, texto);   // "Ajudar a melhorar a leitura": só oferta reconhecida, e a Coleta tira rua, número e CEP do texto
         if (o == null) {
@@ -1837,6 +1839,7 @@ public class BolhaService extends Service {
         ligado = false;
         AvisoLeitura.apaga(this);
         passo("onDestroy.1", () -> { fechaMenu(); escondeAviso(); escondeCartao(); escondeChips(); desligaGps(); });
+        passo("onDestroy.voz", AvisoEvento::fecha);
         passo("onDestroy.2", () -> { if (leitorTexto != null) leitorTexto.close(); });
         passo("onDestroy.3", () -> { escondeLixeira(); h.removeCallbacks(recolhe); });
         passo("onDestroy.4", () -> { if (bolha != null) { try { wm().removeView(bolha); } catch (Exception ignorado) { } bolha = null; } });

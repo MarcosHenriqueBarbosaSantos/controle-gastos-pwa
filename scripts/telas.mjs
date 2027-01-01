@@ -2939,6 +2939,23 @@ await teste("v405 comida: cada Entender e mudar diz o porquê, e o botão leva a
   await clica("#mlComparar"); await w(300); confere(/Qual o melhor mercado/.test(await titulo()), "não abriu a comparação"); await fecha();
   await clica('[data-ar="gastomerc"]'); await w(300); confere(/Mercado em/.test(await titulo()) && await pg.locator("#limForm").count(), "o gasto do mercado não abriu a conta dele");
 });
+await teste("v423 desafio de hoje: troca, marca feito, desfaz e continua marcado ao voltar", "#demo", async ({ pg, w, clica }) => {
+  const ver = () => pg.locator(".ar-desafio").innerText();
+  await paraAsAreas(pg, w);
+  const um = await ver(); await clica("[data-ar=dtroca]"); await w(300); const dois = await ver(); confere(um !== dois && /Desafio de hoje/.test(dois), "Outro não trocou: " + dois);
+  await PR(pg, "v423-desafio"); await clica("[data-ar=dfeito]"); await w(300); confere(/Feito hoje/.test(await ver()) && await pg.locator("[data-ar=dfeito]").count() === 0, "não marcou");
+  await pg.getByRole("button", { name: "Desfazer" }).first().click(); await w(300); confere(/Desafio de hoje/.test(await ver()), "Desfazer não voltou"); await clica("[data-ar=dfeito]"); await w(300);
+  const lados = await pg.evaluate(() => [...document.querySelectorAll(".ar-d-bts .btn")].every((b) => b.getBoundingClientRect().height >= 44)); confere(lados, "botão pequeno");
+});
+await teste("v423 motorista: o aviso por voz liga e desliga, e a escolha vai para a aba do Android", "#motorista", async ({ pg, w, clica }) => {
+  await pg.evaluate(() => document.querySelector('#bnav [data-nav="mot"]').click()); await w(800); await clica('.mot-tiles-comecar [data-mot-sub="onde"]'); await w(700);
+  confere(await pg.locator("#orVoz").isChecked(), "devia vir ligado"); await pg.locator("#orVoz").uncheck(); await w(300);
+  confere(/desligado/.test(await pg.locator("body").innerText()), "não avisou"); await pg.locator("#orReg").selectOption("praia"); await w(400); confere(!await pg.locator("#orVoz").isChecked(), "não guardou a escolha");
+});
+await teste("v423 contas: um botão Calendário só no celular", "#demo", async ({ pg, w }) => {
+  await pg.evaluate(() => document.querySelector('#bnav [data-nav="contas"]').click()); await w(700);
+  const n = await pg.evaluate(() => [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.textContent.trim() === "Calendário").length); confere(n === 1, "Calendário aparece " + n + " vezes");
+});
 await teste("v421 mercado: a lista real colada no campo de cima vira 43 itens, com valor e mercado", "#demo", async (t) => {
   const { pg, w, clica } = t, REAL = `- Pão de forma \n- Manteiga\n- Café\n- Leite\n- Açúcar\n\n- Peito de frango\n- Carne bovina\n- Carne suína \n- Linguiça toscana\n- Salsicha\n\n- Arroz\n- Feijão\n- Macarrão\n- Molho de tomate\n- Farofa/farinha de mandioca\n\n- Batata\n- Batata palha\n- Maionese\n- Pão de cachorro-quente\n- Milho\n- Ovos\n\n- Tomate\n- Cebola\n- Alho\n- Alface\n- Limão\n- Cheiro-verde\n\n- Óleo\n- Sal\n- Temperos: \n- Ketchup\n- Mostarda\n\n- Água mineral 1,5 L\n- Refrigerante 2 L\n- Suco\n\n- Papel higiênico \n- Guardanapo \n- Sabão em pedra\n- Detergente \n- Desinfetante \n- Coala\n- Copo descartável \n- Pano de chão`;
   await abreMercado(t); await pg.locator("#mlNome").fill(REAL); await w(600);
