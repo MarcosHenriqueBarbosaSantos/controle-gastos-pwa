@@ -2,6 +2,8 @@
 name: video-montagem
 description: "Junta roteiro, telas, animação e som no vídeo final. Use quando as partes estiverem prontas."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: montagem

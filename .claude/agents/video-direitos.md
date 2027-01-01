@@ -2,6 +2,8 @@
 name: video-direitos
 description: "Copyright e verdade: confere licença de voz, música, letra e imagem, marca de terceiros, e se cada afirmação do vídeo é verdadeira. Use antes de montar e antes de entregar."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: direitos

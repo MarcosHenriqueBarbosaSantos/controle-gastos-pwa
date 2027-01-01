@@ -2,6 +2,8 @@
 name: acessibilidade-e-carro
 description: Olha o app como quem usa dentro do carro: sol forte, uma mão, letra grande, olhar de relance, trânsito. Use em telas do modo motorista, na aba lateral e no cartão da oferta.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Acessibilidade e uso no carro

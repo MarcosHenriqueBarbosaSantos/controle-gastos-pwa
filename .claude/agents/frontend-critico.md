@@ -2,6 +2,8 @@
 name: frontend-critico
 description: Front-end, visão contrária: contesta as propostas de arquitetura, fluxo e visual dos outros agentes de front-end. Use para evitar moda, excesso e retrabalho.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Front-end: crítico

@@ -2,6 +2,8 @@
 name: video-som
 description: "Voz, música e efeitos dos vídeos, tudo feito em código ou com licença livre. Use depois do roteiro."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: som

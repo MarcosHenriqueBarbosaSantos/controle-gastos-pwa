@@ -28,10 +28,13 @@ Período: o banco (Supabase) foi criado em 29/09/2026; o app começou em 04/11/2
 3. Se o repositório do GitHub é público ou privado.
 
 ## Como gastar menos tokens (regra do dono, 01/01/2027)
-- Sem agente só para vigiar tokens: ele também gasta. Quem coordena confere o gasto.
+- O agente `economia` confere o gasto uma vez por semana. A medição é um script (`scripts/gasto-agentes.py`), que não gasta tokens.
 - Um agente só entra quando o trabalho é separado e grande. Nunca dois no mesmo assunto.
 - Agente recebe a pergunta fechada, os arquivos certos e um limite de buscas; devolve relatório curto.
 - Modelo menor para procurar e conferir; o maior só para decidir e escrever o código.
 - Saída de comando curta: só falhas e números.
 - A tabela de preços do Procon só é refeita quando sai pesquisa nova.
 - Bateria completa uma vez por versão; antes disso, só o teste da tela mexida.
+- Agentes parados não gastam. No máximo 2 trabalhando ao mesmo tempo.
+- Assunto novo, conversa nova: a conversa comprida relê tudo a cada passo e é o maior gasto.
+- Vários pedidos juntos em uma mensagem só custam menos que um por vez.

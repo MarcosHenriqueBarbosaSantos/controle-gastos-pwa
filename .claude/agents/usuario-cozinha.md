@@ -2,6 +2,8 @@
 name: usuario-cozinha
 description: "Persona: quem cozinha para a família e faz a compra do mês com orçamento apertado. Use para testar receitas, semana e mercado."
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Persona: quem cozinha

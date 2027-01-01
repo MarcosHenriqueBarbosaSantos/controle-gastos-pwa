@@ -1,6 +1,8 @@
 ---
 name: dados
 description: Dados e leitura das ofertas. Use para analisar as tabelas do Supabase (leituras_oferta, eventos_uso), medir quanto a leitura acerta, achar padrões de erro e propor regras novas para js/oferta.js.
+model: sonnet
+maxTurns: 40
 ---
 
 # Dados

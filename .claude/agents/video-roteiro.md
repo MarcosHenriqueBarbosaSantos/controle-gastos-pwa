@@ -2,6 +2,8 @@
 name: video-roteiro
 description: "Escreve os textos do vídeo: gancho dos 2 primeiros segundos, história, narração, legenda e texto do post. Use antes de qualquer animação."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: roteiro

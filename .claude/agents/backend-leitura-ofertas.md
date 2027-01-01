@@ -2,6 +2,8 @@
 name: backend-leitura-ofertas
 description: Back-end, leitura de ofertas: js/oferta.js e Oferta.java (espelho), regras de leitura, erros e valores impossíveis. Use para estudar acerto e erro da leitura (Uber, 99, inDrive).
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Back-end: leitura das ofertas

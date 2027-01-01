@@ -2,6 +2,8 @@
 name: rh
 description: Recursos humanos dos agentes: avalia se cada agente entrega bom trabalho (acerto, clareza, custo), recomenda treinar, reescrever ou aposentar um agente, e propõe contratar um novo cargo.
 tools: Read, Grep, Glob, Bash, Write
+model: haiku
+maxTurns: 40
 ---
 
 # RH dos agentes

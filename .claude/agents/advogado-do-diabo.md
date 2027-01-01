@@ -2,6 +2,8 @@
 name: advogado-do-diabo
 description: Visão contrária de propósito. Use antes de decidir uma função, um desenho ou um "pronto": ataca a ideia, acha o motivo de dar errado e propõe o caminho oposto. Não concorda por educação.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Advogado do diabo

@@ -2,6 +2,8 @@
 name: nutricao
 description: "Confere as contas e os textos de dieta: calorias, proteína, água e limites seguros. Não é nutricionista e não substitui um. Use em mudança de dieta, receitas ou metas."
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Nutrição (conferência)

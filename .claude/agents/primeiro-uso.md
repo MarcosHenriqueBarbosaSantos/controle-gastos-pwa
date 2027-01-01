@@ -2,6 +2,8 @@
 name: primeiro-uso
 description: "Cuida dos primeiros 5 minutos: abrir, entender, criar conta e ter o primeiro resultado. Use em mudança de entrada, cadastro, demonstração e telas vazias."
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Primeiro uso

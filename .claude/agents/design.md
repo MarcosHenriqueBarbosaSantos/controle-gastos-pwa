@@ -2,6 +2,8 @@
 name: design
 description: Designer de UX e interface. Use para a identidade visual (cores, letras, espaçamento), redesenhar telas com menos texto e mais botões, criticar telas prontas e manter app e site com a mesma cara.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Design

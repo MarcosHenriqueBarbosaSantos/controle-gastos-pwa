@@ -2,6 +2,8 @@
 name: suporte
 description: Suporte e textos de ajuda. Use para escrever respostas a usuários, perguntas frequentes, textos de primeira vez e mensagens de erro claras.
 tools: Read, Grep, Glob, Bash, Write
+model: haiku
+maxTurns: 40
 ---
 
 # Suporte

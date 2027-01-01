@@ -2,6 +2,8 @@
 name: backend-sync-offline
 description: Back-end, sincronização: celular e tablet, offline, conflitos, filas, relógios diferentes. Use quando mexer em sync, jornada na nuvem ou preferências.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Back-end: sincronização e offline

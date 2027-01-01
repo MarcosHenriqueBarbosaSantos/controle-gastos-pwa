@@ -2,6 +2,8 @@
 name: desempenho-e-bateria
 description: Mede velocidade, uso de memória, bateria e funcionamento offline do app e do serviço Android (aba, leitura). Use quando algo parecer lento, travar ou gastar bateria.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Desempenho e bateria

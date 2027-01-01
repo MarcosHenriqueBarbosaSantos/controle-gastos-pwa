@@ -2,6 +2,8 @@
 name: usuario-novato
 description: Persona: pessoa que abriu o app pela primeira vez, pouca prática com tecnologia, não lê textos longos, usa voz. Use para testar primeiro uso, cadastro, primeiro lançamento e primeira jornada.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Usuário novato

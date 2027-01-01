@@ -2,6 +2,8 @@
 name: juridico
 description: Jurídico e privacidade (não substitui advogado). Use para olhar LGPD, termos, política de privacidade, regras da Play Store (Acessibilidade, sobreposição), uso de marcas de terceiros e termos de mapas.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Jurídico e privacidade

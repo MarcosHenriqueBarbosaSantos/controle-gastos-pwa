@@ -2,6 +2,8 @@
 name: produto
 description: Gerente de produto do Meus Gastos. Use para decidir o que entra em cada rodada, cortar repetição e excesso de informação, escrever a especificação curta de uma mudança e conferir se ela resolve o pedido da pessoa dona.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Produto

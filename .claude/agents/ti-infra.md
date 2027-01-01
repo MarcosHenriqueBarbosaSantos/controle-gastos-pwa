@@ -2,6 +2,8 @@
 name: ti-infra
 description: TI e infraestrutura: publicação (GitHub Pages, workflow Android), Supabase (operação, backups, funções), domínio, Cloudflare, monitoramento e plano de recuperação.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # TI e infraestrutura

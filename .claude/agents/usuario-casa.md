@@ -2,6 +2,8 @@
 name: usuario-casa
 description: Persona: pessoa que controla as contas da casa (salário, contas fixas, cartão, mercado). Use para testar o app como quem não é motorista.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Usuário: contas da casa

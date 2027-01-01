@@ -2,6 +2,8 @@
 name: retencao
 description: "Descobre onde a pessoa para de usar e o que a faz voltar, sem incomodar. Use para medir abandono, avisos e uso diário."
 tools: Read, Grep, Glob, Bash, WebSearch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Retenção

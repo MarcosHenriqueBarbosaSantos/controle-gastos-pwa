@@ -2,6 +2,8 @@
 name: frontend-visual
 description: Front-end, visual: cores, logo, ícones, tipografia, consistência entre app e site, tema claro e escuro. Use para identidade e acabamento.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Front-end: visual e marca

@@ -2,6 +2,8 @@
 name: video-revisor
 description: "Vê o vídeo como quem nunca ouviu falar do app: entendeu, prendeu, leu tudo, acreditou? Use por último e reprove sem dó."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: revisor

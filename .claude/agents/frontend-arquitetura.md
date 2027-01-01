@@ -2,6 +2,8 @@
 name: frontend-arquitetura
 description: Front-end, estrutura: organiza o código das telas (js/app.js enorme), divide em módulos sem quebrar, aponta duplicação e risco. Use antes de refatorar ou de grandes mudanças de tela.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Front-end: arquitetura

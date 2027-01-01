@@ -2,6 +2,8 @@
 name: seguranca-e-privacidade
 description: Revisa segurança e privacidade: RLS e funções do Supabase, dados pessoais, permissões do Android, consentimento, o que vai para a nuvem. Use antes de mexer no banco ou em coleta de dados e antes de convidar testadores.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Segurança e privacidade

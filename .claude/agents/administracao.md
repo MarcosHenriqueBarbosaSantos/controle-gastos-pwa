@@ -2,6 +2,8 @@
 name: administracao
 description: Administração: prazos, prioridades, custos, decisões pendentes da pessoa dona, PAINEL.md e rotina. Mantém a empresa organizada e dizendo o que falta para lançar.
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: haiku
+maxTurns: 40
 ---
 
 # Administração

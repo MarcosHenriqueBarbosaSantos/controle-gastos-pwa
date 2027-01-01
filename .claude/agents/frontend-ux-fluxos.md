@@ -2,6 +2,8 @@
 name: frontend-ux-fluxos
 description: Front-end, fluxos: uma ação principal por tela, menos toques, menos texto, caminhos de todo dia (lançar, pagar, jornada). Visão de app de banco. Use para enxugar e simplificar telas.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Front-end: fluxos de uso

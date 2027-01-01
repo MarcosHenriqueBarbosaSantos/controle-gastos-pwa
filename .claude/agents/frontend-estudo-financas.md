@@ -2,6 +2,8 @@
 name: frontend-estudo-financas
 description: Estudo de apps de finanças (bancos, Mobills, Organizze, Guiabolso etc.): como organizam telas, cores, lançamento, cartão, metas. Traz ideias e riscos para o Meus Gastos, sem copiar identidade.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Estudo: apps de finanças

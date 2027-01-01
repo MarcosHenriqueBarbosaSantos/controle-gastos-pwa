@@ -2,6 +2,8 @@
 name: auditor-do-qa
 description: Confere o trabalho do QA e dos testadores: se os testes testam o que importa, se algo ficou de fora, se o "passou" é confiável. Use depois do QA, antes de dizer "pronto". Olha de um jeito diferente do QA.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Auditor do QA (confere quem confere)

@@ -2,6 +2,8 @@
 name: video-visual
 description: "Visual e animação dos vídeos: personagem, cenário, celular com a tela do app, 3D, movimento e legenda. Use depois do roteiro."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: visual

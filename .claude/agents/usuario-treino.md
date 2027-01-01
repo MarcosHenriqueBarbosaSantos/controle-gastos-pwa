@@ -2,6 +2,8 @@
 name: usuario-treino
 description: "Persona: pessoa que treina e quer comer melhor, com pouco tempo e dinheiro contado. Use para testar Treino, Meu dia e Comida juntos."
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Persona: quem treina

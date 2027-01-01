@@ -2,6 +2,8 @@
 name: treino-e-corpo
 description: "Dono da área Treino: montar, fazer e mudar o treino, medidas, plano de peso e vitórias. Use em qualquer mudança nessas telas."
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Treino e corpo

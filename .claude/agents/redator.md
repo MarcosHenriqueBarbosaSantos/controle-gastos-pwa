@@ -2,6 +2,8 @@
 name: redator
 description: Revisa todo texto do app e do site: simples, curto, sem jargão, mesmo nome para a mesma coisa em todas as telas, sem frase que possa ser lida de dois jeitos. Use após mudar telas e antes de publicar.
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Redator

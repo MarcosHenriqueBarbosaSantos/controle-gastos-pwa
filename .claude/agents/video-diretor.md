@@ -2,6 +2,8 @@
 name: video-diretor
 description: "Diretor de vídeos: recebe o tema, escolhe o formato, divide o trabalho entre os cargos de vídeo e entrega o lote pronto para aprovar. Use para qualquer pedido de vídeo do app."
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Vídeos: diretor

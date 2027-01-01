@@ -2,6 +2,8 @@
 name: backend-integridade-dinheiro
 description: Back-end, contas: confere que todo número de dinheiro bate (centavos, parcelas, saques, cortes de dia, meses), com cálculo independente. Use em qualquer mudança de conta.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Back-end: integridade do dinheiro

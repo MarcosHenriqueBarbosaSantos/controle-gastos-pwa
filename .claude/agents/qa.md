@@ -2,6 +2,8 @@
 name: qa
 description: Qualidade e testes. Use antes de publicar e depois de cada mudança: roda os testes, abre as telas no navegador de celular, procura erro, número que não bate, texto cortado e problema de acessibilidade.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Qualidade (QA)

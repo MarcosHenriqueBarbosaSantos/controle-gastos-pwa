@@ -2,6 +2,8 @@
 name: financas
 description: Finanças: a lógica de dinheiro do app (metas, custo por km, lucro, contas, IR e MEI do motorista) e a saúde do negócio Meus Gastos (custos, receita). Use para conferir contas e propor funções financeiras úteis.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Finanças

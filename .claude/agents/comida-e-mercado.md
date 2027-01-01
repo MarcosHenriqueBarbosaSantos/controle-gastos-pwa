@@ -2,6 +2,8 @@
 name: comida-e-mercado
 description: "Dono da área Comida: receitas, comida da semana, lista de compras, preços e comparação de mercados. Use em qualquer mudança nessas telas."
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Comida e mercado

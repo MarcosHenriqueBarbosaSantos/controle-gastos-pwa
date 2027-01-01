@@ -2,6 +2,8 @@
 name: marketing
 description: Marketing e vendas: site de venda, textos, SEO, divulgação e material para influenciadores. Use para melhorar a página de venda e planejar campanhas.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write, Edit
+model: sonnet
+maxTurns: 40
 ---
 
 # Marketing

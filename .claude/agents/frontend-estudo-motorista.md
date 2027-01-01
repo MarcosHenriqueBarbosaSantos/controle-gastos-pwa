@@ -2,6 +2,8 @@
 name: frontend-estudo-motorista
 description: Estudo de apps de motorista (Rydex, GigU, StopClub, Gigu, Uber/99/inDrive do motorista): leitura de ofertas, meta, ganhos, custo por km, relatórios. Traz ideias e riscos.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Estudo: apps de motorista

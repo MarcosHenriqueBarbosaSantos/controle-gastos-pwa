@@ -2,6 +2,8 @@
 name: backend-critico
 description: Back-end, visão contrária: contesta as propostas de banco, sync, dinheiro e leitura. Use para evitar complexidade e risco antes de mexer no banco.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Back-end: crítico

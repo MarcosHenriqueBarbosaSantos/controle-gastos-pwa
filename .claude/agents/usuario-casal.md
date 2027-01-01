@@ -2,6 +2,8 @@
 name: usuario-casal
 description: Persona: casal que divide contas e usa a Conta de casal (um paga, o outro lança, quem deve a quem). Use para testar convite, compartilhamento, saldos entre os dois e privacidade.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Usuário casal

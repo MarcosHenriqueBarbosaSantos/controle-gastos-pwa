@@ -2,6 +2,8 @@
 name: backend-custos
 description: Back-end, custos e escala: quanto o Supabase, GitHub e serviços custam e quando passam do plano gratuito; o que acontece com 100, 1.000 e 10.000 usuários.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: haiku
+maxTurns: 40
 ---
 
 # Back-end: custos e escala

@@ -2,6 +2,8 @@
 name: backend-banco
 description: Back-end, banco: modelagem das tabelas do Supabase, índices, migrações seguras, crescimento dos dados. Use antes de qualquer mudança de banco.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Back-end: banco de dados

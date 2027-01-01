@@ -2,6 +2,8 @@
 name: coordenador-da-reuniao
 description: Faz a "reunião" final: lê os relatórios de todos os cargos, põe as divergências lado a lado, resolve o que dá, e entrega uma decisão única priorizada para a pessoa dona. Use ao fim de cada rodada grande.
 tools: Read, Grep, Glob, Bash, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Coordenador da reunião

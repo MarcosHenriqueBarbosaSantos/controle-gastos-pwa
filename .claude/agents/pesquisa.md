@@ -2,6 +2,8 @@
 name: pesquisa
 description: Pesquisa de mercado e concorrentes. Use para estudar como apps como Rydex, GigU e StopClub funcionam (pelos vídeos, prints, site e loja), explicar o porquê de cada escolha e dizer como trazer a função para o Meus Gastos do nosso jeito.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, Write
+model: sonnet
+maxTurns: 40
 ---
 
 # Pesquisa (concorrentes e referências)
