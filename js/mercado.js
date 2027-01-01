@@ -324,16 +324,19 @@ const fechaSoma = (s) => ({ total: reais(s.centavos), informado: reais(s.informa
  * cada um com { total, informado, ultimo, media, naoInformado (= ultimo + media, o "estimado"), semPreco, n }.
  * `linhas` é um Map id → { preco (o precoEfetivo), qtd, centavos } para a tela mostrar a mesma conta item a item.
  */
+/** v421: no carrinho só vale preço da pessoa. O preço médio da pesquisa serve para prever a lista, nunca para fechar a compra. */
+const soPrecoDaPessoa = (base) => (base?.partida ? { ...base, partida: null } : base);
 export function totaisDaLista(itens, mercadoId, base) {
   const todos = somaVazia(), car = somaVazia(), linhas = new Map(); let pegos = 0, n = 0;
   for (const it of itens || []) {
     if (!it || it.apagado) continue;
     const un = unidadeValida(it.un || ""), qtd = qtdValida(it.qtd, un), pe = precoEfetivo(it, mercadoId, base), c = pe.valor > 0 ? centavosDaLinha(pe.valor, qtd, un) : 0;
-    linhas.set(it.id, { preco: pe, qtd, centavos: c });
+    const real = it.pego && pe.referencia ? precoEfetivo(it, mercadoId, soPrecoDaPessoa(base)) : pe;
+    linhas.set(it.id, { preco: real, qtd, centavos: real.valor > 0 ? c : 0 });
     n++; if (it.pego) pegos++;
     for (const s of it.pego ? [todos, car] : [todos]) {
       s.n++;
-      if (!(pe.valor > 0)) { s.semPreco++; continue; }
+      if (!((s === car ? real : pe).valor > 0)) { s.semPreco++; continue; }
       s.centavos += c;
       if (pe.fonte === "informado") s.informado += c; else if (pe.fonte === "ultimo") s.ultimo += c; else s.media += c;
     }
@@ -517,7 +520,7 @@ export function linhasDaCompra(itens, mercadoId, base) {
   const out = [];
   for (const it of itens || []) {
     if (!it || it.apagado || !it.pego) continue;
-    const un = unidadeValida(it.un || ""), pe = precoEfetivo(it, mercadoId, base);
+    const un = unidadeValida(it.un || ""), pe = precoEfetivo(it, mercadoId, soPrecoDaPessoa(base));
     out.push({ id: it.id, nome: it.nome, qtd: qtdValida(it.qtd, un), un, preco: pe.valor, fonte: pe.fonte, ...(pe.referencia ? { referencia: true } : {}), editado: false });
   }
   return out;

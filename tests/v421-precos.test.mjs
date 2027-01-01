@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { REDES, TABELA, precoDePartida, redesParaALista } from "../js/precos.js";
-import { precoEfetivo, montaBase, dadosVazios, adicionaMercado, registraPreco, leListaColada, ehListaColada } from "../js/mercado.js";
+import { precoEfetivo, montaBase, dadosVazios, adicionaMercado, registraPreco, leListaColada, ehListaColada, totaisDaLista, linhasDaCompra } from "../js/mercado.js";
 const l = (...n) => n.map((nome) => ({ nome }));
 test("tabela: 12 redes, 77 marcas, toda linha comparável (3 ou mais mercados)", () => {
   const t = Object.values(TABELA).flat(); assert.equal(REDES.length, 12); assert.equal(t.length, 77);
@@ -25,4 +25,9 @@ test("o preço da pessoa vale mais que o de partida", () => {
 test("lista que virou uma linha só volta a ser itens; item comum não", () => {
   assert.deepEqual(leListaColada("- Pão de forma - Manteiga- Café - Cheiro-verde - Água 1,5 L- Suco").nomes, ["Pão de forma", "Manteiga", "Café", "Cheiro-verde", "Água 1,5 L", "Suco"]);
   assert.ok(ehListaColada("arroz\nfeijão")); for (const x of ["arroz", "pão de cachorro-quente", "arroz, feijão", "arroz - feijão", "arroz\n"]) assert.ok(!ehListaColada(x), x);
+});
+test("o preço médio prevê a lista, mas nunca entra na compra", () => {
+  const base = Object.assign(montaBase(dadosVazios()), { partida: precoDePartida }), its = [{ id: "a", nome: "Arroz", qtd: 1, pego: true }, { id: "b", nome: "Leite", qtd: 1, preco: 5, pego: true }];
+  const t = totaisDaLista(its, "", base); assert.equal(t.todos.total, Math.round((5 + precoDePartida("Arroz")) * 100) / 100); assert.equal(t.carrinho.total, 5); assert.equal(t.carrinho.semPreco, 1);
+  assert.ok(!(linhasDaCompra(its, "", base)[0].preco > 0));
 });

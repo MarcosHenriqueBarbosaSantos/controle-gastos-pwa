@@ -1540,7 +1540,7 @@ await teste("Mercado com preço: escolher mercado, preço, sugestão, recalcular
   confere(await pg.locator('.mk-chip[aria-pressed="true"]').innerText() === "Mercado A", "o Mercado A não ficou escolhido");
   await fillAdd(pg, w, "Carne", "40"); await fillAdd(pg, w, "Leite", "5"); await fillAdd(pg, w, "Arroz");
   confere(limpa(await pg.locator("#mlTotalCar").innerText()) === "R$ 45,00", "total do carrinho esperado R$ 45,00: " + await pg.locator("#mlTotalCar").innerText());
-  confere(/Arroz[\s\S]*sem preço/.test(limpa(await itemPorNome(pg, "Arroz").innerText())), "o arroz sem preço não avisa");
+  confere(/Arroz[\s\S]*(estimad|médi|cerca de)/.test(limpa(await itemPorNome(pg, "Arroz").innerText())), "o arroz sem preço devia avisar que é estimado: " + limpa(await itemPorNome(pg, "Arroz").innerText()));
   await clica('[data-pega]:not([aria-pressed="true"])'); await w(300);   // Arroz vai para o carrinho, sem preço
   confere(/1 item sem preço, fora do total/.test(limpa(await pg.locator(".mk-resumo").innerText())), "o aviso de item sem preço não apareceu");
   await PR(pg, "03-carrinho-mercado-a");
@@ -1719,7 +1719,7 @@ await teste("v367 item 7: com o teclado aberto (tela baixa) o Desfazer fica numa
   const m = await pg.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { vh: innerHeight, barra: r(".ml-barra").height, undo: r("#mlUndo").height, nomeW: r("#mlNome").width, ph: document.getElementById("mlNome").placeholder }; });
   confere(m.barra / m.vh <= 0.4, `a barra de baixo ocupa ${Math.round((100 * m.barra) / m.vh)}% da tela baixa (${Math.round(m.barra)} de ${m.vh})`);
   confere(m.undo <= 48, "a faixa do Desfazer tem " + Math.round(m.undo) + " px de altura");
-  confere(m.nomeW >= 200 && m.ph === "O que precisa comprar?", `o campo de nome ficou pequeno (${Math.round(m.nomeW)} px) ou o texto mudou: ${m.ph}`);
+  confere(m.nomeW >= 200 && m.ph === "Escreva ou cole a lista", `o campo de nome ficou pequeno (${Math.round(m.nomeW)} px) ou o texto mudou: ${m.ph}`);
   await PR(pg, "v367-tela-baixa");
 });
 await teste("v367 item 2: duplo toque em 'Está certo, lançar' não abre a Conta de casal por baixo", "#demo", async (t) => {
