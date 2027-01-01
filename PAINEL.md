@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **01/01/2027 (v422):** acabamento visual de 7 pontos (só `css/tech.css`, bloco no fim); agente `economia` e medidor `scripts/gasto-agentes.py`.
 - **01/01/2027 (v421):** lista colada em qualquer campo (`campoDeLista`, `poeLista`); valor e mercado sem anotar preço (`js/precos.js`, pesquisa do Procon-SP de dez/2025: só dentro do app, com fonte; é vedado usar em publicidade); "O que fazer agora" no Início das Finanças (`js/passos.js`); data certa quando o dia vira com o app aberto (`viradaDoDia`); cartão da corrida volta para a altura escolhida (Android).
 - **29/12/2026 (v420):** Lista de mercado: "Qual o melhor mercado?" aceita a lista colada (`leListaColada`) e responde só com preço de verdade; "Apagar a lista toda" saiu de Mais opções.
 - **29/12/2026 (v419):** sem internet e com o login vencido, o app esperava o login e passava dos 6 s do vigia; agora abre direto com a cópia. O banco da Gestão (`supabase/gestao.sql`) já foi aplicado.
