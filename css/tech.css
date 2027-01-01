@@ -1676,3 +1676,10 @@ html[data-letra] .ex-lin>.ex-t{flex:1 1 5em} html[data-letra] .ex-lin>.ex-v{flex
 .ar-desafio .tx{display:grid;gap:2px}.ar-desafio small{font-size:var(--f1);color:var(--ink-2)}.ar-desafio b{font-size:var(--f3)}
 .ar-desafio.feito small{color:var(--good);font-weight:700}
 .ar-d-bts{display:flex;flex-wrap:wrap;gap:8px}.ar-d-bts .btn{flex:1 1 auto;width:auto;min-width:0;min-height:44px;margin:0;padding-inline:12px}
+
+/* v424: avisos por área (Ajustes) */
+.av-areas h5{margin:10px 0 0;font-size:var(--f3);color:var(--ink)}
+.av-treino{display:grid;gap:10px;padding-left:4px}.av-treino[hidden]{display:none}
+.av-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:2px}
+.av-dias button{min-height:44px;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.av-dias button[aria-pressed="true"]{background:var(--series);border-color:var(--series);color:var(--surface)}

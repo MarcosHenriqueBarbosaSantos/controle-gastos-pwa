@@ -242,6 +242,26 @@ export function avisoDoGrupo(x, urlApp) {
   const [titulo, corpo] = { treino: [`${quem} treinou`, "Mande parabéns no grupo."], junto: [`${quem} marcou um treino`, `${depois || "Veja o dia no grupo"}. Você vai?`], receita: [`${quem} mandou uma receita`, depois || "Veja no grupo."], foto: [`${quem} postou uma foto`, "Ela some em 24 horas."] }[x.tipo] || [`${quem} postou no grupo`, "Veja no grupo."];
   return { titulo, corpo: `${corpo}\n${curto(String(x.sala || "").replace("💪", ""), 30) || "Meu grupo"}`, url: comAtalho(urlApp, "grupo"), tag: "meus-gastos-grupo" };
 }
+/** Hora do treino: a pessoa escolheu a hora e os dias da semana (0 = domingo). Nada do treino nem do corpo vem para cá. */
+export function lembreteDoTreino(t, diaSemana, hora) {
+  return t?.on === true && Array.isArray(t.d) && t.d.map(Number).includes(diaSemana) && Number(t.h) === hora;
+}
+export function avisoDoTreino(urlApp) {
+  return { titulo: "Hora do treino", corpo: "Toque para começar. Já treinou hoje? Parabéns!", url: comAtalho(urlApp, "treino"), tag: "meus-gastos-treino" };
+}
+/** Os eventos em que o público sai daqui a 2 ou 3 horas (a rotina passa de hora em hora, então cada um cai uma vez). Evento de praia ou interior só para quem escolheu essa região, ou todas. */
+export function eventosParaAvisar(dados, agoraMs, regiao = "todas") {
+  const fora = ["praia", "interior"], r = regiao || "todas";
+  return (Array.isArray(dados?.eventos) ? dados.eventos : []).filter((e) => {
+    if (!e?.nome || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.pico || "")) return false;
+    const falta = (Date.parse(`${e.pico}:00-03:00`) - agoraMs) / 60000;
+    return falta >= 120 && falta < 180 && (r === "todas" || (!fora.includes(e.g) && !fora.includes(r)) || e.g === r);
+  });
+}
+export function avisoDoEvento(l, urlApp) {
+  const nome = (e) => String(e.nome).replace(/\s+/g, " ").slice(0, 60), h = l[0].pico.slice(11).replace(/^0/, "").replace(":00", "h").replace(":", "h");
+  return { titulo: l.length > 1 ? `${l.length} eventos acabam hoje` : nome(l[0]), corpo: `${l.length > 1 ? `${l.slice(0, 2).map(nome).join(" e ")}. ` : ""}O público deve sair perto das ${h}. Veja se compensa ir.`, url: comAtalho(urlApp, "onde"), tag: "meus-gastos-evento" };
+}
 export function avisoDaJornada(l, urlApp) {
   return l.tipo === "esquecida"
     ? { titulo: "Esqueceu de encerrar a jornada?", corpo: `Ela está rodando há ${l.horas} horas. Toque para encerrar e acertar o horário em que parou.`, url: comAtalho(urlApp, "jornada"), tag: "meus-gastos-jornada" }

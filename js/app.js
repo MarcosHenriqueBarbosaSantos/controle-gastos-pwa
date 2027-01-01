@@ -40,6 +40,7 @@ import { criaGestao } from "./gestao.js";
 import { criaGrupo } from "./grupo.js";
 import { emUnidades, emQuilos, RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { passosDeAgora } from "./passos.js";
+import { htmlAvisos, treinoValido, trocaDia } from "./avisos-tela.js";
 import { desafioDoDia, marcaDesafio, trocaDesafio } from "./desafio-dia.js";
 import { PESQUISA, precoDePartida, redesParaALista } from "./precos.js";
 import { exercicio as exercicioDe } from "./treino.js";
@@ -1099,7 +1100,7 @@ async function aoChegar() {
   if (atalho === "iniciar") { motAba = "agora"; motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); return; }   // a Jornada já no passo de iniciar; com jornada rodando, só abre a tela
   if (S.trilhaBolha) { const { ini, tr, bz } = S.trilhaBolha; if (ini && tr) guardaTrilha(ini, tr, bz); S.trilhaBolha = null; if (atalho === "trilha") { motoristaTela(); mapaSel = ini; motEntra("mapa"); if (tr) toast("Mapa da jornada pronto."); return; } }
   if (atalho === "trilha") { motoristaTela(); mapaSel = S.iniChegada || null; motEntra("mapa"); return; }
-  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "anotarganho") { motoristaTela(); motEntra("ganhos"); } if (atalho === "abasteci") { motoristaTela(); setTimeout(() => (comTanque() ? tanque.abastece() : lancaGastoMot("Combustível")), 300); } if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { try { localStorage.setItem("cg-sala-abriu", lsTexto("cg-sala-cod")); } catch { /* nada */ } motoristaTela(); motEntra("salas"); } if (atalho === "grupo") grupo.abrir(); if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const parou = pausaPedida(mm.ativo, S.pausaQuer?.quer, S.pausaQuer?.em, Date.now()); S.pausaQuer = null; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
+  if (!compartilhado) { if (atalho === "lancar" || atalho === "qr" || atalho === "voz") abrirLancar(); if (atalho === "qr") abrirQr(); if (atalho === "voz") ouvirGasto(); if (atalho === "mercado") mercado(); if (atalho === "cozinhar") { const p = cardapio.hoje().filter((x) => !x.feito), h = new Date().getHours(), x = p.find((y) => Number(y.hora.slice(0, 2)) >= h) || p[0]; if (x) cardapio.abrirPrato(x.i); else cardapio.abrir(); } if (atalho === "vale") { motoristaTela(); setTimeout(corridaValeTela, 150); } if (atalho === "jornada") motoristaTela(); if (atalho === "anotarganho") { motoristaTela(); motEntra("ganhos"); } if (atalho === "abasteci") { motoristaTela(); setTimeout(() => (comTanque() ? tanque.abastece() : lancaGastoMot("Combustível")), 300); } if (atalho === "desafios") { motoristaTela(); motEntra("desafios"); } if (atalho === "comunidade") { try { localStorage.setItem("cg-sala-abriu", lsTexto("cg-sala-cod")); } catch { /* nada */ } motoristaTela(); motEntra("salas"); } if (atalho === "grupo") grupo.abrir(); if (atalho === "treino") vida.abrir("treino"); if (atalho === "onde") { motoristaTela(); motEntra("onde"); } if (atalho === "motorista") motoristaTela(); if (atalho === "comecar") { motoristaTela(); setTimeout(() => { if (!motDados().ativo) $("motIniciar")?.click(); }, 400); } if (atalho === "encerrar") { motoristaTela(); if (motDados().ativo) encerraJornada(); else toast("Nenhuma jornada rodando."); } if (atalho === "pausar") { motoristaTela(); const mm = motDados(); if (mm.ativo) { const parou = pausaPedida(mm.ativo, S.pausaQuer?.quer, S.pausaQuer?.em, Date.now()); S.pausaQuer = null; gravaMot(mm); render(); toast(parou ? "Jornada pausada." : "Jornada continuando."); bolhaAvisa(false); } else toast("Nenhuma jornada rodando."); } return; }
   // O arquivo ou o texto compartilhado foi guardado pelo app neste aparelho (sw.js) e é apagado assim que é lido.
   let arquivo = null, texto = "", extras = [];
   try {
@@ -12399,12 +12400,8 @@ function ajustes() {
       <p class="hint" style="margin:0" id="ajPushMsg">${pushDisponivel() ? "" : "Neste aparelho a notificação só funciona com o app instalado. No iPhone: Compartilhar → Adicionar à Tela de Início, e abra o app por lá."}</p>
       <button class="btn" type="button" id="ajTeste" style="justify-self:start">Enviar um aviso de teste agora</button>
     </div>
-    <div class="aj-sec"><h4>O que avisar</h4>
-      <label class="check"><input type="checkbox" id="ajSemana" ${S.prefs.avisos?.semana !== false ? "checked" : ""}> Resumo da semana, no domingo à noite</label>
-      <label class="f">Aviso do cartão: fatura perto de fechar<select class="in" id="ajCartao">${[["off", "Não avisar"], ["1", "1 dia antes"], ["3", "3 dias antes"], ["5", "5 dias antes"], ["7", "7 dias antes"], ["10", "10 dias antes"]].map(([v, n]) => `<option value="${v}"${v === (S.prefs.avisos?.cartao === false ? "off" : String(S.prefs.avisos?.cartaoDias ?? 5)) ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label class="check"><input type="checkbox" id="ajSemDin" ${S.prefs.avisos?.semDinheiro !== false ? "checked" : ""}> Falta de dinheiro para uma conta</label>
-      <label class="check"><input type="checkbox" id="ajNoite"${S.prefs.avisos?.noite === true ? "checked" : ""}> Lembrete às 20h, nos dias em que eu não anotar nada</label>
-      ${emMot() ? `<label class="check"><input type="checkbox" id="ajJornada"${S.prefs.avisos?.jornada === false ? "" : " checked"}> Lembrete da jornada: com 3 horas sem lançar, ou se eu esquecer de encerrar</label>` : ""}
+    <div id="ajAreas">${htmlAvisos(dadosDosAvisos())}</div>
+    <div class="aj-sec">
       ${sinal("lan-avisos", { muda: false })}
       <p class="hint" style="margin:0" id="ajResumoMsg" role="status"></p>
       <button class="btn" type="button" id="ajVerSemana" style="justify-self:start">Enviar o resumo desta semana agora</button>
@@ -13209,6 +13206,9 @@ async function desligarPush() {
   if (S.store?.removePush) await S.store.removePush(sub.endpoint).catch(() => {});
   await sub.unsubscribe();
 }
+let sabeAvisar = null;
+async function perguntaOQueAvisa() { if (S.store?.kind !== "supabase" || !AVISOS_URL) return null; const r = await fetch(AVISOS_URL, { headers: { apikey: SUPABASE_ANON_KEY } }); if (r.ok) sabeAvisar = await r.json(); return sabeAvisar; }
+const dadosDosAvisos = () => ({ a: S.prefs.avisos || {}, sabe: sabeAvisar || {}, mot: Boolean(emMot()), cozinha: cardapio.slots().length ? S.prefs.cardapio?.avisar === true : null });
 function ligaAjustesDeAvisos() {
   const msg = (t, erro = false) => { $("ajPushMsg").textContent = t; $("ajPushMsg").style.color = erro ? "var(--bad)" : ""; };
   inscricaoPush().then((sub) => { if ($("ajPush")) $("ajPush").checked = Boolean(sub) && Notification.permission === "granted"; }).catch(() => {});
@@ -13237,33 +13237,54 @@ function ligaAjustesDeAvisos() {
   $("ajTeste").onclick = () => pedeEnvio($("ajTeste"), true, msg, "Enviando o aviso de teste…");
   // Resumo da semana (domingo à noite) e lembrete do fim do dia.
   const msgR = (t, erro = false) => { $("ajResumoMsg").textContent = t; $("ajResumoMsg").style.color = erro ? "var(--bad)" : ""; };
-  $("ajCartao").onchange = async (e) => {
-    const v = e.target.value, off = v === "off";
-    S.prefs.avisos = { ...S.prefs.avisos, cartao: !off, ...(off ? {} : { cartaoDias: Number(v) }) }; await salvaPrefs();
-    msgR(off ? "Aviso do cartão desligado." : `Você será avisado ${v} ${Number(v) === 1 ? "dia" : "dias"} antes de a fatura fechar.`);
-  };
   if ($("ajUso")) $("ajUso").onchange = async (e) => { S.prefs.medirUso = e.target.checked; await salvaPrefs(); msgR(e.target.checked ? "Obrigado! Só o uso do app, sem dados pessoais." : "Pronto, não mando mais o uso do app."); };
-  $("ajSemDin").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, semDinheiro: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Aviso de falta de dinheiro ligado." : "Aviso de falta de dinheiro desligado."); };
-  $("ajSemana").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, semana: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Resumo ligado. O próximo chega no domingo à noite." : "Resumo desligado."); };
-  if ($("ajJornada")) $("ajJornada").onchange = async (e) => {
-    S.prefs.avisos = { ...S.prefs.avisos, jornada: e.target.checked }; await salvaPrefs();
-    if (!e.target.checked) return msgR("Lembrete da jornada desligado.");
-    const sub = await Promise.race([inscricaoPush().catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
-    const ok = Boolean(sub) && typeof Notification !== "undefined" && Notification.permission === "granted";
-    msgR(ok ? "Lembrete da jornada ligado. Chega mesmo com o app fechado." : "Lembrete ligado. Para chegar com o app fechado, use o app instalado e permita as notificações.", !ok);
+  const ligaAreas = () => {
+    $("ajCartao").onchange = async (e) => {
+      const v = e.target.value, off = v === "off";
+      S.prefs.avisos = { ...S.prefs.avisos, cartao: !off, ...(off ? {} : { cartaoDias: Number(v) }) }; await salvaPrefs();
+      msgR(off ? "Aviso do cartão desligado." : `Você será avisado ${v} ${Number(v) === 1 ? "dia" : "dias"} antes de a fatura fechar.`);
+    };
+    $("ajSemDin").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, semDinheiro: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Aviso de falta de dinheiro ligado." : "Aviso de falta de dinheiro desligado."); };
+    $("ajSemana").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, semana: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Resumo ligado. O próximo chega no domingo à noite." : "Resumo desligado."); };
+    if ($("ajJornada")) $("ajJornada").onchange = async (e) => {
+      S.prefs.avisos = { ...S.prefs.avisos, jornada: e.target.checked }; await salvaPrefs();
+      if (!e.target.checked) return msgR("Lembrete da jornada desligado.");
+      const sub = await Promise.race([inscricaoPush().catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
+      const ok = Boolean(sub) && typeof Notification !== "undefined" && Notification.permission === "granted";
+      msgR(ok ? "Lembrete da jornada ligado. Chega mesmo com o app fechado." : "Lembrete ligado. Para chegar com o app fechado, use o app instalado e permita as notificações.", !ok);
+    };
+    $("ajNoite").onchange = async (e) => {
+      const cx = e.target; S.prefs.avisos = { ...S.prefs.avisos, noite: cx.checked }; await salvaPrefs();
+      if (!cx.checked) return msgR("Lembrete desligado.");
+      // O lembrete só chega por notificação: se este aparelho ainda não tem, liga agora.
+      const sub = await Promise.race([inscricaoPush().catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
+      if (sub && Notification.permission === "granted") return msgR("Lembrete ligado. Às 20h, só nos dias sem nenhuma anotação.");
+      if (!pushDisponivel()) return msgR("Lembrete ligado, mas este aparelho ainda não recebe notificação: ela só funciona com o app instalado.", true);
+      cx.disabled = true;
+      try { await ligarPush(); $("ajPush").checked = true; msgR("Lembrete ligado, e a notificação deste aparelho também."); }
+      catch (err) { msgR("Lembrete ligado, mas a notificação deste aparelho não: " + String(err?.message || err), true); }
+      cx.disabled = false;
+    };
+    // Avisos que só chegam por notificação: ao ligar, pede a permissão deste aparelho.
+    const soPush = (id, guarda, ligado) => { const cx = $(id); if (cx) cx.onchange = async () => {
+      const antes = S.prefs.avisos; S.prefs.avisos = { ...antes, ...guarda(cx.checked) }; cx.disabled = true; if (id === "ajTreino") $("ajTreinoMais").hidden = !cx.checked; if (cx.checked) msgR("Ligando…");
+      try { await salvaPrefs(); if (!cx.checked) msgR("Aviso desligado."); else if (!pushDisponivel()) msgR("Ligado, mas a notificação só funciona com o app instalado.", true); else { const ate = (p, ms) => Promise.race([p, new Promise((_, nao) => setTimeout(() => nao(new Error("o celular não respondeu. Tente de novo em Receber notificação neste aparelho.")), ms))]); if (!(await ate(inscricaoPush(), 3000)) || Notification.permission !== "granted") { await ate(ligarPush(), 30000); if ($("ajPush")) $("ajPush").checked = true; } if ($("ajResumoMsg")) msgR(ligado()); } }
+      catch (err) { if ($("ajResumoMsg")) msgR(`Ligado, mas a notificação deste aparelho não: ${String(err?.message || err)}`, true); }
+      cx.disabled = false;
+    }; };
+    const treino = () => treinoValido(S.prefs.avisos?.treino), fraseT = () => `Ligado. Chega por volta das ${treino().h}h, nos dias marcados.`;
+    soPush("ajTreino", (on) => ({ treino: { ...treino(), on } }), fraseT);
+    soPush("ajGrupo", (on) => ({ grupo: on }), () => "Ligado. Chega no máximo um por hora.");
+    soPush("ajEventos", (on) => ({ eventos: on }), () => "Ligado. Chega umas 2 horas antes de o público sair.");
+    if ($("ajTreinoH")) $("ajTreinoH").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, treino: { ...treino(), h: Number(e.target.value) } }; await salvaPrefs(); msgR(fraseT()); };
+    document.querySelectorAll("[data-av-d]").forEach((b) => (b.onclick = async () => { S.prefs.avisos = { ...S.prefs.avisos, treino: trocaDia(S.prefs.avisos?.treino, Number(b.dataset.avD)) }; document.querySelectorAll("[data-av-d]").forEach((x) => x.setAttribute("aria-pressed", String(treino().d.includes(Number(x.dataset.avD))))); await salvaPrefs(); msgR(fraseT()); }));
+    $("ajLimite").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, limite: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Aviso do limite ligado." : "Aviso do limite desligado."); };
+    $("ajMeta").onchange = async (e) => { S.prefs.avisos = { ...S.prefs.avisos, meta: e.target.checked }; await salvaPrefs(); msgR(e.target.checked ? "Avisos das metas ligados." : "Avisos das metas desligados."); };
+    if ($("ajCozinha")) $("ajCozinha").onclick = () => ACOES_AREA.lembrar();
   };
-  $("ajNoite").onchange = async (e) => {
-    const cx = e.target; S.prefs.avisos = { ...S.prefs.avisos, noite: cx.checked }; await salvaPrefs();
-    if (!cx.checked) return msgR("Lembrete desligado.");
-    // O lembrete só chega por notificação: se este aparelho ainda não tem, liga agora.
-    const sub = await Promise.race([inscricaoPush().catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
-    if (sub && Notification.permission === "granted") return msgR("Lembrete ligado. Às 20h, só nos dias sem nenhuma anotação.");
-    if (!pushDisponivel()) return msgR("Lembrete ligado, mas este aparelho ainda não recebe notificação: ela só funciona com o app instalado.", true);
-    cx.disabled = true;
-    try { await ligarPush(); $("ajPush").checked = true; msgR("Lembrete ligado, e a notificação deste aparelho também."); }
-    catch (err) { msgR("Lembrete ligado, mas a notificação deste aparelho não: " + String(err?.message || err), true); }
-    cx.disabled = false;
-  };
+  ligaAreas();
+  // O que o servidor já sabe mandar. Chega depois: redesenha só a lista das áreas.
+  if (!sabeAvisar) perguntaOQueAvisa().then((r) => { if (r && $("ajAreas") && !$("ajAreas").contains(document.activeElement)) { $("ajAreas").innerHTML = htmlAvisos(dadosDosAvisos()); ligaAreas(); } }).catch(() => {});
   $("ajVerSemana").onclick = () => pedeEnvio($("ajVerSemana"), "semana", msgR, "Montando o resumo desta semana…");
 }
 /** Convite, uma vez por aparelho, para ligar as notificações (só para quem já tem contas cadastradas). */

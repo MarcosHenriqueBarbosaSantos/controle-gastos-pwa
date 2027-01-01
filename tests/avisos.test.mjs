@@ -80,7 +80,7 @@ function ambiente(tabelas, usuarios) {
       then: (ok, err) => Promise.resolve(run()).then(ok, err) }; return o; };
   const db = { from, rpc: async (_n, { s }) => ({ data: s === "segredo-certo" }),
     auth: { admin: { listUsers: async () => ({ data: { users: usuarios }, error: null }) }, getUser: async (tk) => ({ data: { user: usuarios.find((u) => u.token === tk) || null } }) } };
-  const fetchFn = async (url, init) => { enviados.push({ url, init }); return { ok: true, status: url.includes("morto") ? 410 : 201, text: async () => "" }; };
+  const fetchFn = async (url, init) => { if (String(url).endsWith("/dados/eventos.json")) return { ok: true, status: 200, text: async () => JSON.stringify(ambiente.eventos || { eventos: [] }) }; enviados.push({ url, init }); return { ok: true, status: url.includes("morto") ? 410 : 201, text: async () => "" }; };
   const cfg = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k", RESEND_API_KEY: "re_chave", AVISOS_REMETENTE: "avisos@exemplo.com" };
   let relogio = new Date("2026-10-03T11:00:00Z");
   const handler = criaHandler({ createClient: () => db, env: (k) => cfg[k], fetchFn, agora: () => relogio });
@@ -555,4 +555,15 @@ test("aviso de cozinhar: uma vez por refeição, de 30 a 89 minutos antes, só p
   assert.deepEqual([r.rotina, r.cozinha.ligados, r.cozinha.avisados, r.cozinha.notificacoes, r.cozinha.erros.length], ["jornada", 1, 1, 1, 0]);
   assert.equal((await roda()).cozinha.avisados, 0);                       // a mesma refeição não avisa de novo
   assert.equal((await (await amb.handler(pedido("GET"))).json()).cozinha, true);
+});
+
+test("treino e evento do dia: só para quem ligou, na hora certa e uma vez", async () => {
+  const push = (u) => ({ id: "p" + u, user_id: u, endpoint: "https://fcm.googleapis.com/fcm/send/" + u, p256dh: P256DH, auth: AUTH });
+  ambiente.eventos = { eventos: [{ nome: "Show", g: "perto", pico: "2026-10-03T21:00" }] };
+  const amb = ambiente({ preferencias: [{ user_id: "u1", dados: { avisos: { treino: { on: true, h: 18, d: [6] }, eventos: true } } }, { user_id: "u2", dados: { avisos: { treino: { on: true, h: 18, d: [1] } } } }, { user_id: "u3", dados: {} }], avisos_push: [push("u1"), push("u2"), push("u3")] }, [{ id: "u1" }, { id: "u2" }, { id: "u3" }]);
+  const roda = async () => (await (await amb.handler(pedido("POST", { "x-avisos-segredo": "segredo-certo" }, { rotina: "jornada" }))).json()).outros;
+  assert.equal((await roda()).avisados, 0);                                  // 08:00, sábado
+  amb.avanca(10.25 * 3600000); let r = await roda(); assert.deepEqual([r.avisados, r.erros], [2, []]);   // 18:15: a hora do treino e, 2h45 antes, o evento
+  assert.equal((await roda()).avisados, 0); amb.avanca(5 * 3600000); assert.equal((await roda()).pulou, "noite");
+  const g = await (await amb.handler(pedido("GET"))).json(); assert.deepEqual([g.treino, g.eventos], [true, true]); ambiente.eventos = null;
 });

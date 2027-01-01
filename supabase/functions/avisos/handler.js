@@ -14,7 +14,7 @@
 import { pendenciasParaAviso, calcMes, usoDoTeto, mKey, faturasDoMes, proximosVencimentos, projetaDiaADia, ocorrencias, diasEntre,
   lembreteDaMeta, parabensDaMeta, andamentoDaMeta, sugestaoDaMeta, diaDaSemana, resumoDaSemana, lembreteDoDia, comumDoCasal, proximaFatura, usoDoLimite, rotaDoMes, round2 } from "./regras.js";
 import { enviaPush, gerarChaves, cifra, b64u, deB64u, cabecalhoVapid } from "./webpush.js";
-import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada, lembreteDeCozinhar, avisoDeCozinhar, avisoDoGrupo } from "./mensagem.js";
+import { montaAviso, avisoDeTeste, avisoDoLimite, avisoDaMeta, avisoDaSemana, avisoDaNoite, avisoDoCartao, avisoSemDinheiro, avisoDaReserva, lembreteDaJornada, avisoDaJornada, lembreteDeCozinhar, avisoDeCozinhar, avisoDoGrupo, lembreteDoTreino, avisoDoTreino, eventosParaAvisar, avisoDoEvento } from "./mensagem.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -379,6 +379,28 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
     return res;
   }
 
+  /** Um aviso de hora em hora para quem ligou: manda uma vez por `marca` e anota. */
+  async function mandaUmaVez(db, p, dia, marca, aviso, k, res) {
+    const { data: ja } = await db.from("avisos_enviados").select("canais").eq("user_id", p.user_id).eq("dia", dia).maybeSingle();
+    if (String(ja?.canais || "").includes(marca)) return;
+    const push = await mandaPush(db, p.user_id, aviso, k); if (!push.aparelhos) return;
+    res.avisados++; res.notificacoes += push.entregues; await anota(db, p.user_id, dia, marca);
+  }
+  /** Hora do treino (dados.avisos.treino) e eventos do dia para motorista (dados.avisos.eventos). Passam junto com a rotina da jornada, das 7h às 22h. */
+  async function rotinaDeTreinoEEventos(db) {
+    const dia = hoje(), t = agora(), res = { ligados: 0, avisados: 0, notificacoes: 0, erros: [] };
+    const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(t));
+    if (hora >= 22 || hora < 7) return { ...res, pulou: "noite" };
+    const quem = async (campo) => { const { data, error } = await db.from("preferencias").select("user_id, dados").eq(campo, "true"); if (error) throw new Error(`preferencias: ${error.message}`); return data || []; };
+    const k = await chaves(db), cada = async (l, faz) => { for (const p of l) { res.ligados++; try { await faz(p); } catch (e) { res.erros.push(String(e?.message || e).slice(0, 200)); } } };
+    await cada(await quem("dados->avisos->treino->>on"), async (p) => { if (lembreteDoTreino(p.dados.avisos.treino, diaDaSemana(dia), hora)) await mandaUmaVez(db, p, dia, "treino: hora", avisoDoTreino(urlApp()), k, res); });
+    const mots = await quem("dados->avisos->>eventos"); if (!mots.length) return res;
+    const r = await fetchFn("https://meugastos.com.br/dados/eventos.json", { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`eventos: ${r.status}`);
+    const ev = JSON.parse(await r.text());
+    await cada(mots, async (p) => { const l = eventosParaAvisar(ev, t.getTime(), p.dados.ondeRegiao); if (l.length) await mandaUmaVez(db, p, dia, `evento: ${l[0].pico}`, avisoDoEvento(l, urlApp()), k, res); });
+    return res;
+  }
+
   /** Um amigo postou no grupo. Quem avisar, e de quanto em quanto tempo, é o banco que decide (grupo_para_avisar). Não manda entre 22h e 7h de Brasília. */
   async function rotinaDoGrupo(db, pedido) {
     const id = Number(pedido?.id), origem = pedido?.origem, res = { rotina: "grupo", avisados: 0, notificacoes: 0, erros: [] };
@@ -417,7 +439,8 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
   /** As duas rotinas de hora em hora. Uma falhar não impede a outra. */
   const deHoraEmHora = async (db) => {
     const cozinha = await rotinaDeCozinhar(db).catch((e) => ({ erros: [String(e?.message || e).slice(0, 200)] }));
-    return { ...(await rotinaDaJornada(db)), cozinha };
+    const outros = await rotinaDeTreinoEEventos(db).catch((e) => ({ erros: [String(e?.message || e).slice(0, 200)] }));
+    return { ...(await rotinaDaJornada(db)), cozinha, outros };
   };
   const ultimoTeste = new Map();
   return async function handler(req) {
@@ -425,7 +448,7 @@ export function criaHandler({ createClient, env, fetchFn = fetch, agora = () => 
       if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
       if (req.method === "GET" && new URL(req.url).searchParams.has("autoteste")) return json(await autoteste());
       const db = admin();
-      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica, cozinha: true, grupo: await temGrupo(db) });
+      if (req.method === "GET") return json({ chavePublica: (await chaves(db)).publica, cozinha: true, treino: true, eventos: true, grupo: await temGrupo(db) });
       if (req.method !== "POST") return json({ erro: "Método não aceito." }, 405);
       const doGrupo = req.headers.get("x-grupo-segredo");
       if (doGrupo) {

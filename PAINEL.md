@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **02/01/2027 (v424):** avisos por área em Ajustes (`js/avisos-tela.js`); hora do treino e evento do dia prontos no servidor (`rotinaDeTreinoEEventos`). Só aparecem no app depois do Deploy da função `avisos`; sem mudança no banco.
 - **01/01/2027 (v423):** aviso por voz perto de evento (`AvisoEvento.java`, chave `ve`, liga e desliga em Onde rodar; a posição não sai do aparelho); desafio do dia (`js/desafio-dia.js`, tela das áreas); saiu o Calendário repetido em Contas no celular.
 - **01/01/2027 (v422):** acabamento visual de 7 pontos (só `css/tech.css`, bloco no fim); agente `economia` e medidor `scripts/gasto-agentes.py`.
 - **01/01/2027 (v421):** lista colada em qualquer campo (`campoDeLista`, `poeLista`); valor e mercado sem anotar preço (`js/precos.js`, pesquisa do Procon-SP de dez/2025: só dentro do app, com fonte; é vedado usar em publicidade); "O que fazer agora" no Início das Finanças (`js/passos.js`); data certa quando o dia vira com o app aberto (`viradaDoDia`); cartão da corrida volta para a altura escolhida (Android).
