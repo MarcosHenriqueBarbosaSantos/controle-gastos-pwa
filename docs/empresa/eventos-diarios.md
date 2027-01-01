@@ -2,8 +2,8 @@
 
 Uma rodada por dia. Só o arquivo `dados/eventos.json` muda; nada de código, versão ou texto do app.
 
-1. Três agentes pesquisam em paralelo os próximos 5 dias: **capital e Grande SP**, **interior** (Campinas, Jundiaí, Sorocaba, Itu, Atibaia, São Roque, São José dos Campos), **praia** (Santos, São Vicente, Guarujá, Praia Grande, Bertioga, Itanhaém, Caraguatatuba, Ubatuba). Procuram: shows, jogos, feiras, festas de cidade, provas de rua, interdições.
-2. Um quarto agente **confere** cada item: data, hora e local têm que estar escritos na notícia do ano certo. Sem fonte https, sem data clara ou só com blog de divulgação: fica fora. Na dúvida, fica fora.
+1. Um agente só pesquisa (modelo mais barato): **capital e Grande SP**, **interior** (Campinas, Jundiaí, Sorocaba, Itu, Atibaia, São Roque, São José dos Campos) e **praia** (Santos, São Vicente, Guarujá, Praia Grande, Bertioga, Itanhaém, Caraguatatuba, Ubatuba). Procuram: shows, jogos, feiras, festas de cidade, provas de rua, interdições.
+2. Quem coordena **confere** cada item novo: data, hora e local têm que estar escritos na notícia do ano certo. Sem fonte https, sem data clara ou só com blog de divulgação: fica fora. Na dúvida, fica fora.
 3. Só entra o que junta muita gente (milhares). Até 25 eventos. Tira os que já acabaram.
 4. Campos: `id` (único), `nome` (até 40 letras), `g` (perto, grande, interior ou praia), `lat`, `lng` (do local, em SP), `quando` (frase curta com dia e hora), `dica` (até 200 letras: rua fechada, por onde o público sai; só o que a fonte diz), `de` (AAAA-MM-DD), `ate` (AAAA-MM-DDTHH:MM, fim ou até 2 h depois), `pico` (opcional: hora em que o público sai), `fonte`. Texto próprio, sem copiar a notícia. `atualizado` = a data de hoje.
 5. `node scripts/validar.mjs` tem que passar. Só então envia para a `main`. Se falhar ou não achar nada novo confirmado, não envia.
@@ -17,6 +17,6 @@ Na primeira rodada de teste, a rede bloqueou todas as páginas. Então:
 
 ## Gastar pouco
 - Antes de pesquisar, confira o envio: se o repositório não aceitar envio, pare na hora e diga o que falta. Não gaste pesquisa que não vai ao ar.
-- Todo dia: um pesquisador para São Paulo inteiro. Quinta-feira e véspera de feriado: três (capital e Grande SP, interior, praia), porque o fim de semana concentra os eventos.
-- Cada pesquisador faz no máximo 10 buscas, no modo comum, com o modelo mais econômico. Evento que já está no arquivo e não mudou não é pesquisado de novo.
-- Um conferente revisa só os eventos novos.
+- Dia comum: até 4 buscas, só hoje e os próximos 2 dias. Quinta-feira e véspera de feriado: até 10 buscas, próximos 7 dias.
+- Até 5 eventos novos por dia, os de maior público. O que já está no arquivo não é pesquisado de novo.
+- Nada novo: termina sem enviar.
