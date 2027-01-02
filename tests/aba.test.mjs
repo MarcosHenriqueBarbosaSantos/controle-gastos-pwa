@@ -112,3 +112,14 @@ test("os testes Java da aba compilam e passam (se houver javac)", (t) => {
     assert.ok(!/FALHOU/.test(saida), saida);
   }
 });
+
+test("dois celulares: só quem roda a jornada chama a tela do Android", async () => {
+  const { rodaAqui, quadro } = await import("../js/aba.js"); const ativo = { ini: 1000, id: "j" };
+  assert.equal(rodaAqui({ ativo, eu: "a", nuvem: { disp: "a" } }), true);
+  assert.equal(rodaAqui({ ativo, eu: "b", nuvem: { disp: "a" } }), false);
+  assert.equal(rodaAqui({ ativo, marca: 1000, eu: "b", nuvem: { disp: "a" } }), true);
+  assert.equal(rodaAqui({ ativo, marca: 999, eu: "b", nuvem: null }), false);
+  assert.equal(rodaAqui({ ativo: null, marca: 1000, eu: "a" }), false);
+  const q = quadro({ android: true, ativo, estado: "sem_permissao", aqui: false });
+  assert.match(q.ligar, /neste celular/); assert.equal(q.desligar, false);
+});

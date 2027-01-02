@@ -1143,7 +1143,7 @@ export const PERIODOS_DO_PAINEL = [["dia", "Hoje"], ["semana", "Semana"], ["mes"
  */
 export function painelDoPeriodo(turnos, per, hoje, veic) {
   const p = ["dia", "semana", "mes"].includes(per) ? per : "dia", { de, ate } = periodoDe(p, hoje), r = resumoTurnos(turnos, de, ate, veic);
-  return { per: p, de, ate, faturamento: r.ganho, custo: r.custo, lucro: r.lucro, n: r.n, km: r.km, viagens: r.viagens, porHora: r.ganhoPorHora, porKm: r.ganhoPorKm, comCarro: r.comCarro };
+  return { per: p, de, ate, faturamento: r.ganho, custo: r.custo, lucro: r.lucro, n: r.n, km: r.km, viagens: r.viagens, porHora: r.ms >= 900000 ? r.ganhoPorHora : null, porKm: r.ganhoPorKm, comCarro: r.comCarro };
 }
 /**
  * A linha fina embaixo do faturamento: o faturamento somado ao longo do período, até hoje.

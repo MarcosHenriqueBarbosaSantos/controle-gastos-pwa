@@ -133,5 +133,5 @@ export function criaTanque({ $, esc, brl, nm, virg, prefs, salva, openDlg, toast
   const religa = (de, para) => { const l = guardados(); if (l.some((x) => x.lid === de)) grava(l.map(({ fora, ...x }) => (x.lid === de ? { ...x, lid: para } : fora ? { ...x, fora } : x))); };
   /** Corrigiu o valor no Extrato: o preço do litro acompanha. */
   const mudouValor = (id, valor) => { const l = guardados(); if (l.some((x) => x.lid === id && x.valor !== valor)) grava(l.map((x) => (x.lid === id ? { ...x, valor } : x))); };
-  return { abastece, resultado, religa, mudouValor, abrir: () => (tanquesFechados(lista()).length ? resultado() : abastece()), ultimo: () => tanquesFechados(lista()).at(-1) || null, semLancamento };
+  return { media: () => { const u = tanquesFechados(lista()).at(-1); return u ? costume(tanquesFechados(lista()), u.tipo)?.kml || 0 : 0; }, abastece, resultado, religa, mudouValor, abrir: () => (tanquesFechados(lista()).length ? resultado() : abastece()), ultimo: () => tanquesFechados(lista()).at(-1) || null, semLancamento };
 }

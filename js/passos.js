@@ -80,8 +80,10 @@ export function passosDeAgora(st, hoje, o = {}) {
     }
   }
 
+  if (o.sinal) out.push(o.sinal);   // um sinal de descontrole (js/sinais.js), depois do que é urgente e antes do que só se aproxima
+
   const prox = pendentes.find((x) => x.data > hoje && (Date.parse(x.data) - Date.parse(hoje)) / 864e5 <= 7);
-  if (prox) passo("proxima", `Separe ${brl(prox.valor)} para ${prox.titulo} até o dia ${dd(prox.data)}.`, prox.valor, prox.data, "Ver contas", "vencimentos");
+  if (prox && !o.sinal) passo("proxima", `Separe ${brl(prox.valor)} para ${prox.titulo} até o dia ${dd(prox.data)}.`, prox.valor, prox.data, "Ver contas", "vencimentos");
 
   if (!mot && !semRenda) {
     // Conta atrasada de outro mês não está no saldo deste mês: sem "por dia" nem "guarde" enquanto existir.

@@ -13,7 +13,7 @@ import { fechamentoDoMes, noCartaoDoMes, diaADiaDoMes, notaDoDinheiro, fixosDoMe
 import { leEtiquetaDePreco } from "./etiqueta.js";
 import { createSupabaseStore, createLocalStore, demoSeed, comFila, semRede, comPrazo } from "./store.js";
 import { criaNuvem, mesmaJornada } from "./jornada-nuvem.js";
-import { jornadaViva, estadoDaChegada, urlAba, decideAuto, estadoValido, quadro as quadroAba, CHAVE as CHAVE_ABA, CHAVE_PEDIDO as CHAVE_PEDIDO_ABA } from "./aba.js";
+import { jornadaViva, rodaAqui, estadoDaChegada, urlAba, decideAuto, estadoValido, quadro as quadroAba, CHAVE as CHAVE_ABA, CHAVE_PEDIDO as CHAVE_PEDIDO_ABA } from "./aba.js";
 import { buildWorkbook, norm, guessCat } from "./excel.js";
 import { lerImagem, lerPdf, textoDoPdf, ehPdf, interpretaTexto, carregaLeitor, preparaImagem } from "./leitor.js";
 import { leituraDaOferta, linkDoDestino, textoDoPrint } from "./oferta.js";
@@ -40,6 +40,7 @@ import { criaGestao } from "./gestao.js";
 import { criaGrupo } from "./grupo.js";
 import { emUnidades, emQuilos, RECEITAS, ingredienteDoNome } from "./receitas.js";
 import { passosDeAgora } from "./passos.js";
+import { sinalDeAgora, ondePesa } from "./sinais.js";
 import { htmlAvisos, treinoValido, trocaDia } from "./avisos-tela.js";
 import { desafioDoDia, marcaDesafio, trocaDesafio } from "./desafio-dia.js";
 import { PESQUISA, precoDePartida, redesParaALista } from "./precos.js";
@@ -1733,7 +1734,7 @@ function renderKpis(c) {
     </div>` : `${atualM ? saudacaoDoDia() : ""}<div class="hero banco cheia${atualM ? "" : " outro-mes"} est-${est.nivel}">${mesNaTela}
     <div class="hero-top"><span class="l">${comDia ? (diaIni.resta < 0 ? "Hoje já passou do que cabia" : "Hoje dá para gastar") : rotulo}</span>
       <button type="button" class="olho" id="olho" aria-pressed="${ocultos}" aria-label="${ocultos ? "Mostrar os valores" : "Esconder os valores"}">${ico(ocultos ? "olhoFechado" : "olho")}</button></div>
-    ${comDia ? `<div class="ini-dia"><b class="ini-hj ocultavel">${brl(Math.abs(diaIni.resta))}</b>${sinal("ini-hoje")}</div>` : ""}
+    ${comDia ? `<div class="ini-dia"><b class="ini-hj ocultavel">${brl(Math.abs(diaIni.resta))}</b>${sinal("ini-hoje")}</div>${fraseDoFim(c)}` : ""}
     ${comDia ? "" : `<div class="hero-valor">${valorDoMes}</div>`}
     ${atualM && !comDia ? htmlHojeNoHero(c) : ""}
     ${comDia || !S.loaded ? "" : sinal("ini-mes")}
@@ -1752,7 +1753,7 @@ function renderKpis(c) {
   ${atualM && !dMot ? htmlDiarios() : ""}
   ${atualM && dMot && !noCelular() ? cartoesMot(dMot) : ""}
   ${atualM && !dMot ? htmlEntradaChegou() : ""}
-  ${dMot ? "" : noCelular() ? `${atualM ? htmlHoje(c) : ""}${htmlParaPagarIni()}${htmlExtratoIni(c)}` : `<div class="ini-dupla">${htmlParaPagarIni()}${htmlExtratoIni(c)}</div>${atualM ? htmlHoje(c) : ""}`}
+  ${dMot ? "" : noCelular() ? `${atualM ? htmlHoje(c) : ""}${htmlParaPagarIni()}${htmlPesaIni(c)}${htmlExtratoIni(c)}` : `<div class="ini-dupla">${htmlParaPagarIni()}${htmlExtratoIni(c)}</div>${atualM ? htmlHoje(c) : ""}`}
   ${dMot ? "" : maisDoMesIni + BT_TUDO}
   ${dMot ? htmlContasDoCarroIni(dMot) : ""}
   ${c.fase === "futuro" ? htmlPrevisaoFuturo(c, rx) : ""}
@@ -1959,7 +1960,7 @@ function htmlHoje(c) {
   const topo = !pg || emMot() || temAperto || htmlHojeNoHero(c) ? "" : pg.fatia <= 0 ? `<div class="hoje-topo bad"><span class="l">Hoje</span><b class="ocultavel">Sem folga no mês</b></div>`
     : `<div class="hoje-topo${passou ? " bad" : ""}"><span class="l">${passou ? "Hoje passou do dia" : "Ainda cabem hoje"}</span><b class="ocultavel">${brl(Math.abs(pg.resta))}</b>${passou || avista ? `<span class="ocultavel hoje-num">${passou ? `limite de hoje ${brl(pg.fatia)}` : `de ${brl(pg.fatia)} por dia`}</span>` : ""}</div>`;
   // v421: os passos de agora, do mais urgente ao menos (js/passos.js). O app diz o que fazer, não só os números.
-  const passos = passosDeAgora(S.data, hj, { brl, desde: S.prefs.saldoDesde, metas: S.prefs.metas, reservaPct: S.prefs.reservaPct, metasNaConta: metasNaContaDoMes(c), motorista: emMot() ? { diasSemana: motDados().diasSemana } : null,
+  const passos = passosDeAgora(S.data, hj, { brl, desde: S.prefs.saldoDesde, metas: S.prefs.metas, reservaPct: S.prefs.reservaPct, metasNaConta: metasNaContaDoMes(c), motorista: emMot() ? { diasSemana: motDados().diasSemana } : null, sinal: sinalDeAgora(S.data, c, hj, { limites: S.prefs.limites, extras: extrasDosLimites(), brl }),
     sobraAnterior: S.prefs.levarSaldo ? round2((Number(S.prefs.saldoInicial) || 0) + saldoAnterior(S.data, mKey(hj), hj, S.prefs.saldoDesde)) : 0 }).filter((x) => x.id !== "por-dia" || !htmlHojeNoHero(c));   // o valor de hoje já está no cartão azul
   const lista = passos.map((x, i) => `<li class="hoje-item p-${x.id}"><span class="tx ocultavel">${esc(x.frase)}</span><button type="button" class="btn sm" data-hoje="${i}">${esc(x.botao.rotulo)}</button></li>`).join("");
   const rodape = [itens.some((x) => x.tipo === "dia") ? `<button type="button" class="btn sm" id="hojeZero">Não gastei nada hoje</button>` : "", ult && !g.n ? `<button class="link" type="button" id="hojeRepetir">Repetir: ${esc(ult.descricao || ult.categoria)} · ${brl(ult.valor)}</button>` : "", seq.feitoHoje && seq.dias > 1 ? `<span class="seq">${ico("fogo")}${seq.dias} dias seguidos anotando</span>` : ""].filter(Boolean).join("");
@@ -1967,13 +1968,27 @@ function htmlHoje(c) {
   if (!lista && !rodape) return "";   // quanto dá para gastar hoje já está no cartão azul: sem mais nada a dizer, o quadro não aparece
   return `<section class="hoje-card" aria-label="O que fazer agora">${topo}${lista ? `<h2>O que fazer agora</h2><ul class="hoje-lista">${lista}</ul>` : ""}${rodape ? `<div class="hoje-rod">${rodape}</div>` : ""}</section>`;
 }
+/** "Deve sobrar R$ 230 no fim de novembro": a resposta de "vai fechar no azul?", com o mesmo número da previsão. */
+function fraseDoFim(c) {
+  const f = c.fase === "atual" ? fechamentoDoMes(S.data, S.mes, hoje()) : null; if (!f) return "";
+  return `<p class="ini-fim ocultavel">${f.sobra ? "Deve sobrar" : "Devem faltar"} <b>${brl(Math.abs(f.valor))}</b> no fim de ${nomeMes(S.mes)}.</p>`;
+}
+/** O que mais pesa no mês, com as duas telas que ajudam a organizar. */
+function htmlPesaIni(c) {
+  const l = c.fase === "futuro" ? [] : ondePesa(c); if (!l.length) return "";
+  return `<section class="ini-pesa" aria-label="Para onde foi o dinheiro"><div class="pp-cab"><h2>Para onde foi</h2><button type="button" class="link" data-pesa="tudo">Ver tudo</button></div>
+    <div class="ve-partes">${l.map((x) => `<button type="button" class="ve-p" data-pesa-cat="${esc(x.cat)}"><span>${esc(x.cat)}</span><b class="ocultavel">${brl(x.valor)}</b><i style="width:${Math.max(3, x.pct)}%"></i></button>`).join("")}</div>
+    <div class="ini-pesa-bt"><button type="button" class="btn" data-pesa="revisao">Revisar o mês</button><button type="button" class="btn" data-pesa="ordem">Pôr em ordem</button></div></section>`;
+}
 function ligaHoje() {
   const host = $("resumo");
+  host.querySelectorAll("[data-pesa-cat]").forEach((b) => (b.onclick = () => detalheCategoria(b.dataset.pesaCat)));
+  host.querySelectorAll("[data-pesa]").forEach((b) => (b.onclick = () => ({ tudo: () => paraOndeFoiTela(S.mes), revisao: () => revisaoTela(S.mes), ordem: () => equilibrioTela(S.mes) })[b.dataset.pesa]()));
   host.querySelectorAll("[data-hoje]").forEach((b) => (b.onclick = () => {
     const x = (S.hojeItens || [])[Number(b.dataset.hoje)]; if (!x) return;
     const { acao, dados } = x.botao;
     ({ paguei: () => pagarConta(dados.item), atrasadas: () => atrasadasTela(), renda: () => guiaPasso("renda", true), contas: () => guiaPasso("contas", true), guardar: () => guardarParaMeta(dados.destino, dados.valor),
-      lancar: () => acaoRapida("lancar"), rota: () => rotaTela(), vencimentos: () => abrirContas(), fatura: () => detalheVencimento(dados.item) })[acao]?.();
+      lancar: () => acaoRapida("lancar"), rota: () => rotaTela(), vencimentos: () => abrirContas(), fatura: () => detalheVencimento(dados.item), cartoes: () => abrirSub("c"), categoria: () => detalheCategoria(dados.cat) })[acao]?.();
   }));
   if ($("hojeZero")) $("hojeZero").onclick = () => { S.prefs.semGasto = [...new Set([...(S.prefs.semGasto || []), hoje()])].sort().slice(-90); salvaPrefs(); render(); };
   if ($("hojeRepetir")) $("hojeRepetir").onclick = () => {
@@ -3174,11 +3189,12 @@ function renderCat(c) {
   const cmp = S.loaded ? comparaCategorias(S.data, c, S.mes) : null, m3 = cmp ? MES3[Number(cmp.mes.slice(5)) - 1].toLowerCase() : "";
   const delta = (k) => { const d = cmp?.por[k]; return d ? `<span class="cmp">${ico(d.dif > 0 ? "sobe" : "desce")}${brl0(Math.abs(d.dif))} ${d.dif > 0 ? "a mais" : "a menos"} que em ${m3}</span>` : ""; };
   const linhas = [...cats, ...[...lim.values()].filter((u) => !cats.some(([k]) => k === u.cat)).map((u) => [u.cat, 0])];
+  const noCartao = new Map(comprasCartaoPorCategoria(c));
   const max = cats[0][1], box = document.createElement("div"); box.className = "cats";
   box.innerHTML = linhas.map(([k, v], i) => {
     const u = lim.get(k);
     return `<button type="button" class="cat-row${u?.passou ? " over" : ""}" data-i="${i}" style="--c:${corCat(k)}" aria-label="${esc(k)}: ${brl0(v)}${u ? ` de ${brl0(u.limite)} de limite` : ""}. Ver os gastos">
-    <span class="nm"><i></i>${esc(k)}${u ? pilulaDoLimite(u) : ""}${u?.extra && !u.passou ? ` <span class="tag">+${brl0(u.extra)} do mês passado</span>` : ""}</span><span class="vl">${brl0(v)}<em>${u ? `de ${brl0(u.limite)}` : `${Math.round((v / tot) * 100)}%`}</em></span>
+    <span class="nm"><i></i>${esc(k)}${u ? pilulaDoLimite(u) : ""}${u?.extra && !u.passou ? ` <span class="tag">+${brl0(u.extra)} do mês passado</span>` : ""}${u && noCartao.get(k) > 0 ? ` <span class="tag">mais ${brl0(noCartao.get(k))} no cartão</span>` : ""}</span><span class="vl">${brl0(v)}<em>${u ? `de ${brl0(u.limite)}` : `${Math.round((v / tot) * 100)}%`}</em></span>
     <span class="bar${u ? " lim" : ""}"><i style="width:${Math.max(v ? 2 : 0, u ? Math.min(100, u.pct) : (v / max) * 100).toFixed(1)}%"></i></span>${delta(k)}</button>`; }).join("");
   host.insertAdjacentHTML("afterbegin", `<p class="con-total"><b class="ocultavel">${brl(c.custo)}</b><span>${c.fase === "atual" ? "contas e gastos de" : "gastos de"} ${nomeMes(S.mes)}</span></p>${sinal("con-gasto")}`);
   host.appendChild(box);
@@ -4369,7 +4385,7 @@ function paneF(c) {
     const x = { tipo: "fixo", id, chave: mes, titulo: f?.descricao || "Conta", valor: Number(f?.valor || 0), data: mes, mes: mKey(mes) };
     (pago ? pagarConta : naoPaguei)(x);   // v413: os dois têm o Desfazer no aviso, como na tela Contas
   }));
-  host.querySelectorAll("[data-end]").forEach((b) => armDelete(b, () => encerraFixo(b.dataset.end), "Encerrar mesmo"));
+  host.querySelectorAll("[data-end]").forEach((b) => armDelete(b, () => encerraFixo(b.dataset.end), `Encerrar em ${nomeMes(encerraDesde(S.data, b.dataset.end, S.mes, hoje()))}?`));
   if ($("xCarro")) { const auto = () => { $("xCarro").checked = contaEhDoCarro({ descricao: $("xDesc").value, categoria: $("xCat").value }); }; $("xDesc").addEventListener("input", auto); $("xCat").addEventListener("change", auto); }   // já vem ligado para as contas do carro (Combustível, Manutenção, parcela do carro, Sem Parar...)
   $("formFx").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -4440,7 +4456,7 @@ function htmlProximasFaturas() {
   if (!S.data.cartoes.length) return "";
   const meses = parcelasPorMes(S.data, addM(S.mes, 1), 6); if (!meses.length) return "";
   const maior = Math.max(...meses.map((x) => x.total));
-  const item = (x, m) => `<li><span class="t"><b>${esc(x.descricao)}</b><small>${esc(x.cartao)}${x.de > 1 ? ` · parcela ${x.parcela} de ${x.de}${x.ultima ? " · <em>a última</em>" : ` · até ${MES3[Number(addM(m, x.de - x.parcela).slice(5)) - 1].toLowerCase()}`}` : x.origem === "fixo" ? " · todo mês" : ""}</small></span><span class="v">${brl(x.valor)}</span></li>`;
+  const item = (x, m) => `<li><span class="t"><b>${esc(x.descricao)}</b><small>${esc(x.cartao)}${x.de > 1 ? ` · parcela ${x.parcela} de ${x.de}${x.ultima ? " · <em>a última</em>" : ` · até ${MES3[Number(addM(m, x.de - x.parcela).slice(5)) - 1].toLowerCase()} · faltam ${brl(round2(x.valor * (x.de - x.parcela + 1)))}`}` : x.origem === "fixo" ? " · todo mês" : ""}</small></span><span class="v">${brl(x.valor)}</span></li>`;
   return `<h3 class="sub-h">Próximas faturas</h3>${sinal("con-proximas", { rotulo: "Entender as faturas" })}
     <div class="prox-fat">${meses.map((x) => { const acabam = x.itens.filter((i) => i.ultima).length;
       return `<details><summary><span class="m">${nomeMes(x.m)}${x.m.slice(0, 4) !== S.mes.slice(0, 4) ? " de " + x.m.slice(0, 4) : ""}</span><span class="b" aria-hidden="true"><i style="width:${Math.round((x.total / maior) * 100)}%"></i></span><b class="ocultavel">${brl(x.total)}</b><small>${x.itens.length} ${x.itens.length === 1 ? "item" : "itens"}${acabam ? ` · ${acabam === 1 ? "1 parcela acaba" : `${acabam} parcelas acabam`}` : ""}</small></summary><ul>${x.itens.map((i) => item(i, x.m)).join("")}</ul></details>`; }).join("")}</div>`;
@@ -4467,7 +4483,7 @@ function paneC(c) {
     return `<li class="${off ? "off" : ""}" data-kid="${esc(k.id)}">${ava("", "Cartao")}<span class="oque"><b>${esc(k.nome)}${off ? ` <span class="tag">desativado</span>` : ""}</b>
       ${off ? `<span>Fecha dia ${pad(k.fechamento)} · vence dia ${pad(k.vencimento)}</span>` : (() => {
         const pf = proximaFatura(S.data, k, hoje()), quando = pf.dias <= 0 ? "fecha hoje" : pf.dias === 1 ? "fecha amanhã" : `fecha em ${pf.dias} dias`;
-        return `<span class="cart-aberta con-fat ocultavel">Fatura atual<b>${brl(pf.valor)}</b></span><span>${quando} · vence ${ddmm(pf.vencimento)}</span>`;
+        return `<span class="cart-aberta con-fat ocultavel">Próxima a pagar<b>${brl(pf.valor)}</b></span><span>${quando} · vence ${ddmm(pf.vencimento)}</span>`;
       })()}
       ${u ? `<span class="cart-lim${u.pct >= 80 ? " alto" : ""}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, u.pct))}%"></i></span><span class="ocultavel">${textoDoLimite(u)}</span>` : off ? "" : `<button class="link" type="button" data-klim="${esc(k.id)}">Informar o limite</button>`}${off ? "" : `<button class="link" type="button" data-kver="${esc(k.id)}">Ver compras</button>`}${off ? "" : sinal("con-cartao", { arg: k.id })}</span>
       <span class="acts"><button class="act" type="button" data-ked="${esc(k.id)}">Mudar o cartão</button>${off ? `<button class="act" type="button" data-kon="${esc(k.id)}">Reativar</button>`
@@ -5856,7 +5872,7 @@ function aplicaJornadaDaNuvem() {
     $("faixaJornada")?.remove();
     if ($("dlg").open && $("dlg").dataset.pergunta === "fim") $("dlg").close();
   }
-  if (ehAppAndroid()) bolhaAvisa(false);   // o relógio do botão flutuante acompanha; com jornada, também garante que a aba exista (jornada que chegou de outro aparelho)
+  if (ehAppAndroid()) bolhaAvisa(false, atual);   // o relógio do botão flutuante acompanha; com jornada, também garante que a aba exista (jornada que chegou de outro aparelho)
   nuvemRender();
 }
 /** Uma volta de sincronização: manda a fila, lê o que há de novo, põe na tela. */
@@ -7418,7 +7434,7 @@ function mercado() {
     if ($("mlCasal")) $("mlCasal").onclick = () => abrirCasal();
     if ($("mlLimpa")) $("mlLimpa").onclick = () => {
       if (!confirmaLimpar) { confirmaLimpar = true; desenha(); return void setTimeout(() => { if (confirmaLimpar) { confirmaLimpar = false; if ($("mlRoot")) desenha(); } }, 4000); }
-      confirmaLimpar = false; const t = agora(), tinha = listaDe().itens; muda((m) => { m.apagados = [...m.apagados, ...m.itens.map((x) => ({ id: x.id, t }))]; m.itens = []; }); desenha();
+      confirmaLimpar = false; ultima = null; const t = agora(), tinha = JSON.parse(JSON.stringify(listaDe().itens)); muda((m) => { m.apagados = [...m.apagados, ...m.itens.map((x) => ({ id: x.id, t }))]; m.itens = []; }); desenha();
       toastDesfazer(`Lista apagada: ${tinha.length === 1 ? "1 item saiu" : `${tinha.length} itens saíram`}.`, () => { muda((m) => { m.itens = [...tinha.map((x) => ({ ...x, id: crypto.randomUUID() })), ...m.itens]; }); if ($("mlRoot")) desenha(); });
     };
     if ($("mlManda")) $("mlManda").onclick = async () => {
@@ -8989,7 +9005,7 @@ function paneCarro(host) {
       ${pn && anotados.length ? `<p class="sc-contagem">${pilulas}</p>` : (pn ? `<p class="sc-resumo">Anote a última troca de cada peça.</p>` : "")}
       ${anotados.length ? `<div class="sc-lista">${anotados.map(linha).join("")}</div>` : ""}
       ${faltam.length ? `<details class="sc-mais"><summary>${anotados.length ? `Acompanhar mais peças (${faltam.length})` : `Peças do carro (${faltam.length})`}</summary><div class="sc-chips">${faltam.map((x) => `<button type="button" class="sc-chip" data-peca="${x.id}">${esc(x.nome)}</button>`).join("")}</div></details>` : ""}</section>
-      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabFicha"', "Ficha do carro", esc(fichaEmTexto(m.ficha) || "Marca, modelo, ano e combustível"), "carro"), linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km` : "Preencha o seu carro"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`, "grafico"), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa", "agenda"), linhaMot('id="mabVeic"', "Meu carro ou moto", "É meu ou alugado, consumo e custos", "carro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, rs ? `<span class="ocultavel">${brl(rs.porDia)}</span> por dia rodado${rs.ligado ? "" : " (desligada)"}` : "Quanto guardar por dia", "cofre"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`, "pessoa")])}</section>`;
+      ${htmlGrupoMot("Custos e ajustes", [linhaMot('id="mabFicha"', "Ficha do carro", esc(fichaEmTexto(m.ficha) || "Marca, modelo, ano e combustível"), "carro"), linhaMot('id="mabCusto"', "Custo por km", `${custoKm > 0 ? `${brl(custoKm)} por km${tanque.media() > 0 ? ` · faz ${virg(tanque.media())} km por litro` : ""}` : "Preencha o seu carro"}${c?.total ? ` · ${brl(c.total)} por mês` : ""}`, "grafico"), naoEMotorista() ? "" : linhaMot('id="motRodizio"', "Rodízio de São Paulo", S.prefs.rodizio?.ativo === false ? "Não rodo em São Paulo" : /^[0-9]$/.test(String(S.prefs.rodizio?.final ?? "")) ? `Placa final ${esc(S.prefs.rodizio.final)}` : "Informe o final da placa", "agenda"), linhaMot('id="mabVeic"', "Meu carro ou moto", "É meu ou alugado, consumo e custos", "carro"), linhaMot('id="mabReserva"', NOME_RESERVA_CARRO, rs ? `<span class="ocultavel">${brl(rs.porDia)}</span> por dia rodado${rs.ligado ? "" : " (desligada)"}` : "Quanto guardar por dia", "cofre"), linhaMot('data-mot-sub="perfil"', "Meu trabalho", `${m.perfil?.veiculo === "moto" ? "Moto" : "Carro"}: ${appsDoPerfil(m.perfil).filter(([k]) => k !== "outros").map(([, n]) => n).join(", ")}`, "pessoa")])}</section>`;
   }
   host.innerHTML = `<div id="motRoot" class="mot-comecar">${htmlAbasMot("carro", !m.ativo)}${corpo}</div>`;
   ligaAbasMot(host);
@@ -9444,7 +9460,7 @@ function encerraJornada(fimPedido, { auto = false } = {}) {
   if (ja) { gravaMot({ ...mm, ativo: null }); bolhaAvisa(false); motSub = null; motFechando = false; render("leve"); scrollTo(0, 0); toast("Esta jornada já estava encerrada. Pronto, ela saiu daqui."); return auto ? "" : ja.id; }
   uso("jornada_encerrada");
   gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos.filter((x) => x.id !== turno.id), turno] });
-  if (!pedeTrilha(a.ini)) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
+  if (jornadaAqui(a) && !pedeTrilha(a.ini)) bolhaAvisa(false);   // no app Android com a bolinha: um pedido só desliga o relógio dela e traz o trajeto
   motSub = null; motFechando = false; vibra(30); render("leve"); scrollTo(0, 0);
   if (auto) return turno.id;   // encerrar sozinho: quem chamou mostra o aviso com Desfazer
   resumoDoEncerrar(turno);   // v372: a pergunta "Você fez R$ __ na Uber?" abre sempre, também quando o app Android vai buscar o trajeto
@@ -9572,9 +9588,9 @@ function resumoDoEncerrar(turno, { reabre = null } = {}) {
   const trab = turno.fim - turno.ini - (turno.pausado || 0), perguntas = perguntasDoFim(turno, motDados().perfil), sem = !perguntas.length;
   const linha = (q) => `<div class="fj-app" data-fj="${esc(q.app)}"><label class="fj-q" for="fjv-${esc(q.app)}"><span>Você fez R$</span><input class="in money fj-v" id="fjv-${esc(q.app)}" data-fj-v="${esc(q.app)}" inputmode="decimal" enterkeyhint="done" placeholder="0,00" value="${q.valor > 0 ? esc(q.valor.toFixed(2).replace(".", ",")) : ""}"><span>${esc(naApp(q.app))}?</span></label>
     ${q.cruza ? `<div class="fj-corte" data-fj-corte="${esc(q.app)}"><label for="fjd-${esc(q.app)}">${esc(q.pergunta)}</label><div class="fj-corte-l"><input class="in money" id="fjd-${esc(q.app)}" data-fj-d="${esc(q.app)}" inputmode="decimal" enterkeyhint="done" placeholder="Não sei"><button class="btn" type="button" data-fj-nsei="${esc(q.app)}" aria-pressed="true">Não sei: dividir pelas horas</button></div><p class="hint" data-fj-p="${esc(q.app)}" aria-live="polite"></p></div>` : ""}</div>`;
-  openDlg(`<h3>Jornada encerrada</h3><p class="hint fj-hs">${horasCurtas(trab)} trabalhadas${turno.pausado >= 300000 ? `, com ${horasCurtas(turno.pausado)} de pausa` : ""}.</p>
+  openDlg(`<h3>Jornada encerrada</h3><p class="hint fj-hs">${horasCurtas(trab)} trabalhadas${turno.pausado >= 300000 ? `, com ${horasCurtas(turno.pausado)} de pausa` : ""}.${perguntas.some((q) => q.valor > 0) ? " Confira o que você já anotou." : ""}</p>
     ${sem ? "" : `<form id="fjForm" class="fj-form" autocomplete="off">${perguntas.map(linha).join("")}<p class="auth-msg err" id="fjMsg" role="alert"></p>
-    <div class="actions fj-bts"><button class="btn primary fj-lanca" type="submit">Lançar</button><button class="btn" type="button" data-close>Depois</button></div></form>`}
+    <div class="actions fj-bts"><button class="btn primary fj-lanca" type="submit">${perguntas.length && perguntas.every((q) => q.valor > 0) ? "Está certo" : "Lançar"}</button><button class="btn" type="button" data-close>Depois</button></div></form>`}
     <div class="actions fj-mais">${sem ? `<button class="btn primary" type="button" id="fjLanca">Lançar os ganhos agora</button><button class="btn" type="button" data-close>Depois</button>` : `<button class="link link-toque" type="button" id="fjLanca">Outro app, km e viagens</button>`}${reabre ? `<button class="link link-toque" type="button" id="fjReabre">Ainda estou rodando: reabrir a jornada</button>` : ""}<button class="link mot-descartar link-toque" type="button" id="fjDescarta">Foi teste: descartar</button></div>`);
   armDelete($("fjDescarta"), () => { $("dlg").close(); descartaTurno(turno.id, true); }, "Toque de novo para descartar");
   if ($("fjLanca")) $("fjLanca").onclick = () => { $("dlg").close(); motEntra("edit-" + turno.id); };
@@ -9605,7 +9621,8 @@ function resumoDoEncerrar(turno, { reabre = null } = {}) {
     const antes = await lancaGanhosDoFim(turno.id, resp); if (!antes) { botao.disabled = false; return; }
     $("dlg").close(); render();
     const novo = motDados().turnos.find((x) => x.id === turno.id), g = novo ? ganhosParaLancar(novo) : [];
-    toastDesfazer(`Lançado: ${brl(somaValores(novo?.apps))}${g.length > 1 ? ` (${g.map((x) => `${brl(x.valor)} no ${noDia(x.dia)}`).join(" e ")})` : ""}.`, () => desfazGanhosDoFim(antes), 12000);
+    const rt = novo ? resumoDoTurno(novo, painelDoMotorista().veicD) : null;
+    toastDesfazer(`Lançado: ${brl(somaValores(novo?.apps))}${g.length > 1 ? ` (${g.map((x) => `${brl(x.valor)} no ${noDia(x.dia)}`).join(" e ")})` : ""}.${rt && rt.custo > 0 ? ` ${rt.lucro >= 0 ? `Sobraram ${brl(rt.lucro)}` : `Faltaram ${brl(-rt.lucro)}`} depois dos custos.` : ""}`, () => desfazGanhosDoFim(antes), 12000);
   };
 }
 /** Descarta a jornada que está rodando (começou sem querer, ou não vale registrar): nada é guardado, e dá para desfazer. */
@@ -9871,7 +9888,7 @@ function paneFechar(host) {
     const turno = comLigacao(turno0, lig);
     uso("jornada_encerrada");
     const mm = motDados(); gravaMot({ ...mm, ativo: null, turnos: [...mm.turnos.filter((x) => x.id !== turno.id), turno] });
-    if (!pedeTrilha(turno.ini)) bolhaAvisa(false);
+    if (jornadaAqui(turno) && !pedeTrilha(turno.ini)) bolhaAvisa(false);
     enviaPlacar(diasDoTurno(turno));
     motSai(); vibra(30);
     toast(`Jornada salva: ${brl(ganho)} em ${horasCurtas(f2 - i2 - pausado)}${comb > 0 ? `, com ${brl(comb)} de gastos` : ""}.${turnoValeNoDesafio(turno) ? "" : " Não conta nos desafios: duração ou valores fora do normal."}`);
@@ -9924,9 +9941,9 @@ function revisaoTela(m = S.mes) {
     if (passo === 1) {
       const v = r.variacao;
       corpo = `<h4 class="rv-t">Como foi ${esc(esteMes)}${parcial ? " (até hoje)" : ""}</h4>
-        <div class="rv-cards"><div><small>Entrou</small><b class="pos">${brl0(r.rec)}</b></div><div><small>Saiu</small><b>${brl0(r.custo)}</b></div><div><small>${fica >= 0 ? "Sobrou" : "Faltou"}</small><b class="${fica >= 0 ? "pos" : "neg"}">${brl0(Math.abs(fica))}</b></div></div>${guardou > 0 ? `<p class="rv-frase">Fora ${brl(guardou)} que você guardou.</p>` : ""}
+        <div class="rv-cards"><div><small>Entrou</small><b class="pos">${brl0(r.rec)}</b></div><div><small>Saiu</small><b>${brl0(r.custo)}</b></div><div><small>${parcial ? (fica >= 0 ? "Livre agora" : "Falta agora") : fica >= 0 ? "Sobrou" : "Faltou"}</small><b class="${fica >= 0 ? "pos" : "neg"}">${brl0(Math.abs(fica))}</b></div></div>${guardou > 0 ? `<p class="rv-frase">Fora ${brl(guardou)} que você guardou.</p>` : ""}
         ${htmlDecidido(mes)}
-        ${v === null ? "" : `<p class="rv-frase">Você gastou <b>${Math.abs(v)}% ${v >= 0 ? "a mais" : "a menos"}</b> do que em ${esc(antes)} (${brl(r.custoAnt)}).</p>`}
+        ${v === null ? "" : `<p class="rv-frase">${parcial ? `Deve fechar em ${brl(r.proj)}:` : "Você gastou"} <b>${Math.abs(v)}% ${v >= 0 ? "a mais" : "a menos"}</b> ${parcial ? "que" : "do que em"} ${esc(antes)} (${brl(r.custoAnt)}).</p>`}
         ${r.top.length ? `<h4 class="sub-h">Para onde foi o dinheiro</h4><div class="ve-partes">${r.top.map((p) => `<div class="ve-p"><span>${esc(p.cat)}</span><b>${brl(p.valor)}</b><i style="width:${Math.max(3, p.pct)}%"></i></div>`).join("")}</div>` : `<p class="hint">Nenhum gasto neste mês.</p>`}`;
     } else if (passo === 2) {
       const lim = r.passaram.map((u) => `<li><b>${esc(u.cat)}</b> passou ${brl(u.passou)} do limite de ${brl(u.limite)}.</li>`).join("");
@@ -12229,7 +12246,7 @@ ensina("con-calendario", (m) => { const cal = calendarioDoMes(S.data, m, hoje())
   return { titulo: `${sobra < 0 ? "Falta cobrir" : "Depois das contas"} em ${nomeMes(m)}`, valor: brl(Math.abs(sobra)), por: "É o que entra no mês menos as contas e faturas, pagas ou não. Os gastos do dia a dia não estão aqui.", conta: conSoma([["Entra", cal.entra], ["Contas e faturas", -contas]], [sobra < 0 ? "Falta" : "Sobra", sobra]), ate: conMes(m),
     mudar: [{ nome: "Cadastrar uma conta", fn: () => { if ($("dlg").open) $("dlg").close(); setTimeout(() => abrirFixas("Despesa"), 120); } }], nota: "Toque em um dia para ver e mudar as contas dele." }; });
 ensina("con-cartao", (id) => { const k = cartaoPorId(id); if (!k) return null; const hj = hoje(), pf = proximaFatura(S.data, k, hj), per = periodoDaFatura(k, pf.mes), f = faturasDoMes(S.data, pf.mes).find((x) => x.cartao_id === id), u = usoDoLimite(S.data, k, limiteDe(id), hj), melhor = Number(pf.fecha.slice(8));
-  return { titulo: `Fatura atual do ${k.nome}`, valor: brl(pf.valor), por: `Junta as compras de ${ddmm(per.de)} a ${ddmm(per.ate)} e as parcelas de compras antigas.`, conta: f ? conFatura(f) : null,
+  return { titulo: `Próxima fatura do ${k.nome}`, valor: brl(pf.valor), por: `Junta as compras de ${ddmm(per.de)} a ${ddmm(per.ate)} e as parcelas de compras antigas.`, conta: f ? conFatura(f) : null,
     ate: `Fecha dia ${ddmm(pf.fecha)}: compra desse dia em diante vai para a próxima. Vence dia ${ddmm(pf.vencimento)}. O melhor dia para comprar é o ${melhor}, quando a fatura fecha.`,
     mudar: [{ nome: u ? "Mudar o limite" : "Informar o limite", fn: () => editarCartao(id, true) }, { nome: "Mudar o dia que fecha ou vence", fn: () => editarCartao(id) }, ...(f ? [{ nome: "Ver e mudar as compras", fn: () => editarFatura(f) }] : [])],
     nota: u ? `Limite: ${textoDoLimite(u)}. Conta as faturas por pagar e as parcelas que ainda vão vir.` : "" }; });
@@ -13660,9 +13677,11 @@ setTimeout(boot, 0);
 function ehAppAndroid() { try { return localStorage.getItem("cg-app-android") === "1"; } catch { return false; } }
 /** Avisa o botão flutuante do estado da jornada (início e pausas), para ele mostrar o relógio. liga: se o botão estiver desligado, liga (pede as permissões).
  *  Com jornada rodando ou pausada, "atualizar" também garante que a aba exista: assim a jornada que chegou de outro aparelho, ou que saiu da pausa, ganha a aba. */
-function bolhaAvisa(liga) {
+function bolhaAvisa(liga, de = null) {
   if (!ehAppAndroid() || S.store?.kind !== "supabase") return;
   const a = motDados().ativo;
+  if (liga) marcaAbaAqui(a);
+  else if (jornadaViva(a || de) && !jornadaAqui(a || de)) return;   // a jornada é do outro celular: não chama a tela do Android neste
   if (liga) S.abaManual = Date.now();   // a pessoa está no meio das perguntas do Android (permissões): o pedido automático espera um pouco
   if (!liga && jornadaViva(a)) { if (!abaOff(a)) pedeAba("garante", a); return; }
   const q = new URLSearchParams({ ini: String(a?.ini || 0), pausado: String(Math.round(a?.pausado || 0)), pausaIni: String(a?.pausaIni || 0), ...faixasParaBolha() });
@@ -13682,10 +13701,19 @@ function abaGuarda(e, ini, le) { gravaJson(CHAVE_ABA, { e, em: Date.now(), ini: 
 /** O que o app já sabe da leitura nesta jornada, para o Android só responder quando mudou: "1", "0" ou "n" (não sabe). */
 function leituraSabida(a) { const g = lerJson(CHAVE_ABA); return g && Math.round(g.ini) === Math.round(a?.ini || 0) ? (g.le === true ? "1" : g.le === false ? "0" : "n") : "n"; }
 function abaEstadoAgora() { return estadoValido(lerJson(CHAVE_ABA), motDados().ativo); }
+/** Este celular assume a jornada: começou aqui, ou a pessoa ligou a aba aqui. */
+function marcaAbaAqui(a) { if (jornadaViva(a)) try { localStorage.setItem("cg-aba-aqui", String(Math.round(a.ini))); } catch { /* nada */ } }
+function jornadaAqui(a) {
+  const n = S.nuvem; if (!n) return true;   // sem jornada compartilhada não existe "outro celular"
+  let marca = 0; try { marca = Number(localStorage.getItem("cg-aba-aqui")) || 0; } catch { /* nada */ }
+  const est = n.estado(), j = est.ativa && (est.ativa.id === a?.id || Math.round(est.ativa.ini) === Math.round(a?.ini || 0)) ? est.ativa : est.jornadas?.[a?.id];
+  if (!j && n.st.leu) return jornadaViva(a);   // a conta não conhece esta jornada: só pode ser daqui
+  return rodaAqui({ ativo: a, marca, eu: aparelhoId(), nuvem: j || null });
+}
 /** Manda "garante" (automático), "liga" ou "desliga" ao Android. */
 function pedeAba(acao, a, extra = {}) {
   if (!ehAppAndroid() || !jornadaViva(a)) return;
-  if (acao === "liga") S.abaManual = Date.now();
+  if (acao === "liga") { S.abaManual = Date.now(); marcaAbaAqui(a); }
   if (acao !== "desliga") try { localStorage.setItem("cg-bolha-usada", "1"); } catch { /* nada */ }
   const antes = abaEstadoAgora();
   gravaJson(CHAVE_PEDIDO_ABA, { chave: `${Math.round(a.ini)}|${Number(a.pausaIni) > 0 ? 1 : 0}`, em: Date.now() });
@@ -13696,6 +13724,7 @@ function garanteAba(motivo = "") {
   if (!ehAppAndroid() || S.store?.kind !== "supabase" || document.hidden) return;
   if (Date.now() - (S.abaManual || 0) < 90000) return;   // acabou de ligar à mão: não atropela as perguntas do Android
   const a = motDados().ativo;
+  if (!jornadaAqui(a)) return;
   const d = decideAuto({ ativo: a, off: Number(localStorage.getItem("cg-aba-off")) || 0, agora: Date.now(), ultimo: lerJson(CHAVE_PEDIDO_ABA), motivo });
   if (d.pede) pedeAba("garante", a);
 }
@@ -13710,7 +13739,7 @@ document.addEventListener("click", (e) => {
 /** O quadro da aba lateral na tela Jornada: o estado em uma linha e os botões (só no app Android, só com jornada). */
 function htmlAba() {
   const a = motDados().ativo, saved = lerJson(CHAVE_ABA);
-  const q = quadroAba({ android: ehAppAndroid(), ativo: a, estado: abaEstadoAgora(), leitura: saved && saved.le === false && Math.round(saved.ini) === Math.round(a?.ini || 0) ? false : null });
+  const q = quadroAba({ android: ehAppAndroid(), ativo: a, estado: abaEstadoAgora(), leitura: saved && saved.le === false && Math.round(saved.ini) === Math.round(a?.ini || 0) ? false : null, aqui: jornadaAqui(a) });
   if (!q.visivel) return "";
   return `<section class="jn-aba ${q.tom}" aria-label="Aba lateral"><p class="jn-aba-txt">${esc(q.texto)}</p><div class="jn-aba-bt"><button type="button" class="btn${q.leitura || q.estado === "sem_permissao" ? " primary" : ""}" ${q.leitura ? "data-leitura-liga" : "data-aba-liga"}>${esc(q.ligar)}</button>${q.desligar ? `<button type="button" class="btn" data-aba-desliga>Desligar a aba lateral</button>` : ""}</div></section>`;
 }
@@ -14486,7 +14515,7 @@ function paneOnde(host) {
     ${eventos.length ? `<ul class="or-lista">${emOrdem(eventos, ondeLoc).map(cartao).join("")}</ul>` : `<p class="hint">Nenhum evento grande confirmado ${ondeDias === "hoje" ? "hoje" : "nos próximos dias"}${reg === "todas" ? "" : " nesta região"}.</p>`}
     <label class="check larga"><input type="checkbox" id="orVoz"${S.prefs.vozEvento === false ? "" : " checked"}> Avisar por voz quando eu estiver perto (app Android)</label>
     <button type="button" class="btn primary" id="orManda">Compartilhar com motoristas</button>
-    ${boas.length ? `<h3>Costumam ser boas agora</h3><ul class="or-lista">${boas.map((x) => `<li class="or-card"><button type="button" class="or-topo" data-or-r="${x.k}"><span><b>${x.nome}</b><small>${x.porque[0].toUpperCase() + x.porque.slice(1)}</small></span>${ico("chev")}</button></li>`).join("")}</ul>` : ""}
+    ${boas.length ? `<h3>${ideia ? "Outras opções boas agora" : "Costumam ser boas agora"}</h3><ul class="or-lista">${boas.map((x) => `<li class="or-card"><button type="button" class="or-topo" data-or-r="${x.k}"><span><b>${x.nome}</b><small>${x.porque[0].toUpperCase() + x.porque.slice(1)}</small></span>${ico("chev")}</button></li>`).join("")}</ul>` : ""}
     ${hs.length ? `<h3>Melhores horários</h3><ul class="or-horas">${hs.map((x) => `<li${x.agora ? ' class="on"' : ""}><b>${x.quando}</b><span>${x.porque}${x.agora ? " · agora" : ""}</span></li>`).join("")}</ul>${minha ? `<p class="or-parar"><b>Para você, por volta das ${minha.h}h</b>${minha.boas} de ${minha.n} ofertas suas ali foram boas.</p>` : ""}` : ""}
     <h3>Lugares de movimento</h3><ul class="or-lista">${lugares.map(cartao).join("")}</ul>${lugTodos.length > lugares.length ? `<button type="button" class="btn or-mais-l" id="orTodos">Ver mais ${lugTodos.length - lugares.length} lugares</button>` : ""}
     <div class="or-pe"><button type="button" class="btn" id="orDin">Dinâmico alto e não toca?</button><button type="button" class="btn" id="orSalas">Perguntar a outros motoristas</button><button type="button" class="btn" id="orEv">Incluir um evento</button></div></div>`;

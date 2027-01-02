@@ -20,6 +20,17 @@ const FIM = "#Intent;scheme=meusgastos;package=br.com.meugastos.app;end";
 /** Há jornada (rodando ou pausada)? */
 export const jornadaViva = (a) => Boolean(a && Number(a.ini) > 0);
 
+/**
+ * É ESTE celular que está rodando a jornada? Com a conta em dois celulares, só quem começou a jornada (ou ligou a aba à mão) chama a tela
+ * do Android. O outro só mostra a jornada: antes ele também chamava, o Android passava na frente e o app parecia fechar sozinho.
+ * @param {{ativo:object|null, marca:number, eu:string, nuvem:{ini?:number, disp?:string}|null}} p marca = começo da jornada que este celular assumiu
+ */
+export function rodaAqui({ ativo, marca = 0, eu = "", nuvem = null }) {
+  if (!jornadaViva(ativo)) return false;
+  if (Number(marca) === Math.round(ativo.ini)) return true;
+  return Boolean(nuvem?.disp && eu && nuvem.disp === eu);
+}
+
 /** O estado que veio no endereço (&ab=), ou null se não for um dos conhecidos que o Android responde. */
 export function estadoDaChegada(v) { return ["ligada", "desligada", "sem_permissao"].includes(v) ? v : null; }
 
@@ -54,8 +65,9 @@ export function estadoValido(guardado, ativo) {
  * O quadro da tela Jornada. `estado`: um de ESTADOS ou null (nada sabido). `android`: está no app do Android?
  * Devolve o que desenhar: texto, tom ("ok" | "aviso" | "neutro"), e quais botões aparecem.
  */
-export function quadro({ android, ativo, estado, leitura = null }) {
+export function quadro({ android, ativo, estado, leitura = null, aqui = true }) {
   if (!android || !jornadaViva(ativo)) return { visivel: false };
+  if (!aqui) return { visivel: true, tom: "neutro", estado: null, texto: "A jornada roda no outro celular. Vai dirigir com este?", ligar: "Usar a aba neste celular", desligar: false };
   const pausada = Number(ativo.pausaIni) > 0;
   if (estado === "sem_permissao") return { visivel: true, tom: "aviso", estado, texto: "Falta permitir exibir sobre outros apps. Sem isso a aba lateral não aparece.", ligar: "Abrir a configuração", desligar: false };
   if (leitura === false) return { visivel: true, tom: "aviso", estado: estado || "pedida", leitura: true, texto: "A leitura está desligada. Sem ela, o app não lê as corridas nem soma os seus ganhos.", ligar: "Ver o que falta ligar", desligar: false };

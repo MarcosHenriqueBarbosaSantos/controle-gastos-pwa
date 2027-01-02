@@ -2274,20 +2274,26 @@ await teste("v370 O km do painel anda com os km das jornadas (e dá para corrigi
 
 // ---------- v371: a aba lateral do Android (js/aba.js). O app Android é um site dentro de um app: o pedido é um endereço intent://aba e a resposta volta em &ab=. SO="aba lateral" npm run telas ----------
 const garantes = (l) => l.filter((x) => x.host === "aba" && x.q.acao === "garante");
-await testeDois("Aba lateral: jornada iniciada no tablet chega ao celular (Android) e o celular pede a aba; sem jornada não pede nada", async ({ cel, tab }) => {
+await testeDois("Aba lateral: jornada iniciada no tablet chega ao celular (Android) sem chamar a tela do Android; a aba só vem se a pessoa pedir ali", async ({ cel, tab }) => {
   await cel.jornada(); await tab.jornada();
   confere(!(await cel.intents()).some((x) => x.host === "aba"), "o celular pediu a aba sem jornada nenhuma");
   await tab.inicia(); await cel.w(VOLTA);
   confere(await cel.tem("#motCirc"), "a jornada do tablet não chegou ao celular");
-  const g = garantes(await cel.intents());
-  confere(g.length >= 1, "o celular recebeu a jornada de outro aparelho e não pediu a aba lateral");
-  confere(Number(g[0].q.ini) > 0 && g[0].q.pausaIni === "0", "o pedido não levou o começo da jornada: " + JSON.stringify(g[0].q));
+  await cel.clica("#motCirc ~ *, body"); await cel.pg.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await cel.w(600);
+  confere(!(await cel.intents()).length, "o celular que só acompanha chamou a tela do Android (o app parece fechar): " + JSON.stringify(await cel.intents()));
+  confere(/roda no outro celular/.test(await cel.texto(".jn-aba")), "não ofereceu usar a aba neste celular: " + await cel.texto(".jn-aba"));
+  await tab.clica("#motCirc"); await cel.w(VOLTA); await tab.clica("#motCirc"); await cel.w(VOLTA);
+  confere(!(await cel.intents()).length, "pausar no outro aparelho chamou a tela do Android neste");
+  await cel.clica("[data-aba-liga]"); await cel.w(400);
+  const g = await cel.intents();
+  confere(g.length === 1 && g[0].q.acao === "liga" && Number(g[0].q.ini) > 0, "pedir a aba aqui não mandou o pedido: " + JSON.stringify(g));
   confere(!(await tab.intents()).length, "o tablet (sem Android) mandou pedido de aba");
   confere(!(await tab.tem(".jn-aba")), "o navegador comum mostrou o quadro da aba lateral");
 }, { android: ["celular"] });
 await testeDois("Aba lateral: pausar e continuar em outro aparelho pede a aba de novo (a aba pausada volta ao continuar); encerrar manda o estado sem jornada", async ({ cel, tab }) => {
   await cel.jornada(); await tab.jornada();
   await tab.inicia(); await cel.w(VOLTA);
+  await cel.clica("[data-aba-liga]"); await cel.w(400);   // este celular assume a jornada: daqui em diante a aba dele acompanha
   const n0 = garantes(await cel.intents()).length;
   await tab.clica("#motCirc"); await cel.w(VOLTA);
   const g1 = garantes(await cel.intents());

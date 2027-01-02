@@ -926,7 +926,9 @@ export function planoDoMes(st, m, hoje, { desde = null, inicial = 0, viradas = [
   // Reserva: quanto há guardado e quantos dias de gasto ela cobre (gasto médio por dia dos até 3 últimos meses fechados; sem histórico, o do mês).
   const fechados = [1, 2, 3].map((k) => addM(m, -k)).map((x) => calcMes(st, x, hoje)).filter((x) => x.custo > 0);
   const gastoPorDia = round2(fechados.length ? fechados.reduce((t, x) => t + x.custo / x.n, 0) / fechados.length : (atual ? c.proj : c.custo) / c.n);
-  const reserva = Math.max(0, reservaAcumulada(st, m));
+  // Reserva é só o que está na caixinha de reserva. Dinheiro da viagem não paga imprevisto. Sem uma caixinha com esse nome, vale tudo o que está guardado.
+  const caixas = guardadoPorDestino(st, m), dela = caixas.filter(([k]) => /reserva|emerg|imprevist/i.test(k));
+  const reserva = Math.max(0, round2((dela.length ? dela : caixas).reduce((t, x) => t + x[1], 0)));
   // O que repor: o buraco do acumulado; se o mês foi virado, o que faltou nele (a pessoa ainda pode querer repor).
   const sobraMedia = fechados.length ? round2(fechados.reduce((t, x) => t + x.saldo, 0) / fechados.length) : 0;
   const devido = virado ? round2(Math.max(0, -c.saldo)) : round2(Math.max(0, -acumulado));

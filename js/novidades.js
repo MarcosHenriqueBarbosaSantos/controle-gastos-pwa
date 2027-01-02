@@ -1,5 +1,6 @@
 /* O que mudou em cada versão, em palavras de quem usa o app. A tela "Novidades" mostra as últimas. */
 export const NOVIDADES = [
+  { versao: "426", itens: ["Usa dois celulares? A jornada de um não abre mais a aba lateral no outro.", "Finanças: o Início diz quanto deve sobrar no fim do mês e para onde foi o dinheiro.", "Ao encerrar a jornada, o app mostra quanto sobrou depois dos custos."] },
   { versao: "425", itens: ["Avisos novos em Ajustes: hora do treino e, para motoristas, evento do dia. Você escolhe se quer ligar.", "Letra grande: nomes inteiros no calendário e nos gráficos."] },
   { versao: "424", itens: ["Avisos: em Ajustes, tudo o que o app avisa em uma lista só, separada por Finanças, Comida, Treino e Motorista."] },
   { versao: "423", itens: ["Desafio de hoje: uma coisa pequena por dia, para fazer e chamar um amigo.", "Motorista: o app Android avisa por voz quando você está perto de um evento na hora da saída. Baixe o app de novo."] },

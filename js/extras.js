@@ -822,12 +822,13 @@ export function revisaoDoMes(st, m, hoje, limites = {}) {
   const c = calcMes(st, m, hoje);
   if (c.fase === "futuro") return null;
   const rec = round2(c.rec), custo = round2(c.custo), sobra = round2(rec - custo);
-  const ant = calcMes(st, addM(m, -1), hoje), custoAnt = round2(ant.custo);
+  const ant = calcMes(st, addM(m, -1), hoje), custoAnt = round2(ant.custo), proj = round2(c.proj);
   const top = catMap(c).slice(0, 4).map(([cat, v]) => ({ cat, valor: v, pct: custo > 0 ? Math.round((v / custo) * 100) : 0 }));
   const cmp = comparaCategorias(st, c, m), subiu = cmp ? Object.entries(cmp.por).filter(([, x]) => x.dif > 0).sort((x, y) => y[1].dif - x[1].dif).map(([cat, x]) => ({ cat, ...x })) : [];
   const passaram = usoDosLimites(c, limites).filter((u) => u.passou > 0);
   const dez = round2(rec * 0.1), guardar = rec > 0 ? Math.max(0, Math.min(dez, sobra > 0 ? sobra : 0)) : 0;
-  return { fase: c.fase, rec, custo, sobra, custoAnt, variacao: custoAnt > 0 ? Math.round(((custo - custoAnt) / custoAnt) * 100) : null,
+  return { fase: c.fase, rec, custo, sobra, custoAnt, proj,
+    variacao: custoAnt > 0 ? Math.round((((c.fase === "atual" ? proj : custo) - custoAnt) / custoAnt) * 100) : null,   // mês em andamento: a previsão contra o mês inteiro
     top, subiu: subiu.slice(0, 2), passaram, guardar: Math.floor(guardar / 10) * 10, dezPorCento: Math.round(dez) };
 }
 
