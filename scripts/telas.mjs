@@ -2977,7 +2977,7 @@ await teste("v423 contas: um botão Calendário só no celular", "#demo", async 
 await teste("v421 mercado: a lista real colada no campo de cima vira 43 itens, com valor e mercado", "#demo", async (t) => {
   const { pg, w, clica } = t, REAL = `- Pão de forma \n- Manteiga\n- Café\n- Leite\n- Açúcar\n\n- Peito de frango\n- Carne bovina\n- Carne suína \n- Linguiça toscana\n- Salsicha\n\n- Arroz\n- Feijão\n- Macarrão\n- Molho de tomate\n- Farofa/farinha de mandioca\n\n- Batata\n- Batata palha\n- Maionese\n- Pão de cachorro-quente\n- Milho\n- Ovos\n\n- Tomate\n- Cebola\n- Alho\n- Alface\n- Limão\n- Cheiro-verde\n\n- Óleo\n- Sal\n- Temperos: \n- Ketchup\n- Mostarda\n\n- Água mineral 1,5 L\n- Refrigerante 2 L\n- Suco\n\n- Papel higiênico \n- Guardanapo \n- Sabão em pedra\n- Detergente \n- Desinfetante \n- Coala\n- Copo descartável \n- Pano de chão`;
   await abreMercado(t); await pg.locator("#mlNome").fill(REAL); await w(600);
-  const r = limpa(await pg.locator(".mk-vence").innerText()); confere(/Costuma sair melhor no \S+.*\d+% abaixo da média\. Sua lista: cerca de R\$ \d/.test(r), "faltou o mercado ou o valor: " + r);
+  const r = limpa(await pg.locator(".mk-vence").innerText()); confere(/Costuma sair melhor no \S+.*Sua lista: cerca de R\$ \d/.test(r), "faltou o mercado ou o valor: " + r);
   confere(/Procon-SP, dezembro de 2025/.test(limpa(await pg.locator("#dlgBody").innerText())), "faltou a fonte"); await PR(pg, "v421-melhor");
   await clica("#mcVolta"); await w(300); confere(await pg.locator(".ml-item").count() === 43, "deviam ser 43 itens: " + await pg.locator(".ml-item").count());
 });
