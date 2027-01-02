@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **02/01/2027 (v427):** resto dos achados dos agentes: total por mercado (`naRede`), sugestões depois dos itens, Gastar o mínimo, grupo em abas, Mais em setores (Meu mês, Contas e cartões, Guardar e planejar, Salário e cálculos), um Apagar o treino só.
 - **02/01/2027 (v426):** dois celulares na mesma conta (a aba lateral só abre no aparelho que dirige); Finanças com "Deve sobrar", um aviso por vez (`js/sinais.js`) e "Para onde foi"; por hora só depois de 15 min; encerrar mostra a sobra; Lista apagada não deixa Desfazer antigo; treino com menos da metade das séries vira "Treino parcial". Achados de 7 agentes.
 - **02/01/2027 (v425):** varredura de todas as funções (comum, motorista, letra maior): botões de 42 para 44 px, cartão do veículo que passava da tela, nomes cortados, botões de entender com nome próprio. Função `avisos` publicada no commit 05c4fc8.
 - **02/01/2027 (v424):** avisos por área em Ajustes (`js/avisos-tela.js`); hora do treino e evento do dia prontos no servidor (`rotinaDeTreinoEEventos`). Só aparecem no app depois do Deploy da função `avisos`; sem mudança no banco.

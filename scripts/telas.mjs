@@ -3135,6 +3135,23 @@ await teste("Meu grupo: criar, contar o treino uma vez, desfazer, mandar receita
   await clica(".rc-volta"); await w(600); await clica("#gpSai"); await clica("#gpSai"); await w(800); confere(await pg.locator("#gpCria").count(), "sair não voltou para a entrada");
 });
 
+await teste("v427 grupo em abas, Gastar o mínimo e Mais em setores", "#demo", async ({ pg, w, clica, texto }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(500);
+  const h = (await pg.locator("#mais .mais-grupo h2").allInnerTexts()).join("|"); confere(/^Meu mês\|Contas e cartões\|Guardar e planejar\|Salário e cálculos/.test(h), "setores fora de ordem: " + h);
+  await clica('#mais [data-mais="irTreino"]'); await w(600); await clica('#hub [data-ar="grupo"]'); await w(700);
+  await pg.locator("#gpAp").fill("Teste"); await pg.locator("#gpNome").fill("Turma"); await clica("#gpCria button"); await w(800);
+  confere(await pg.locator("#gpPlacar").isVisible() && !(await pg.locator("#gpTxt").isVisible()), "o grupo não abriu no ranking");
+  await pg.locator('[data-gp-aba="c"]').click(); await w(300); confere(!(await pg.locator("#gpPlacar").isVisible()) && await pg.locator("#gpTxt").isVisible(), "a aba Conversa não abriu");
+  if (process.env.FOTO_GRUPO) await pg.screenshot({ path: process.env.FOTO_GRUPO });
+  await pg.locator("#gpTxt").fill("Oi, turma"); await pg.locator("#gpForm button").click(); await w(600); confere(/Oi, turma/.test(await texto("#gpLista")), "a mensagem não entrou");
+  await pg.evaluate(() => document.getElementById("dlg").close()); await w(300);
+  await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="irComida"]'); await w(600); await clica('#hub [data-ar="semana"], #hub [data-ar="receitas"]'); await w(700);
+  if (await pg.locator("#rcMontar").count()) { await clica("#rcMontar"); await w(400); }
+  await clica("#rcSegue"); await w(300); await clica("#rcSegue"); await w(1200);
+  const bt = await texto("#rcMenor"), v = bt.replace(/^[^R]*/, ""); await clica("#rcMenor"); await w(300);
+  confere(v && (await texto("#rcOrcV")).trim() === v.trim() && !/Não fecha/.test(await texto("#rcDiz")), `o mínimo não foi aceito: ${bt} / ${await texto("#rcDiz")}`);
+  await clica("#rcSegue"); await w(1500); confere(!/acima dos/.test(await texto("#dlgBody")), "a semana mínima passou do valor");
+});
 await teste("Postar: um prato da pessoa vira imagem na tela do app, com volta para a lista", "#demo", async ({ pg, w, clica, texto }) => {
   await clica('#bnav [data-nav="menu"]'); await w(500); await clica('#mais [data-mais="irTreino"]'); await w(600); await clica('#hub [data-ar="postar"]'); await w(500); await clica('[data-pol="prato"]'); await w(400);
   await pg.locator("#paTxt").fill("Lasanha"); await clica("#paForm button[type=submit]"); await pg.waitForFunction(() => document.getElementById("poImg")?.naturalHeight === 1920 && !document.getElementById("poVai").disabled, null, { timeout: 6000 });

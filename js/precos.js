@@ -74,6 +74,8 @@ export function precoDePartida(nome) {
  * A média dos itens pesa pelo preço (arroz pesa mais que sabonete). Só entra rede que tenha ao menos 60% dos itens pesquisados; menos de 5 itens, não responde.
  * Devolve null ou { n, de, redes: [{ nome, pct }] }, pct = quantos % abaixo (+) ou acima (−) da média, da mais barata para a mais cara.
  */
+/** O valor estimado da lista numa rede: o preço médio com a diferença que a pesquisa achou. */
+export const naRede = (total, pct) => Math.round(total * (100 - pct)) / 100;
 export function redesParaALista(itens) {
   const ks = [...new Set((itens || []).map((x) => entrada(x?.nome)?.[1]).filter(Boolean))], de = (itens || []).length; if (ks.length < 5) return null;
   const redes = REDES.map((nome, j) => {

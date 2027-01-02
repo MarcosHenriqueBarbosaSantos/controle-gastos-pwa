@@ -149,24 +149,33 @@ export function criaGrupo(app) {
   }
 
   /* ---------- dentro do grupo ---------- */
+  /** v427: o ranking e a conversa em abas; a tela deixou de ser uma tira comprida. */
+  let aba = "r";
+  function mostra(qual) {
+    aba = qual; $("dlgBody").querySelectorAll("[data-gp-parte]").forEach((x) => (x.hidden = x.dataset.gpParte !== aba));
+    $("dlgBody").querySelectorAll("[data-gp-aba]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.gpAba === aba)); if (b.dataset.gpAba === "c" && aba === "c") b.textContent = "Conversa"; });
+    if (aba === "c" && $("gpLista")) $("gpLista").scrollTop = $("gpLista").scrollHeight;
+  }
   const minha = () => placarDaSemana(feitos, hoje(), diaDe).find((x) => x.eu) || { treino: 0, dieta: 0, agua: 0, hoje: {} };
   const quando = (iso) => (diaDe(iso) === hoje() ? hhmm(new Date(iso).getTime()) : ddmm(diaDe(iso)));
   function dentro() {
     lembra(atual.id); msgs = []; feitos = le("cg-grupo-placar", {})[atual.id] || []; juntos = le("cg-grupo-junto", {})[atual.id] || [];
     tela(`<h3>${esc(nomeDoGrupo(atual))}</h3>${grupos.length > 1 ? `<div class="rc-chips">${grupos.map((g) => `<button type="button" class="rc-chip" data-gp-id="${esc(g.id)}" aria-pressed="${g.id === atual.id}">${esc(nomeDoGrupo(g))}</button>`).join("")}</div>` : ""}
       <section class="gp-gente" id="gpGente" hidden></section>
-      ${momentos.html()}
+      <div class="mot-abas gp-abas" role="group" aria-label="Mostrar"><button type="button" data-gp-aba="r">Ranking</button><button type="button" data-gp-aba="c">Conversa</button></div>
+      <div data-gp-parte="r">${momentos.html()}
       <section class="gp-junto" id="gpJunto"></section>
       <section class="gp-placar" id="gpPlacar" aria-live="polite"><p class="rc-info">Carregando…</p></section>
       <section class="gp-comb"><h4>Combinado de hoje <span id="gpQuantos"></span></h4><p class="hint" id="gpDica" hidden></p>
         <div class="gp-feitos">${COMBINADO.map(([k, e, n]) => `<button type="button" class="btn primary" id="${BOTAO[k]}"><i aria-hidden="true">${e}</i><span>${n}</span></button>`).join("")}</div></section>
-      <div class="gp-chama" id="gpChama"><button type="button" class="btn" id="gpConvida">Chamar um amigo · ${esc(atual.codigo || "")}</button></div>
+      <div class="gp-chama" id="gpChama"><button type="button" class="btn" id="gpConvida">Chamar um amigo · ${esc(atual.codigo || "")}</button></div></div>
       <p class="auth-msg err" id="gpMsg" role="alert"></p>
-      <h4>Conversa</h4><ul class="chat-lista gp-lista" id="gpLista" aria-live="polite"></ul>
+      <div data-gp-parte="c"><ul class="chat-lista gp-lista" id="gpLista" aria-live="polite"></ul>
       <form class="ag-form" id="gpForm" autocomplete="off"><input class="in" id="gpTxt" maxlength="280" placeholder="Escreva para o grupo" aria-label="Mensagem para o grupo" enterkeyhint="send"><button class="btn primary" type="submit">Enviar</button></form>
-      <div class="rc-dois"><button type="button" id="gpMandaT"><span>📋 Mandar meu treino</span></button><button type="button" id="gpMandaR"><span>🍽️ Mandar receita</span></button></div>
+      <div class="rc-dois"><button type="button" id="gpMandaT"><span>📋 Mandar meu treino</span></button><button type="button" id="gpMandaR"><span>🍽️ Mandar receita</span></button></div></div>
       <div class="gp-fim"><button type="button" class="link" id="gpOutro">Criar ou entrar em outro</button><button type="button" class="link" id="gpAvisa" hidden></button><button type="button" class="link" id="gpBloq" hidden>Pessoas bloqueadas</button><button type="button" class="link" id="gpSai">Sair do grupo</button></div>`);
     $("dlgBody").querySelectorAll("[data-gp-id]").forEach((b) => (b.onclick = () => { atual = grupos.find((g) => g.id === b.dataset.gpId); dentro(); }));
+    $("dlgBody").querySelectorAll("[data-gp-aba]").forEach((b) => (b.onclick = () => mostra(b.dataset.gpAba))); mostra(aba);
     COMBINADO.forEach(([k]) => ($(BOTAO[k]).onclick = () => feito(k)));
     $("gpForm").addEventListener("submit", async (ev) => { ev.preventDefault(); const t = $("gpTxt").value.trim(); if (!t) return $("gpTxt").focus(); const b = ev.target.querySelector("button"); if (b.disabled) return; b.disabled = true; const foi = await envia(t); b.disabled = false; if (foi && $("gpTxt")) $("gpTxt").value = ""; });
     $("gpMandaT").onclick = mandaTreino; $("gpMandaR").onclick = () => { toast("Abra uma receita e toque em Mandar para o grupo."); app.receitas(); };
@@ -196,7 +205,7 @@ export function criaGrupo(app) {
   async function busca(primeira) {
     if (!$("gpLista") || !$("dlg").open) return para(); if (document.hidden) return;
     const id = atual.id;
-    try { const novas = await app.store().salaMsgs(id, primeira ? 0 : msgs.at(-1)?.id || 0); if (atual?.id !== id || !$("gpLista")) return; msgs = primeira ? novas : juntaMsgs(msgs, novas); guardaFeitos(); if (atual.pessoas === 1 && novas.some((m) => !m.eu)) gente(); $("gpMsg").textContent = ""; if (primeira || novas.length) desenha(primeira); } catch (e) { if ($("gpLista")) { erro(e); if (primeira) desenha(true); } }
+    try { const novas = await app.store().salaMsgs(id, primeira ? 0 : msgs.at(-1)?.id || 0); if (atual?.id !== id || !$("gpLista")) return; msgs = primeira ? novas : juntaMsgs(msgs, novas); guardaFeitos(); if (atual.pessoas === 1 && novas.some((m) => !m.eu)) gente(); $("gpMsg").textContent = ""; if (primeira || novas.length) desenha(primeira); if (!primeira && aba === "r" && novas.some((m) => !m.eu && m.tipo === "texto")) { const b = $("dlgBody").querySelector('[data-gp-aba="c"]'); if (b) b.textContent = "Conversa (nova)"; } } catch (e) { if ($("gpLista")) { erro(e); if (primeira) desenha(true); } }
   }
   function desenha(rolar) {
     const ul = $("gpLista"); if (!ul) return; pintaJunto(); const p = placarDaSemana(feitos, hoje(), diaDe), eu = minha(), nome = nomesDe(juntaMsgs(feitos, msgs)), perto = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 80;

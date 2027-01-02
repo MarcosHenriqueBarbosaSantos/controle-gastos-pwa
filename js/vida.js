@@ -338,11 +338,10 @@ export function criaVida({ $, esc, brl, ico, openDlg, voltaPasso, toast, toastDe
     const o = le(); if (!o.plano) return perguntas();
     const eu = !quem(), p7 = o.plano.dias.length > 6;
     tela(`<h3>O que você quer mudar?</h3><ul class="rc-pratos">${linhaMuda("muDia", "📅", "Só um dia", "O que treinar, exercícios ou a data")}${linhaMuda("muDor", "🩹", eu ? "Estou com dor" : "Está com dor", "Troca só o que força o lugar")}${linhaMuda("muNovo", "🔄", "O treino todo", "O app monta outro, com exercícios diferentes")}${p7 ? "" : linhaMuda("muMais", "➕", "Treinar mais um dia", "Você escolhe o dia e o app monta")}${linhaMuda("muAte", "🗓️", "Até quando vale", ateCurto(o))}${linhaMuda("muFoco", "🍑", "A parte que treina mais", SA.FOCOS.find((x) => x[0] === o.perfil.foco)[1])}${linhaMuda("muAjusta", "⏱️", "Dias, tempo ou lugar", "Quantas vezes por semana, casa ou academia")}${linhaMuda("muEu", "🎯", eu ? "Meu peso, objetivo ou dores" : "Peso, objetivo ou dores", "Responder às perguntas de novo")}${eu ? linhaMuda("muOutra", "👥", "Montar para outra pessoa", "O seu treino não muda") : ""}${linhaMuda("muEnvia", "📤", "Enviar este treino", "Por mensagem, em texto")}</ul>
-      <button class="btn vd-apaga" type="button" id="vdApaga">Apagar o treino</button>`, volta);
+      `, volta);
     const aqui = () => mudar(volta);
     if ($("muMais")) $("muMais").onclick = () => maisDia(aqui); $("muAte").onclick = () => prazo(aqui); $("muFoco").onclick = () => mudaFoco(aqui); $("muDor").onclick = () => comDor(aqui); $("muDia").onclick = () => dias(aqui); $("muAjusta").onclick = () => { rasc = { ...le().perfil }; ajustar(aqui); }; $("muEu").onclick = () => perguntas(null, aqui); $("muEnvia").onclick = () => envia(); if ($("muOutra")) $("muOutra").onclick = () => pessoas(aqui);
     $("muNovo").onclick = () => { fora = false; aba = "treino"; tira(guardou(le(), "Treino novo montado."), () => { const y = le(); grava({ plano: { ...T.montaTreino(y.perfil, y.plano), desde: hoje() }, ...encerra(y) }); }); };
-    $("vdApaga").onclick = apagaTreino;
   }
   function apagaTreino() {
     fora = false; aba = "treino"; tira("Treino apagado. O que já foi feito continua no histórico.", () => grava({ plano: null, ...encerra(le()) }));

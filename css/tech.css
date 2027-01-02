@@ -1694,3 +1694,6 @@ html[data-letra] .ex-lin>.ex-t{flex:1 1 5em} html[data-letra] .ex-lin>.ex-v{flex
 .ini-pesa{margin:28px 16px 0} 
 .ini-pesa button.ve-p{width:100%;min-height:48px;padding:6px 0;border:0;background:none;color:inherit;font:inherit;font-size:var(--f3);text-align:left;align-content:center;cursor:pointer}
 .ini-pesa .ve-partes{gap:4px} .ini-pesa-bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px} .ini-pesa-bt .btn{width:100%;padding-inline:8px}
+/* v427: grupo em duas abas e a lista de mercado começando pelos itens */
+.gp-abas button{min-height:44px}
+#mlRoot .ml-limpa{width:auto;margin:4px 0 0 auto;padding-inline:14px;font-size:var(--f2)}

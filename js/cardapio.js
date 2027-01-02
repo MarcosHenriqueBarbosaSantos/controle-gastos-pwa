@@ -263,6 +263,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
   const ligaInicio = () => { $("rcAgora").onclick = () => agora(); $("rcMontar").onclick = comeca; $("rcTenho").onclick = () => estoque.abrir(inicio); if ($("rcAcaba")) $("rcAcaba").onclick = () => { const l = paraRepor(); anotaNaLista(l.map((k) => ({ ing: k, nome: INGREDIENTES[k].nome, un: INGREDIENTES[k].un, qtd: quantoComprar(k, INGREDIENTES[k].vem * 0.5), ref: INGREDIENTES[k].preco }))); inicio(); }; $("rcTodas").onclick = () => { filtro = busca = dific = refT = tipoT = ""; todas(); }; };
 
   /* As três perguntas. O que é detalhe fica em "Mais opções", fechado. O valor vem por último: aí o app já sabe tudo e responde na hora, enquanto o dedo arrasta. */
+  const menor = (f) => Math.max(50, Math.ceil(f.minimo / 5) * 5);   // o passo da régua é de R$ 5
   function perguntas() {
     const c = le(), m = mercados(), nomes = [...new Set([...m.lista.map((x) => x.nome), ...MERCADOS_COMUNS])].slice(0, 12), nomeAtual = m.lista.find((x) => x.id === m.atual)?.nome || "", veg = todos(c.evitar, VEG) && !todos(c.evitar, VEGANO), vegano = todos(c.evitar, VEGANO), dsem = datasDaSemana(hoje(), new Date().getHours(), c.semana), noM = c.periodo === "mes";
     const faixa = passo === 2 ? faixaDe(c, dsem) : null;
@@ -295,7 +296,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
         <h4>O que já tem em casa?</h4><p class="hint">Marque só o que dá para a semana. Isso fica fora da compra.</p>${marcaCasa(c.casa)}`)}`; },
       () => `<h3>Quanto quer gastar${noM ? " por semana" : ""}?</h3><output class="rc-num centro" id="rcOrcV">${brl(orc)}</output>${noM ? `<p class="rc-info centro" id="rcOrcM"></p>` : ""}
         <input type="range" id="rcOrc" min="50" max="${max}" step="5" value="${orc}" aria-label="Quanto quer gastar na semana">
-        <p class="rc-diz" id="rcDiz" role="status"></p>${faixa.ha && faixa.variado > 0 ? `<div class="rc-acaba"><span><b>Indicado: ${brl(indicado(faixa))}</b><small>Perto de ${brl(indicado(faixa) / Math.max(1, dsem.length) / (naMesa(c).pessoas + naMesa(c).criancas / 2))} por adulto, por dia. O que tem em casa já saiu da conta.</small></span><button type="button" class="btn sm" id="rcIndica">Usar</button></div>` : ""}
+        <p class="rc-diz" id="rcDiz" role="status"></p>${faixa.ha && faixa.variado > 0 ? `<div class="rc-acaba"><span><b>Indicado: ${brl(indicado(faixa))}</b><small>Perto de ${brl(indicado(faixa) / Math.max(1, dsem.length) / (naMesa(c).pessoas + naMesa(c).criancas / 2))} por adulto, por dia. O que tem em casa já saiu da conta.</small></span><button type="button" class="btn sm" id="rcIndica">Usar</button></div>${menor(faixa) < indicado(faixa) ? `<button type="button" class="btn" id="rcMenor">Gastar o mínimo: ${brl(menor(faixa))}</button>` : ""}` : ""}
         ${sinal("com-valor")}`,
     ];
     tela(`<div class="rc-prog" role="img" aria-label="Pergunta ${passo + 1} de 3">${corpo.map((_, i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div>${corpo[passo]()}
@@ -305,6 +306,7 @@ export function criaCardapio({ praOGrupo, $, esc, brl, ico, openDlg, voltaPasso,
     if ($("rcOrc")) {
       const r = $("rcOrc"), diz = () => { const v = Number(r.value), f = fraseDoValor(v, faixa); $("rcOrcV").textContent = brl(v); if ($("rcOrcM")) $("rcOrcM").textContent = `No mês, até ${brl(v * 4)}.`; $("rcDiz").textContent = f.texto + (f.nivel === "falta" ? ` O mínimo é perto de ${brl(faixa.minimo)}.` : ""); $("rcDiz").dataset.nivel = f.nivel; };
       if ($("rcIndica")) $("rcIndica").onclick = () => { r.value = indicado(faixa); grava({ orcamento: Number(r.value) }); diz(); };
+      if ($("rcMenor")) $("rcMenor").onclick = () => { r.value = menor(faixa); grava({ orcamento: Number(r.value) }); diz(); };
       r.oninput = diz; r.onchange = () => grava({ orcamento: Number(r.value) }); diz(); if (c.orcamento !== orc) grava({ orcamento: orc });
     }
     de("data-pess", (v) => grava({ pessoas: Math.min(10, Math.max(1, c.pessoas + Number(v))) })); de("data-cri", (v) => grava({ criancas: Math.min(10, Math.max(0, c.criancas + Number(v))) })); de("data-merc", (v) => { mercadoTocado = v; });
