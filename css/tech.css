@@ -1697,3 +1697,4 @@ html[data-letra] .ex-lin>.ex-t{flex:1 1 5em} html[data-letra] .ex-lin>.ex-v{flex
 /* v427: grupo em duas abas e a lista de mercado começando pelos itens */
 .gp-abas button{min-height:44px}
 #mlRoot .ml-limpa{width:auto;margin:4px 0 0 auto;padding-inline:14px;font-size:var(--f2)}
+[data-gp-parte="c"] .ag-form{margin-bottom:12px}
