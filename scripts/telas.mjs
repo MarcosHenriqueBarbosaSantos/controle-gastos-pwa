@@ -135,7 +135,7 @@ await teste("Motorista: a barra de baixo é Início, Contas, Lançar, Jornada e 
 await teste("Início comum: só lançar, o que vence, quanto cabe hoje e o cartão; Mercado só na barra; o resto está no Mais", "#demo", async ({ pg, w, clica }) => {
   confere((await pg.locator("#app .fn-grid, #app .as-linha, #app [data-assunto]").count()) === 0, "o Início comum ainda tem a grade de atalhos ou os assuntos");
   const vis = await pg.evaluate(() => [...document.querySelectorAll("#app button")].filter((b) => b.getBoundingClientRect().height > 0).map((b) => (b.innerText || "").replace(/\s+/g, " ").trim()));
-  confere(!(await pg.evaluate(() => [...document.querySelectorAll("#resumo button")].filter((b) => b.getBoundingClientRect().height > 0 && !b.closest("#extratoIni") && /^Mercado/.test((b.innerText || "").trim())).length)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
+  confere(!(await pg.evaluate(() => [...document.querySelectorAll("#resumo button")].filter((b) => b.getBoundingClientRect().height > 0 && !b.closest("#extratoIni, .ini-pesa") && /^Mercado/.test((b.innerText || "").trim())).length)), "o Mercado ainda aparece no Início (já está na barra de baixo)");
   confere(!vis.some((t) => /^Lançar gasto/.test(t)) && vis.some((t) => /^Já paguei/.test(t)), "sobrou o botão Lançar gasto ou faltou a lista Para pagar");
   confere(/Hoje dá para gastar|Hoje já passou|sem folga no mês/i.test(limpa(await pg.locator("#app").innerText())), "faltou o quanto cabe por dia");
   await clica('#bnav [data-nav="menu"]'); await w(700);
@@ -1272,6 +1272,18 @@ await teste("Desfazer em tudo: apagar vários lançamentos de uma vez tem Desfaz
   confere((await pg.locator("#pane-l tr[data-id]").count()) === antes - 2, "os dois lançamentos não saíram");
   await clica("#toast button"); await w(900);
   confere((await pg.locator("#pane-l tr[data-id]").count()) === antes, "o Desfazer não trouxe os lançamentos de volta");
+});
+await teste("v426 lista apagada: não sobra Desfazer antigo nem barra, e o Desfazer devolve o que estava no carrinho", "#demo", async ({ pg, w, clica }) => {
+  await clica('#bnav [data-nav="menu"]'); await w(600);
+  await pg.locator('#mais [data-mais="irComida"]').first().evaluate((e) => e.click()); await w(700); await pg.locator('#hub [data-ar="mercado"]').first().evaluate((e) => e.click()); await w(800);
+  for (const x of ["Arroz", "Feijão"]) { await pg.locator("#mlNome").fill(x); await pg.keyboard.press("Enter"); await w(500); }
+  await pg.locator("[data-pega]").first().evaluate((e) => e.click()); await w(500);
+  const pegos = () => pg.locator('[data-pega][aria-pressed="true"]').count();
+  confere((await pegos()) === 1, "o item não foi para o carrinho");
+  await clica("#mlLimpa"); await w(300); await clica("#mlLimpa"); await w(600);
+  confere(!(await pg.locator("#mlUndo").count()) && !(await pg.locator(".ml-barra").count()), "a lista vazia ainda mostra o Desfazer antigo ou a barra");
+  await clica("#toast .toast-acao"); await w(600);
+  confere((await pegos()) === 1, "o Desfazer perdeu o item do carrinho");
 });
 await teste("Desfazer em tudo: tirar um item da lista de mercado e limpar a lista têm Desfazer", "#demo", async ({ pg, w, clica }) => {
   await clica('#bnav [data-nav="menu"]'); await w(600);
