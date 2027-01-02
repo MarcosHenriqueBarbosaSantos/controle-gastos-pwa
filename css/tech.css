@@ -1589,12 +1589,12 @@ html[data-letra="maior"] .ex-lin,html[data-letra="grande"] .ex-lin{flex-wrap:wra
 @media (min-width:701px){#venc>.fx-nova{max-width:720px}}
 
 /* ---------- v413: cara de aplicativo. O que parecia link de site vira botão pequeno e arredondado ---------- */
-:is(html,#x) .pq{min-height:42px;padding:6px 14px 6px 8px;margin-block:4px;gap:8px;border-radius:99px;background:var(--series-soft);color:var(--ink);font-weight:600;position:relative;width:auto}
+:is(html,#x) .pq{min-height:44px;padding:6px 14px 6px 8px;margin-block:4px;gap:8px;border-radius:99px;background:var(--series-soft);color:var(--ink);font-weight:600;position:relative;width:auto}
 .pq::before{content:"?";flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--series);color:var(--branco);font-size:var(--f1);font-weight:700;line-height:1}
 :is(html,#x) .pq::after{content:"";position:absolute;inset:-2px 0;width:auto;height:auto;border:0;transform:none;margin:0}
 :is(html,#x) :is(.hero,.ds-hero,.ar-topo,.car-odo) .pq{background:color-mix(in srgb,currentColor 16%,transparent);color:inherit} :is(.hero,.ds-hero,.ar-topo,.car-odo) .pq::before{background:color-mix(in srgb,currentColor 22%,transparent);color:inherit}
 .link,.entenda{text-decoration:none} .entenda{padding:6px 14px;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent)}
-button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:42px!important;padding:6px 14px!important;border-radius:99px;background:var(--series-soft);color:var(--ink);text-decoration:none;justify-content:center}
+button.link:not(:is(p,label,summary,li p) .link):not(.link-toque){min-height:44px!important;padding:6px 14px!important;border-radius:99px;background:var(--series-soft);color:var(--ink);text-decoration:none;justify-content:center}
 .link-toque{border-radius:14px;background:var(--series-soft);color:var(--ink);padding:10px 16px;text-align:center;justify-content:center}
 :is(p,label,summary) .link{border-radius:8px;background:var(--series-soft);color:var(--ink);padding:3px 10px;margin-block:2px}
 :is(.hero,.trava,.mot-dia,.ds-hero,.ar-topo) :is(.link,.link-toque){background:color-mix(in srgb,currentColor 16%,transparent)!important;color:inherit!important}
@@ -1683,3 +1683,9 @@ html[data-letra] .ex-lin>.ex-t{flex:1 1 5em} html[data-letra] .ex-lin>.ex-v{flex
 .av-dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:2px}
 .av-dias button{min-height:44px;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .av-dias button[aria-pressed="true"]{background:var(--series);border-color:var(--series);color:var(--surface)}
+
+/* v425: varredura em todas as telas */
+.rc-card .rc-topo{grid-template-columns:minmax(0,1fr)} .rc-card .rc-topo b{padding-right:0;overflow-wrap:anywhere}
+.cal-lista .t b,.cal-ag li button b,.ano-cats .n,html[data-letra] .cat-row .nm{white-space:normal;overflow-wrap:anywhere}
+.rv-passos~.actions{margin-top:20px}
+.mot-tiles-comecar span{text-wrap:balance}

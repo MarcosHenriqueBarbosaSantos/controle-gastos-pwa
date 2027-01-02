@@ -3153,7 +3153,7 @@ function renderCusto(c) {
     tip.style.left = Math.max(0, left) + "px"; tip.style.top = "10px";
   });
   hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
-  host.insertAdjacentHTML("beforeend", sinal("con-previsao"));
+  host.insertAdjacentHTML("beforeend", sinal("con-previsao", { rotulo: "Entender a previsão" }));
 }
 
 /** A pílula do limite de uma categoria: quanto ainda cabe, "falta pouco" a partir de 80%, ou quanto passou. */
@@ -4240,7 +4240,7 @@ function htmlResumoConta(t, rotPago, rotFalta, { atrasado = 0, tema = null } = {
 function resumoDasFixas(fx, c, ent) {
   if (!fx.length) return "";
   const r = contasPorAba(c, hoje()).mes;
-  if (ent) return htmlResumoConta({ total: r.entradas.total, pago: r.entradas.recebido, falta: r.entradas.falta }, "Recebido", "Ainda entra", { tema: ["con-fixas", { arg: "Receita" }] });
+  if (ent) return htmlResumoConta({ total: r.entradas.total, pago: r.entradas.recebido, falta: r.entradas.falta }, "Recebido", "Ainda entra", { tema: ["con-fixas", { arg: "Receita", rotulo: "Entender as entradas" }] });
   const atras = round2(r.itens.filter((o) => o.forma !== CARTAO && !c.pagosSet.has(o.id + "|" + o.chave) && o.data < hoje()).reduce((t, o) => t + Number(o.valor), 0));
   return htmlResumoConta(r, "Pago", "A pagar", { atrasado: atras, tema: ["con-fixas", { arg: "Despesa" }] });   // v381: "Falta pagar" é só o da aba Previstas (o mesmo do Início e do Extrato)
 }
@@ -4441,7 +4441,7 @@ function htmlProximasFaturas() {
   const meses = parcelasPorMes(S.data, addM(S.mes, 1), 6); if (!meses.length) return "";
   const maior = Math.max(...meses.map((x) => x.total));
   const item = (x, m) => `<li><span class="t"><b>${esc(x.descricao)}</b><small>${esc(x.cartao)}${x.de > 1 ? ` · parcela ${x.parcela} de ${x.de}${x.ultima ? " · <em>a última</em>" : ` · até ${MES3[Number(addM(m, x.de - x.parcela).slice(5)) - 1].toLowerCase()}`}` : x.origem === "fixo" ? " · todo mês" : ""}</small></span><span class="v">${brl(x.valor)}</span></li>`;
-  return `<h3 class="sub-h">Próximas faturas</h3>${sinal("con-proximas")}
+  return `<h3 class="sub-h">Próximas faturas</h3>${sinal("con-proximas", { rotulo: "Entender as faturas" })}
     <div class="prox-fat">${meses.map((x) => { const acabam = x.itens.filter((i) => i.ultima).length;
       return `<details><summary><span class="m">${nomeMes(x.m)}${x.m.slice(0, 4) !== S.mes.slice(0, 4) ? " de " + x.m.slice(0, 4) : ""}</span><span class="b" aria-hidden="true"><i style="width:${Math.round((x.total / maior) * 100)}%"></i></span><b class="ocultavel">${brl(x.total)}</b><small>${x.itens.length} ${x.itens.length === 1 ? "item" : "itens"}${acabam ? ` · ${acabam === 1 ? "1 parcela acaba" : `${acabam} parcelas acabam`}` : ""}</small></summary><ul>${x.itens.map((i) => item(i, x.m)).join("")}</ul></details>`; }).join("")}</div>`;
 }
@@ -5368,7 +5368,7 @@ function equilibrioTela(mesPedido) {
     const sug = p.recomeco.find((o) => o.sugerida) || p.recomeco[p.recomeco.length - 1];
     ensina("car-repor", () => ({ titulo: "Repor o que faltou", valor: brl(p.devido), por: `É o que ficou faltando. "Por dia" é quanto deixar sobrar a cada dia, sem gastar. ${p.sobraMedia > 0 ? `Nos últimos meses sobraram, em média, ${brl(p.sobraMedia)} por mês.` : "Como nos últimos meses não sobrou dinheiro, o prazo maior é o mais leve."}`, ate: `${sug.cabe ? "No prazo sugerido" : "No prazo mais leve"}, ${sug.meses === 1 ? "1 mês" : `${sug.meses} meses`}.`,
       nota: `Nesse prazo são ${brl(sug.porMes)} por mês, ${brl(sug.porSemana)} por semana ou ${brl(sug.porDia)} por dia.`, mudar: [{ nome: "Guardar numa caixinha", fn: carVai(() => vaiPara("m")) }] }));
-    falta += `<p style="margin:10px 0 6px"><b>Para repor ${brl(p.devido)}, escolha um prazo:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida && o.cabe ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">${o.cabe ? "sugerido" : "o mais leve"}</span>` : ""}<span class="mini">${o.cabe ? "cabe no que costuma sobrar" : "passa do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>${sinal("car-repor")}`;
+    falta += `<p style="margin:10px 0 6px"><b>Para repor ${brl(p.devido)}, escolha um prazo:</b></p><ul class="itens recomeco">${p.recomeco.map((o) => `<li class="${o.sugerida && o.cabe ? "sug" : ""}"><span></span><span>${o.meses === 1 ? "Em 1 mês" : `Em ${o.meses} meses`}${o.sugerida ? ` <span class="tag">${o.cabe ? "sugerido" : "o mais leve"}</span>` : ""}<span class="mini">${o.cabe ? "cabe no que costuma sobrar" : "passa do que costuma sobrar"}</span></span><b>${brl(o.porDia)}<small>/dia</small></b></li>`).join("")}</ul>${sinal("car-repor", { rotulo: "Entender a reserva" })}`;
   }
   if (!falta) falta = `<p class="hint" style="margin:0">Nada falta por enquanto.</p>`;
   // 4) reserva
@@ -5385,7 +5385,7 @@ function equilibrioTela(mesPedido) {
   ensina("car-virar", () => ({ titulo: "Virar a página", valor: sgn(p.saldoDoMes), por: `Tira o saldo de ${mes} da conta que passa para os meses seguintes, para você recomeçar limpo.`, ate: "Vale até você desfazer, nesta mesma tela.", nota: "Nada é apagado: lançamentos, contas e atrasos continuam aqui." }));
   const bloco = (t, h) => `<h4 class="ferr-h">${t}</h4>${h}`;
   openDlg(`<h3>Pôr o mês em ordem</h3>
-    <div class="ordem">${bloco(`Como está ${mes}`, mesHtml)}${bloco("Contas em atraso", atrasoHtml)}${bloco("O que falta para sobrar", falta)}${bloco("Sua reserva para imprevistos", reservaHtml)}<div class="car-lado"><button class="btn sm" type="button" id="ordCaixinhas">Abrir minhas caixinhas</button>${sinal("car-guardado")}</div>${bloco("Virar a página", virar)}</div>
+    <div class="ordem">${bloco(`Como está ${mes}`, mesHtml)}${bloco("Contas em atraso", atrasoHtml)}${bloco("O que falta para sobrar", falta)}${bloco("Sua reserva para imprevistos", reservaHtml)}<div class="car-lado"><button class="btn sm" type="button" id="ordCaixinhas">Abrir minhas caixinhas</button>${sinal("car-guardado", { rotulo: "Entender o que guardei" })}</div>${bloco("Virar a página", virar)}</div>
     <div class="actions"><button class="btn" type="button" data-close>Fechar</button></div>`);
   const reabre = () => equilibrioTela(m);
   $("ordCaixinhas").onclick = () => { $("dlg").close(); setTimeout(() => vaiPara("m"), 120); };
@@ -10656,7 +10656,7 @@ function htmlCaixinhas() {
       ${a ? `<span class="pbar"><i style="width:${Math.min(100, a.pct)}%"></i></span><small>${a.concluida ? "meta completa!" : `${a.pct}% de ${brl0(a.alvo)}${a.previsao ? ` · pronta em ${MES3[Number(a.previsao.slice(5)) - 1].toLowerCase()}/${a.previsao.slice(2, 4)}` : ""}`}</small>` : `<small class="sem-meta">sem meta · criar</small>`}</span></button>`;
   };
   return `<section class="caixas"><div class="caixas-h"><h2>Caixinhas</h2><span class="ocultavel">${brl(total)} guardados</span></div>
-    ${(() => { const falta = metasAGuardarNoMes(S.data, S.prefs.metas, hoje()); return falta > 0 ? `<p class="cx-falta">Caixinhas: falta guardar em ${nomeMes(cur)}: <b>${brl(falta)}</b></p>${sinal("con-caixinhas")}` : ""; })()}
+    ${(() => { const falta = metasAGuardarNoMes(S.data, S.prefs.metas, hoje()); return falta > 0 ? `<p class="cx-falta">Caixinhas: falta guardar em ${nomeMes(cur)}: <b>${brl(falta)}</b></p>${sinal("con-caixinhas", { rotulo: "Entender as caixinhas" })}` : ""; })()}
     <div class="caixas-grid">${nomes.map(card).join("")}
       <button type="button" class="caixa nova" data-caixa-nova="1"><span class="capa"><b>+</b></span><span class="info"><b class="nome">Nova caixinha</b></span></button></div></section>`;
 }

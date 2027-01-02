@@ -8,6 +8,7 @@ Como usar: abra este arquivo no começo de cada dia. Quando terminar um item, tr
 
 ## 1. Onde paramos
 
+- **02/01/2027 (v425):** varredura de todas as funções (comum, motorista, letra maior): botões de 42 para 44 px, cartão do veículo que passava da tela, nomes cortados, botões de entender com nome próprio. Função `avisos` publicada no commit 05c4fc8.
 - **02/01/2027 (v424):** avisos por área em Ajustes (`js/avisos-tela.js`); hora do treino e evento do dia prontos no servidor (`rotinaDeTreinoEEventos`). Só aparecem no app depois do Deploy da função `avisos`; sem mudança no banco.
 - **01/01/2027 (v423):** aviso por voz perto de evento (`AvisoEvento.java`, chave `ve`, liga e desliga em Onde rodar; a posição não sai do aparelho); desafio do dia (`js/desafio-dia.js`, tela das áreas); saiu o Calendário repetido em Contas no celular.
 - **01/01/2027 (v422):** acabamento visual de 7 pontos (só `css/tech.css`, bloco no fim); agente `economia` e medidor `scripts/gasto-agentes.py`.
